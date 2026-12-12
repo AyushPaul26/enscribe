@@ -171,5 +171,44 @@ export async function run() {
     console.log('PASS: page-owns — the edit preview holds the page layout (content-framed; no competing --edit wrapper)');
   }
 
+  // ── #620: the book editor holds every file the book names, at any depth ──────────────────────────
+  // A chapter whose section is in a file of its own (and which includes another file) previews with
+  // that text, on opening and after typing — as read mode shows it. Before, the editor's in-memory map
+  // held only the master's own children, so the preview showed a flagged "no in-memory source" box.
+  // Files are served by their full URL path (never by the last segment).
+  {
+    const FILES = {
+      'book.emd': '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n',
+      'ch/one.emd': '<meta title="One" />\n\nChapter words.\n\n<section src=sub.emd | Sub>\n\nAfter the section file.\n\n<include src=parts/more.emd />\n',
+      'ch/sub.emd': 'Section words.\n',
+      'ch/parts/more.emd': 'Included words.\n',
+    };
+    const { dom, orig: o2 } = installDom();
+    global.fetch = async (url) => {
+      const u = new URL(String(url), dom.window.location.href);
+      const key = u.href.startsWith('https://example.com/book/') ? u.href.slice('https://example.com/book/'.length).replace(/[?#].*$/, '') : null;
+      return key != null && Object.prototype.hasOwnProperty.call(FILES, key)
+        ? { ok: true, status: 200, statusText: 'OK', text: async () => FILES[key] }
+        : { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
+    };
+    const { editor, state } = makeFakeEditor();
+    try {
+      const root = await mountLiveBook('#root', FILES['book.emd'], { editor, editDebounceMs: 0 });
+      gotoChapter(dom, 'one');
+      const preview = () => root.querySelector('[data-edit-pane="preview"]').innerHTML;
+      for (const when of ['on opening', 'after typing']) {
+        if (when === 'after typing') { state.onChange(`${state.value}\nTyped words.\n`); await tick(); }
+        assert.match(preview(), /<h3>Sub<\/h3>[\s\S]*?Section words\.[\s\S]*?After the section file\.[\s\S]*?Included words\./,
+          `the preview shows the section file's and the included file's text ${when}`);
+        assert.ok(!/no in-memory source|enscribe-master-src-error|enscribe-include-error/.test(preview()), `no flagged box ${when}`);
+      }
+      assert.ok(preview().includes('Typed words.'), 'the typed text is in the preview');
+      assert.ok(state.value.includes('<section src=sub.emd | Sub>'), 'the editor holds the chapter file itself');
+    } finally {
+      restoreDom(o2);
+    }
+    console.log('PASS: #620 — the book editor previews a chapter\'s section file and included file, on opening and after typing');
+  }
+
   console.log('All live book edit-loop (#203) browser-entry smoke checks passed.');
 }

@@ -42,14 +42,17 @@ const BOOK_CHILDREN = {
   'appendix.emd': readBook('appendix.emd'),
 };
 
-// A mock fetch that serves the given children by filename and 404s anything else, so
-// the resolve-against-baseURI path and the missing-child path are both exercised.
+// A mock fetch that serves the given children by their FULL path under the base (#620) and 404s
+// anything else, so the resolve-against-baseURI path, a child's own folder, and the missing-child
+// path are all exercised — a wrongly composed folder 404s instead of finding a same-named file.
 function installStubs(children = CHILDREN) {
   const orig = { fetch: global.fetch, document: global.document };
-  global.document = { baseURI: 'https://example.com/paper/' };
+  const base = 'https://example.com/paper/';
+  global.document = { baseURI: base };
   global.fetch = async (url) => {
-    const name = String(url).split('/').pop();
-    if (Object.prototype.hasOwnProperty.call(children, name)) {
+    const href = String(url);
+    const name = href.startsWith(base) ? decodeURIComponent(href.slice(base.length)) : null;
+    if (name != null && Object.prototype.hasOwnProperty.call(children, name)) {
       return { ok: true, status: 200, statusText: 'OK', text: async () => children[name] };
     }
     return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
@@ -120,8 +123,9 @@ export async function run() {
     {
       const MASTER_MISSING = `<meta type=article title="Err Demo" />\n\n<section src="nope.emd" />`;
       const out = await renderMasterAsync(MASTER_MISSING);
-      assert.ok(out.includes('could not load section source') && out.includes('nope.emd'),
-        'missing child (404) renders a visible "could not load section source" note');
+      // #620: the one wording for an unreadable named file (the tag and path as written, then the reason)
+      assert.ok(out.includes('could not load &#x3C;section src=nope.emd>: HTTP 404 Not Found'),
+        'missing child (404) renders a visible "could not load <section src=…>: HTTP 404" note');
       // #413 S1: the placeholder is now a FLAGGED family block (⚠ role=alert + the family class), not a
       // bare paragraph that reads like content — so the error-family CSS styles it as a deliberate marker.
       assert.ok(/enscribe-master-src-error/.test(out) && out.includes('⚠') && /role="alert"/.test(out),
@@ -151,6 +155,21 @@ export async function run() {
     }
   } finally {
     restoreStubs(orig);
+  }
+
+  // The chapter sits in a folder of its own and names its section file relative to itself; served
+  // by full path, the section is found only if `ch/sub.emd` is composed from the chapter's folder.
+  const nested = installStubs({
+    'ch/ch1.emd': '<meta title="One" />\n\n<section src=sub.emd | Override>\n',
+    'ch/sub.emd': '<meta title="Fallback" />\n\nSub section words.\n',
+  });
+  try {
+    const book = await renderMasterAsync('<meta type=book title="Two" />\n\n<chapter src=ch/ch1.emd />\n');
+    assert.match(book, /<h3>Override<\/h3>[\s\S]*?Sub section words\./);
+    assert.ok(!book.includes('Fallback'));
+    console.log('PASS: #620 — the live loader fetches a chapter’s own section source');
+  } finally {
+    restoreStubs(nested);
   }
 
   // ── Slice B: a BOOK master rendered live assembles into one <book> ───────────

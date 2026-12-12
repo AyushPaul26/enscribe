@@ -21,8 +21,8 @@ run the *same* engine:
 - **Live / in-browser** — the browser façade
   (`packages/enscribe/src/interpreter/browser.js`): `render` / `renderInto`
   (synchronous), `renderAsync` (pre-fetches `<library src>` bibliographies), and
-  `renderMasterAsync` (pre-fetches `<section src>` children of a multi-file
-  master). Each obtains its processor from the same `buildEnscribePipeline`, and
+  `renderMasterAsync` (pre-fetches every file a multi-file master names, at any
+  depth). Each obtains its processor from the same `buildEnscribePipeline`, and
   the multi-file path runs the same `assembleMasterDocument`. Content arrives via
   `fetch`.
 
@@ -74,7 +74,7 @@ single-chapter **paging** display mode (`chapterNav`, scoped out below).
 
 ## Source-agnostic content
 
-`<table src>`, `<library src>`, and multi-file `<section src>` children resolve
+`<table src>`, `<library src>`, and the files a multi-file master names resolve
 to the **same content regardless of how the bytes arrived** — a Node `fs` read
 (static) or a browser `fetch` (live). The engine consumes already-loaded content:
 preloaded sources are handed to the pipeline on the shared `VFile` via

@@ -27,6 +27,7 @@ import {
   isMasterSrcEntry,
   isIncludeEntry,
   collectIncludeSrcs,
+  composeRel,
   hasMasterSrcEntries,
   buildLiveBook,
   renderLiveChapterView,
@@ -500,9 +501,8 @@ function readPreloadedChild(loaded, src) {
  * synchronous pipeline (which structures it as an article or book per `<meta type>`).
  * The async-fetch-then-sync-assemble handoff mirrors renderAsync's <library src> pre-load.
  *
- * SINGLE-LEVEL, by design: like the assembler (and the CLI path), only the master's
- * own `src` children are loaded — a `src` entry inside a child rides through
- * unresolved. This keeps browser output byte-identical to the CLI build.
+ * Each child file may itself name structural sources or includes. Fetch those
+ * recursively, relative to the file declaring them, before synchronous assembly.
  *
  * always-renders: a child that fails to fetch (404 / network / CORS) renders a
  * visible "(could not load … source …)" note in place; the document still renders.
@@ -512,8 +512,7 @@ function readPreloadedChild(loaded, src) {
  * Scope: the master's `src` children AND its own `<library src>` bibliography are
  * pre-loaded together in one fetch pass (#197 folded the library into this loader) —
  * the structure children are stitched in by the assembler, the library sources ride to
- * the pipeline on `file.data[ENSCRIBE_LOADED_SOURCES]`. A `src` entry inside a CHILD
- * still rides through unresolved (single-level, per the design note above).
+ * the pipeline on `file.data[ENSCRIBE_LOADED_SOURCES]`.
  *
  * @param {string} source - the master document's enscribe source.
  * @param {object} [options] - pipeline options (see render()).
@@ -532,7 +531,7 @@ function discoverChildSrcs(masterTree) {
     ...new Set([
       ...(masterTree.children ?? [])
         .filter(isMasterSrcEntry)
-        .map((n) => n.kwargs.src),
+        .map((n) => composeRel('', n.kwargs.src)),   // the one spelling the assembler reads by (#630)
       // #424: the master's own top-level <include> targets join the first fetch wave;
       // includes nested in fetched files are closed over in loadAndAssembleMaster.
       ...collectIncludeSrcs(masterTree),
@@ -575,26 +574,23 @@ async function loadAndAssembleMaster(proc, source, childSrcs, loadSource, selfSr
     [...childSrcs, ...librarySrcs, ...tableSrcs],
     load,
   );
-  // #424: transitive include closure. A fetched file (a chapter child or an included
-  // file) may itself carry <include> entries the initial discovery cannot see; scan each
-  // fetched source for them (paths composed file-relative, per §Path resolution) and
-  // fetch what is missing, iterating to closure. Already-fetched paths are skipped, so a
-  // cyclic graph terminates here too — the assembler renders the visible cycle marker at
-  // splice time; this loop only guarantees the sources are present.
-  {
-    const scanned = new Set();
-    for (;;) {
-      const pending = [];
-      for (const [src, entry] of Object.entries(loaded)) {
-        if (scanned.has(src) || entry?.error != null || typeof entry?.content !== 'string') continue;
-        scanned.add(src);
-        for (const inc of collectIncludeSrcs(proc.parse(entry.content), src)) {
-          if (!(inc in loaded)) pending.push(inc);
-        }
+  // Follow both includes and structural sources in each fetched document (#424, #620).
+  // Only parse documents here, not table or library data fetched in the same batch.
+  const scanned = new Set();
+  let wave = childSrcs;
+  while (wave.length) {
+    const pending = new Set();
+    for (const src of wave) {
+      const entry = loaded[src];
+      if (scanned.has(src) || entry?.error != null || typeof entry?.content !== 'string') continue;
+      scanned.add(src);
+      for (const child of collectIncludeSrcs(proc.parse(entry.content), src, { structural: true })) {
+        if (!scanned.has(child)) pending.add(child);
       }
-      if (pending.length === 0) break;
-      Object.assign(loaded, await preloadSources([...new Set(pending)], load));
     }
+    wave = [...pending];
+    const missing = wave.filter((src) => !(src in loaded));
+    if (missing.length) Object.assign(loaded, await preloadSources(missing, load));
   }
   const tree = assembleMasterDocument({
     source,
@@ -613,16 +609,20 @@ async function loadAndAssembleMaster(proc, source, childSrcs, loadSource, selfSr
 }
 
 export async function renderMasterAsync(source, options = {}) {
-  const proc = getPipeline(options);
+  // #630: `masterName` — the master's own file name — heads the include chain exactly as the command
+  // line's `basename(path)` does, so a cycle through the master is caught at the same step live and
+  // built. It is not a pipeline option.
+  const { masterName = '', ...pipelineOptions } = options;
+  const proc = getPipeline(pipelineOptions);
   // #426: structural gate — parse once, then ask the parsed tree. A fenced/inline src-form
   // is literal text, never an entry, so a page that TEACHES `<include src>` renders as the
   // plain article it is (the childSrcs.length===0 fallback already handled the no-entry case;
   // the gate is now correct-by-construction instead of a raw-regex fast-path).
   const masterTree = proc.parse(source);
-  if (!hasMasterSrcEntries(masterTree)) return renderAsync(source, options);
+  if (!hasMasterSrcEntries(masterTree)) return renderAsync(source, pipelineOptions);
   const childSrcs = discoverChildSrcs(masterTree);
-  if (childSrcs.length === 0) return renderAsync(source, options);
-  const { tree, loadedFile } = await loadAndAssembleMaster(proc, source, childSrcs);
+  if (childSrcs.length === 0) return renderAsync(source, pipelineOptions);
+  const { tree, loadedFile } = await loadAndAssembleMaster(proc, source, childSrcs, undefined, masterName);
   // The loaded map rides one VFile through BOTH runSync (library-load resolves the
   // master's bibliography; numbering and ref/cite resolution) AND stringify (the table
   // handler reads the data via the compiler, which has the VFile — handlers do not). One
@@ -731,7 +731,7 @@ function bindRouteNav(root, route, onNav) {
  * @returns {Promise<Element>} the mounted element (after the initial view renders).
  */
 export async function mountLiveBook(target, source, options = {}) {
-  const { editor = null, editDebounceMs, ...pipelineOptions } = options;
+  const { editor = null, editDebounceMs, masterName = '', ...pipelineOptions } = options;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
   if (!root) {
     throw new Error(`mountLiveBook: target not found: ${String(target)}`);
@@ -745,14 +745,14 @@ export async function mountLiveBook(target, source, options = {}) {
   if (childSrcs.length === 0) {
     throw new Error('mountLiveBook: the master has no `<… src>` chapter children to assemble');
   }
-  const { tree, loadedFile } = await loadAndAssembleMaster(proc, source, childSrcs);
+  const { tree, loadedFile } = await loadAndAssembleMaster(proc, source, childSrcs, undefined, masterName);
 
   // EDIT MODE (#203): an editor adapter turns chapter views into a Write/Preview editor with
   // the incremental edit loop. Read mode below is untouched (byte-identical to #209).
   if (editor) {
     return mountEditLoop({
       root, proc, masterSource: source, childSrcs, loadedFile, editor,
-      debounceMs: editDebounceMs ?? 250,
+      debounceMs: editDebounceMs ?? 250, masterName,
     });
   }
 
@@ -923,13 +923,18 @@ function wireEditSave(root, { pristineHtml, getSource }) {
  * keeping CodeMirror (a browser-only dependency) out of the engine and out of jsdom — the
  * gate drives this loop through a fake adapter.
  */
-function mountEditLoop({ root, proc, masterSource, childSrcs, loadedFile, editor, debounceMs, embedded = false, pageSlug = null, pageSrcDir = null }) {
+function mountEditLoop({ root, proc, masterSource, childSrcs, loadedFile, editor, debounceMs, embedded = false, pageSlug = null, pageSrcDir = null, masterName = '' }) {
   const loaded = loadedFile.data[ENSCRIBE_LOADED_SOURCES] || {};
   // The editable in-memory source map (structure children), seeded from the fetched sources.
   const sources = new Map();
   for (const src of childSrcs) sources.set(src, readPreloadedChild(loaded, src));
 
-  const rebuilder = createIncrementalRebuilder({ masterSource, sources, proc, loadedSources: loaded, pageSlug });
+  // #620: a file the book names below a chapter (a section file, an include, at any depth) is read as
+  // read mode reads it — from the fetched sources — so the preview shows its text (or the same box).
+  const rebuilder = createIncrementalRebuilder({
+    masterSource, sources, proc, loadedSources: loaded, pageSlug, masterName,
+    readFallback: (src) => readPreloadedChild(loaded, src),
+  });
   let { model, file } = rebuilder.rebuild();   // the initial (full) build
   let ctx = { proc, file };
 
@@ -1081,7 +1086,7 @@ function mountEditLoop({ root, proc, masterSource, childSrcs, loadedFile, editor
  * @returns {Promise<Element>} the mounted element (after the article renders).
  */
 export async function mountLiveArticle(target, source, options = {}) {
-  const { editor = null, editDebounceMs, saveContext = null, ...pipelineOptions } = options;
+  const { editor = null, editDebounceMs, saveContext = null, masterName = '', ...pipelineOptions } = options;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
   if (!root) {
     throw new Error(`mountLiveArticle: target not found: ${String(target)}`);
@@ -1093,7 +1098,7 @@ export async function mountLiveArticle(target, source, options = {}) {
   if (!editor) {
     // #462: swap AND activate — read mode formerly assigned innerHTML and returned, leaving
     // every injected script (hover previews, mermaid) dead. A single mount, so this runs once.
-    swapLiveContent(root, await renderMasterAsync(source, pipelineOptions));
+    swapLiveContent(root, await renderMasterAsync(source, { ...pipelineOptions, masterName }));
     return root;
   }
 
@@ -1102,10 +1107,10 @@ export async function mountLiveArticle(target, source, options = {}) {
   // edit loop. (A single-file article fetches nothing here — childSrcs is empty.)
   const proc = getPipeline(pipelineOptions);
   const childSrcs = discoverChildSrcs(proc.parse(source));   // #426: structural discovery
-  const { loadedFile } = await loadAndAssembleMaster(proc, source, childSrcs);
+  const { loadedFile } = await loadAndAssembleMaster(proc, source, childSrcs, undefined, masterName);
   return mountArticleEditLoop({
     root, proc, masterSource: source, loadedFile, editor,
-    debounceMs: editDebounceMs ?? 250, saveContext,
+    debounceMs: editDebounceMs ?? 250, saveContext, masterName,
   });
 }
 
@@ -1119,7 +1124,7 @@ export async function mountLiveArticle(target, source, options = {}) {
  * the fetch — children ride in memory on `loaded`), so the preview matches the published article and
  * the single global pass keeps every in-article cross-reference correct after each edit.
  */
-function mountArticleEditLoop({ root, proc, masterSource, loadedFile, editor, debounceMs, saveContext = null }) {
+function mountArticleEditLoop({ root, proc, masterSource, loadedFile, editor, debounceMs, saveContext = null, masterName = '' }) {
   const loaded = loadedFile.data[ENSCRIBE_LOADED_SOURCES] || {};
   let currentSource = masterSource;   // the single editable unit (the master)
 
@@ -1146,6 +1151,7 @@ function mountArticleEditLoop({ root, proc, masterSource, loadedFile, editor, de
           resolve: (rel) => rel,
           readFile: (s) => readPreloadedChild(loaded, s),
           warn: () => {},
+          selfSrc: masterName,   // #630: the master's own name heads the include chain, as in read mode
         })
       : parsed;
     return String(proc.stringify(proc.runSync(tree, file), file));
@@ -1348,6 +1354,17 @@ function swapLiveContent(region, html, { pageSrcDir = null } = {}) {
  *   then, so the host can lazy-load CodeMirror and read mode never pulls it in.
  * @returns {Promise<Element>} the mounted element.
  */
+// A live website deploys each page in its own folder, its page master at `<src>/index.emd` (#331,
+// build-live.js). What heads the page's include chain (#630) is the name the static build gives the
+// page master (static-website.js, `basename(resolvePageSource(…).sourcePath)`), the name its own
+// files use for it: its file name for a page given as a file (`<item src=home.emd>` → `home.emd`),
+// `index.emd` for a page given as a folder (`<item src=bk>`).
+const PAGE_MASTER_FILE = 'index.emd';
+function pageMasterName(pageSrc) {
+  const name = String(pageSrc).split('/').pop();
+  return name.endsWith('.emd') ? name : PAGE_MASTER_FILE;
+}
+
 /**
  * Mount a multi-file WEBSITE master as a LIVE, `?page=`-routed site (#246 S2a). A website is
  * "the book with pages instead of chapters": persistent chrome (top bar / dropdowns / sidebar) over a
@@ -1377,7 +1394,9 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // #246 S2c: an `editor` adapter enables the per-page edit loop — the CURRENT page edits inside the
   // persistent chrome (only [data-enscribe-content] becomes the Write/Preview region). No editor →
   // read mode, byte-identical to S2b.
-  const { editor = null, editDebounceMs, ...pipelineOptions } = options;
+  // `masterName` (the site master's own name, from the shell) heads no include chain here: each page
+  // is assembled from its own page master, named by pageMasterName (#630).
+  const { editor = null, editDebounceMs, masterName: _siteMasterName, ...pipelineOptions } = options;
   const debounceMs = editDebounceMs ?? 250;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
   if (!root) throw new Error(`mountLiveWebsite: target not found: ${String(target)}`);
@@ -1432,7 +1451,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     // rule everywhere; no fork in fetchSourceText. (Figure ASSETS are now deployed PER-FOLDER under each
     // page's `<src>/` (build-live.js), and `resolveWebsitePageAssets` resolves a page's `<img src>` against
     // that dir at inject time — so the two books' distinct same-named assets stay distinct, #352.)
-    const masterPath = `${p.src}/index.emd`;
+    const masterPath = `${p.src}/${PAGE_MASTER_FILE}`;
     const masterUrl = baseUrl ? new URL(masterPath, baseUrl) : undefined;
     const src = await fetchSourceText(masterPath, baseUrl);
     const isBook = classifyDocType(proc.parse(src)).type === 'book';
@@ -1450,8 +1469,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
     let assembled = null;
     const srcTree = proc.parse(src);   // #426: one parse — structural gate + discovery
     if (hasMasterSrcEntries(srcTree)) {
+      // #630: the page master's own name in its own folder heads the include chain (its children
+      // are named relative to that folder), as the static build's `basename(sourcePath)` does.
       const r = await loadAndAssembleMaster(proc, src, discoverChildSrcs(srcTree),
-        (childSrc) => fetchSourceText(childSrc, masterUrl), masterPath);
+        (childSrc) => fetchSourceText(childSrc, masterUrl), pageMasterName(p.src));
       loaded = r.loadedFile.data[ENSCRIBE_LOADED_SOURCES];
       if (!isBook) assembled = r.tree;
     }
@@ -1462,9 +1483,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
   })));
   // Assemble a book master to a FRESH pre-runSync tree from its cached (pre-fetched) children — re-parse
   // only, no re-fetch. resolve is identity (the loaded map is keyed by the raw child src).
-  const assembleBookTree = (src, loaded) => assembleMasterDocument({
+  const assembleBookTree = (src, loaded, pageSrc) => assembleMasterDocument({
     source: src, parse: (s) => proc.parse(s), resolve: (rel) => rel,
     readFile: (s) => readPreloadedChild(loaded, s), warn: () => {},
+    selfSrc: pageMasterName(pageSrc),   // #630
   });
 
   // SLUG IDENTITY (#318): the live path now holds each page's source, so resolvePageSlug reads its
@@ -1539,7 +1561,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     assembleAndNumber: ({ source, sourcePath, pipeOpts, trailingBody }) => {
       const loaded = loadedBySrc.get(sourcePath);
       const f = { data: { [ENSCRIBE_LOADED_SOURCES]: loaded } };       // carry the book's loaded library/table sources
-      const bt = assembleBookTree(source, loaded);
+      const bt = assembleBookTree(source, loaded, sourcePath);
       bt.children = spliceBookInterstitial(bt.children, trailingBody);  // #433: interstitial → last chapter (Phase 1 id-harvest)
       return { numbered: getPipeline({ ...pipelineOptions, ...pipeOpts }).runSync(bt, f), file: f };
     },
@@ -1724,7 +1746,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       const f = { data: { [ENSCRIBE_LOADED_SOURCES]: loaded, ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(pd.slug) } };
       // pageSlug = pd.slug → the book sub-view's rail/route hrefs are fully-qualified `?page=<slug>&chapter=…`
       // (copyable section deep-links), and its cross-chapter refs route within the page.
-      const btree = assembleBookTree(pd.source, loaded);
+      const btree = assembleBookTree(pd.source, loaded, pd.resolved.sourcePath);
       btree.children = spliceBookInterstitial(btree.children, pd.bookTrailing);  // #433: interstitial → last chapter (same splice Phase 1 harvested)
       currentBook = { pd, model: buildLiveBook({ numbered: proc.runSync(btree, f), file: f, pageSlug: pd.slug }), ctx: { proc, file: f }, chapterCache: new Map(), currentKey: null };
       // #420: the website book view composes the same body as a standalone book (arrows,
@@ -1801,6 +1823,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
         childSrcs: discoverChildSrcs(proc.parse(pd.source)),   // #426: structural discovery
         loadedFile: { data: { [ENSCRIBE_LOADED_SOURCES]: loaded } },
         editor, debounceMs, embedded: true, pageSlug: pd.slug, pageSrcDir: pd.resolved.sourcePath,
+        masterName: pageMasterName(pd.resolved.sourcePath),   // #630
       });
       return;
     }
@@ -1935,7 +1958,9 @@ export async function mountLiveShell(target, url, options = {}) {
   // single-file mode (embedded content) skips the fetch — it reads its carried source and calls
   // `mountLiveDocument` directly. One dispatch, two source providers (fetch here; embedded there).
   const source = await fetchMasterSource(url, 'mountLiveShell');
-  return mountLiveDocument(target, source, options);
+  // #630: the master's own name (the path it was fetched by, relative to the page — the base its
+  // children resolve against) heads the include chain, as the command line's `basename(path)` does.
+  return mountLiveDocument(target, source, { masterName: url, ...options });
 }
 
 /**
@@ -1951,7 +1976,7 @@ export async function mountLiveShell(target, url, options = {}) {
  * @returns {Promise<Element>} the mounted element.
  */
 export async function mountLiveDocument(target, source, options = {}) {
-  const { edit, editorFactory, editDebounceMs, ...pipelineOptions } = options;
+  const { edit, editorFactory, editDebounceMs, masterName, ...pipelineOptions } = options;
   const el = typeof target === 'string'
     ? (typeof document !== 'undefined' ? document.querySelector(target) : null)
     : target;
@@ -1979,7 +2004,7 @@ export async function mountLiveDocument(target, source, options = {}) {
   }
   const proc = getPipeline(pipelineOptions);
   const type = masterType(proc, source);
-  const mountOptions = { ...pipelineOptions, editor, editDebounceMs };
+  const mountOptions = { ...pipelineOptions, editor, editDebounceMs, masterName };
   // #392: standalone shells (article/book — no top bar) get the FLOATING chrome corner (the Edit
   // toggle; the website type renders the corner inside its own top bar instead). #430: first honor the
   // document's <config theme-variant> default on the root (the live variant-drop fix) so the corner's

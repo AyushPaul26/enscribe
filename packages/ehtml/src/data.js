@@ -1677,12 +1677,6 @@ const _book = Object.freeze({
         "purpose": "Reads <meta type=book> and generates the <book> wrapper plus\n<book-front>/<book-body>/<book-back> regions. Promotes\n<title>/<subtitle> in <meta> to <book-title>/<book-subtitle>.\nExpands book-part shorthands (<chapter>, <part>, <appendix>, etc.)\nto <book-part book-part-type=\"...\">. Honors explicit <book> if\nthe author wrote it. See notes/specs/pipeline.md for the full pipeline.\n",
       },
     ],
-    "deferred_features": [
-      {
-        "name": "book-part-import",
-        "description": "Future support for <book-part src=\"...\"> and shorthand forms\n(<chapter src=\"...\">, <part src=\"...\">) to reference book-parts from\nexternal files. The build system would inline the referenced content\nbefore rendering.\n",
-      },
-    ],
     "_sourceFile": "book.md",
   });
 

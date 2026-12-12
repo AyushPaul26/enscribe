@@ -1,0 +1,9 @@
+<meta type=book>
+<title | Survey Notes>
+<subtitle | A Book Whose Chapters Name Their Own Section Files>
+</meta>
+
+<config number-sections />
+
+<chapter src=./chapters/methods.emd | Methods>
+<chapter src="chapters/results.emd" | Results>

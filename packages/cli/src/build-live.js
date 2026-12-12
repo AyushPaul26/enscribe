@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { dirname, basename, join, resolve, extname } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, isMasterSrcEntry, collectIncludeSrcs, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, SINGLE_FILE_ASSETS, isMarkdownTableFormat } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, isMasterSrcEntry, collectIncludeSrcs, composeRel, emitLiveShell, emitSingleFileShell, extractDocumentTitle, getInlineDisplayHead, SINGLE_FILE_ASSETS, isMarkdownTableFormat } from '@enscribejs/enscribe';
 import { ENSCRIBE_NAV_MODEL } from '@enscribejs/enscribe/core/file-data-keys';
 import { classifyDocType } from '@enscribejs/enscribe/interpreter/lib/classify-doc-type';
 import { CliError } from './lib/cli-error.js';
@@ -118,11 +118,11 @@ const DELIVERY_VALUES = new Set(['siblings', 'cdn', 'inlined']);
  *  per-parsed-tree core (#316/1-E) so buildLiveFolder can reuse its single pass; discoverMasterSrcChildren
  *  wraps it with a parse for external callers. */
 function srcChildrenOf(tree) {
-  return [...new Set((tree.children ?? []).filter(isMasterSrcEntry).map((n) => n.kwargs.src))];
+  return [...new Set((tree.children ?? []).filter(isMasterSrcEntry).map((n) => composeRel('', n.kwargs.src)))];   // the one spelling (#630)
 }
 
 /** #424: the TRANSITIVE source closure a live folder must carry — the structural `<… src>`
- *  children plus every `<include src>` target, closed over includes found in any referenced
+ *  children plus every `<include src>` target, closed over both forms in any referenced
  *  file (an included file may include further files; a chapter file may include). Paths are
  *  composed file-relative (the including-file rule), which is exactly the master-relative
  *  path the live shell fetches at runtime. Cycle-safe (`seen`); a missing file is skipped
@@ -135,7 +135,7 @@ function transitiveSrcsOf(proc, tree, readRel) {
     const src = queue.shift();
     let sub;
     try { sub = proc.parse(readRel(src)); } catch { continue; }
-    for (const inc of collectIncludeSrcs(sub, src)) {
+    for (const inc of collectIncludeSrcs(sub, src, { structural: true })) {
       if (!seen.has(inc)) { seen.add(inc); out.push(inc); queue.push(inc); }
     }
   }
@@ -498,6 +498,6 @@ export function buildSingleFile({ master, title, edit = false, assetBase, delive
   const fileTitle = title ?? (extractDocumentTitle(masterSource) || masterName);
   // INLINED delivery (#364): embed the chrome + display bytes so the file needs no network at all.
   const inline = delivery === 'inlined' ? readInlineChrome() : undefined;
-  const html = emitSingleFileShell({ source: packagedSource, title: fileTitle, edit, editable, assetBase, inline });
+  const html = emitSingleFileShell({ source: packagedSource, title: fileTitle, edit, editable, assetBase, inline, master: masterName });   // #630: its name heads the include chain
   return { html, master: masterName, editable, childSrcs, websitePages, type, embeddedAssets, delivery };
 }

@@ -19,12 +19,9 @@
 // byte-identical by construction.
 
 import { isEnscribeTag } from '../lib/ast-helpers.js';
+import { joinPath } from '../../core/paths.js';
 
 const NON_REBASABLE = /^(?:[a-z][a-z0-9+.-]*:|\/|@|#)/i;
-
-function joinRel(dir, src) {
-  return dir ? `${dir}/${src}` : src;
-}
 
 function rebaseSubtree(node, dir) {
   if (!node || typeof node !== 'object') return;
@@ -34,7 +31,7 @@ function rebaseSubtree(node, dir) {
   if (isEnscribeTag(node, 'data')) return;
   if (isEnscribeTag(node) && typeof node.kwargs?.src === 'string' && node.kwargs.src !== '') {
     const src = node.kwargs.src;
-    if (!NON_REBASABLE.test(src)) node.kwargs = { ...node.kwargs, src: joinRel(dir, src) };
+    if (!NON_REBASABLE.test(src)) node.kwargs = { ...node.kwargs, src: joinPath(dir, src) };   // the one spelling (core/paths.js)
   }
   if (Array.isArray(node.content)) for (const c of node.content) rebaseSubtree(c, dir);
   if (Array.isArray(node.children)) for (const c of node.children) rebaseSubtree(c, dir);

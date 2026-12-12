@@ -30,15 +30,18 @@
 // "decide during the build" judgment slices — see #190.
 
 import { isEnscribeTag } from '../core/tag.js';
+import { composeRel, dirOf } from '../core/paths.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { BACK_MATTER_TAGS } from '../interpreter/lib/back-matter.js';
+import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
 
-// The tagnames that, carrying a `src`, name a child file the master assembles in:
-// `<section>` (the article spine) plus every book-part shorthand (the book spine).
-// BOOK_PART_SHORTHANDS is the gate's own authority for "what expands to a book-part",
-// so keying off it means the assembler resolves exactly the tags the gate later
-// structures — add a book-part shorthand once and both move together (no drift).
-export const MASTER_SRC_TAGS = new Set(['section', ...BOOK_PART_SHORTHANDS]);
+// The tagnames that, carrying a `src`, name a file (master-document.md §Structure entries): exactly the
+// structural elements — the sections at every depth (SECTION_TAGNAMES, the vocab's `sections`
+// category) and every book part, in its short spelling (BOOK_PART_SHORTHANDS, the gate's own authority
+// for "what expands to a book-part") and in its full one (`book-part`, what each shorthand expands to).
+// Built from those two lists, so a section depth or a book-part shorthand added once moves the
+// assembler with it (#620: a sub-section and a full-spelling book part used to lose their file).
+export const MASTER_SRC_TAGS = new Set([...SECTION_TAGNAMES, ...BOOK_PART_SHORTHANDS, 'book-part']);
 
 /**
  * True iff `node` is a master structure entry that pulls its content from a child
@@ -57,6 +60,10 @@ export function isMasterSrcEntry(node) {
  */
 export function isIncludeEntry(node) {
   return isEnscribeTag(node, 'include') && node.kwargs?.src != null;
+}
+
+function isSourceEntry(node) {
+  return isMasterSrcEntry(node) || isIncludeEntry(node);
 }
 
 /**
@@ -82,33 +89,26 @@ export function isIncludeEntry(node) {
  * assembleMasterDocument on the src path).
  */
 export function hasMasterSrcEntries(tree) {
-  return (tree?.children ?? []).some((n) => isMasterSrcEntry(n) || isIncludeEntry(n));
+  return (tree?.children ?? []).some(isSourceEntry);
 }
 
-/**
- * POSIX-relative composition: a `src` written inside the file at `baseSrc` (a
- * master-relative path, '' for the master itself) resolves against that file's
- * directory — the universal including-file rule (§Path resolution), applied
- * recursively. Absolute paths and URLs pass through.
- */
-export function composeRel(baseSrc, src) {
-  if (!src || src.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
-  const slash = baseSrc.lastIndexOf('/');
-  const dir = slash >= 0 ? baseSrc.slice(0, slash) : '';
-  return dir ? `${dir}/${src}` : src;
-}
+// The one spelling of a path (master-document.md §Path resolution, "One spelling"): composed in
+// core/paths.js, re-exported here for the package's existing public export.
+export { composeRel };
 
 /**
  * The `<include src>` targets of a parsed tree's top level, composed against the
  * file's own (master-relative) path — the discovery primitive the browser's
- * transitive prefetch and the live-folder copy closure share (#424). Deduped,
- * document order.
+ * transitive prefetch and the live-folder copy closure share (#424). When following
+ * a child, include structural sources in the same walk (#620). Deduped, document order.
+ * The `structural` switch and this second statement of "what names a file" go when assembly itself
+ * becomes the discovery (#633).
  */
-export function collectIncludeSrcs(tree, baseSrc = '') {
+export function collectIncludeSrcs(tree, baseSrc = '', { structural = false } = {}) {
   return [
     ...new Set(
       (tree.children ?? [])
-        .filter(isIncludeEntry)
+        .filter(structural ? isSourceEntry : isIncludeEntry)
         .map((n) => composeRel(baseSrc, n.kwargs.src)),
     ),
   ];
@@ -151,52 +151,13 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
   // is caught one traversal later, when a non-master file re-enters the chain — but the
   // marker then names the sub-cycle rather than the full chain. Callers that know their
   // own file name should pass it.
-  const rootChain = selfSrc ? [selfSrc] : [];
+  // #630: the master's own name in the one spelling, like every name in the chain.
+  const rootChain = selfSrc ? [composeRel('', selfSrc)] : [];
   const out = [];
 
   for (const node of master.children ?? []) {
-    // A `src` structure entry — `<section src>` / `<chapter src>` / `<preface src>`
-    // / … : content comes from the child file.
-    if (isMasterSrcEntry(node)) {
-      const src = node.kwargs.src;
-      // The pipe title keeps what the author wrote, as an inline chapter's does (#506, Ariel's ruling D2:
-      // nothing is trimmed): only the ASCII spacing around the raw pipe text goes, as the parser drops it
-      // for an inline tag — JS trim() would also strip a no-break or an ideographic space.
-      const pipeTitle = typeof node.content === 'string' ? node.content.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
-
-      let childBody;
-      let childMetaTitle = '';
-      try {
-        const loaded = loadFileBody(src, [...rootChain, src], ctx, { chapterScopeBibs: true });
-        childBody = loaded.body;
-        childMetaTitle = loaded.metaTitle;
-      } catch (err) {
-        // Always-renders (#413 S1): a missing/unreadable child NEVER crashes the build. BOTH channels:
-        // (1) the warn() below → file.message → CLI stderr + recap / browser console (already wired);
-        // (2) a visible FLAGGED placeholder in the error family (the ⚠ role=alert block), replacing the
-        // former bare unstyled paragraph that read like content. The chapter marker is still emitted
-        // below, so the chapter keeps its number/title and renders this placeholder as its body.
-        warn(`master: could not load <${node.tagname} src="${src}">: ${err.message}`);
-        childBody = [masterSrcErrorNode(src, `could not load ${node.tagname} source "${src}": ${err.message}`)];
-      }
-
-      // Title precedence (spec): inline pipe override > child file title > "Title Missing".
-      const title = pipeTitle || childMetaTitle || 'Title Missing';
-
-      // Emit a structure marker carrying the resolved title (the tagname is
-      // preserved, so a `<chapter src>` stays `<chapter>` for the gate to expand
-      // into a `<book-part>`), then the child body as following siblings — the flat
-      // shape enscribeSectionNesting / enscribeBookStructuring absorb.
-      out.push({ ...node, kwargs: stripSrc(node.kwargs), content: title });
-      out.push(...childBody);
-      continue;
-    }
-
-    // The `<include>` primitive (#424): splice the file's content at the call site,
-    // as if typed there — no marker node, no structure. Chain starts empty (the
-    // master is the unnamed origin of every include chain).
-    if (isIncludeEntry(node)) {
-      out.push(...spliceInclude(node, '', rootChain, ctx));
+    if (isSourceEntry(node)) {
+      out.push(...spliceSource(node, '', rootChain, ctx));
       continue;
     }
 
@@ -223,27 +184,21 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * Load a file and prepare its top-level body for splicing (#190 structural children,
  * #424 includes — one loader, so the sugar and the primitive cannot diverge):
  * strip the file's own <meta>/<config> (document-wide apparatus only the master
- * declares), hoist + rebase its <data>, resolve its own `<include>` entries
+ * declares), hoist + rebase its <data>, resolve its own source entries
  * recursively (paths composed file-relative — §Path resolution), and stamp every
  * body node with the file's directory for the #408 src-rebase pass.
  *
  * @param {string}   src   - the file's master-relative path
  * @param {string[]} chain - the include chain that led here (for cycle detection)
  * @param {object}   ctx   - { readFile, resolve, parse, warn }
- * @param {object}   [o]
- * @param {boolean}  [o.chapterScopeBibs=false] - #190 split_bib: a STRUCTURAL child's
- *   <bibliography> is that chapter's (marked chapter-scoped). An include's is NOT —
- *   included content is "typed there", so its <bibliography> means whatever it would
- *   mean written at the call site.
  * @returns {{ body: object[], metaTitle: string }}
  */
-function loadFileBody(src, chain, ctx, { chapterScopeBibs = false } = {}) {
+function loadFileBody(src, chain, ctx) {
   const tree = ctx.parse(ctx.readFile(ctx.resolve(src)));
   const kids = tree.children ?? [];
   const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
   const metaTitle = meta?.kwargs?.title ?? '';
-  const srcSlash = src.lastIndexOf('/');
-  const srcDir = srcSlash >= 0 ? src.slice(0, srcSlash) : '';
+  const srcDir = dirOf(src);
 
   const body = [];
   for (const c of kids) {
@@ -259,17 +214,18 @@ function loadFileBody(src, chain, ctx, { chapterScopeBibs = false } = {}) {
       continue;
     }
     if (isEnscribeTag(c) && CHILD_STRIP_APPARATUS.has(c.tagname)) continue;
-    // A nested `<include>` inside this file: splice it here, file-relative (#424).
-    if (isIncludeEntry(c)) {
-      body.push(...spliceInclude(c, src, chain, ctx));
+    if (isSourceEntry(c)) {
+      body.push(...spliceSource(c, src, chain, ctx));
       continue;
     }
     let node = c;
     if (isEnscribeTag(c, 'data')) node = rebaseChildData(c, src);
-    else if (chapterScopeBibs && isEnscribeTag(c, 'bibliography')) {
-      // #190 split_bib: a <bibliography> in a CHILD's body is that chapter's
-      // bibliography. Mark it so book-structuring keeps it INSIDE the book-part — a
-      // flat sibling is otherwise routed to back-matter (a BACK_MATTER_TAGS boundary).
+    else if (isEnscribeTag(c, 'bibliography')) {
+      // #190 split_bib, #620 (Ariel's ruling (a)): a <bibliography> in any file the master names — by
+      // any route, at any depth — stands where that file is spliced, so inside a chapter it is that
+      // chapter's list (master-document.md §Citations). Mark it so book-structuring keeps it in place,
+      // INSIDE the book-part — a flat sibling is otherwise routed to back-matter (a BACK_MATTER_TAGS
+      // boundary). Only the master's own text holds the book-level marker (#628).
       node = { ...c, kwargs: { ...c.kwargs, 'chapter-scoped': true } };
     }
     // #408: stamp body nodes with the file's directory so the src-rebase pass
@@ -282,38 +238,70 @@ function loadFileBody(src, chain, ctx, { chapterScopeBibs = false } = {}) {
   return { body, metaTitle };
 }
 
-/**
- * Splice one `<include src=…>` entry (#424): resolve the target file-relative to the
- * including file, detect cycles against the chain, and return the spliced body nodes
- * (or the visible cycle/load-failure degrade — always-renders, never a silent drop).
- *
- * @param {object}   node    - the include entry node
- * @param {string}   baseSrc - the including file's master-relative path ('' = the master)
- * @param {string[]} chain   - master-relative paths currently being spliced (ancestors)
- * @param {object}   ctx     - { readFile, resolve, parse, warn }
- * @returns {object[]} the nodes to splice in
- */
-function spliceInclude(node, baseSrc, chain, ctx) {
+// A source entry: an `<include>` is a splice of its file; a structural entry is its element's marker
+// followed by the same splice (`<section src=f | T>` is `<section | T>` + `<include src=f>`). Both
+// kinds occur in any loaded file and share one ancestor chain. Only the splice can fail: on a cycle or
+// an unreadable file it becomes the flagged box, and a structural entry's element still opens with
+// its title and number (master-document.md §Recursion and cycles).
+function spliceSource(node, baseSrc, chain, ctx) {
   const composed = composeRel(baseSrc, node.kwargs.src);
+  const structural = isMasterSrcEntry(node);
 
+  let body;
+  let metaTitle = '';
   // Cycle detection (§Recursion and cycles): the chain of including files is
   // tracked; re-entering a file already being spliced is the one prohibited
-  // topology. The offending include renders a visible marker naming the cycle,
-  // that splice is skipped, and assembly continues. (The same file included at
-  // two DIFFERENT sites is not a cycle — the chain only holds ancestors.)
+  // topology. The offending splice renders a visible marker naming the cycle,
+  // is skipped, and assembly continues. (The same file included at two
+  // DIFFERENT sites is not a cycle — the chain only holds ancestors.)
   if (chain.includes(composed)) {
     const cycle = [...chain.slice(chain.indexOf(composed)), composed];
     const display = cycle.join(' → ');
     ctx.warn(`include: cycle detected — the splice is skipped: ${display}`);
-    return [includeErrorNode(node.kwargs.src, `include cycle: ${display}`)];
+    body = [includeErrorNode(node.kwargs.src, `include cycle: ${display}`)];
+  } else {
+    try {
+      ({ body, metaTitle } = loadFileBody(composed, [...chain, composed], ctx));
+    } catch (err) {
+      // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
+      // and path as the author wrote them, the path they resolved to inside the document when that
+      // differs, then the reason — never a path from the author's computer (#574). A structural
+      // entry's marker (its number and title, #413 S1) is still emitted below.
+      const written = node.kwargs.src;
+      const resolved = composed !== written ? ` (resolved "${composed}")` : '';
+      const sentence = `could not load <${node.tagname} src=${asWritten(written)}>${resolved}: ${readFailureReason(err)}`;
+      ctx.warn(`include: ${sentence}`);
+      body = [structural ? masterSrcErrorNode(written, sentence) : includeErrorNode(written, sentence)];
+    }
   }
+  if (!structural) return body;
 
-  try {
-    return loadFileBody(composed, [...chain, composed], ctx).body;
-  } catch (err) {
-    ctx.warn(`include: could not load <include src="${node.kwargs.src}"> (resolved "${composed}"): ${err.message}`);
-    return [includeErrorNode(node.kwargs.src, `could not load "${composed}": ${err.message}`)];
+  // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title.
+  const pipeTitle = typeof node.content === 'string' ? node.content.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
+  // Title precedence (spec): inline pipe override > the file's own title > "Title Missing".
+  const title = pipeTitle || metaTitle || 'Title Missing';
+  return [{ ...node, kwargs: stripSrc(node.kwargs), content: title }, ...body];
+}
+
+// A `src` value spelled as an author writes it in a tag: bare when it can be (`src=ch/one.emd`), quoted
+// only when it must be (a space, a `>` or a `|` would end a bare value).
+function asWritten(src) {
+  if (src !== '' && !/[\s"'>|]/.test(src)) return src;
+  return src.includes('"') ? `'${src}'` : `"${src}"`;
+}
+
+// The reason a file could not be read, in words that hold no path from the author's computer. A Node
+// file-system error names the absolute path it tried (`ENOENT: no such file or directory, open
+// '/home/…'`), so its plain description is kept and the path is not (#574; master-document.md
+// §Recursion and cycles, "A file that cannot be read"). Other readers' reasons — the browser's
+// `HTTP 404 Not Found`, an editor's in-memory map — carry no such path.
+function readFailureReason(err) {
+  const message = String(err?.message ?? err);
+  if (typeof err?.path === 'string' && err.path !== '') {
+    const plain = /^[A-Z][A-Z0-9_]*: ([^,]+)/.exec(message);
+    return plain ? plain[1] : message.split(err.path).join('…');
   }
+  return message;
 }
 
 // A visible `__include-error` marker node (rendered by includeErrorHandler as a
@@ -359,20 +347,9 @@ function stripSrc(kwargs) {
   return rest;
 }
 
-// Rewrite a child-relative asset/library `src` to master-relative: prefix it with the
-// child file's directory, so the build's single master-relative resolve (assetsDir =
-// masterDir for the CLI, the master URL for the browser preload) finds it. Absolute
-// paths and URLs (http:, data:, …) are not child-relative — leave them. POSIX-style
-// relative joining only (no node:path — this module runs in the browser too).
-function rebaseSrc(childSrc, src) {
-  if (!src || src.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
-  const slash = childSrc.lastIndexOf('/');
-  const dir = slash >= 0 ? childSrc.slice(0, slash) : '';
-  return dir ? `${dir}/${src}` : src;
-}
-
 // A hoisted child <data>'s `src`s are authored relative to the child; rewrite them
-// master-relative (#190). At parse stage <data> content is a raw string (the recursive
+// master-relative (#190), in the one spelling (composeRel — the same composition every named
+// file gets). At parse stage <data> content is a raw string (the recursive
 // parser structures it later), so the rewrite is a string transform over the src
 // ATTRIBUTES of src-bearing apparatus only (DATA_SRC_RE's pipe guard skips inline content).
 function rebaseChildData(dataNode, childSrc) {
@@ -380,7 +357,7 @@ function rebaseChildData(dataNode, childSrc) {
   const content = dataNode.content.replace(DATA_SRC_RE, (_m, pre, val) => {
     const q = (val[0] === '"' || val[0] === "'") ? val[0] : '';
     const raw = q ? val.slice(1, -1) : val;
-    return `${pre}${q}${rebaseSrc(childSrc, raw)}${q}`;
+    return `${pre}${q}${composeRel(childSrc, raw)}${q}`;
   });
   return content === dataNode.content ? dataNode : { ...dataNode, content };
 }

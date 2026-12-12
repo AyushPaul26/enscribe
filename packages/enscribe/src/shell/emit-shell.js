@@ -282,6 +282,13 @@ ${NOSCRIPT_FALLBACK}
 `;
 }
 
+// #630: the master's own file name heads the include chain on every surface, as the command line's
+// `basename(path)` does. The single file carries it to the mount (its children, when it has any, load
+// from the web and are named relative to it). JSON with `<` escaped, so a name cannot end the script.
+function masterNameLine(master) {
+  return master ? `\n  opts.masterName = ${JSON.stringify(String(master)).replace(/</g, '\\u003c')};` : '';
+}
+
 /**
  * Emit a SINGLE self-contained HTML file for ONE document (delivery-modes.md §Single-file). Unlike
  * `emitLiveShell` (which references a master FETCHED at runtime), this EMBEDS the document's `.emd`
@@ -305,9 +312,11 @@ ${NOSCRIPT_FALLBACK}
  *   INLINED delivery (#364): embed the chrome + display assets so the file opens from `file://` with NO
  *   network (the source is already embedded). The editor (when `editable`) rides `assets.editor` unless
  *   `inline.editor` (bundled editor bytes, #365) is given. Bytes are read by the caller (build-live.js).
+ * @param {string} [opts.master] - the master's own file name, handed to the mount so it heads the
+ *   include chain as on the command line (#630).
  * @returns {string} the single-file HTML.
  */
-export function emitSingleFileShell({ source, title, edit = false, editable = true, assetBase, assets, inline, headExtra = '' } = {}) {
+export function emitSingleFileShell({ source, title, edit = false, editable = true, assetBase, assets, inline, headExtra = '', master } = {}) {
   if (typeof source !== 'string') {
     throw new Error('emitSingleFileShell: `source` (the document .emd text) is required');
   }
@@ -337,6 +346,7 @@ export function emitSingleFileShell({ source, title, edit = false, editable = tr
         `  if (new URLSearchParams(location.search).has('edit')) opts.edit = true;`
       : `  // Render-only: external <… src> children are not embedded (one document). Editing is disabled.\n` +
         `  const opts = { documentFontsCss: 'skip', katexCss: 'skip' };`;
+    const masterLineInline = masterNameLine(master);
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -362,7 +372,7 @@ ${editorTemplate}${NOSCRIPT_FALLBACK}
 ${inlineScriptTag(inline.engine)}
 
 <script type="module">
-${editBootstrapInline}
+${editBootstrapInline}${masterLineInline}
 
   // Read the EMBEDDED source (no fetch of the document) and mount it. mountLiveDocument runs the same
   // <meta type> dispatch + edit switch as the served mountLiveShell, only without the master fetch.
@@ -399,6 +409,7 @@ ${editBootstrapInline}
     : `  // Render-only: this document pulls in external <… src> children, which a single self-contained
   // file does not embed (one document only). Editing is disabled; children load from the web at render.
   const opts = {};`;
+  const masterLine = masterNameLine(master);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -428,7 +439,7 @@ ${NOSCRIPT_FALLBACK}
 <script src="${a.engine}"></script>
 
 <script type="module">
-${editBootstrap}
+${editBootstrap}${masterLine}
 
   // Read the EMBEDDED source (no fetch of the document) and mount it. mountLiveDocument runs the same
   // <meta type> dispatch + edit switch as the served mountLiveShell, only without the master fetch.

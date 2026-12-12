@@ -389,9 +389,14 @@ export function resolveRoute(chapter, hash, model) {
  *   read from `sources`, not from here)
  * @param {string|null} [opts.pageSlug] - the website page slug when this book edits as a website
  *   sub-view (so the rebuilt model's rail/route hrefs are `?page=<slug>&chapter=…`); null standalone.
+ * @param {string} [opts.masterName] - the master's own file name, heading the include chain as in
+ *   read mode (#630).
+ * @param {(src: string) => string} [opts.readFallback] - reads a file the book names that is not in
+ *   `sources` (a section file or an included file, at any depth — #620), as read mode reads it: its
+ *   fetched text, or the same error a failed fetch gives. Without it such a file is an error.
  * @returns {{ rebuild: () => { numbered: object, file: object, model: object } }}
  */
-export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null }) {
+export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null, masterName = '', readFallback = null }) {
   // Memoize parse by source string; return a CLONE so the cached tree stays pristine while
   // runSync mutates the assembled clones. Cache-miss == a source seen for the first time
   // (the edited chapter on each edit), so exactly one re-parse per edit.
@@ -412,10 +417,12 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
       resolve: (rel) => rel,
       readFile: (src) => {
         const text = sources.get(src);
-        if (text == null) throw new Error(`createIncrementalRebuilder: no in-memory source for "${src}"`);
-        return text;
+        if (text != null) return text;
+        if (readFallback) return readFallback(src);
+        throw new Error(`createIncrementalRebuilder: no in-memory source for "${src}"`);
       },
       warn: () => {},
+      selfSrc: masterName,
     });
     const numbered = proc.runSync(tree, file);
     const model = buildLiveBook({ numbered, file, pageSlug });

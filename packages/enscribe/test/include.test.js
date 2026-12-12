@@ -73,6 +73,129 @@ export function run() {
     passed++;
   }
 
+  // #620: a chapter can supply a section from a file beside it, just like the master.
+  {
+    const warnings = [], reads = [];
+    const html = render({
+      'master.emd': '<meta type=book title="Two" />\n\n<chapter src=ch/ch1.emd />\n',
+      'ch/ch1.emd': '<meta title="Chapter One" />\n\n<section src=sub.emd />\n\nAfter the section file.\n',
+      'ch/sub.emd': '<meta title="Sub Section" />\n\nSub section words.\n\n<include src=more.emd />\n',
+      'ch/more.emd': 'More words.\n',
+    }, 'master.emd', warnings, reads);
+    assert.deepEqual(reads, ['ch/ch1.emd', 'ch/sub.emd', 'ch/more.emd']);
+    assert.match(html, /<section>[\s\S]*?<h3>Sub Section<\/h3>[\s\S]*?Sub section words\.[\s\S]*?More words\.[\s\S]*?After the section file\.[\s\S]*?<\/section>/);
+    assert.deepEqual(warnings, []);
+    console.log('PASS: #620 — a chapter splices its sourced section and inner include in place');
+    passed++;
+  }
+
+  {
+    const warnings = [];
+    const html = render({
+      'master.emd': '<meta type=article title="T" />\n\n<include src=part.emd />\n',
+      'part.emd': '<section src=./part.emd />\n\n<section src=missing.emd | Still here>\n\nAfter.\n',
+    }, 'master.emd', warnings);
+    assert.match(html, /include cycle: part\.emd → part\.emd/);
+    assert.match(html, /Still here[\s\S]*?enscribe-master-src-error[\s\S]*?After\./);
+    assert.ok(warnings.some((m) => m.includes('cycle detected')));
+    assert.ok(warnings.includes('include: could not load <section src=missing.emd>: no such file: missing.emd'),
+      'a missing section file named in a loaded file: the one wording (no "resolved" when it is the path as written)');
+    console.log('PASS: #620 — a nested cycle or missing section is visible and assembly continues');
+    passed++;
+  }
+
+  // #620: a section (or chapter) entry whose file closes a loop keeps its element — its heading and
+  // number — with the loop box as its body, exactly as a missing file does (master-document.md
+  // §Recursion and cycles: `<section src=f | T>` is `<section | T>` + the include, and only the
+  // include fails).
+  {
+    const warnings = [];
+    const html = render({
+      'book.emd': '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<chapter src=book.emd | Again>\n\nAfter again.\n',
+      'ch/one.emd': '<meta title="One" />\n\nOne words.\n\n<section src=one.emd | Self>\n\nAfter self.\n',
+    }, 'book.emd', warnings);
+    assert.match(html, /<h3>Self<\/h3>[\s\S]*?include cycle: ch\/one\.emd → ch\/one\.emd[\s\S]*?After self\./,
+      'the section that names its own file keeps its heading; the loop box is its body');
+    assert.match(html, /<h2>Again<\/h2>[\s\S]*?include cycle: book\.emd → book\.emd[\s\S]*?After again\./,
+      'a chapter that names the master keeps its heading too');
+    assert.equal(warnings.filter((w) => w.includes('cycle')).length, 2, 'one warning per loop');
+    console.log('PASS: #620 — a section or chapter whose file closes a loop keeps its heading, the loop box as its body');
+    passed++;
+  }
+
+  // #620: every structural element can come from a file — the sections at every depth and the book
+  // parts in both spellings (master-document.md §Structure entries), in the master and in any file it
+  // names. Before, a sub-section, a sub-sub-section and a `<book-part type=… src>` showed their heading
+  // and lost their file's text with no message.
+  {
+    const warnings = [];
+    const article = render({
+      'master.emd': '<meta type=article title="T" />\n\n<section src=sec.emd | Sec>\n\nAfter sec.\n\n<sub-section src=top-sub.emd | Top sub>\n',
+      'sec.emd': 'Sec words.\n\n<sub-section src=parts/sub.emd | Sub>\n',
+      'parts/sub.emd': 'Sub words.\n\n<sub-sub-section src=deep.emd | Deep>\n',
+      'parts/deep.emd': 'Deep words.\n',
+      'top-sub.emd': 'Top sub words.\n',
+    }, 'master.emd', warnings);
+    assert.match(article,
+      /<h2>Sec<\/h2>[\s\S]*?Sec words\.[\s\S]*?<h3>Sub<\/h3>[\s\S]*?Sub words\.[\s\S]*?<h4>Deep<\/h4>[\s\S]*?Deep words\.[\s\S]*?After sec\.[\s\S]*?<h3>Top sub<\/h3>[\s\S]*?Top sub words\./,
+      'a sub-section and a sub-sub-section bring their files in, in the master and below it');
+    const book = render({
+      'book.emd': '<meta type=book title="B" />\n\n<book-part type=chapter src=ch.emd | Canonical>\n\nAfter canonical.\n',
+      'ch.emd': 'Chapter words.\n\n<book-part type=appendix src=app.emd | Notes>\n',
+      'app.emd': 'Appendix words.\n',
+    }, 'book.emd', warnings);
+    assert.match(book, /<h2>Canonical<\/h2>[\s\S]*?Chapter words\./, 'a `<book-part type=chapter src>` brings its file in');
+    assert.match(book, /Notes[\s\S]*?Appendix words\./, 'a `<book-part>` named inside a chapter file brings its file in');
+    assert.deepEqual(warnings, [], 'no warning');
+    console.log('PASS: #620 — sub-sections, sub-sub-sections and `<book-part>` in its full spelling can come from a file');
+    passed++;
+  }
+
+  // #620, Ariel's ruling (a): a reference list stands where its file is spliced. In any file the master
+  // names, by any route (a section tag, an include) and at any depth, a `<bibliography>` inside a chapter
+  // is that chapter's list — as if typed in the chapter's own file (master-document.md §Citations).
+  {
+    const LIB = '<data>\n<library bibtex |\n@book{h1, title={Herons}, year=2001}\n@book{h2, title={Egrets}, year=2002}\n@book{h3, title={Storks}, year=2003}\n>\n</data>\n';
+    const bookOf = (files) => render({ 'book.emd': `<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<include src=between.emd />\n\n<chapter src=ch/two.emd />\n\n${LIB}`, ...files }, 'book.emd');
+    const base = {
+      'between.emd': 'Between cites <cite @h2>.\n',
+      'ch/two.emd': '<meta title="Two" />\n\nTwo cites <cite @h3>.\n',
+    };
+    // the list in a file that the chapter file INCLUDES (today: the book's list, at the end)
+    const viaInclude = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<include src=refs.emd />\n', 'ch/refs.emd': '<bibliography />\n' });
+    // the list in a SECTION file inside the chapter file
+    const viaSection = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<section src=refs.emd | Sources>\n', 'ch/refs.emd': '<bibliography />\n' });
+    // the list typed in the chapter file itself — the reference both must equal
+    const typed = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<bibliography />\n' });
+    const chapterOne = (html) => html.slice(html.indexOf('<h2>One</h2>'), html.indexOf('<h2>Two</h2>'));
+    for (const [label, html] of [['typed in the chapter file', typed], ['included into the chapter file', viaInclude], ['in a section file', viaSection]]) {
+      const one = chapterOne(html);
+      assert.match(one, /<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?<\/bibliography>/, `${label}: chapter One holds its own list`);
+      assert.ok(!/csl-entry-id="h3"/.test(one), `${label}: chapter One's list does not hold chapter Two's reference`);
+      assert.ok(!/<book-back>[\s\S]*<bibliography>/.test(html), `${label}: no book-level list at the end`);
+    }
+    // a list in a file the MASTER includes between two chapters stands inside the chapter before it
+    const between = bookOf({ ...base, 'between.emd': 'Between cites <cite @h2>.\n\n<bibliography />\n', 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n' });
+    assert.match(chapterOne(between), /<bibliography>[\s\S]*?csl-entry-id="h2"[\s\S]*?<\/bibliography>/, 'an included list between chapters is the chapter-before\'s list');
+    assert.ok(!/<book-back>[\s\S]*<bibliography>/.test(between), 'and not the book\'s');
+    // a list in a file the master includes BEFORE the first chapter stands at book level: the book's list
+    const front = render({
+      'book.emd': `<meta type=book title="B" />\n\nLead cites <cite @h3>.\n\n<include src=front.emd />\n\n<chapter src=ch/one.emd />\n\n${LIB}`,
+      'front.emd': 'Front words.\n\n<bibliography />\n',
+      'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n',
+    }, 'book.emd');
+    assert.match(front, /<book-back>[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"/, 'a list standing before the first chapter is the book\'s list');
+    assert.ok(!/<book-front>[\s\S]*?<bibliography>[\s\S]*?<\/book-front>/.test(front), 'and no empty list is left in the front matter');
+    // an article is unchanged: a section file's list is the article's list, at its end
+    const article = render({
+      'a.emd': `<meta type=article title="A" />\n\nLead cites <cite @h1>.\n\n<section src=s.emd | S>\n\n<section | Next>\n\nNext cites <cite @h3>.\n\n${LIB}`,
+      's.emd': 'S cites <cite @h2>.\n\n<bibliography />\n',
+    }, 'a.emd');
+    assert.match(article, /<article-back>[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h3"/, 'article: the list is the article\'s, at its end');
+    console.log('PASS: #620 — a reference list in any named file, by any route, is the list of the chapter it stands in');
+    passed++;
+  }
+
   // ── structure crosses the boundary: deepest-open-container ──────────────────
   {
     // chapter1.emd ends with an OPEN sub-section (the spec's own example): master
@@ -160,9 +283,10 @@ export function run() {
     assert.match(html, /enscribe-master-src-error/, 'S1: the missing child renders the master-src error family flag (not a bare <p>)');
     assert.match(html, /role="alert"/, 'S1: the placeholder carries role=alert so the family CSS styles it');
     // (the pipeline typography turns the message's straight quotes into curly quotes, hence the . for the quote)
-    assert.match(html, /could not load chapter source .missing\.emd./, 'S1: the flag names the missing source');
-    // Channel 2 — the stream warning names the failure:
-    assert.ok(warnings.some((w) => /master: could not load <chapter src="missing\.emd">/.test(w)),
+    // #620: one wording for both kinds of entry, on the page and in the message.
+    assert.match(html, /could not load &#x3C;chapter src=missing\.emd>: no such file: missing\.emd/, 'S1: the flag names the tag and the missing source as written');
+    // Channel 2 — the stream warning names the failure, in the same words:
+    assert.ok(warnings.some((w) => w === 'include: could not load <chapter src=missing.emd>: no such file: missing.emd'),
       'S1: the CLI/console warning names the missing chapter source (second channel)');
     // Never-fail: the chapter is still emitted as a numbered book-part — it keeps its number/title.
     assert.match(html, /Chapter one body/, 'S1: the sibling chapter still renders (assembly continues)');
@@ -248,5 +372,6 @@ export function run() {
     passed++;
   }
 
-  console.log(`include (#424, #426): ${passed}/10 passed`);
+  console.log(`include (#424, #426, #620): ${passed}/17 passed`);
+  assert.equal(passed, 17, 'every include case ran');
 }

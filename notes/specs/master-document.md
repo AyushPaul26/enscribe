@@ -60,6 +60,8 @@ A kwarg-only entry with no pipe body self-closes — `<section src="section_1.em
 
 The same `src` / pipe-title forms apply to every structural element the document's `type` allows — in a book, `<chapter src="chapter_1.emd" />`, `<preface src="preface.emd" />`, `<appendix src="appendix.emd" | Notation>`, … assemble exactly as `<section src>` does in an article. The assembler is document-class-agnostic: it stitches the resolved children into one flat tree and the pipeline structures that tree as an `<article>` or a `<book>` (front/body/back) according to `<meta type>`. (A child file's own `<meta>` supplies only its fallback title; per-child author/date in that `<meta>` is not assembled — author a book-part's author as a loose `<author>` in the child body.)
 
+The elements that can name a file are exactly the structural ones: the sections at every depth (`<section>`, `<sub-section>`, `<sub-sub-section>`) and every book part, in its short spelling (`<chapter>`, `<preface>`, `<appendix>`, …) and in its full one (`<book-part type=chapter src=…>`). The set is the union of the two lists the rest of the system already keeps, the section tags and the book-part shorthands, plus `book-part` itself; there is no third list. They name a file the same way in the master and in any file the master names, at any depth (§Transclusion).
+
 Title precedence: an inline pipe title wins over the child file's title. If neither is present, the title renders as "Title Missing" (always-render).
 
 `src` paths are relative to the **including file** — each file resolves the paths it writes against
@@ -129,7 +131,10 @@ spec-ahead-of-code markers: every clause below is realized behavior.)*
 
    > `<section src=f.emd | Title>` ≡ `<section | Title>` immediately followed by `<include src=f.emd>`
 
-   and likewise for every element that accepts `src` content sourcing. `<include>` is implemented
+   and likewise for every element that accepts `src` content sourcing. The equivalence holds at
+   every depth: a structural form written in a file that was itself named (a section file named by
+   a chapter file, a chapter file named by an included file) is assembled exactly as in the master,
+   by the one loader that splices an `<include>`. `<include>` is implemented
    (#424): the assembler splices it on every surface (CLI render + builds, the live paths — the
    browser prefetch closes over nested includes), and a minipage's sealed body rejects it visibly
    (no outward pulls).
@@ -141,12 +146,38 @@ the paths it writes against its own directory (§Structure entries states the sa
 one-level case). This is the rule assets and per-chapter libraries already follow, and the LaTeX
 `\input` intuition.
 
+**One spelling.** A path is composed once, where it is written: the including file's folder
+joined to the written path, with `.` and empty segments dropped and each `..` resolved against the
+segment before it. A `..` with nothing before it, a path starting with `/`, and a URL are kept as
+written (whether a document may name a file outside its own folder is #625's question). The result
+is the file's one name, relative to the master's folder, and every surface uses that name and no
+other: to read the file, to fetch it, to copy it into a live folder, and to recognize a cycle. The
+master's own entries are spelled the same way, so `./part.emd` written in the master and `part.emd`
+written beside it name one file. The same composition places the paths a named file writes for its
+assets and its `<data>` (§Citations; `src-rebase`).
+
 ### Recursion and cycles
 
 Includes may include, to any depth — there is **no fixed depth limit**; the only prohibited topology
 is a **cycle**. A cycle is detected at assembly time (the chain of including files is tracked) and
 degrades visibly per always-renders: the offending include renders as a flagged marker naming the
 cycle (`??include cycle: a.emd → b.emd → a.emd??`), that splice is skipped, and assembly continues.
+The chain begins with the master's own name on every surface (the command line, the live page, the
+editors, each page master of a website, named as the static build names it: its file name, or
+`index.emd` for a page given as a folder), so a file
+that leads back to the master is caught at its first return, the same way live and built.
+
+A structural entry keeps its element whatever happens to its file: when the file closes a cycle or
+cannot be read, the element still opens with its title and number, and the flagged marker is its
+body (`<section src=f | T>` is `<section | T>` followed by the include, and only the include
+fails). An `<include>` opens nothing, so its marker stands alone.
+
+**A file that cannot be read** is flagged where it stands, in both channels, in one wording for both
+kinds of entry: `could not load <section src=missing.emd> (resolved "ch/missing.emd"): no such
+file or directory` — the tag and path as the author wrote them (the path bare, quoted only where a
+bare value could not hold it), the path they resolved to inside
+the document when it differs, then the reason. The marker on the page never shows a path from the
+author's computer (a built page is published); the terminal message may.
 The same file included at **two different sites** is *not* a cycle and is legal — pure substitution
 means it reads exactly as if its text were typed at both places (each splice is independent; ids
 duplicated by double inclusion are handled by the ordinary duplicate-id diagnostics, not by the
@@ -339,7 +370,7 @@ All `<library>` sources — the master's and any per-chapter ones — merge into
 
 Bibliography *display* can be per-chapter: a `<bibliography>` at a chapter's end lists the references that chapter cites (bookdown's `split_bib` behavior), drawn from the merged registry; a `<bibliography>` at book level lists everything. A chapter's own `<library>` is colocation of its sources, not an isolated registry — so a chapter citing a master-library reference still renders.
 
-A reference cited in more than one chapter appears in **each** of those chapters' bibliographies — listed wherever it is cited, from the one registry (not duplicated as a registry entry). "At a chapter's end" means authored **inside that chapter's own content**: a `<bibliography>` at the document's top level (a master-level marker, after the chapters) is the book-level bibliography and renders in back-matter; placing per-chapter and book-level markers together is allowed (the per-chapter ones list their own cited refs, the book-level one lists everything). Per-chapter bibliographies are an HTML *display* concern — the JATS/BITS export carries a single document-wide `<ref-list>` (per-chapter export is a later refinement).
+A reference cited in more than one chapter appears in **each** of those chapters' bibliographies — listed wherever it is cited, from the one registry (not duplicated as a registry entry). "At a chapter's end" means authored **inside that chapter's own content**: a `<bibliography>` at the document's top level (a master-level marker, after the chapters) is the book-level bibliography and renders in back-matter; placing per-chapter and book-level markers together is allowed (the per-chapter ones list their own cited refs, the book-level one lists everything). Where a list stands in the assembled document decides what it lists, not which tag pulled its file in: a `<bibliography>` in any file the master names, by any route (a chapter or section tag, an `<include>`) and at any depth, stands where that file is spliced: inside a chapter it is that chapter's list, exactly as if typed in the chapter's own file, and outside every chapter (before the first, or after the back matter begins) it stands at book level and is the book's list. Text typed in the master itself still follows the older rule above (a master-level marker is the book-level list, even after the last chapter). #628 has settled that position decides there too, in one file or many, and leaves the default for the whole-book list to follow LaTeX and Quarto; until that is built, a list typed after the last chapter and the same list included there differ — the typed one is the book's, the included one the last chapter's, and, because a chapter's own list takes the place of the whole-book list, a reference cited only in another chapter is then in no list. Per-chapter bibliographies are an HTML *display* concern — the JATS/BITS export carries a single document-wide `<ref-list>` (per-chapter export is a later refinement).
 
 When the same `@key` is defined in more than one merged source, the last definition wins and a visible diagnostic flags the collision — the same policy as a within-file duplicate, now spanning files. The citation style is the master's: a child's `<config>` is document-wide apparatus that only the master declares, so one `citation-style` governs the whole registry. A per-chapter `<library src>` is resolved relative to the chapter file that declares it (not the master), so a chapter in a subdirectory loads its own `.bib` correctly.
 

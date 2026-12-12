@@ -1,0 +1,285 @@
+// #630 — include loops: one spelling of a path, and the master's own name at the head of the
+// include chain on every surface (master-document.md §Path resolution "One spelling", §Recursion
+// and cycles).
+//
+// Covers:
+//   - the one spelling: `.` and empty segments dropped, `..` resolved against what precedes it, a
+//     leading `..` / a leading `/` / a URL kept; the master's own entries spelled the same way
+//   - three spellings of one file read under one name
+//   - a file that includes itself, the master writing `./part.emd`: its text once, then the box
+//   - a loop through the master is caught at its first return on every live surface, as on the
+//     command line: renderMasterAsync, the live shell (book and article), the book editor's
+//     preview, the article editor's preview, a live website's book page, and the single file
+//
+// Every live case runs the real browser entry in jsdom, with each file served by its full URL
+// path (never by its last segment), so a wrongly composed folder 404s.
+
+import assert from 'node:assert/strict';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { buildEnscribePipeline, composeRel } from '../src/interpreter/index.js';
+import { assembleMasterDocument } from '../src/master-document/assemble.js';
+import { renderMasterAsync, mountLiveShell, mountLiveBook, mountLiveArticle } from '../src/interpreter/browser.js';
+import { emitSingleFileShell } from '../src/shell/emit-shell.js';
+
+const BASE = 'https://example.com/w/';
+
+// The command line's shape: files in a map, read by their composed name, the chain seeded with
+// the master's own name (render-document.js passes `basename(path)`).
+function assembleCli(files, masterName, reads = [], warnings = []) {
+  const proc = buildEnscribePipeline({});
+  const tree = assembleMasterDocument({
+    source: files[masterName],
+    readFile: (p) => { reads.push(p); if (!(p in files)) throw new Error(`no such file: ${p}`); return files[p]; },
+    resolve: (rel) => rel,
+    parse: (s) => proc.parse(s),
+    warn: (m) => warnings.push(m),
+    selfSrc: masterName,
+  });
+  const file = { data: {} };
+  return String(proc.stringify(proc.runSync(tree, file), file));
+}
+
+// A jsdom page at `${BASE}${query}`; fetch serves `files` by the URL's full path under BASE.
+function installDom(files, query = '') {
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', (err) => { if (!/Not implemented/.test(err && err.message)) throw err; });
+  const dom = new JSDOM('<!DOCTYPE html><html><body><div id="root"></div></body></html>', { url: BASE + query, virtualConsole: vc });
+  const orig = { window: global.window, document: global.document, location: global.location, history: global.history, fetch: global.fetch, warn: console.warn };
+  global.window = dom.window;
+  global.document = dom.window.document;
+  Object.defineProperty(global, 'location', { value: dom.window.location, configurable: true, writable: true });
+  Object.defineProperty(global, 'history', { value: dom.window.history, configurable: true, writable: true });
+  const fetched = [];
+  global.fetch = async (url) => {
+    const u = new URL(String(url), dom.window.location.href);
+    const key = u.href.startsWith(BASE) ? decodeURIComponent(u.href.slice(BASE.length).replace(/[?#].*$/, '')) : null;
+    fetched.push(key ?? u.href);
+    if (key != null && Object.prototype.hasOwnProperty.call(files, key)) {
+      return { ok: true, status: 200, statusText: 'OK', text: async () => files[key] };
+    }
+    return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
+  };
+  console.warn = () => {};
+  const restore = () => {
+    global.window = orig.window;
+    global.document = orig.document;
+    Object.defineProperty(global, 'location', { value: orig.location, configurable: true, writable: true });
+    Object.defineProperty(global, 'history', { value: orig.history, configurable: true, writable: true });
+    global.fetch = orig.fetch;
+    console.warn = orig.warn;
+  };
+  return { dom, fetched, restore };
+}
+
+const tick = (ms = 10) => new Promise((r) => setTimeout(r, ms));
+function fakeEditor() {
+  const state = { value: null, onChange: null };
+  return { state, editor: { mount(el, { value, onChange }) { state.value = value; state.onChange = onChange; return { destroy() {} }; } } };
+}
+
+// A book whose chapter file includes the master itself.
+const LOOP_BOOK = {
+  'book.emd': '<meta type=book title="B" />\n\nBook lead.\n\n<chapter src=ch/one.emd />\n',
+  'ch/one.emd': '<meta title="One" />\n\nOne words.\n\n<include src=../book.emd />\n\nAfter.\n',
+};
+const BOOK_CHAIN = /include cycle: book\.emd → ch\/one\.emd → book\.emd/;
+
+// The chapter's own body: what lies after its heading, up to the end of the book-part.
+const chapterBody = (html) => {
+  const at = html.indexOf('One words.');
+  return at < 0 ? '' : html.slice(at);
+};
+
+export async function run() {
+  let passed = 0;
+
+  // ── the one spelling ────────────────────────────────────────────────────────────
+  {
+    const cases = [
+      // [including file, written path, one spelling]
+      ['', 'part.emd', 'part.emd'],
+      ['', './part.emd', 'part.emd'],
+      ['', 'a/./b//c.emd', 'a/b/c.emd'],
+      ['', 'x/../part.emd', 'part.emd'],
+      ['', '../outside.emd', '../outside.emd'],
+      ['ch/one.emd', 'sub.emd', 'ch/sub.emd'],
+      ['ch/one.emd', './sub.emd', 'ch/sub.emd'],
+      ['ch/one.emd', '../book.emd', 'book.emd'],
+      ['ch/one.emd', '../../outside.emd', '../outside.emd'],
+      ['ch/deep/two.emd', '../../x/../y.emd', 'y.emd'],
+      ['', '/abs.emd', '/abs.emd'],
+      ['ch/one.emd', 'https://example.org/a/../b.emd', 'https://example.org/a/../b.emd'],
+      // beneath a file that was itself named by a URL or a `/` path: the plain join, not respelled
+      ['https://example.org/d/a.emd', 'b.emd', 'https://example.org/d/b.emd'],
+      ['/abs/a.emd', 'b.emd', '/abs/b.emd'],
+    ];
+    for (const [base, written, want] of cases) {
+      assert.equal(composeRel(base, written), want, `composeRel(${JSON.stringify(base)}, ${JSON.stringify(written)})`);
+    }
+    console.log('PASS: #630 — one spelling: `.` and empty segments dropped, `..` resolved; leading `..`, `/` and URLs kept');
+    passed++;
+  }
+
+  // ── three spellings of one file, read under one name ───────────────────────────
+  {
+    const reads = [];
+    const html = assembleCli({
+      'master.emd': '<meta type=article title="T" />\n\n<include src=./a.emd />\n\n<include src=a.emd />\n\n<include src=x/../a.emd />\n',
+      'a.emd': 'A words.\n',
+    }, 'master.emd', reads);
+    assert.deepEqual(reads, ['a.emd', 'a.emd', 'a.emd'], 'every spelling reads the one name');
+    assert.equal((html.match(/A words\./g) || []).length, 3, 'three sites, three splices (not a loop)');
+    console.log('PASS: #630 — `./a.emd`, `a.emd` and `x/../a.emd` in the master are one file');
+    passed++;
+  }
+
+  // ── a self-including file, the master writing `./part.emd` ─────────────────────
+  {
+    const warnings = [];
+    const html = assembleCli({
+      'master.emd': '<meta type=article title="T" />\n\nBefore.\n\n<include src=./part.emd />\n\nAfter.\n',
+      'part.emd': 'Part words.\n\n<include src=./part.emd />\n',
+    }, 'master.emd', [], warnings);
+    assert.equal((html.match(/Part words\./g) || []).length, 1, 'the self-including file is pasted once');
+    assert.match(html, /include cycle: part\.emd → part\.emd/, 'then the loop box names the file');
+    assert.ok(html.indexOf('Before.') < html.indexOf('Part words.') && html.indexOf('Part words.') < html.indexOf('After.'), 'the rest renders in order');
+    assert.equal(warnings.filter((w) => w.includes('cycle')).length, 1, 'one cycle warning');
+    console.log('PASS: #630 — a file that includes itself (written `./part.emd`) is pasted once, then flagged');
+    passed++;
+  }
+
+  // ── a loop through the master: the command line ─────────────────────────────────
+  {
+    const html = assembleCli(LOOP_BOOK, 'book.emd');
+    assert.match(html, BOOK_CHAIN, 'the command line catches the loop at its first return to the master');
+    assert.ok(!chapterBody(html).includes('Book lead.'), 'the master is not pasted into its own chapter');
+    console.log('PASS: #630 — a loop through the master, command line: caught at the first return');
+    passed++;
+  }
+
+  // ── … the live page (renderMasterAsync, given the master's name) ────────────────
+  {
+    const { restore } = installDom(LOOP_BOOK);
+    try {
+      const html = await renderMasterAsync(LOOP_BOOK['book.emd'], { masterName: 'book.emd' });
+      assert.match(html, BOOK_CHAIN, 'renderMasterAsync names the same loop as the command line');
+      assert.ok(!chapterBody(html).includes('Book lead.'), 'live: the master is not pasted into its own chapter');
+    } finally { restore(); }
+    console.log('PASS: #630 — a loop through the master, live page: caught at the same step as the command line');
+    passed++;
+  }
+
+  // ── … the live shell (it passes the name it fetched), read mode ─────────────────
+  {
+    const { restore } = installDom(LOOP_BOOK, '?chapter=one');
+    try {
+      const root = await mountLiveShell('#root', 'book.emd', {});
+      await tick();
+      const html = root.innerHTML;
+      assert.match(html, BOOK_CHAIN, 'the live shell seeds the chain with the master it fetched');
+      assert.ok(!chapterBody(html).includes('Book lead.'), 'live shell: the master is not pasted into its own chapter');
+    } finally { restore(); }
+    console.log('PASS: #630 — a loop through the master, live shell (book): caught at the first return');
+    passed++;
+  }
+
+  // ── … the book editor's preview ─────────────────────────────────────────────────
+  {
+    const { dom, restore } = installDom(LOOP_BOOK);
+    try {
+      const { editor } = fakeEditor();
+      const root = await mountLiveBook('#root', LOOP_BOOK['book.emd'], { editor, editDebounceMs: 0, masterName: 'book.emd' });
+      dom.window.history.pushState(null, '', '?chapter=one');
+      dom.window.dispatchEvent(new dom.window.Event('popstate'));
+      await tick();
+      const preview = root.querySelector('[data-edit-pane="preview"]').innerHTML;
+      assert.match(preview, BOOK_CHAIN, 'the book editor\'s preview names the loop as read mode does');
+      assert.ok(!chapterBody(preview).includes('Book lead.'), 'editor: the master is not pasted into its own chapter');
+    } finally { restore(); }
+    console.log('PASS: #630 — a loop through the master, book editor preview: caught at the first return');
+    passed++;
+  }
+
+  // ── … the article (live shell, read and edit) ───────────────────────────────────
+  {
+    const files = {
+      'article.emd': '<meta type=article title="A" />\n\nArticle lead.\n\n<include src=p.emd />\n\nArticle end.\n',
+      'p.emd': 'P words.\n\n<include src=article.emd />\n',
+    };
+    const chain = /include cycle: article\.emd → p\.emd → article\.emd/;
+    for (const edit of [false, true]) {
+      const { restore } = installDom(files);
+      try {
+        const { editor } = fakeEditor();
+        const opts = edit ? { edit: true, editorFactory: async () => editor, editDebounceMs: 0 } : {};
+        const root = await mountLiveShell('#root', 'article.emd', opts);
+        await tick();
+        const html = edit ? root.querySelector('[data-edit-pane="preview"]').innerHTML : root.innerHTML;
+        assert.match(html, chain, `article ${edit ? 'editor preview' : 'read mode'}: the loop is named from the master`);
+        assert.equal((html.match(/Article lead\./g) || []).length, 1, `article ${edit ? 'editor' : 'read'}: the master's text appears once`);
+      } finally { restore(); }
+    }
+    // mountLiveArticle called directly with the name gives the same page.
+    const { restore } = installDom(files);
+    try {
+      const root = await mountLiveArticle('#root', files['article.emd'], { masterName: 'article.emd' });
+      assert.match(root.innerHTML, chain, 'mountLiveArticle honours masterName');
+    } finally { restore(); }
+    console.log('PASS: #630 — a loop through the master, article read and edit: caught at the first return');
+    passed++;
+  }
+
+  // ── … a live website's book page (its page master is `<src>/index.emd`) ─────────
+  {
+    const files = {
+      'site.emd': '<meta type=website title="S" />\n\n<nav>\n<item src=home.emd | Home>\n<item src=bk | Book>\n</nav>\n',
+      'home.emd/index.emd': '<meta title="Home" />\n\nHome words.\n',
+      'bk/index.emd': '<meta type=book title="Bk" />\n\nBook lead.\n\n<chapter src=ch/one.emd />\n',
+      'bk/ch/one.emd': '<meta title="One" />\n\nOne words.\n\n<include src=../index.emd />\n\nAfter.\n',
+    };
+    const { restore } = installDom(files, '?page=bk&chapter=one');
+    try {
+      const root = await mountLiveShell('#root', 'site.emd', {});
+      await tick(30);
+      const html = root.innerHTML;
+      assert.match(html, /include cycle: index\.emd → ch\/one\.emd → index\.emd/,
+        'the page master is named by its file name in its own folder, as the static build names it');
+      assert.ok(!chapterBody(html).includes('Book lead.'), 'website: the page master is not pasted into its own chapter');
+    } finally { restore(); }
+    console.log('PASS: #630 — a loop through a website book page\'s master, live: caught at the first return');
+    passed++;
+  }
+
+  // ── … a live website page given as a FILE (`<item src=home.emd>`) ──────────────────
+  // The static build names that page master `home.emd` (its file name); the live page is deployed at
+  // `home.emd/index.emd`, and must still be named `home.emd` at the head of its chain, as the static
+  // build names it — otherwise a loop back to the page is caught one step later live.
+  {
+    const files = {
+      'site.emd': '<meta type=website title="S" />\n\n<nav>\n<item src=home.emd | Home>\n</nav>\n',
+      'home.emd/index.emd': '<meta title="Home" />\n\nHome lead.\n\n<include src=part.emd />\n\nHome end.\n',
+      'home.emd/part.emd': 'Part words.\n\n<include src=home.emd />\n\nPart end.\n',
+      'home.emd/home.emd': '<meta title="Home" />\n\nHome lead.\n\n<include src=part.emd />\n\nHome end.\n',
+    };
+    const { restore } = installDom(files, '?page=home');
+    try {
+      const root = await mountLiveShell('#root', 'site.emd', {});
+      await tick(30);
+      const html = root.innerHTML;
+      assert.match(html, /include cycle: home\.emd → part\.emd → home\.emd/, 'the file page is named by its file name, as the static build names it');
+      assert.equal((html.match(/Home lead\./g) || []).length, 1, 'the page\'s text appears once');
+    } finally { restore(); }
+    console.log('PASS: #630 — a loop through a website page given as a file, live: named and caught as the static build does');
+    passed++;
+  }
+
+  // ── … the single file carries the master's name to its mount ────────────────────
+  {
+    const html = emitSingleFileShell({ source: LOOP_BOOK['book.emd'], title: 'B', master: 'book.emd' });
+    assert.match(html, /opts\.masterName = "book\.emd";/, 'the single file hands its master\'s name to the mount');
+    console.log('PASS: #630 — the single file hands the master\'s name to the mount');
+    passed++;
+  }
+
+  console.log(`include-loops (#630): ${passed}/11 passed`);
+}

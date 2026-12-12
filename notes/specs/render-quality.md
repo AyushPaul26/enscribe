@@ -954,9 +954,10 @@ into the back-matter region.
   `font-weight: 700`; `.csl-bib-body` renders at small size; `.csl-entry`
   renders with a hanging indent and inter-entry spacing.
 
-**Out of spec.** Per-chapter (chapter-scoped) bibliographies in books (a book
-gets one document-wide bibliography; per-chapter is deferred); CSL-driven
-multi-key citation ordering nuances.
+**Out of spec.** Per-chapter (chapter-scoped) bibliographies in books (the
+per-chapter lists of a multi-file book are `master-document.md` §Citations; this
+standard has no predicate for them yet); CSL-driven multi-key citation ordering
+nuances.
 
 ---
 

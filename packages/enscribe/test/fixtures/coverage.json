@@ -2,7 +2,7 @@
   "generatedFrom": "test/coverage/build-coverage.mjs (live VOCABULARY + sigil map + spec-data.mjs)",
   "totals": {
     "cells": 370,
-    "fixtures": 105,
+    "fixtures": 111,
     "annexed": 19
   },
   "byStatus": {
@@ -7385,6 +7385,12 @@
     "master-book/chapter-2.emd",
     "master-book/master-book.emd",
     "master-book/preface.emd",
+    "master-nested/chapters/methods.emd",
+    "master-nested/chapters/results.emd",
+    "master-nested/chapters/sections/calibration.emd",
+    "master-nested/chapters/sections/transects.emd",
+    "master-nested/chapters/shared/safety.emd",
+    "master-nested/master-nested.emd",
     "master-website/footer.emd",
     "master-website/guide.emd",
     "master-website/home.emd",

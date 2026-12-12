@@ -24,7 +24,8 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, basename, relative } from 'node:path';
 import { render, renderAsync, renderMasterAsync } from '../src/interpreter/browser.js';
-import { buildEnscribePipeline, assembleMasterDocument, isMasterSrcEntry, hasMasterSrcEntries } from '../src/interpreter/index.js';
+import { buildEnscribePipeline, assembleMasterDocument } from '../src/interpreter/index.js';
+import { isMasterSource, consumedChildren } from './fixture-masters.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(__dirname, 'fixtures');
@@ -56,9 +57,8 @@ const FIXTURE_OPTIONS = {
   'master-book': { toc: true },
 };
 
-// #426: structural detection — a fenced src-form is a text node, never an entry.
-const parityDetectProc = buildEnscribePipeline({});
-const isMaster = (src) => hasMasterSrcEntries(parityDetectProc.parse(src));
+// #426: structural detection — a fenced src-form is a text node, never an entry (fixture-masters.mjs).
+const isMaster = isMasterSource;
 
 // A single-file fixture with an external `src` — a <library src> bibliography (#196) or a
 // <table src> / <csv src> / <tsv src> data file (#195): its LIVE render is the async path
@@ -79,21 +79,10 @@ function findEmd(dir) {
   return out;
 }
 
-// The child source paths consumed by master assembly — not standalone fixtures.
-function collectConsumedChildren(emdPaths) {
-  const consumed = new Set();
-  const proc = buildEnscribePipeline({});
-  for (const p of emdPaths) {
-    const src = readFileSync(p, 'utf8');
-    if (!isMaster(src)) continue;
-    for (const node of proc.parse(src).children ?? []) {
-      if (isMasterSrcEntry(node)) {
-        consumed.add(join(dirname(p), node.kwargs.src));
-      }
-    }
-  }
-  return consumed;
-}
+// The child source paths consumed by master assembly — not standalone fixtures, nor masters of their
+// own: exactly the files the assembler reads for each master, at any depth (#620; fixture-masters.mjs,
+// shared with render-fixtures.js).
+const collectConsumedChildren = consumedChildren;
 
 function firstDiffIndex(a, b) {
   const n = Math.min(a.length, b.length);
@@ -129,6 +118,7 @@ function staticMaster(masterPath, opts = {}) {
     parse: (s) => proc.parse(s),
     resolve: (rel) => join(masterDir, rel),
     readFile: (p) => readFileSync(p, 'utf8'),
+    selfSrc: basename(masterPath),   // #630: the master's own name heads the include chain, as on the command line
   });
   return String(proc.stringify(proc.runSync(tree)));
 }
@@ -139,12 +129,16 @@ function staticMaster(masterPath, opts = {}) {
 // restore fn. Mirrors master-document-browser.test.js.
 function installFetchStub(...dirs) {
   const orig = { document: global.document, fetch: global.fetch };
-  global.document = { baseURI: 'https://example.com/parity/' };
+  const base = 'https://example.com/parity/';
+  global.document = { baseURI: base };
+  // Each file is served by its FULL path under the base (#620) — never by its last segment, so a
+  // wrongly composed folder 404s instead of finding a same-named file.
   global.fetch = async (url) => {
-    const name = String(url).split('/').pop();
-    for (const d of dirs) {
-      const p = join(d, name);
-      if (existsSync(p)) {
+    const href = String(url);
+    const rel = href.startsWith(base) ? decodeURIComponent(href.slice(base.length)) : null;
+    for (const d of rel == null ? [] : dirs) {
+      const p = join(d, rel);
+      if (existsSync(p) && statSync(p).isFile()) {
         return { ok: true, status: 200, statusText: 'OK', text: async () => readFileSync(p, 'utf8') };
       }
     }
@@ -159,7 +153,7 @@ function installFetchStub(...dirs) {
 export async function run() {
   const all = findEmd(FIXTURES_DIR).sort();
   const consumed = collectConsumedChildren(all);
-  const masters = all.filter((p) => isMaster(readFileSync(p, 'utf8')));
+  const masters = all.filter((p) => !consumed.has(p) && isMaster(readFileSync(p, 'utf8')));
   const singles = all.filter((p) => !consumed.has(p) && !masters.includes(p));
 
   // ── Masters: live (fetch-assemble) ≡ static (fs-assemble), matched options ──
@@ -173,7 +167,7 @@ export async function run() {
     const restore = installFetchStub(dirname(masterPath), ASSETS_DIR);
     let liveHtml;
     try {
-      liveHtml = await renderMasterAsync(src, opts); // merges over BROWSER_DEFAULTS internally
+      liveHtml = await renderMasterAsync(src, { ...opts, masterName: basename(masterPath) }); // merges over BROWSER_DEFAULTS internally
     } finally {
       restore();
     }
