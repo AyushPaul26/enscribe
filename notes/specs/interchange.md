@@ -24,8 +24,9 @@ through Pandoc, Quarto included:
   universal document converter, with mature readers and writers for LaTeX and
   DOCX. enscribe maps between **pandoc's AST** and its own eHTML model; pandoc
   does the format parsing. Writing a LaTeX or DOCX parser from scratch would be
-  wasted effort — pandoc already did it. enscribe already ships the import half of
-  this (`enscribe import`, the pandoc bridge); the export half is the new work.
+  wasted effort — pandoc already did it. enscribe ships both halves of this:
+  `enscribe import` reads through Pandoc's readers, and `enscribe export` writes
+  through Pandoc's writers ("Export through Pandoc's tree", below).
 - **Quarto and R Markdown are read through Pandoc too,** with a table of their own
   (ruled on #187, 2026-12-10). Quarto itself reads a `.qmd` with Pandoc's Markdown
   reader and lays its conventions on the tree Pandoc returns: `@fig-x` reaches Quarto
@@ -74,6 +75,102 @@ parser builds, before the gate (inline code as a Markdown code span, not the gat
 import commands then run the gate's steps over the tree and write it with the
 serializer, in one place (`writeImported`); the read-back law holds the two paths
 together (`notes/specs/lift-lower-round-trip.md`, "Imported trees: the read-back law").
+
+## Export through Pandoc's tree
+
+`enscribe export <file> --to <format>` turns an Enscribe document into Pandoc's tree,
+by rows, and hands the tree to Pandoc's writer for the format, through the one call
+("The call to Pandoc"). How the file spells a construct is Pandoc's writer's business
+(#602).
+
+**The rule for what an export writes** (Ariel, 2026-12-12: "Enscribe should export
+proper latex that will render the document as the author intended. And also proper
+latex that would be most likely to import back to the original."), for every format:
+
+1. The exported file is what an author of that format would write, so that it renders
+   the document as the author intended. Where the format has a standard form for a
+   construct, the export writes that form: a numbered equation is LaTeX's equation
+   environment with its `\label`, a reference LaTeX's `\ref`, a theorem LaTeX's
+   theorem environment; in Quarto, Quarto's ids, references, callouts and theorem
+   blocks.
+2. Among the proper forms, the export writes the one most likely to import back as
+   the original: the forms the import reads, with the same ids. A format's export rows
+   and its import rows state one fact each, so that an exported file imports back.
+
+"Left out and named" is for a construct the format has no standard form for (an aside
+or a box with its frame, in LaTeX), and for what Pandoc's writer cannot be made to
+write without a workaround, which is reported upstream. It is not for a construct that
+is only more work. The rows of the table of Pandoc's tree are what every writer shares;
+a format's standard forms are rows of its own table.
+
+```
+paper.emd
+  1. the canonical tree   what `lift` reads: the gate's steps      (canonicalizeTree)
+  2. the export rows      one rule per row of the table           →  Pandoc's tree (JSON)
+  3. Pandoc               -f json -t <writer> -s                  →  paper.qmd / paper.tex
+```
+
+- **The formats.** A format the export offers has a writer and rows: `quarto`
+  (Pandoc's Markdown writer, a `.qmd`: Quarto reads a `.qmd` with Pandoc's Markdown
+  reader) and `latex` (its LaTeX writer, a `.tex`). Each is written standalone
+  (`-s`), so the metadata becomes the front matter or the title block. Which writer,
+  with which options and which extension, is the call's arguments, stated once beside
+  the call (`PANDOC_WRITERS`), as the reader for each extension is (`EXT_TO_FORMAT`).
+  A format's rows are the export rows of the table of Pandoc's tree, and those of its
+  own table where it has one (`extends: pandoc`): a fact about one writer, or a
+  convention of the format, is a row of that table for the construct it changes.
+- **What is read.** The canonical tree, as `lift` reads it: the gate's steps over the
+  parsed document (`canonicalizeTree`), so the rows' `from` selectors see the tree the
+  guard reads them in. The render's own run of the same document (the route `render`
+  takes, as `export-jats` reads its document, #576) gives what only the pipeline
+  computes: the words each `<ref>` prints, from the one function that makes them
+  (`computeRefText`); whether it numbered each construct (`computedNumber`, the one
+  decision of numbering.js, read by the node's place in the source, which both trees
+  are parsed from; a node it cannot be matched to counts as numbered, so a loss is
+  said rather than missed); and the run's own messages, which reach the seam with the
+  export's.
+- **The rows.** The exporter reads its rules from the table, as the importer does: its
+  code states no mapping. A node's view is what a selector sees of a canonical node
+  (`enscribeView`); the node takes rows as "How rows combine on one node" says, the
+  case of a row with a `variant` decided in code that names the row by its `id`. A
+  builder makes a node of one Pandoc kind (the kind the deciding row's `to` names), with
+  the values the `to` tests set and the values its presence tests read from the node;
+  it knows how that kind is built, not which construct becomes it. What a builder is
+  built from takes no row of its own; what the node holds as children takes rows of its
+  own. The exporter refuses to load when a row's `to` names a kind no builder makes, or
+  a case names no row, or a row with a `variant` has no case.
+- **Where a node stands.** A node of Pandoc's inline family made where a block stands
+  (display math on its own line) is wrapped in a `Para`. Text becomes Pandoc's text
+  (`Str`, `Space`, `SoftBreak`), as the importer reads it. An element of the metadata
+  becomes an entry of the tree's metadata (`Meta[key=…]`), not a block.
+- **A node's id and classes are kept**, whatever row decides, as the importer keeps an
+  id: on the node it becomes, where that kind holds them (an `Attr`: `Header`, `Div`,
+  `Span`, `CodeBlock`, `Code`, `Link`, `Image`, `Table`, `Figure`), after the classes
+  the rows set; else by an anchor round it, a `Span` in a line or a `Div` as a block,
+  with the id and the classes, holding what the node becomes (an equation, a
+  paragraph, a note, a term of a definition list). An id on an element of the
+  metadata has no place in Pandoc's metadata: its row reports it. No row names an anchor, so an id
+  never ties with another row of its kind. A reference to the construct then reaches
+  it in every writer (Pandoc's LaTeX writer writes the id as a `\label`). A node that
+  becomes its words (`text`) keeps its id the same way, round them; a node that becomes
+  nothing (a `none` row) keeps none, and its row reports it.
+- **A reference.** Pandoc's tree has no cross-reference. A `<ref>` becomes a link to
+  its target's id, holding the words the render prints for it, and its row says that
+  the format does not keep it up to date. A format with references of its own states
+  them in its table.
+- **What the run says.** Each `degrades` and `none` row a node takes prints its
+  `message`, for each node (`report: each`) or once in the run (`summary`), through the
+  same account as the import's ("Import loss accounting"): the same message said again
+  is printed once, with its count (`pandoc-export:dropped`). What Pandoc says while
+  writing reaches the seam in Pandoc's words (`pandoc-export:pandoc-warning`).
+- **The metadata.** An element of `<meta>` becomes an entry of Pandoc's metadata, built
+  from what it holds: an author from its `<name>` (what else it holds takes rows of its
+  own, and a line of it follows the name), the keywords one item for each, split at the
+  commas between them, an abstract its blocks. A key Pandoc holds once (`title`,
+  `date`, …) given by two elements stops the export with one line, since the second
+  would replace the first in silence; a date of another kind (`type=submission`) is
+  not the document's date, and its row leaves it out and says so.
+- **Where it goes.** To standard output, or to the file `-o` names.
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 
@@ -144,12 +241,19 @@ listed once per run, in one line, not once per occurrence. Nothing is left out w
 no report, so no row can say "never report".
 
 **A round trip** (export, then import, for a format that has both) **maps** when the
-same construct comes back and the two documents render byte for byte the same. It is
-judged by the element that comes back and by the render. For a row whose `from` tests
-an attribute or a class, "the same construct" is the same element, rendering the
-same. An attribute the render does not show may stay behind: a `<table md>` comes
-back as a `<table>` written in another form, and renders the same. Then the round
-trip still maps, and the row's `note` says that the attribute does not come back. The
+same construct comes back and the two documents render byte for byte the same. **A
+round trip is judged by the construct that comes back, with what the author typed on
+it, and by the page.** For a row whose `from` tests an attribute or a class, "the same
+construct" is the same element, with that attribute or class, rendering the same: a
+`<note type=editorial>` that comes back as a `<note>` is poorer, though the page never
+showed the type, so its round trip degrades. An attribute that says only how the source
+is written, not what the construct is, may stay behind: a `<table md>` comes back as a
+`<table>` written in another form, and renders the same. Then the round trip still
+maps, and the row's `note` says that the attribute does not come back. What the author
+never typed, and the import computes again as the render does, is not lost by the
+round trip: an equation's number is not in the exported file (the export degrades),
+and the import numbers the equation again (the round trip maps). Both are said where
+the guard, running the row, sees the same construct and the same page come back. The
 round trip is promised only where the mapping is one to one. A many-to-one mapping
 maps on export and degrades on the round trip: `<em>` and `<i>` both export as JATS
 `<italic>`, and `<i>` comes back, a different element. Export reports nothing for it.
@@ -198,7 +302,8 @@ Three things read the tables:
 
 The converters read them too, each when its own slice makes it read the table:
 the JATS exporter (#496), the JATS importer (#513), the Pandoc importer
-(`pandoc-mapper`, #187). Until then the guard holds each converter to the table.
+(`pandoc-mapper`, #187), the Pandoc exporter (`pandoc-export`, #536). Until then the
+guard holds each converter to the table.
 
 ### A file
 
@@ -295,7 +400,8 @@ key-value attribute of the same name: `## Methods {level=5}` is seen with `level
 An entry of the document's metadata is a node named `Meta` whose attribute `key` is
 the entry's key (`Meta[key=title]`), and the document itself is a node named `Pandoc`
 (the name of the type of the whole tree), with no attributes: a row keyed by it says
-what every document of a format sets ("The Quarto table"). The importer exports the one function that gives
+what every document of a format sets ("The Quarto table"), and an export row names it
+for a construct that is the document (`article`). The importer exports the one function that gives
 this view of a node (`pandocView`), and the guard imports it, so it is stated once. A value is written bare, or in double quotes when it holds a space or
 `]`. No value holds a double quote: a quoted value ends at the next one, and no row
 needs one.
@@ -339,6 +445,10 @@ whose `from` matches the node, and, for a row with a `variant`, whose case holds
 case is decided in the converter's code, which names the row by its `id` there, and
 holds no case that names no row. From the rows a node meets, it *takes* some:
 
+- **An element and its aliases** (one vocabulary entry under several names: `fig` and
+  `figure`) are one kind. Each name has its main row, every main row decides, and a node
+  takes the main row of the name it is written under; the element's other rows meet it
+  under any of its names.
 - **Rank.** A row with a `variant` ranks above every row without one. Between two rows
   that both have a variant, or both have none, the one whose `from` tests more classes
   and attributes (each `.class` and each `[…]` counts one) ranks higher.
@@ -519,10 +629,18 @@ prefixes a `<ref>` knows (`ref.md`), since the compiler does not read the engine
 
 ### The table of Pandoc's tree
 
-`pandoc.yaml` has an import list only. Its rows are keyed by the kinds of node Pandoc
-returns (`Header`, `Cite`, `RawBlock`, …) and by the entries of the document's
-metadata (`Meta[key=…]`), and they hold for every format Pandoc reads. It declares no
-choices: a choice is a format's, in its own table.
+`pandoc.yaml` has an import list and an export list, as the JATS table has. Its
+import rows are keyed by the kinds of node Pandoc returns (`Header`, `Cite`,
+`RawBlock`, …) and by the entries of the document's metadata (`Meta[key=…]`); its
+export rows by the Enscribe construct, and their `to` names a shape of Pandoc's tree.
+Both hold for every format Pandoc reads and writes. It declares no choices: a choice
+is a format's, in its own table.
+
+An export row records what Pandoc's tree has a form for. A class on a `Div` or a
+`Span` is a hook that any block or span carries, not a form for one of Enscribe's
+meanings ("What a row records"), so a construct that Pandoc's tree holds only as a
+class (an aside, a box, a theorem) `degrades`: its words, and its id as an anchor,
+are kept.
 
 - **Every kind has a row, or falls to its family's.** `Block` and `Inline` name
   Pandoc's two families of node. The row keyed by one of them is the default for a
@@ -699,9 +817,10 @@ The generator refuses to write the module, naming the file and the row, when:
    `none`; `limit` is on a row that is not `degrades` or `none`; or `limit: reader` is
    in a file with no outside reader;
 9. on an export row: `round-trip` is missing where the format has an import list, or
-   present where it has none; a `none` export does not round-trip `none`; a `degrades`
-   export round-trips `maps`; something comes back and there is no `back`, or nothing
-   does and there is one;
+   present where it has none; a `none` export does not round-trip `none`; something
+   comes back and there is no `back`, or nothing does and there is one (a `degrades`
+   export may round-trip `maps`, where what it loses the import computes again: the
+   guard holds that by running the row, "The four dispositions");
 10. a row with `round-trip: maps` has a `back` that is not its own `from` element;
 11. a row's `frame` is not a frame of its direction, or a frame holds `{example}`
     other than once;
@@ -718,13 +837,17 @@ provoke (a file that extends one that extends another) is provoked with test dat
 ### The guard
 
 The guard runs every row of every table, on the command line's own path: the example
-in its frame, through `export-jats` or `import-jats`. A row of Pandoc's tree is run
-from its stored tree, which takes the place of the call to Pandoc: through the
+in its frame, through `export-jats` or `import-jats`. An import row of Pandoc's tree is
+run from its stored tree, which takes the place of the call to Pandoc: through the
 importer, and the one function that writes an imported tree as source (what `import
 --emd` writes); the guard reads that source back as the JATS rows' output is read. A
 row of a table that extends Pandoc's (the Quarto table) is run the same way, through
 the importer reading by that table; the guard runs the table's own rows, and the rows
-it inherits in the table they come from ("`extends`"). A
+it inherits in the table they come from ("`extends`"). An export row of Pandoc's tree
+is run through the exporter's first two steps, which give the tree `enscribe export`
+hands Pandoc's writer, so it too runs with no Pandoc: the tree is the output, read by
+the view the import rows are read with (`pandocView`), and its round trip is that
+tree through the importer and `writeImported`. A
 table whose format has no converter in the guard fails the guard, because its rows
 would be rows nothing runs. It fails, naming the row, when:
 
@@ -735,18 +858,23 @@ would be rows nothing runs. It fails, naming the row, when:
   a node holds it when the importer says the node takes the row (the importer reports
   the rows each node it maps takes, its cases decided) and the node's view meets the
   row's `from`. The frame counts, because some rows are about a construct of the frame
-  itself (the title of an article);
+  itself (the title of an article). For an export row of Pandoc's tree, a row with a
+  `variant` is held by a node the exporter says takes it, its case decided; a row with
+  none by its selector alone, since what a builder is built from (a term of a definition
+  list, an author's name) takes no row of its own;
 - on a main row of Pandoc's tree: its example meets a row with a case of its kind, so
   no example shows that case not holding;
 - the converter throws, or refuses a row that is not `none`;
 - `to` is not in the output more often than in the output of the bare frame (or at
   all, where the bare frame holds the construct itself, or the frame is only the
-  example: an empty document still exports a title), or
+  example: an empty document still exports a title, or `to` names the document itself,
+  `Pandoc`, which every tree holds once), or
   `to: text` leaves an element round exactly the construct's words, or a `none` row's
   words are in the output (an output that is not XML holds nothing);
 - on an export row: `round-trip: maps` and the two documents do not render the same;
-  a `degrades` round trip gives back the row's own element and the two documents
-  render the same; `back` is not in what the import gives back (more often than for
+  a `degrades` round trip gives back the row's own element, with every attribute and
+  class its `from` tests, and the two documents render the same (where an attribute
+  the author typed does not come back, the guard sees the loss); `back` is not in what the import gives back (more often than for
   the bare frame); or a `none` round trip gives the words back;
 - the word rule does not hold for `to` or `back` (below);
 - on an export row whose `from` tests an attribute or a class and whose round trip
@@ -758,10 +886,12 @@ would be rows nothing runs. It fails, naming the row, when:
   construct), or another option's is; and a declared choice that no row brings to
   this check fails, because nothing would hold its default;
 - on an export row: the output is not valid against the format's schema (below);
-- on a row of a table whose converter prints from the table (the Pandoc importer):
+- on a row of a table whose converter prints from the table (the Pandoc importer and
+  exporter):
   the run reports something for a node that takes only `maps` rows; or a `degrades`
   or `none` row's `message` is not reported as its `report` says: once for each node
-  of the example that takes the row (`each`), or once in the run (`summary`). What the
+  of the example that takes a row saying it (`each`; an element's row and its alias's
+  say the same words), or once in the run (`summary`). What the
   run puts on the imported document's file as it writes it (the serializer's account)
   counts as reported. The bare frame's own reports are set aside first. This is the
   `report` check.
@@ -806,6 +936,17 @@ is checked: a pair listed as having no words of its own, whose construct has som
 fails. The list is checked apart from the registry, which excuses a failing row, not
 a wrong entry on the list.
 
+**The attributes the export rows read.** For the export list of the table of Pandoc's
+tree, every attribute the vocabulary declares for an element is tested by one of its
+export rows (in `from`), read by one (a presence test of `to`), or named on a list in
+the guard with the reason it is neither: the exporter reads it itself (a link's
+address), the gate lifts it into a child with rows of its own (a box's `title=`), its
+element's main row names it in its message, its element is left out whole, the
+pipeline makes its element, the element waits for a later part of the exporter, it
+has no effect on the page, or the render's own run decides it. A name a row now covers,
+or one the vocabulary no longer declares, fails, so the list only shrinks and no
+attribute an author writes is passed over in silence.
+
 **Valid output.** Every export output is validated against the format's schema: for
 JATS, the JATS 1.3 and BITS 2.0 DTDs in `packages/cli/dtd`, with `xmllint`, as the
 JATS export tests do. A format allows a valid file for every row, `none` rows
@@ -813,7 +954,10 @@ included, so an output that is not valid is a converter's failure. The same chec
 (`packages/cli/test/xmllint.js`) parses the file a second time without the DTD, as a
 reader that does not load it does, so an output must also be namespace-well-formed
 on its own: the DTD supplies `xmlns:xlink` as a fixed attribute, which hides a prefix
-the file uses and does not declare (#496 GAP-J2).
+the file uses and does not declare (#496 GAP-J2). For Pandoc's tree, the schema is
+Pandoc's types as the importer states them (`PANDOC_CONTENT`): every node of the tree
+is of a kind they name, and stands where its family stands (a block among blocks, an
+inline among inlines); the tree names the version of those types the importer reads.
 
 **The importer's own lists.** Until the JATS importer reads its table (#513), it
 names elements in three lists of its own: the metadata it handles (`HANDLED_META`),
@@ -910,13 +1054,18 @@ A round trip is lossless for the rows that map in both directions, not for arbit
 Quarto (IX-Q1). Reading an article needs none of config-as-data, the master document
 or runnable code; only a Quarto project needs the master document.
 
+Writing, the same conventions are rows of the Quarto table, read the other way: the
+export makes Pandoc's tree, and Pandoc's Markdown writer writes the `.qmd` ("Export
+through Pandoc's tree").
+
 ### LaTeX — lossy both directions (pandoc)
 
 LaTeX is a Turing-complete macro language, not a document model. **Import** captures
 only the structural subset pandoc resolves — sections, math, figures, tables,
 citations, common formatting — and loses custom macros, package behavior, and fine
-typographic control. **Export** projects enscribe's structured model to LaTeX (a
-controlled projection, like JATS export) and loses HTML-display features with no
+typographic control. **Export** projects enscribe's structured model to LaTeX
+through Pandoc's tree and Pandoc's LaTeX writer ("Export through Pandoc's tree"),
+LaTeX's own conventions being rows of the LaTeX table, and loses HTML-display features with no
 LaTeX equivalent (interactive previews, scroll-spy, theme styling). The contract
 states the subset; the loss is inherent, not a defect.
 
@@ -936,19 +1085,20 @@ new):
 - `enscribe import <file>` — Quarto / LaTeX / DOCX → HTML, or canonical `.emd`
   (`--emd`). Every format through Pandoc's readers; Quarto and R Markdown with the
   Quarto table ("Which table reads a file").
-- `enscribe export <file> --to <quarto|latex|docx>` — `.emd` → the target format.
-  Every format through Pandoc's writers (#536).
+- `enscribe export <file> --to <quarto|latex>` — `.emd` → the target format, for
+  every format through Pandoc's tree and Pandoc's writer ("Export through Pandoc's
+  tree"). A format joins `--to` with a writer and rows of its own (DOCX: #189).
 
 Both run on the same eHTML model as every other enscribe operation, so an
 imported document is indistinguishable from a hand-authored one once it lands.
 
 ### The call to Pandoc
 
-Every format read through Pandoc reaches it through **one call**, `runPandoc` in
-`packages/cli/src/pandoc-import.js`. One module-private function there is the only
-place in the repository that starts Pandoc: reading a document and reading Pandoc's
-version both go through it, so a check on the version has one place to read it
-from. Another runner (Pandoc's WebAssembly build, or the Pandoc a Quarto install
+Every format read or written through Pandoc reaches it through **one call** in
+`packages/cli/src/pandoc-import.js`: `runPandoc` reads, `writePandoc` writes. One
+module-private function there is the only place in the repository that starts Pandoc:
+reading a document, writing one and reading Pandoc's version all go through it, so a
+check on the version has one place to read it from. Another runner (Pandoc's WebAssembly build, or the Pandoc a Quarto install
 carries) goes behind the same call, with the same shape.
 
 | | |
@@ -957,6 +1107,18 @@ carries) goes behind the same call, with the same shape.
 | Runs | `pandoc +RTS -M<memory> -RTS -f <reader> -t json -- <file name>`, in the input's folder, with stdin closed |
 | Returns | Pandoc's tree (its JSON AST) |
 | Hands out | each message Pandoc gives, as `{ level, text, count }` (the same message once, with its count), however the run ends; on a run that did not finish, the first 20 different messages, then how many more |
+
+`writePandoc` is the same call turned round:
+
+| | |
+|---|---|
+| Given | Pandoc's tree, Pandoc's writer (`-t`) and its options, the folder the output goes to, the limits, and a sink for what Pandoc says |
+| Runs | `pandoc +RTS -M<memory> -RTS -f json -t <writer> <options>`, in that folder, the tree on stdin |
+| Returns | the text Pandoc writes |
+| Hands out | Pandoc's messages, as `runPandoc` does |
+
+It ends as a read does: no Pandoc, Pandoc stopped (`enscribe: Pandoc could not write
+<output>: <Pandoc's error>.`), or a limit, with the same messages and flags.
 
 | How it ends | What the caller gets |
 |---|---|
@@ -979,7 +1141,8 @@ runs out. So every run of Pandoc is bounded twice:
   inside an ordinary laptop's memory, and far above what real documents use.
 
 An author changes either for one run: `enscribe import --pandoc-time <seconds>
---pandoc-memory <size>` (a size as Pandoc's runtime writes it: `512m`, `4g`). They
+--pandoc-memory <size>` (a size as Pandoc's runtime writes it: `512m`, `4g`), and the
+same two flags on `enscribe export`. They
 are flags, not `<config>` keys: they govern the run, not the document. The call
 itself refuses a limit that is not of these forms (whole seconds above zero; a size),
 before Pandoc starts: Node reads a timeout of 0 as none.

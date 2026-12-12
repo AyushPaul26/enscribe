@@ -56,6 +56,24 @@ enscribe export-jats paper.emd                # XML to stdout
 enscribe export-jats paper.emd -o paper.xml   # XML to a file
 ```
 
+### `enscribe export`
+
+Export an `.emd` file to Quarto (`.qmd`) or LaTeX (`.tex`) through
+[pandoc](https://pandoc.org): the document becomes pandoc's tree, by the rows of
+the table of pandoc's tree, and pandoc's own writer writes the file.
+
+```bash
+enscribe export paper.emd --to quarto -o paper.qmd
+enscribe export paper.emd --to latex -o paper.tex
+enscribe export paper.emd --to latex          # LaTeX to stdout
+```
+
+What does not translate is reported in plain words, each once with its count;
+the docs page "What translates" lists every construct and what it becomes. The
+same two limits as `import` apply (`--pandoc-time`, `--pandoc-memory`).
+**Requires pandoc on `PATH`.** A document holding a construct the export does
+not write yet stops with one line naming it, and nothing is written.
+
 ### `enscribe lift`
 
 Rewrite a document that mixes markdown idioms (`# Title`, `**bold**`), sigil

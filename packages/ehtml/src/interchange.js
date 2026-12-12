@@ -4,12 +4,14 @@
 // same freshness check. The disposition tables of notes/specs/interchange.md: per
 // format, every row of both lists, each selector as written and parsed (`selectors`),
 // and, for a table that `extends` another, the rows it inherits (`inherited`); and what the
-// forms of a selector test (`meetsSelector`, `excludeEachOther`; src/selector.js).
+// forms of a selector test (`meetsSelector`, `excludeEachOther`; src/selector.js), and how
+// rows combine on one node (`loadRows` and its parts; src/rows.js).
 //
 // Imported as `@enscribejs/ehtml/interchange`; the package's main entry does not
 // import it, so the browser bundle does not carry it.
 
 export { meetsSelector, excludeEachOther } from './selector.js';
+export { loadRows, rowDecides, valueTests, isMainRow, ENSCRIBE_SIDE } from './rows.js';
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -9888,8 +9890,14 @@ export const INTERCHANGE = deepFreeze({
     },
     "pandoc": {
       "format": "pandoc",
-      "name": "Pandoc's tree (every format Pandoc reads)",
+      "name": "Pandoc's tree (every format Pandoc reads and writes)",
       "frames": {
+        "export": {
+          "body": "<meta type=article>\n<title | Probe>\n</meta>\n\n{example}\n",
+          "meta": "<meta type=article>\n<title | Probe>\n{example}\n</meta>\n\nAlpha bravo.\n",
+          "book": "<meta type=book>\n<title | Probe Book>\n</meta>\n\n{example}\n",
+          "whole": "{example}",
+        },
         "import": {
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",
           "cited": "---\nbibliography: probe.bib\n---\n\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n",
@@ -9899,7 +9907,5521 @@ export const INTERCHANGE = deepFreeze({
         },
       },
       "choices": {},
-      "export": [],
+      "export": [
+        {
+          "id": "a",
+          "from": "a",
+          "example": "See <a https://example.org/docs | the documentation> now.",
+          "disposition": "maps",
+          "to": "Link[target]",
+          "back": "a",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "a-rel",
+          "from": "a[rel]",
+          "example": "See <a href=https://example.org/docs rel=nofollow | the documentation> now.",
+          "disposition": "maps",
+          "to": "Link[target][rel]",
+          "back": "a",
+          "round-trip": "degrades",
+          "note": "Its `rel` is kept as an attribute of the link; it does not come back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "rel",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+                {
+                  "name": "rel",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "a-window",
+          "from": "a[target]",
+          "example": "See <a href=https://example.org/docs target=_blank | the documentation> now.",
+          "disposition": "degrades",
+          "to": "Link[target]",
+          "message": "A link's `target`, the window it opens in, is not written.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "a-title",
+          "from": "a[title]",
+          "example": "See <a href=https://example.org/docs title=\"The docs\" | the documentation> now.",
+          "disposition": "maps",
+          "to": "Link[target][title]",
+          "back": "a",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "title",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+                {
+                  "name": "title",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "abbr",
+          "from": "abbr",
+          "example": "The <abbr title=\"Document Object Model\" | DOM> is an API.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "An abbreviation's expansion is not written; its words are.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "abbr",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "b",
+          "from": "b",
+          "example": "Alpha <b | bold> bravo.",
+          "disposition": "maps",
+          "to": "Strong",
+          "back": "b",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "b",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Strong",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "b",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "b-type",
+          "from": "b[type=keyword]",
+          "example": "The keyword <b type=keyword | recursion> is fundamental.",
+          "disposition": "degrades",
+          "to": "Strong",
+          "message": "The `type` of `<b>` is not written.",
+          "limit": "format",
+          "back": "b",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "b",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "keyword",
+                },
+              ],
+            },
+            "to": {
+              "name": "Strong",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "b",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "em",
+          "from": "em",
+          "example": "Alpha <em | emphasized> bravo.",
+          "disposition": "maps",
+          "to": "Emph",
+          "back": "i",
+          "round-trip": "degrades",
+          "note": "Pandoc's tree has one `Emph` for `<em>` and `<i>`, so `<i>` comes back, as from JATS.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "em",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Emph",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "i",
+          "from": "i",
+          "example": "Alpha <i | italic> bravo.",
+          "disposition": "maps",
+          "to": "Emph",
+          "back": "i",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Emph",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "i-type",
+          "from": "i[type=taxonomic]",
+          "example": "The species is <i type=taxonomic | Loxodonta africana>.",
+          "disposition": "degrades",
+          "to": "Emph",
+          "message": "The `type` of `<i>` is not written.",
+          "limit": "format",
+          "back": "i",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "i",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "taxonomic",
+                },
+              ],
+            },
+            "to": {
+              "name": "Emph",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "kbd",
+          "from": "kbd",
+          "example": "Press <kbd | Ctrl+C> to copy.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "Keyboard keys are not marked; their words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "kbd",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "lost",
+          "from": "lost",
+          "example": "Alpha <lost what=RawInline(html) | probe words of a loss> bravo.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A loss mark (`<lost>`) is not written as a mark; its words are written as text, without what it names.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lost",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "output",
+          "from": "output",
+          "example": "The function returns <output | 42> for the test input.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A program's output is not marked; its words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "output",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "q",
+          "from": "q",
+          "example": "She said <q | hello> in passing.",
+          "disposition": "maps",
+          "to": "Quoted[type=DoubleQuote]",
+          "back": "q",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "q",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Quoted",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DoubleQuote",
+                },
+              ],
+            },
+            "back": {
+              "name": "q",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "s-type",
+          "from": "s[type]",
+          "example": "The price is <s type=correction | fifty> now forty.",
+          "disposition": "degrades",
+          "to": "Strikeout",
+          "message": "The `type` of `<s>` is not written.",
+          "limit": "format",
+          "back": "s",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "s",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Strikeout",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "s",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "q-cite",
+          "from": "q[cite]",
+          "example": "She said <q cite=https://example.com/source | hello> in passing.",
+          "disposition": "degrades",
+          "to": "Quoted[type=DoubleQuote]",
+          "message": "A quotation's source address is not written.",
+          "limit": "format",
+          "back": "q",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "q",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "cite",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Quoted",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DoubleQuote",
+                },
+              ],
+            },
+            "back": {
+              "name": "q",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "s",
+          "from": "s",
+          "example": "The price is <s | fifty> now forty.",
+          "disposition": "maps",
+          "to": "Strikeout",
+          "back": "s",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "s",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Strikeout",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "s",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "samp",
+          "from": "samp",
+          "example": "The command prints <samp | Hello, world!> to stdout.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "Sample output is not marked; its words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "samp",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "strong",
+          "from": "strong",
+          "example": "Alpha <strong | strongly emphasized> bravo.",
+          "disposition": "maps",
+          "to": "Strong",
+          "back": "b",
+          "round-trip": "degrades",
+          "note": "Pandoc's tree has one `Strong` for `<strong>` and `<b>`, so `<b>` comes back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "strong",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Strong",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "b",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub",
+          "from": "sub",
+          "example": "Water is H<sub | 2>O.",
+          "disposition": "maps",
+          "to": "Subscript",
+          "back": "sub",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Subscript",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "sub",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sup",
+          "from": "sup",
+          "example": "The 1<sup | st> edition.",
+          "disposition": "maps",
+          "to": "Superscript",
+          "back": "sup",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sup",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Superscript",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "sup",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "term",
+          "from": "term",
+          "example": "An <term | eigenvector> is a non-zero vector.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A term is not marked; its words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "term",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "u",
+          "from": "u",
+          "example": "Alpha <u | underlined> bravo.",
+          "disposition": "maps",
+          "to": "Underline",
+          "back": "u",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "u",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Underline",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "u",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "u-type",
+          "from": "u[type=misspelling]",
+          "example": "The author wrote <u type=misspelling | recieve> in the original.",
+          "disposition": "degrades",
+          "to": "Underline",
+          "message": "The `type` of `<u>` is not written.",
+          "limit": "format",
+          "back": "u",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "u",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "misspelling",
+                },
+              ],
+            },
+            "to": {
+              "name": "Underline",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "u",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "var",
+          "from": "var",
+          "example": "The function takes a parameter <var | n>.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A variable is not marked; its words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "var",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "span",
+          "from": "span",
+          "example": "Alpha <span class=\"hl\">bravo</span> charlie.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A tag Enscribe does not know is written as its words.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "vocabulary": "not an element: a tag the vocabulary does not hold (`<span>` left it in #334)",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "span",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "inline-code",
+          "from": "inline-code",
+          "example": "The function is `factorial`.",
+          "disposition": "maps",
+          "to": "Code",
+          "back": "inline-code",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "inline-code",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "inline-code",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "code",
+          "from": "code",
+          "example": "Alpha <code language=python | x = 1> bravo.",
+          "disposition": "maps",
+          "to": "Code",
+          "back": "code",
+          "round-trip": "maps",
+          "note": "Its language is the code's first class; `<code>` with no language comes back as `inline-code`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "code-src",
+          "from": "code[src]",
+          "example": "Alpha <code src=probe.py> bravo.",
+          "disposition": "maps",
+          "to": "Code",
+          "back": "code",
+          "round-trip": "maps",
+          "note": "The code is read from its file.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "src",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "code-block-src",
+          "from": "code-block[src]",
+          "example": "<code-block python src=probe.py />",
+          "disposition": "maps",
+          "to": "CodeBlock",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "The code is read from its file.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "src",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "code-block",
+          "from": "code-block",
+          "example": "Alpha.\n\n<code-block python>\nprint(\"hello, world\")\nprint(2)\n</code-block>\n\nBravo.",
+          "disposition": "maps",
+          "to": "CodeBlock",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "Its language is the code block's first class, and its id is kept.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article",
+          "from": "article",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article-front",
+          "from": "article-front",
+          "frame": "meta",
+          "example": "<author | Jane Goodall>",
+          "disposition": "maps",
+          "to": "Meta",
+          "back": "article-front",
+          "round-trip": "maps",
+          "note": "The front matter is the tree's metadata.",
+          "selectors": {
+            "from": {
+              "name": "article-front",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-front",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article-body",
+          "from": "article-body",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-body",
+          "round-trip": "maps",
+          "note": "The body is the tree's blocks.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article-back",
+          "from": "article-back",
+          "example": "Alpha<note | A note.> bravo.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-back",
+          "round-trip": "maps",
+          "note": "The notes and the list of references stand where each writer places them.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "article-back",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-back",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "meta",
+          "from": "meta",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Meta",
+          "back": "meta",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "meta-icon",
+          "from": "meta[icon]",
+          "frame": "whole",
+          "example": "<meta type=article icon=leaf>\n<title | Probe>\n</meta>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Meta",
+          "message": "A page's icon is not written.",
+          "limit": "format",
+          "back": "meta",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "icon",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "meta-slug",
+          "from": "meta[slug]",
+          "frame": "whole",
+          "example": "<meta type=article slug=probe>\n<title | Probe>\n</meta>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Meta",
+          "message": "A page's slug is not written.",
+          "limit": "format",
+          "back": "meta",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "slug",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article-numbering",
+          "from": "article[numbering-style]",
+          "frame": "whole",
+          "example": "<article numbering-style=roman | Probe>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Pandoc",
+          "message": "An article's numbering style is not written.",
+          "limit": "format",
+          "back": "article",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "article",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article-note-position",
+          "from": "article[note-position]",
+          "frame": "whole",
+          "example": "<article note-position=end | Probe>\n\nAlpha bravo.<note | A note.>",
+          "disposition": "degrades",
+          "to": "Pandoc",
+          "message": "An article's place for its notes is not written: each format places them itself.",
+          "limit": "format",
+          "back": "article",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "article",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "note-position",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "title",
+          "from": "title",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Meta[key=title]",
+          "back": "title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "back": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "title-id",
+          "from": "title",
+          "variant": "inside `<meta>`, with an id",
+          "frame": "whole",
+          "example": "<meta type=article>\n<title #doc-title | A Probe Title>\n</meta>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Meta[key=title]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "title",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "back": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "title-in-box",
+          "from": "title",
+          "variant": "outside `<meta>`: the title of a box",
+          "example": "<aside title=\"Heads up\" | The body of the box.>",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A box's title is written as a paragraph at its head.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article-title",
+          "from": "article-title",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Meta[key=title]",
+          "back": "article-title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "article-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "back": {
+              "name": "article-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "subtitle-id",
+          "from": "subtitle[id]",
+          "frame": "meta",
+          "example": "<subtitle #sub1 | A Multi-Year Field Study>",
+          "disposition": "degrades",
+          "to": "Meta[key=subtitle]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "subtitle",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "back": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "subtitle",
+          "from": "subtitle",
+          "frame": "meta",
+          "example": "<subtitle | A Multi-Year Field Study>",
+          "disposition": "maps",
+          "to": "Meta[key=subtitle]",
+          "back": "subtitle",
+          "round-trip": "maps",
+          "selectors": {
+            "from": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "back": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article-subtitle",
+          "from": "article-subtitle",
+          "frame": "meta",
+          "example": "<subtitle | A Multi-Year Field Study>",
+          "disposition": "maps",
+          "to": "Meta[key=subtitle]",
+          "back": "article-subtitle",
+          "round-trip": "maps",
+          "selectors": {
+            "from": {
+              "name": "article-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "back": {
+              "name": "article-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "author",
+          "from": "author",
+          "frame": "meta",
+          "example": "<author | Jane Goodall>",
+          "disposition": "maps",
+          "to": "Meta[key=author]",
+          "back": "author",
+          "round-trip": "maps",
+          "note": "One item of the list of authors for each `<author>`.",
+          "selectors": {
+            "from": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "author-id",
+          "from": "author[id]",
+          "frame": "meta",
+          "example": "<author #a1 | Jane Goodall>",
+          "disposition": "degrades",
+          "to": "Meta[key=author]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "author",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "author",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "author-corresponding",
+          "from": "author[corresponding]",
+          "frame": "meta",
+          "example": "<author +corresponding | Jane Goodall>",
+          "disposition": "degrades",
+          "to": "Meta[key=author]",
+          "message": "Which author is the corresponding one is not written: Pandoc's tree gives it no field.",
+          "limit": "format",
+          "back": "author",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "author",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "corresponding",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "name",
+          "from": "name",
+          "frame": "meta",
+          "example": "<author>\n<name | Jane Goodall>\n</author>",
+          "disposition": "maps",
+          "to": "Meta[key=author]",
+          "back": "author",
+          "round-trip": "degrades",
+          "note": "The author's name is the item; `<author | …>` comes back.",
+          "selectors": {
+            "from": {
+              "name": "name",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "affiliation",
+          "from": "affiliation",
+          "frame": "meta",
+          "example": "<author>\n<name | Jane Goodall>\n<affiliation | Gombe Stream Research Centre>\n</author>",
+          "disposition": "none",
+          "message": "An author's affiliation is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "affiliation",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "email",
+          "from": "email",
+          "frame": "meta",
+          "example": "<author>\n<name | Jane Goodall>\n<email | jane@example.org>\n</author>",
+          "disposition": "none",
+          "message": "An author's email is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "email",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "orcid",
+          "from": "orcid",
+          "frame": "meta",
+          "example": "<author>\n<name | Jane Goodall>\n<orcid | 0000-0002-1825-0097>\n</author>",
+          "disposition": "none",
+          "message": "An author's ORCID is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "orcid",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "editor",
+          "from": "editor",
+          "frame": "meta",
+          "example": "<editor | The Editor>",
+          "disposition": "none",
+          "message": "An editor is not written: Pandoc's tree gives editors no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "editor",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "date",
+          "from": "date",
+          "frame": "meta",
+          "example": "<date | 2024-03-15>",
+          "disposition": "maps",
+          "to": "Meta[key=date]",
+          "back": "date",
+          "round-trip": "maps",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "date-type",
+          "from": "date[type]",
+          "frame": "meta",
+          "example": "<date type=submission | 2023-11-01>",
+          "disposition": "none",
+          "message": "A date of another kind (a submission, an acceptance) is not written: Pandoc's tree has one date, the document's.",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "date-format",
+          "from": "date[format]",
+          "frame": "meta",
+          "example": "<date format=long | 2024-03-15>",
+          "disposition": "degrades",
+          "to": "Meta[key=date]",
+          "message": "A date's display format is not written.",
+          "limit": "format",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "date-id",
+          "from": "date[id]",
+          "frame": "meta",
+          "example": "<date #d1 | 2024-03-15>",
+          "disposition": "degrades",
+          "to": "Meta[key=date]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "publication-date-format",
+          "from": "publication-date[format]",
+          "frame": "meta",
+          "example": "<publication-date format=long | 2024-03-15>",
+          "disposition": "degrades",
+          "to": "Meta[key=date]",
+          "message": "A date's display format is not written.",
+          "limit": "format",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "publication-date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "publication-date",
+          "from": "publication-date",
+          "frame": "meta",
+          "example": "<publication-date | 2024-03-15>",
+          "disposition": "maps",
+          "to": "Meta[key=date]",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "publication-date",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "doi",
+          "from": "doi",
+          "frame": "meta",
+          "example": "<doi | 10.1234/example.2024>",
+          "disposition": "none",
+          "message": "A DOI is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "doi",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "keywords-id",
+          "from": "keywords[id]",
+          "frame": "meta",
+          "example": "<keywords #k1 | elephants, conservation>",
+          "disposition": "degrades",
+          "to": "Meta[key=keywords]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "keywords",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "keywords",
+                },
+              ],
+            },
+            "back": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "keywords",
+          "from": "keywords",
+          "frame": "meta",
+          "example": "<keywords | elephants, conservation, climate>",
+          "disposition": "maps",
+          "to": "Meta[key=keywords]",
+          "back": "keywords",
+          "round-trip": "maps",
+          "note": "One item of the list for each keyword.",
+          "selectors": {
+            "from": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "keywords",
+                },
+              ],
+            },
+            "back": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "lang",
+          "from": "lang",
+          "frame": "meta",
+          "example": "<lang | fr-CA>",
+          "disposition": "maps",
+          "to": "Meta[key=lang]",
+          "back": "lang",
+          "round-trip": "maps",
+          "selectors": {
+            "from": {
+              "name": "lang",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "lang",
+                },
+              ],
+            },
+            "back": {
+              "name": "lang",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "license",
+          "from": "license",
+          "frame": "meta",
+          "example": "<license href=\"https://creativecommons.org/licenses/by/4.0/\" | CC BY 4.0>",
+          "disposition": "none",
+          "message": "A licence is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "license",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "subject-scheme",
+          "from": "subject[scheme]",
+          "frame": "meta",
+          "example": "<subject scheme=MSC | 92D25>",
+          "disposition": "degrades",
+          "to": "Meta[key=subject]",
+          "message": "A subject's scheme is not written.",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "subject",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "scheme",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subject",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "subject",
+          "from": "subject",
+          "frame": "meta",
+          "example": "<subject | Ecology of large mammals>",
+          "disposition": "maps",
+          "to": "Meta[key=subject]",
+          "round-trip": "none",
+          "note": "Pandoc's LaTeX writer gives it to the PDF's subject; no import row reads it back.",
+          "selectors": {
+            "from": {
+              "name": "subject",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subject",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "version",
+          "from": "version",
+          "frame": "meta",
+          "example": "<version | 1.0.0>",
+          "disposition": "none",
+          "message": "A version is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "version",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "abstract-id",
+          "from": "abstract[id]",
+          "frame": "meta",
+          "example": "<abstract #abs | This paper presents new evidence.>",
+          "disposition": "degrades",
+          "to": "Meta[key=abstract]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "abstract-word-limit",
+          "from": "abstract[word-limit]",
+          "frame": "meta",
+          "example": "<abstract word-limit=250 | This paper presents new evidence.>",
+          "disposition": "degrades",
+          "to": "Meta[key=abstract]",
+          "message": "An abstract's word limit is not written.",
+          "limit": "format",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "word-limit",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "abstract-type",
+          "from": "abstract[type]",
+          "frame": "meta",
+          "example": "<abstract type=structured | Background and methods.>",
+          "disposition": "degrades",
+          "to": "Meta[key=abstract]",
+          "message": "An abstract's type is not written.",
+          "limit": "format",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "abstract",
+          "from": "abstract",
+          "frame": "meta",
+          "example": "<abstract | This paper presents new evidence about elephants.>",
+          "disposition": "maps",
+          "to": "Meta[key=abstract]",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "note": "The import writes an abstract at the head of the body, not in `<meta>`.",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "config",
+          "from": "config",
+          "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
+          "disposition": "none",
+          "message": "A setting is not written: Pandoc's tree has none of Enscribe's settings.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "config",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "section",
+          "from": "section",
+          "example": "<section | Introduction>\n\nThe paper begins here.",
+          "disposition": "maps",
+          "to": "Header[level=1]",
+          "back": "section",
+          "round-trip": "maps",
+          "note": "Its id is kept.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "section-unnumbered",
+          "from": "section[numbered=false]",
+          "example": "<section -numbered | Acknowledgments>\n\nThanks.",
+          "disposition": "maps",
+          "to": "Header[level=1].unnumbered",
+          "back": "section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "section-unlisted",
+          "from": "section[listed=false]",
+          "example": "<section -listed | Acknowledgments>\n\nThanks.",
+          "disposition": "maps",
+          "to": "Header[level=1].unlisted",
+          "back": "section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "section-type",
+          "from": "section[sec-type]",
+          "example": "<section sec-type=methods | Methods>\n\nText.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "A section's type is not written.",
+          "limit": "format",
+          "back": "section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "sec-type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "section-numbering",
+          "from": "section[numbering-style]",
+          "example": "<section numbering-style=roman | Introduction>\n\nText.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "A section's numbering style is not written.",
+          "limit": "format",
+          "back": "section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "section-title",
+          "from": "section-title",
+          "example": "<section | Introduction>\n\nThe paper begins here.",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "section-title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "section-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "section-subtitle",
+          "from": "section-subtitle",
+          "example": "<section | Methods>\n<section-subtitle | How we did it>\n\nText.",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A section's subtitle is written as a paragraph under its heading.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section",
+          "from": "sub-section",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Quantitative analysis>\n\nSub-section content.",
+          "disposition": "maps",
+          "to": "Header[level=2]",
+          "back": "sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section-unnumbered",
+          "from": "sub-section[numbered=false]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section -numbered | Aside>\n\nMore.",
+          "disposition": "maps",
+          "to": "Header[level=2].unnumbered",
+          "back": "sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section-unlisted",
+          "from": "sub-section[listed=false]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section -listed | Aside>\n\nMore.",
+          "disposition": "maps",
+          "to": "Header[level=2].unlisted",
+          "back": "sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section-type",
+          "from": "sub-section[sec-type]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section sec-type=results | Counts>\n\nMore.",
+          "disposition": "degrades",
+          "to": "Header[level=2]",
+          "message": "A section's type is not written.",
+          "limit": "format",
+          "back": "sub-section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "sec-type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section-numbering",
+          "from": "sub-section[numbering-style]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section numbering-style=alpha | Counts>\n\nMore.",
+          "disposition": "degrades",
+          "to": "Header[level=2]",
+          "message": "A section's numbering style is not written.",
+          "limit": "format",
+          "back": "sub-section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section-title",
+          "from": "sub-section-title",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Quantitative analysis>\n\nSub-section content.",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "sub-section-title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "sub-section-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section-subtitle",
+          "from": "sub-section-subtitle",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Quantitative analysis>\n<sub-section-subtitle | By count>\n\nMore.",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A section's subtitle is written as a paragraph under its heading.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section",
+          "from": "sub-sub-section",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section | Regression>\n\nDetail.",
+          "disposition": "maps",
+          "to": "Header[level=3]",
+          "back": "sub-sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section-unnumbered",
+          "from": "sub-sub-section[numbered=false]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section -numbered | Regression>\n\nDetail.",
+          "disposition": "maps",
+          "to": "Header[level=3].unnumbered",
+          "back": "sub-sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section-unlisted",
+          "from": "sub-sub-section[listed=false]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section -listed | Regression>\n\nDetail.",
+          "disposition": "maps",
+          "to": "Header[level=3].unlisted",
+          "back": "sub-sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section-type",
+          "from": "sub-sub-section[sec-type]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section sec-type=results | Regression>\n\nDetail.",
+          "disposition": "degrades",
+          "to": "Header[level=3]",
+          "message": "A section's type is not written.",
+          "limit": "format",
+          "back": "sub-sub-section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "sec-type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section-numbering",
+          "from": "sub-sub-section[numbering-style]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section numbering-style=alpha | Regression>\n\nDetail.",
+          "disposition": "degrades",
+          "to": "Header[level=3]",
+          "message": "A section's numbering style is not written.",
+          "limit": "format",
+          "back": "sub-sub-section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section-title",
+          "from": "sub-sub-section-title",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section | Regression>\n\nDetail.",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "sub-sub-section-title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "sub-sub-section-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section-subtitle",
+          "from": "sub-sub-section-subtitle",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section | Regression>\n<sub-sub-section-subtitle | Least squares>\n\nDetail.",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A section's subtitle is written as a paragraph under its heading.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "p",
+          "from": "p",
+          "example": "A simple paragraph.",
+          "disposition": "maps",
+          "to": "Para",
+          "back": "p",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "p-type",
+          "from": "p[type]",
+          "example": "<p type=lede | A simple paragraph.>",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A paragraph's type is not written.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "p",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "blockquote",
+          "from": "blockquote",
+          "example": "<blockquote | A short quotation.>",
+          "disposition": "maps",
+          "to": "BlockQuote",
+          "back": "blockquote",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BlockQuote",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "blockquote-cite",
+          "from": "blockquote[cite]",
+          "example": "<blockquote cite=https://example.com/source | A short quotation.>",
+          "disposition": "degrades",
+          "to": "BlockQuote",
+          "message": "A quotation's source address is not written.",
+          "limit": "format",
+          "back": "blockquote",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "cite",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "BlockQuote",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "blockquote-type",
+          "from": "blockquote[type]",
+          "example": "<blockquote type=epigraph | Not all those who wander are lost.>",
+          "disposition": "degrades",
+          "to": "BlockQuote",
+          "message": "A quotation's type is not written.",
+          "limit": "format",
+          "back": "blockquote",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "BlockQuote",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quote",
+          "from": "quote",
+          "example": "<quote | A short quotation.>",
+          "disposition": "maps",
+          "to": "BlockQuote",
+          "back": "blockquote",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "quote",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BlockQuote",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "list",
+          "from": "list",
+          "example": "<list>\n<li> alpha\n<li> bravo\n</list>",
+          "disposition": "maps",
+          "to": "BulletList",
+          "back": "list",
+          "round-trip": "maps",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BulletList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "list-ordered",
+          "from": "list[ordered=true]",
+          "example": "3. alpha\n4. bravo",
+          "disposition": "maps",
+          "to": "OrderedList[start][style]",
+          "back": "list",
+          "round-trip": "maps",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "note": "Its start and its number style are kept.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "ordered",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
+            },
+            "to": {
+              "name": "OrderedList",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "start",
+                  "op": "present",
+                },
+                {
+                  "name": "style",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "list-task",
+          "from": "list",
+          "variant": "a task list",
+          "example": "- [ ] alpha open\n- [x] bravo done",
+          "disposition": "maps",
+          "to": "BulletList",
+          "back": "list",
+          "round-trip": "degrades",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "note": "Each item's box is written as ☐ or ☒ at its head, as Pandoc's readers give a task list; it comes back as those characters.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BulletList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "list-marker",
+          "from": "list",
+          "variant": "a bullet list with a `marker=`",
+          "example": "<list marker=square>\n<li> alpha\n<li> bravo\n</list>",
+          "disposition": "degrades",
+          "to": "BulletList",
+          "message": "A bullet list's marker is not written: Pandoc's tree has one bullet.",
+          "limit": "format",
+          "back": "list",
+          "round-trip": "degrades",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BulletList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "dl",
+          "from": "dl",
+          "example": "<dl>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</dl>",
+          "disposition": "maps",
+          "to": "DefinitionList",
+          "back": "dl",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "DefinitionList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "dt",
+          "from": "dt",
+          "example": "<dl>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</dl>",
+          "disposition": "maps",
+          "to": "DefinitionList",
+          "back": "dt",
+          "round-trip": "maps",
+          "note": "A term of its list.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "dt",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "DefinitionList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dt",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "dd",
+          "from": "dd",
+          "example": "<dl>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</dl>",
+          "disposition": "maps",
+          "to": "DefinitionList",
+          "back": "dd",
+          "round-trip": "maps",
+          "note": "A definition of its list.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "dd",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "DefinitionList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dd",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "glossary",
+          "from": "glossary",
+          "example": "<glossary>\n<glossary-entry #term:enscribe>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
+          "disposition": "degrades",
+          "to": "Div.glossary",
+          "message": "Pandoc's tree has no glossary: it is written as a block marked `glossary`, holding its terms and their definitions.",
+          "limit": "format",
+          "back": "dl",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "glossary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "glossary",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "glossary-entry",
+          "from": "glossary-entry",
+          "example": "<glossary>\n<glossary-entry #term:enscribe>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
+          "disposition": "maps",
+          "to": "DefinitionList",
+          "back": "dl",
+          "round-trip": "degrades",
+          "note": "A term and its definition, its id kept as an anchor round them; a definition list comes back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "glossary-entry",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "DefinitionList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "hr",
+          "from": "hr",
+          "example": "Alpha.\n\n<hr />\n\nBravo.",
+          "disposition": "maps",
+          "to": "HorizontalRule",
+          "back": "hr",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "HorizontalRule",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "hr-type",
+          "from": "hr[type=scene-break]",
+          "example": "Alpha.\n\n<hr type=scene-break />\n\nBravo.",
+          "disposition": "degrades",
+          "to": "HorizontalRule",
+          "message": "A break's type is not written.",
+          "limit": "format",
+          "back": "hr",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "scene-break",
+                },
+              ],
+            },
+            "to": {
+              "name": "HorizontalRule",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "br",
+          "from": "br",
+          "example": "Line one  \nline two.",
+          "disposition": "maps",
+          "to": "LineBreak",
+          "round-trip": "none",
+          "vocabulary": "#481: a hard break has no vocabulary file; `<br />` becomes one",
+          "note": "The importer joins the two lines (`line-break`).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "br",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "LineBreak",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "comment",
+          "from": "comment",
+          "example": "Alpha.\n\n<!-- a comment -->\n\nBravo.",
+          "disposition": "maps",
+          "to": "RawBlock[format=html]",
+          "back": "comment",
+          "round-trip": "maps",
+          "vocabulary": "not an element: an HTML comment, kept in the source and hidden on render",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "comment",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "html",
+                },
+              ],
+            },
+            "back": {
+              "name": "comment",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "comment-inline",
+          "from": "comment",
+          "variant": "inside a line",
+          "example": "Alpha <!-- a comment --> bravo.",
+          "disposition": "maps",
+          "to": "RawInline[format=html]",
+          "back": "comment",
+          "round-trip": "maps",
+          "vocabulary": "not an element: an HTML comment, kept in the source and hidden on render",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "comment",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "html",
+                },
+              ],
+            },
+            "back": {
+              "name": "comment",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "details",
+          "from": "details",
+          "example": "<details>\n<summary | More background>\nAdditional context for the curious reader.\n</details>",
+          "disposition": "degrades",
+          "to": "Div.details",
+          "message": "Pandoc's tree has no disclosure: it is written as a block marked `details`, always open.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "details",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "details",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "summary",
+          "from": "summary",
+          "example": "<details>\n<summary | More background>\nAdditional context for the curious reader.\n</details>",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A disclosure's summary is written as a paragraph.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "summary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note",
+          "from": "note",
+          "example": "Some text<note | A substantive note about the text.> and more.",
+          "disposition": "maps",
+          "to": "Note",
+          "back": "note",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-margin",
+          "from": "note[position=margin]",
+          "example": "A definition<note position=margin | A margin note.> and more.",
+          "disposition": "degrades",
+          "to": "Note",
+          "message": "A margin note is written as a footnote.",
+          "limit": "format",
+          "back": "note",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "position",
+                  "op": "=",
+                  "value": "margin",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-margin-placement",
+          "from": "note[placement=margin]",
+          "example": "A definition<note placement=margin | A margin note.> and more.",
+          "disposition": "degrades",
+          "to": "Note",
+          "message": "A margin note is written as a footnote.",
+          "limit": "format",
+          "back": "note",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "placement",
+                  "op": "=",
+                  "value": "margin",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-end",
+          "from": "note[placement=end]",
+          "example": "A claim<note placement=end | An endnote.> and more.",
+          "disposition": "maps",
+          "to": "Note",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "placement",
+                  "op": "=",
+                  "value": "end",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-end-position",
+          "from": "note[position=end]",
+          "example": "A claim<note position=end | An endnote.> and more.",
+          "disposition": "maps",
+          "to": "Note",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "Pandoc's tree has one kind of note, and each writer places it; `position` does not come back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "position",
+                  "op": "=",
+                  "value": "end",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-type",
+          "from": "note[type]",
+          "example": "A claim<note type=editorial | An editor's note.> and more.",
+          "disposition": "degrades",
+          "to": "Note",
+          "message": "A note's type is not written.",
+          "limit": "format",
+          "back": "note",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-list",
+          "from": "note-list",
+          "example": "Some text<note | A substantive note about the text.> and more.",
+          "disposition": "maps",
+          "to": "Note",
+          "back": "note-list",
+          "round-trip": "maps",
+          "note": "Each writer collects the notes.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note-list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note-list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "endnotes",
+          "from": "endnotes",
+          "example": "Some text<note | A note.> and more.\n\n<endnotes />\n\nAfter the notes.",
+          "disposition": "none",
+          "message": "The place of the notes is not written: each format places them itself.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "endnotes",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "aside",
+          "from": "aside",
+          "example": "<aside | A side note about the elephant.>",
+          "disposition": "degrades",
+          "to": "Div.aside",
+          "message": "Pandoc's tree has no aside: it is written as a block marked `aside`, with its id; its frame, its border and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "aside",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "aside",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "aside-type",
+          "from": "aside[type]",
+          "example": "<aside type=note | Remember this.>",
+          "disposition": "maps",
+          "to": "Div.aside[type]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `type` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "aside",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "aside",
+              ],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "frame",
+          "from": "frame",
+          "example": "<frame | A short callout.>",
+          "disposition": "degrades",
+          "to": "Div.frame",
+          "message": "Pandoc's tree has no frame: it is written as a block marked `frame`, with its id; its frame, its border and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "frame",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "frame",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "frame-type",
+          "from": "frame[type]",
+          "example": "<frame type=note | Make sure to read this carefully.>",
+          "disposition": "maps",
+          "to": "Div.frame[type]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `type` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "frame",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "frame",
+              ],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "minipage",
+          "from": "minipage",
+          "example": "<minipage | Two panels side by side.>",
+          "disposition": "degrades",
+          "to": "Div.minipage",
+          "message": "Pandoc's tree has no minipage: it is written as a block marked `minipage`, with its id; its frame, its border and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "minipage",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "minipage",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "theorem",
+          "from": "theorem",
+          "example": "<theorem | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.theorem",
+          "message": "Pandoc's tree has no theorem: it is written as a block marked `theorem`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "theorem-name",
+          "from": "theorem[name]",
+          "example": "<theorem name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.theorem[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "lemma",
+          "from": "lemma",
+          "example": "<lemma | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.lemma",
+          "message": "Pandoc's tree has no lemma: it is written as a block marked `lemma`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "lemma-name",
+          "from": "lemma[name]",
+          "example": "<lemma name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.lemma[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "corollary",
+          "from": "corollary",
+          "example": "<corollary | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.corollary",
+          "message": "Pandoc's tree has no corollary: it is written as a block marked `corollary`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "corollary-name",
+          "from": "corollary[name]",
+          "example": "<corollary name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.corollary[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "proposition",
+          "from": "proposition",
+          "example": "<proposition | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.proposition",
+          "message": "Pandoc's tree has no proposition: it is written as a block marked `proposition`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "proposition-name",
+          "from": "proposition[name]",
+          "example": "<proposition name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.proposition[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "definition",
+          "from": "definition",
+          "example": "<definition | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.definition",
+          "message": "Pandoc's tree has no definition: it is written as a block marked `definition`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "definition-name",
+          "from": "definition[name]",
+          "example": "<definition name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.definition[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "example",
+          "from": "example",
+          "example": "<example | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.example",
+          "message": "Pandoc's tree has no example: it is written as a block marked `example`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "example-name",
+          "from": "example[name]",
+          "example": "<example name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.example[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "remark",
+          "from": "remark",
+          "example": "<remark | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.remark",
+          "message": "Pandoc's tree has no remark: it is written as a block marked `remark`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "remark-name",
+          "from": "remark[name]",
+          "example": "<remark name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.remark[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "proof",
+          "from": "proof",
+          "example": "<theorem | The sum of two even integers is even.>\n\n<proof>\nLet a and b be even. Then a + b is even.\n</proof>",
+          "disposition": "degrades",
+          "to": "Div.proof",
+          "message": "Pandoc's tree has no proof: it is written as a block marked `proof`, with its id; its label is not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "proof-name",
+          "from": "proof[name]",
+          "example": "<proof name=\"of parity\">\nLet a and b be even.\n</proof>",
+          "disposition": "maps",
+          "to": "Div.proof[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "inline-math",
+          "from": "inline-math",
+          "example": "The identity <$ a^2 + b^2 = c^2 $> holds.",
+          "disposition": "maps",
+          "to": "Math[type=InlineMath]",
+          "back": "inline-math",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "inline-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "InlineMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "inline-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math",
+          "from": "display-math",
+          "example": "Alpha.\n\n<$$ -numbered | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "maps",
+          "to": "Math[type=DisplayMath]",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "note": "Pandoc's tree holds no number for an equation, nor that it has none: an import numbers it as Enscribe numbers display math.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-numbered",
+          "from": "display-math",
+          "variant": "numbered by the render",
+          "example": "Alpha.\n\n<$$ \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "degrades",
+          "to": "Math[type=DisplayMath]",
+          "message": "An equation's number is not written: Pandoc's tree has no numbered equation.",
+          "limit": "format",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "The import numbers the equation again, as the render does: the round trip gives the same document.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-environment",
+          "from": "display-math[environment]",
+          "example": "<$$ align |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
+          "disposition": "degrades",
+          "to": "Math[type=DisplayMath]",
+          "message": "An equation's environment is not written: Pandoc's display math holds one equation, without its environment.",
+          "limit": "format",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "math",
+          "from": "math",
+          "example": "Alpha.\n\n<math -numbered>\na = b\n</math>\n\nBravo.",
+          "disposition": "maps",
+          "to": "Math[type=DisplayMath]",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref",
+          "from": "ref",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro>.",
+          "disposition": "degrades",
+          "to": "Link[target]",
+          "message": "A cross-reference is written as a link holding the words Enscribe prints for it; the format does not keep it up to date.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-type",
+          "from": "ref[type]",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref type=see @sec:intro>.",
+          "disposition": "degrades",
+          "to": "Link[target]",
+          "message": "The `type` of a reference is not written.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-unlinked",
+          "from": "ref[link=false]",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro -link>.",
+          "disposition": "maps",
+          "to": "Span",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its words, with no link, as the page shows them.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "link",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-unresolved",
+          "from": "ref",
+          "variant": "to an id that does not exist",
+          "example": "See <ref @eqn:missing> for details.",
+          "disposition": "degrades",
+          "to": "Emph",
+          "message": "A cross-reference to an id that does not exist is written as the mark the page shows, in italics.",
+          "limit": "format",
+          "back": "i",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Emph",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "cite",
+          "from": "cite",
+          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite",
+          "back": "cite",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "bibliography",
+          "from": "bibliography",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Div[id=refs]",
+          "back": "bibliography",
+          "round-trip": "maps",
+          "note": "Pandoc places the list of references in the block whose id is `refs`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "bib-entry",
+          "from": "bib-entry",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=bibliography]",
+          "back": "library",
+          "round-trip": "degrades",
+          "note": "An entry is in the library the metadata names; the list of references is printed from it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bib-entry",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "bibliography",
+                },
+              ],
+            },
+            "back": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "data",
+          "from": "data",
+          "example": "Alpha bravo.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta",
+          "back": "data",
+          "round-trip": "maps",
+          "note": "What the store holds is metadata.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "data",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "data",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "library",
+          "from": "library",
+          "example": "Alpha bravo.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=bibliography]",
+          "back": "library",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "bibliography",
+                },
+              ],
+            },
+            "back": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "dataset",
+          "from": "dataset",
+          "example": "<data>\n<dataset #sales csv>\nquarter,revenue\nQ1,100\nQ2,120\n</dataset>\n</data>\n\nAlpha bravo.",
+          "disposition": "none",
+          "message": "A dataset is not written: Pandoc's tree has no data store.",
+          "limit": "format",
+          "round-trip": "none",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "dataset",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "fig",
+          "from": "fig",
+          "example": "<fig src=elephant.png | An adult African elephant.>",
+          "disposition": "maps",
+          "to": "Figure",
+          "back": "fig",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "figure",
+          "from": "figure",
+          "example": "<figure src=elephant.png | An adult African elephant.>",
+          "disposition": "maps",
+          "to": "Figure",
+          "back": "fig",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "caption",
+          "from": "caption",
+          "example": "<aside caption=\"A boxed remark\" | The body of the box.>",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A box's caption is written as a paragraph; a figure's or a table's is its own.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "caption",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "table",
+          "from": "table",
+          "example": "<table #tbl:prices csv caption=\"Prices\">\nname,price\nfoo,1\nbar,2\n</table>",
+          "disposition": "maps",
+          "to": "Table",
+          "back": "table",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Table",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "svg",
+          "from": "svg",
+          "example": "<svg #fig:circle viewBox=\"0 0 100 100\" caption=\"A simple circle\" |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>",
+          "disposition": "maps",
+          "to": "RawBlock[format=html]",
+          "round-trip": "none",
+          "note": "Raw HTML: a writer of another format leaves it out (the format's own table says so).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "svg",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "html",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "diagram",
+          "from": "diagram",
+          "example": "<diagram mermaid>\ngraph LR\n  A[Start] --> B{Decision}\n</diagram>",
+          "disposition": "degrades",
+          "to": "CodeBlock",
+          "message": "A diagram is written as its source, in a code block marked with its engine; its caption is not written.",
+          "limit": "format",
+          "back": "code-block",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "diagram",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "diagram-src",
+          "from": "diagram[src]",
+          "example": "<diagram mermaid src=probe.mmd />",
+          "disposition": "degrades",
+          "to": "CodeBlock",
+          "message": "A diagram is written as its source, in a code block marked with its engine; its caption is not written.",
+          "limit": "format",
+          "back": "code-block",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "diagram",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "src",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book",
+          "from": "book",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "book",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book-title",
+          "from": "book-title",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Meta[key=title]",
+          "back": "title",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "back": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book-subtitle",
+          "from": "book-subtitle",
+          "frame": "whole",
+          "example": "<meta type=book>\n<title | Probe Book>\n<subtitle | A Second Line>\n</meta>\n\n<chapter | Origins>\n\nContent.",
+          "disposition": "maps",
+          "to": "Meta[key=subtitle]",
+          "back": "subtitle",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "back": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book-front",
+          "from": "book-front",
+          "frame": "book",
+          "example": "<preface | Preface>\n\nBefore the book.\n\n<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-body",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-front",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book-body",
+          "from": "book-body",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-body",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-body",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book-back",
+          "from": "book-back",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.\n\n<appendix | Notation>\n\nAfter the book.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-body",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-back",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book-part",
+          "from": "book-part",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Header[level=1]",
+          "back": "section",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book-part-title",
+          "from": "book-part-title",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "section-title",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-part-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "section-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book-part-subtitle",
+          "from": "book-part-subtitle",
+          "frame": "book",
+          "example": "<chapter | Origins>\n<book-part-subtitle | Where it began>\n\nContent of the chapter.",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A chapter's subtitle is written as a paragraph under its heading.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-part-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "nav",
+          "from": "nav",
+          "frame": "whole",
+          "example": "<meta type=website>\n<title | Probe Site>\n</meta>\n\n<nav>\n<item | Welcome>\nWelcome text.\n</nav>",
+          "disposition": "none",
+          "message": "A website's navigation is not written.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "nav",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "nav-group",
+          "from": "nav-group",
+          "frame": "whole",
+          "example": "<meta type=website>\n<title | Probe Site>\n</meta>\n\n<nav>\n<nav-group title=\"Start\">\n<item | Welcome>\nWelcome text.\n</nav-group>\n</nav>",
+          "disposition": "none",
+          "message": "A website's navigation is not written.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "nav-group",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "item",
+          "from": "item",
+          "frame": "whole",
+          "example": "<meta type=website>\n<title | Probe Site>\n</meta>\n\n<nav>\n<item | Welcome>\nWelcome text.\n</nav>",
+          "disposition": "none",
+          "message": "A website's navigation is not written.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "item",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+      ],
       "import": [
         {
           "id": "meta",
@@ -12492,7 +18014,5701 @@ export const INTERCHANGE = deepFreeze({
         },
       },
       "choices": {},
-      "export": [],
+      "export": [
+        {
+          "id": "a",
+          "from": "a",
+          "example": "See <a https://example.org/docs | the documentation> now.",
+          "disposition": "maps",
+          "to": "Link[target]",
+          "back": "a",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "a-rel",
+          "from": "a[rel]",
+          "example": "See <a href=https://example.org/docs rel=nofollow | the documentation> now.",
+          "disposition": "maps",
+          "to": "Link[target][rel]",
+          "back": "a",
+          "round-trip": "degrades",
+          "note": "Its `rel` is kept as an attribute of the link; it does not come back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "rel",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+                {
+                  "name": "rel",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "a-window",
+          "from": "a[target]",
+          "example": "See <a href=https://example.org/docs target=_blank | the documentation> now.",
+          "disposition": "degrades",
+          "to": "Link[target]",
+          "message": "A link's `target`, the window it opens in, is not written.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "a-title",
+          "from": "a[title]",
+          "example": "See <a href=https://example.org/docs title=\"The docs\" | the documentation> now.",
+          "disposition": "maps",
+          "to": "Link[target][title]",
+          "back": "a",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "title",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+                {
+                  "name": "title",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "abbr",
+          "from": "abbr",
+          "example": "The <abbr title=\"Document Object Model\" | DOM> is an API.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "An abbreviation's expansion is not written; its words are.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "abbr",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "b",
+          "from": "b",
+          "example": "Alpha <b | bold> bravo.",
+          "disposition": "maps",
+          "to": "Strong",
+          "back": "b",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "b",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Strong",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "b",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "b-type",
+          "from": "b[type=keyword]",
+          "example": "The keyword <b type=keyword | recursion> is fundamental.",
+          "disposition": "degrades",
+          "to": "Strong",
+          "message": "The `type` of `<b>` is not written.",
+          "limit": "format",
+          "back": "b",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "b",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "keyword",
+                },
+              ],
+            },
+            "to": {
+              "name": "Strong",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "b",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "em",
+          "from": "em",
+          "example": "Alpha <em | emphasized> bravo.",
+          "disposition": "maps",
+          "to": "Emph",
+          "back": "i",
+          "round-trip": "degrades",
+          "note": "Pandoc's tree has one `Emph` for `<em>` and `<i>`, so `<i>` comes back, as from JATS.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "em",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Emph",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "i",
+          "from": "i",
+          "example": "Alpha <i | italic> bravo.",
+          "disposition": "maps",
+          "to": "Emph",
+          "back": "i",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Emph",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "i-type",
+          "from": "i[type=taxonomic]",
+          "example": "The species is <i type=taxonomic | Loxodonta africana>.",
+          "disposition": "degrades",
+          "to": "Emph",
+          "message": "The `type` of `<i>` is not written.",
+          "limit": "format",
+          "back": "i",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "i",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "taxonomic",
+                },
+              ],
+            },
+            "to": {
+              "name": "Emph",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "kbd",
+          "from": "kbd",
+          "example": "Press <kbd | Ctrl+C> to copy.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "Keyboard keys are not marked; their words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "kbd",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "lost",
+          "from": "lost",
+          "example": "Alpha <lost what=RawInline(html) | probe words of a loss> bravo.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A loss mark (`<lost>`) is not written as a mark; its words are written as text, without what it names.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lost",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "output",
+          "from": "output",
+          "example": "The function returns <output | 42> for the test input.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A program's output is not marked; its words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "output",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "q",
+          "from": "q",
+          "example": "She said <q | hello> in passing.",
+          "disposition": "maps",
+          "to": "Quoted[type=DoubleQuote]",
+          "back": "q",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "q",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Quoted",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DoubleQuote",
+                },
+              ],
+            },
+            "back": {
+              "name": "q",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "s-type",
+          "from": "s[type]",
+          "example": "The price is <s type=correction | fifty> now forty.",
+          "disposition": "degrades",
+          "to": "Strikeout",
+          "message": "The `type` of `<s>` is not written.",
+          "limit": "format",
+          "back": "s",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "s",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Strikeout",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "s",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "q-cite",
+          "from": "q[cite]",
+          "example": "She said <q cite=https://example.com/source | hello> in passing.",
+          "disposition": "degrades",
+          "to": "Quoted[type=DoubleQuote]",
+          "message": "A quotation's source address is not written.",
+          "limit": "format",
+          "back": "q",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "q",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "cite",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Quoted",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DoubleQuote",
+                },
+              ],
+            },
+            "back": {
+              "name": "q",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "s",
+          "from": "s",
+          "example": "The price is <s | fifty> now forty.",
+          "disposition": "maps",
+          "to": "Strikeout",
+          "back": "s",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "s",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Strikeout",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "s",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "samp",
+          "from": "samp",
+          "example": "The command prints <samp | Hello, world!> to stdout.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "Sample output is not marked; its words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "samp",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "strong",
+          "from": "strong",
+          "example": "Alpha <strong | strongly emphasized> bravo.",
+          "disposition": "maps",
+          "to": "Strong",
+          "back": "b",
+          "round-trip": "degrades",
+          "note": "Pandoc's tree has one `Strong` for `<strong>` and `<b>`, so `<b>` comes back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "strong",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Strong",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "b",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub",
+          "from": "sub",
+          "example": "Water is H<sub | 2>O.",
+          "disposition": "maps",
+          "to": "Subscript",
+          "back": "sub",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Subscript",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "sub",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sup",
+          "from": "sup",
+          "example": "The 1<sup | st> edition.",
+          "disposition": "maps",
+          "to": "Superscript",
+          "back": "sup",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sup",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Superscript",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "sup",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "term",
+          "from": "term",
+          "example": "An <term | eigenvector> is a non-zero vector.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A term is not marked; its words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "term",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "u",
+          "from": "u",
+          "example": "Alpha <u | underlined> bravo.",
+          "disposition": "maps",
+          "to": "Underline",
+          "back": "u",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "u",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Underline",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "u",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "u-type",
+          "from": "u[type=misspelling]",
+          "example": "The author wrote <u type=misspelling | recieve> in the original.",
+          "disposition": "degrades",
+          "to": "Underline",
+          "message": "The `type` of `<u>` is not written.",
+          "limit": "format",
+          "back": "u",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "u",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "misspelling",
+                },
+              ],
+            },
+            "to": {
+              "name": "Underline",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "u",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "var",
+          "from": "var",
+          "example": "The function takes a parameter <var | n>.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A variable is not marked; its words are written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "var",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "span",
+          "from": "span",
+          "example": "Alpha <span class=\"hl\">bravo</span> charlie.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A tag Enscribe does not know is written as its words.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "vocabulary": "not an element: a tag the vocabulary does not hold (`<span>` left it in #334)",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "span",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "inline-code",
+          "from": "inline-code",
+          "example": "The function is `factorial`.",
+          "disposition": "maps",
+          "to": "Code",
+          "back": "inline-code",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "inline-code",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "inline-code",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "code",
+          "from": "code",
+          "example": "Alpha <code language=python | x = 1> bravo.",
+          "disposition": "maps",
+          "to": "Code",
+          "back": "code",
+          "round-trip": "maps",
+          "note": "Its language is the code's first class; `<code>` with no language comes back as `inline-code`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "code-src",
+          "from": "code[src]",
+          "example": "Alpha <code src=probe.py> bravo.",
+          "disposition": "maps",
+          "to": "Code",
+          "back": "code",
+          "round-trip": "maps",
+          "note": "The code is read from its file.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "src",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "code-block-src",
+          "from": "code-block[src]",
+          "example": "<code-block python src=probe.py />",
+          "disposition": "maps",
+          "to": "CodeBlock",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "The code is read from its file.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "src",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "code-block",
+          "from": "code-block",
+          "example": "Alpha.\n\n<code-block python>\nprint(\"hello, world\")\nprint(2)\n</code-block>\n\nBravo.",
+          "disposition": "maps",
+          "to": "CodeBlock",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "Its language is the code block's first class, and its id is kept.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "article",
+          "from": "article",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "article-front",
+          "from": "article-front",
+          "frame": "meta",
+          "example": "<author | Jane Goodall>",
+          "disposition": "maps",
+          "to": "Meta",
+          "back": "article-front",
+          "round-trip": "maps",
+          "note": "The front matter is the tree's metadata.",
+          "selectors": {
+            "from": {
+              "name": "article-front",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-front",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "article-body",
+          "from": "article-body",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-body",
+          "round-trip": "maps",
+          "note": "The body is the tree's blocks.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "article-back",
+          "from": "article-back",
+          "example": "Alpha<note | A note.> bravo.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-back",
+          "round-trip": "maps",
+          "note": "The notes and the list of references stand where each writer places them.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "article-back",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-back",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta",
+          "from": "meta",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Meta",
+          "back": "meta",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-icon",
+          "from": "meta[icon]",
+          "frame": "whole",
+          "example": "<meta type=article icon=leaf>\n<title | Probe>\n</meta>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Meta",
+          "message": "A page's icon is not written.",
+          "limit": "format",
+          "back": "meta",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "icon",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-slug",
+          "from": "meta[slug]",
+          "frame": "whole",
+          "example": "<meta type=article slug=probe>\n<title | Probe>\n</meta>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Meta",
+          "message": "A page's slug is not written.",
+          "limit": "format",
+          "back": "meta",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "slug",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "article-numbering",
+          "from": "article[numbering-style]",
+          "frame": "whole",
+          "example": "<article numbering-style=roman | Probe>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Pandoc",
+          "message": "An article's numbering style is not written.",
+          "limit": "format",
+          "back": "article",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "article",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "article-note-position",
+          "from": "article[note-position]",
+          "frame": "whole",
+          "example": "<article note-position=end | Probe>\n\nAlpha bravo.<note | A note.>",
+          "disposition": "degrades",
+          "to": "Pandoc",
+          "message": "An article's place for its notes is not written: each format places them itself.",
+          "limit": "format",
+          "back": "article",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "article",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "note-position",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "title",
+          "from": "title",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Meta[key=title]",
+          "back": "title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "back": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "title-id",
+          "from": "title",
+          "variant": "inside `<meta>`, with an id",
+          "frame": "whole",
+          "example": "<meta type=article>\n<title #doc-title | A Probe Title>\n</meta>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Meta[key=title]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "title",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "back": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "title-in-box",
+          "from": "title",
+          "variant": "outside `<meta>`: the title of a box",
+          "example": "<aside title=\"Heads up\" | The body of the box.>",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A box's title is written as a paragraph at its head.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "article-title",
+          "from": "article-title",
+          "example": "Alpha bravo.",
+          "disposition": "maps",
+          "to": "Meta[key=title]",
+          "back": "article-title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "article-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "back": {
+              "name": "article-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "subtitle-id",
+          "from": "subtitle[id]",
+          "frame": "meta",
+          "example": "<subtitle #sub1 | A Multi-Year Field Study>",
+          "disposition": "degrades",
+          "to": "Meta[key=subtitle]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "subtitle",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "back": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "subtitle",
+          "from": "subtitle",
+          "frame": "meta",
+          "example": "<subtitle | A Multi-Year Field Study>",
+          "disposition": "maps",
+          "to": "Meta[key=subtitle]",
+          "back": "subtitle",
+          "round-trip": "maps",
+          "selectors": {
+            "from": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "back": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "article-subtitle",
+          "from": "article-subtitle",
+          "frame": "meta",
+          "example": "<subtitle | A Multi-Year Field Study>",
+          "disposition": "maps",
+          "to": "Meta[key=subtitle]",
+          "back": "article-subtitle",
+          "round-trip": "maps",
+          "selectors": {
+            "from": {
+              "name": "article-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "back": {
+              "name": "article-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "author",
+          "from": "author",
+          "frame": "meta",
+          "example": "<author | Jane Goodall>",
+          "disposition": "maps",
+          "to": "Meta[key=author]",
+          "back": "author",
+          "round-trip": "maps",
+          "note": "One item of the list of authors for each `<author>`.",
+          "selectors": {
+            "from": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "author-id",
+          "from": "author[id]",
+          "frame": "meta",
+          "example": "<author #a1 | Jane Goodall>",
+          "disposition": "degrades",
+          "to": "Meta[key=author]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "author",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "author",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "author-corresponding",
+          "from": "author[corresponding]",
+          "frame": "meta",
+          "example": "<author +corresponding | Jane Goodall>",
+          "disposition": "degrades",
+          "to": "Meta[key=author]",
+          "message": "Which author is the corresponding one is not written: Pandoc's tree gives it no field.",
+          "limit": "format",
+          "back": "author",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "author",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "corresponding",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "name",
+          "from": "name",
+          "frame": "meta",
+          "example": "<author>\n<name | Jane Goodall>\n</author>",
+          "disposition": "maps",
+          "to": "Meta[key=author]",
+          "back": "author",
+          "round-trip": "degrades",
+          "note": "The author's name is the item; `<author | …>` comes back.",
+          "selectors": {
+            "from": {
+              "name": "name",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "affiliation",
+          "from": "affiliation",
+          "frame": "meta",
+          "example": "<author>\n<name | Jane Goodall>\n<affiliation | Gombe Stream Research Centre>\n</author>",
+          "disposition": "none",
+          "message": "An author's affiliation is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "affiliation",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "email",
+          "from": "email",
+          "frame": "meta",
+          "example": "<author>\n<name | Jane Goodall>\n<email | jane@example.org>\n</author>",
+          "disposition": "none",
+          "message": "An author's email is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "email",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "orcid",
+          "from": "orcid",
+          "frame": "meta",
+          "example": "<author>\n<name | Jane Goodall>\n<orcid | 0000-0002-1825-0097>\n</author>",
+          "disposition": "none",
+          "message": "An author's ORCID is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "orcid",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "editor",
+          "from": "editor",
+          "frame": "meta",
+          "example": "<editor | The Editor>",
+          "disposition": "none",
+          "message": "An editor is not written: Pandoc's tree gives editors no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "editor",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "date",
+          "from": "date",
+          "frame": "meta",
+          "example": "<date | 2024-03-15>",
+          "disposition": "maps",
+          "to": "Meta[key=date]",
+          "back": "date",
+          "round-trip": "maps",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "date-type",
+          "from": "date[type]",
+          "frame": "meta",
+          "example": "<date type=submission | 2023-11-01>",
+          "disposition": "none",
+          "message": "A date of another kind (a submission, an acceptance) is not written: Pandoc's tree has one date, the document's.",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "date-format",
+          "from": "date[format]",
+          "frame": "meta",
+          "example": "<date format=long | 2024-03-15>",
+          "disposition": "degrades",
+          "to": "Meta[key=date]",
+          "message": "A date's display format is not written.",
+          "limit": "format",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "date-id",
+          "from": "date[id]",
+          "frame": "meta",
+          "example": "<date #d1 | 2024-03-15>",
+          "disposition": "degrades",
+          "to": "Meta[key=date]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "publication-date-format",
+          "from": "publication-date[format]",
+          "frame": "meta",
+          "example": "<publication-date format=long | 2024-03-15>",
+          "disposition": "degrades",
+          "to": "Meta[key=date]",
+          "message": "A date's display format is not written.",
+          "limit": "format",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "publication-date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "publication-date",
+          "from": "publication-date",
+          "frame": "meta",
+          "example": "<publication-date | 2024-03-15>",
+          "disposition": "maps",
+          "to": "Meta[key=date]",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "publication-date",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "doi",
+          "from": "doi",
+          "frame": "meta",
+          "example": "<doi | 10.1234/example.2024>",
+          "disposition": "none",
+          "message": "A DOI is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "doi",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "keywords-id",
+          "from": "keywords[id]",
+          "frame": "meta",
+          "example": "<keywords #k1 | elephants, conservation>",
+          "disposition": "degrades",
+          "to": "Meta[key=keywords]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "keywords",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "keywords",
+                },
+              ],
+            },
+            "back": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "keywords",
+          "from": "keywords",
+          "frame": "meta",
+          "example": "<keywords | elephants, conservation, climate>",
+          "disposition": "maps",
+          "to": "Meta[key=keywords]",
+          "back": "keywords",
+          "round-trip": "maps",
+          "note": "One item of the list for each keyword.",
+          "selectors": {
+            "from": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "keywords",
+                },
+              ],
+            },
+            "back": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "lang",
+          "from": "lang",
+          "frame": "meta",
+          "example": "<lang | fr-CA>",
+          "disposition": "maps",
+          "to": "Meta[key=lang]",
+          "back": "lang",
+          "round-trip": "maps",
+          "selectors": {
+            "from": {
+              "name": "lang",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "lang",
+                },
+              ],
+            },
+            "back": {
+              "name": "lang",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "license",
+          "from": "license",
+          "frame": "meta",
+          "example": "<license href=\"https://creativecommons.org/licenses/by/4.0/\" | CC BY 4.0>",
+          "disposition": "none",
+          "message": "A licence is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "license",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "subject-scheme",
+          "from": "subject[scheme]",
+          "frame": "meta",
+          "example": "<subject scheme=MSC | 92D25>",
+          "disposition": "degrades",
+          "to": "Meta[key=subject]",
+          "message": "A subject's scheme is not written.",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "subject",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "scheme",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subject",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "subject",
+          "from": "subject",
+          "frame": "meta",
+          "example": "<subject | Ecology of large mammals>",
+          "disposition": "maps",
+          "to": "Meta[key=subject]",
+          "round-trip": "none",
+          "note": "Pandoc's LaTeX writer gives it to the PDF's subject; no import row reads it back.",
+          "selectors": {
+            "from": {
+              "name": "subject",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subject",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "version",
+          "from": "version",
+          "frame": "meta",
+          "example": "<version | 1.0.0>",
+          "disposition": "none",
+          "message": "A version is not written: Pandoc's tree gives it no field.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "version",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "abstract-id",
+          "from": "abstract[id]",
+          "frame": "meta",
+          "example": "<abstract #abs | This paper presents new evidence.>",
+          "disposition": "degrades",
+          "to": "Meta[key=abstract]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "abstract-word-limit",
+          "from": "abstract[word-limit]",
+          "frame": "meta",
+          "example": "<abstract word-limit=250 | This paper presents new evidence.>",
+          "disposition": "degrades",
+          "to": "Meta[key=abstract]",
+          "message": "An abstract's word limit is not written.",
+          "limit": "format",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "word-limit",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "abstract-type",
+          "from": "abstract[type]",
+          "frame": "meta",
+          "example": "<abstract type=structured | Background and methods.>",
+          "disposition": "degrades",
+          "to": "Meta[key=abstract]",
+          "message": "An abstract's type is not written.",
+          "limit": "format",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "abstract",
+          "from": "abstract",
+          "frame": "meta",
+          "example": "<abstract | This paper presents new evidence about elephants.>",
+          "disposition": "maps",
+          "to": "Meta[key=abstract]",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "note": "The import writes an abstract at the head of the body, not in `<meta>`.",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "config",
+          "from": "config",
+          "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
+          "disposition": "none",
+          "message": "A setting is not written: Pandoc's tree has none of Enscribe's settings.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "config",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "section",
+          "from": "section",
+          "example": "<section | Introduction>\n\nThe paper begins here.",
+          "disposition": "maps",
+          "to": "Header[level=1]",
+          "back": "section",
+          "round-trip": "maps",
+          "note": "Its id is kept.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "section-unnumbered",
+          "from": "section[numbered=false]",
+          "example": "<section -numbered | Acknowledgments>\n\nThanks.",
+          "disposition": "maps",
+          "to": "Header[level=1].unnumbered",
+          "back": "section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "section-unlisted",
+          "from": "section[listed=false]",
+          "example": "<section -listed | Acknowledgments>\n\nThanks.",
+          "disposition": "maps",
+          "to": "Header[level=1].unlisted",
+          "back": "section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "section-type",
+          "from": "section[sec-type]",
+          "example": "<section sec-type=methods | Methods>\n\nText.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "A section's type is not written.",
+          "limit": "format",
+          "back": "section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "sec-type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "section-numbering",
+          "from": "section[numbering-style]",
+          "example": "<section numbering-style=roman | Introduction>\n\nText.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "A section's numbering style is not written.",
+          "limit": "format",
+          "back": "section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "section-title",
+          "from": "section-title",
+          "example": "<section | Introduction>\n\nThe paper begins here.",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "section-title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "section-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "section-subtitle",
+          "from": "section-subtitle",
+          "example": "<section | Methods>\n<section-subtitle | How we did it>\n\nText.",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A section's subtitle is written as a paragraph under its heading.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-section",
+          "from": "sub-section",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Quantitative analysis>\n\nSub-section content.",
+          "disposition": "maps",
+          "to": "Header[level=2]",
+          "back": "sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-section-unnumbered",
+          "from": "sub-section[numbered=false]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section -numbered | Aside>\n\nMore.",
+          "disposition": "maps",
+          "to": "Header[level=2].unnumbered",
+          "back": "sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-section-unlisted",
+          "from": "sub-section[listed=false]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section -listed | Aside>\n\nMore.",
+          "disposition": "maps",
+          "to": "Header[level=2].unlisted",
+          "back": "sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-section-type",
+          "from": "sub-section[sec-type]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section sec-type=results | Counts>\n\nMore.",
+          "disposition": "degrades",
+          "to": "Header[level=2]",
+          "message": "A section's type is not written.",
+          "limit": "format",
+          "back": "sub-section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "sec-type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-section-numbering",
+          "from": "sub-section[numbering-style]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section numbering-style=alpha | Counts>\n\nMore.",
+          "disposition": "degrades",
+          "to": "Header[level=2]",
+          "message": "A section's numbering style is not written.",
+          "limit": "format",
+          "back": "sub-section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-section-title",
+          "from": "sub-section-title",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Quantitative analysis>\n\nSub-section content.",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "sub-section-title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "sub-section-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-section-subtitle",
+          "from": "sub-section-subtitle",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Quantitative analysis>\n<sub-section-subtitle | By count>\n\nMore.",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A section's subtitle is written as a paragraph under its heading.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-sub-section",
+          "from": "sub-sub-section",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section | Regression>\n\nDetail.",
+          "disposition": "maps",
+          "to": "Header[level=3]",
+          "back": "sub-sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-sub-section-unnumbered",
+          "from": "sub-sub-section[numbered=false]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section -numbered | Regression>\n\nDetail.",
+          "disposition": "maps",
+          "to": "Header[level=3].unnumbered",
+          "back": "sub-sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-sub-section-unlisted",
+          "from": "sub-sub-section[listed=false]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section -listed | Regression>\n\nDetail.",
+          "disposition": "maps",
+          "to": "Header[level=3].unlisted",
+          "back": "sub-sub-section",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-sub-section-type",
+          "from": "sub-sub-section[sec-type]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section sec-type=results | Regression>\n\nDetail.",
+          "disposition": "degrades",
+          "to": "Header[level=3]",
+          "message": "A section's type is not written.",
+          "limit": "format",
+          "back": "sub-sub-section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "sec-type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-sub-section-numbering",
+          "from": "sub-sub-section[numbering-style]",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section numbering-style=alpha | Regression>\n\nDetail.",
+          "disposition": "degrades",
+          "to": "Header[level=3]",
+          "message": "A section's numbering style is not written.",
+          "limit": "format",
+          "back": "sub-sub-section",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-sub-section-title",
+          "from": "sub-sub-section-title",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section | Regression>\n\nDetail.",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "sub-sub-section-title",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "sub-sub-section-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "sub-sub-section-subtitle",
+          "from": "sub-sub-section-subtitle",
+          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section | Regression>\n<sub-sub-section-subtitle | Least squares>\n\nDetail.",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A section's subtitle is written as a paragraph under its heading.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "p",
+          "from": "p",
+          "example": "A simple paragraph.",
+          "disposition": "maps",
+          "to": "Para",
+          "back": "p",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "p-type",
+          "from": "p[type]",
+          "example": "<p type=lede | A simple paragraph.>",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A paragraph's type is not written.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "p",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "blockquote",
+          "from": "blockquote",
+          "example": "<blockquote | A short quotation.>",
+          "disposition": "maps",
+          "to": "BlockQuote",
+          "back": "blockquote",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BlockQuote",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "blockquote-cite",
+          "from": "blockquote[cite]",
+          "example": "<blockquote cite=https://example.com/source | A short quotation.>",
+          "disposition": "degrades",
+          "to": "BlockQuote",
+          "message": "A quotation's source address is not written.",
+          "limit": "format",
+          "back": "blockquote",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "cite",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "BlockQuote",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "blockquote-type",
+          "from": "blockquote[type]",
+          "example": "<blockquote type=epigraph | Not all those who wander are lost.>",
+          "disposition": "degrades",
+          "to": "BlockQuote",
+          "message": "A quotation's type is not written.",
+          "limit": "format",
+          "back": "blockquote",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "BlockQuote",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "quote",
+          "from": "quote",
+          "example": "<quote | A short quotation.>",
+          "disposition": "maps",
+          "to": "BlockQuote",
+          "back": "blockquote",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "quote",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BlockQuote",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "blockquote",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "list",
+          "from": "list",
+          "example": "<list>\n<li> alpha\n<li> bravo\n</list>",
+          "disposition": "maps",
+          "to": "BulletList",
+          "back": "list",
+          "round-trip": "maps",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BulletList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "list-ordered",
+          "from": "list[ordered=true]",
+          "example": "3. alpha\n4. bravo",
+          "disposition": "maps",
+          "to": "OrderedList[start][style]",
+          "back": "list",
+          "round-trip": "maps",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "note": "Its start and its number style are kept.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "ordered",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
+            },
+            "to": {
+              "name": "OrderedList",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "start",
+                  "op": "present",
+                },
+                {
+                  "name": "style",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "list-task",
+          "from": "list",
+          "variant": "a task list",
+          "example": "- [ ] alpha open\n- [x] bravo done",
+          "disposition": "maps",
+          "to": "BulletList",
+          "back": "list",
+          "round-trip": "degrades",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "note": "Each item's box is written as ☐ or ☒ at its head, as Pandoc's readers give a task list; it comes back as those characters.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BulletList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "list-marker",
+          "from": "list",
+          "variant": "a bullet list with a `marker=`",
+          "example": "<list marker=square>\n<li> alpha\n<li> bravo\n</list>",
+          "disposition": "degrades",
+          "to": "BulletList",
+          "message": "A bullet list's marker is not written: Pandoc's tree has one bullet.",
+          "limit": "format",
+          "back": "list",
+          "round-trip": "degrades",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BulletList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "dl",
+          "from": "dl",
+          "example": "<dl>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</dl>",
+          "disposition": "maps",
+          "to": "DefinitionList",
+          "back": "dl",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "DefinitionList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "dt",
+          "from": "dt",
+          "example": "<dl>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</dl>",
+          "disposition": "maps",
+          "to": "DefinitionList",
+          "back": "dt",
+          "round-trip": "maps",
+          "note": "A term of its list.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "dt",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "DefinitionList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dt",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "dd",
+          "from": "dd",
+          "example": "<dl>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</dl>",
+          "disposition": "maps",
+          "to": "DefinitionList",
+          "back": "dd",
+          "round-trip": "maps",
+          "note": "A definition of its list.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "dd",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "DefinitionList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dd",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "glossary",
+          "from": "glossary",
+          "example": "<glossary>\n<glossary-entry #term:enscribe>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
+          "disposition": "degrades",
+          "to": "Div.glossary",
+          "message": "Pandoc's tree has no glossary: it is written as a block marked `glossary`, holding its terms and their definitions.",
+          "limit": "format",
+          "back": "dl",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "glossary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "glossary",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "glossary-entry",
+          "from": "glossary-entry",
+          "example": "<glossary>\n<glossary-entry #term:enscribe>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
+          "disposition": "maps",
+          "to": "DefinitionList",
+          "back": "dl",
+          "round-trip": "degrades",
+          "note": "A term and its definition, its id kept as an anchor round them; a definition list comes back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "glossary-entry",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "DefinitionList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "hr",
+          "from": "hr",
+          "example": "Alpha.\n\n<hr />\n\nBravo.",
+          "disposition": "maps",
+          "to": "HorizontalRule",
+          "back": "hr",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "HorizontalRule",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "hr-type",
+          "from": "hr[type=scene-break]",
+          "example": "Alpha.\n\n<hr type=scene-break />\n\nBravo.",
+          "disposition": "degrades",
+          "to": "HorizontalRule",
+          "message": "A break's type is not written.",
+          "limit": "format",
+          "back": "hr",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "scene-break",
+                },
+              ],
+            },
+            "to": {
+              "name": "HorizontalRule",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "hr",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "br",
+          "from": "br",
+          "example": "Line one  \nline two.",
+          "disposition": "maps",
+          "to": "LineBreak",
+          "round-trip": "none",
+          "vocabulary": "#481: a hard break has no vocabulary file; `<br />` becomes one",
+          "note": "The importer joins the two lines (`line-break`).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "br",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "LineBreak",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "comment",
+          "from": "comment",
+          "example": "Alpha.\n\n<!-- a comment -->\n\nBravo.",
+          "disposition": "maps",
+          "to": "RawBlock[format=html]",
+          "back": "comment",
+          "round-trip": "maps",
+          "vocabulary": "not an element: an HTML comment, kept in the source and hidden on render",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "comment",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "html",
+                },
+              ],
+            },
+            "back": {
+              "name": "comment",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "comment-inline",
+          "from": "comment",
+          "variant": "inside a line",
+          "example": "Alpha <!-- a comment --> bravo.",
+          "disposition": "maps",
+          "to": "RawInline[format=html]",
+          "back": "comment",
+          "round-trip": "maps",
+          "vocabulary": "not an element: an HTML comment, kept in the source and hidden on render",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "comment",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "html",
+                },
+              ],
+            },
+            "back": {
+              "name": "comment",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "details",
+          "from": "details",
+          "example": "<details>\n<summary | More background>\nAdditional context for the curious reader.\n</details>",
+          "disposition": "degrades",
+          "to": "Div.details",
+          "message": "Pandoc's tree has no disclosure: it is written as a block marked `details`, always open.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "details",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "details",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "summary",
+          "from": "summary",
+          "example": "<details>\n<summary | More background>\nAdditional context for the curious reader.\n</details>",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A disclosure's summary is written as a paragraph.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "summary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "note",
+          "from": "note",
+          "example": "Some text<note | A substantive note about the text.> and more.",
+          "disposition": "maps",
+          "to": "Note",
+          "back": "note",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "note-margin",
+          "from": "note[position=margin]",
+          "example": "A definition<note position=margin | A margin note.> and more.",
+          "disposition": "degrades",
+          "to": "Note",
+          "message": "A margin note is written as a footnote.",
+          "limit": "format",
+          "back": "note",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "position",
+                  "op": "=",
+                  "value": "margin",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "note-margin-placement",
+          "from": "note[placement=margin]",
+          "example": "A definition<note placement=margin | A margin note.> and more.",
+          "disposition": "degrades",
+          "to": "Note",
+          "message": "A margin note is written as a footnote.",
+          "limit": "format",
+          "back": "note",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "placement",
+                  "op": "=",
+                  "value": "margin",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "note-end",
+          "from": "note[placement=end]",
+          "example": "A claim<note placement=end | An endnote.> and more.",
+          "disposition": "maps",
+          "to": "Note",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "placement",
+                  "op": "=",
+                  "value": "end",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "note-end-position",
+          "from": "note[position=end]",
+          "example": "A claim<note position=end | An endnote.> and more.",
+          "disposition": "maps",
+          "to": "Note",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "Pandoc's tree has one kind of note, and each writer places it; `position` does not come back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "position",
+                  "op": "=",
+                  "value": "end",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "note-type",
+          "from": "note[type]",
+          "example": "A claim<note type=editorial | An editor's note.> and more.",
+          "disposition": "degrades",
+          "to": "Note",
+          "message": "A note's type is not written.",
+          "limit": "format",
+          "back": "note",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "note-list",
+          "from": "note-list",
+          "example": "Some text<note | A substantive note about the text.> and more.",
+          "disposition": "maps",
+          "to": "Note",
+          "back": "note-list",
+          "round-trip": "maps",
+          "note": "Each writer collects the notes.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note-list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Note",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note-list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "endnotes",
+          "from": "endnotes",
+          "example": "Some text<note | A note.> and more.\n\n<endnotes />\n\nAfter the notes.",
+          "disposition": "none",
+          "message": "The place of the notes is not written: each format places them itself.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "endnotes",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "aside",
+          "from": "aside",
+          "example": "<aside | A side note about the elephant.>",
+          "disposition": "degrades",
+          "to": "Div.aside",
+          "message": "Pandoc's tree has no aside: it is written as a block marked `aside`, with its id; its frame, its border and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "aside",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "aside",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "aside-type",
+          "from": "aside[type]",
+          "example": "<aside type=note | Remember this.>",
+          "disposition": "maps",
+          "to": "Div.aside[type]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `type` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "aside",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "aside",
+              ],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "frame",
+          "from": "frame",
+          "example": "<frame | A short callout.>",
+          "disposition": "degrades",
+          "to": "Div.frame",
+          "message": "Pandoc's tree has no frame: it is written as a block marked `frame`, with its id; its frame, its border and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "frame",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "frame",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "frame-type",
+          "from": "frame[type]",
+          "example": "<frame type=note | Make sure to read this carefully.>",
+          "disposition": "maps",
+          "to": "Div.frame[type]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `type` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "frame",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "frame",
+              ],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "minipage",
+          "from": "minipage",
+          "example": "<minipage | Two panels side by side.>",
+          "disposition": "degrades",
+          "to": "Div.minipage",
+          "message": "Pandoc's tree has no minipage: it is written as a block marked `minipage`, with its id; its frame, its border and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "minipage",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "minipage",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "theorem",
+          "from": "theorem",
+          "example": "<theorem | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.theorem",
+          "message": "Pandoc's tree has no theorem: it is written as a block marked `theorem`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "theorem-name",
+          "from": "theorem[name]",
+          "example": "<theorem name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.theorem[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "lemma",
+          "from": "lemma",
+          "example": "<lemma | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.lemma",
+          "message": "Pandoc's tree has no lemma: it is written as a block marked `lemma`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "lemma-name",
+          "from": "lemma[name]",
+          "example": "<lemma name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.lemma[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "corollary",
+          "from": "corollary",
+          "example": "<corollary | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.corollary",
+          "message": "Pandoc's tree has no corollary: it is written as a block marked `corollary`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "corollary-name",
+          "from": "corollary[name]",
+          "example": "<corollary name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.corollary[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "proposition",
+          "from": "proposition",
+          "example": "<proposition | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.proposition",
+          "message": "Pandoc's tree has no proposition: it is written as a block marked `proposition`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "proposition-name",
+          "from": "proposition[name]",
+          "example": "<proposition name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.proposition[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "definition",
+          "from": "definition",
+          "example": "<definition | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.definition",
+          "message": "Pandoc's tree has no definition: it is written as a block marked `definition`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "definition-name",
+          "from": "definition[name]",
+          "example": "<definition name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.definition[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "example",
+          "from": "example",
+          "example": "<example | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.example",
+          "message": "Pandoc's tree has no example: it is written as a block marked `example`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "example-name",
+          "from": "example[name]",
+          "example": "<example name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.example[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "remark",
+          "from": "remark",
+          "example": "<remark | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.remark",
+          "message": "Pandoc's tree has no remark: it is written as a block marked `remark`, with its id; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "remark-name",
+          "from": "remark[name]",
+          "example": "<remark name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.remark[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "proof",
+          "from": "proof",
+          "example": "<theorem | The sum of two even integers is even.>\n\n<proof>\nLet a and b be even. Then a + b is even.\n</proof>",
+          "disposition": "degrades",
+          "to": "Div.proof",
+          "message": "Pandoc's tree has no proof: it is written as a block marked `proof`, with its id; its label is not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "proof-name",
+          "from": "proof[name]",
+          "example": "<proof name=\"of parity\">\nLet a and b be even.\n</proof>",
+          "disposition": "maps",
+          "to": "Div.proof[name]",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "inline-math",
+          "from": "inline-math",
+          "example": "The identity <$ a^2 + b^2 = c^2 $> holds.",
+          "disposition": "maps",
+          "to": "Math[type=InlineMath]",
+          "back": "inline-math",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "inline-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "InlineMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "inline-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "display-math",
+          "from": "display-math",
+          "example": "Alpha.\n\n<$$ -numbered | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "maps",
+          "to": "Math[type=DisplayMath]",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "note": "Pandoc's tree holds no number for an equation, nor that it has none: an import numbers it as Enscribe numbers display math.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "display-math-numbered",
+          "from": "display-math",
+          "variant": "numbered by the render",
+          "example": "Alpha.\n\n<$$ \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "degrades",
+          "to": "Math[type=DisplayMath]",
+          "message": "An equation's number is not written: Pandoc's tree has no numbered equation.",
+          "limit": "format",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "The import numbers the equation again, as the render does: the round trip gives the same document.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "display-math-environment",
+          "from": "display-math[environment]",
+          "example": "<$$ align |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
+          "disposition": "degrades",
+          "to": "Math[type=DisplayMath]",
+          "message": "An equation's environment is not written: Pandoc's display math holds one equation, without its environment.",
+          "limit": "format",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "math",
+          "from": "math",
+          "example": "Alpha.\n\n<math -numbered>\na = b\n</math>\n\nBravo.",
+          "disposition": "maps",
+          "to": "Math[type=DisplayMath]",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "ref",
+          "from": "ref",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro>.",
+          "disposition": "degrades",
+          "to": "Link[target]",
+          "message": "A cross-reference is written as a link holding the words Enscribe prints for it; the format does not keep it up to date.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "ref-type",
+          "from": "ref[type]",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref type=see @sec:intro>.",
+          "disposition": "degrades",
+          "to": "Link[target]",
+          "message": "The `type` of a reference is not written.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "ref-unlinked",
+          "from": "ref[link=false]",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro -link>.",
+          "disposition": "maps",
+          "to": "Span",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its words, with no link, as the page shows them.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "link",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "ref-unresolved",
+          "from": "ref",
+          "variant": "to an id that does not exist",
+          "example": "See <ref @eqn:missing> for details.",
+          "disposition": "degrades",
+          "to": "Emph",
+          "message": "A cross-reference to an id that does not exist is written as the mark the page shows, in italics.",
+          "limit": "format",
+          "back": "i",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Emph",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "cite",
+          "from": "cite",
+          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite",
+          "back": "cite",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "bibliography",
+          "from": "bibliography",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Div[id=refs]",
+          "back": "bibliography",
+          "round-trip": "maps",
+          "note": "Pandoc places the list of references in the block whose id is `refs`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "bib-entry",
+          "from": "bib-entry",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=bibliography]",
+          "back": "library",
+          "round-trip": "degrades",
+          "note": "An entry is in the library the metadata names; the list of references is printed from it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bib-entry",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "bibliography",
+                },
+              ],
+            },
+            "back": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "data",
+          "from": "data",
+          "example": "Alpha bravo.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta",
+          "back": "data",
+          "round-trip": "maps",
+          "note": "What the store holds is metadata.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "data",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "data",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "library",
+          "from": "library",
+          "example": "Alpha bravo.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=bibliography]",
+          "back": "library",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "bibliography",
+                },
+              ],
+            },
+            "back": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "dataset",
+          "from": "dataset",
+          "example": "<data>\n<dataset #sales csv>\nquarter,revenue\nQ1,100\nQ2,120\n</dataset>\n</data>\n\nAlpha bravo.",
+          "disposition": "none",
+          "message": "A dataset is not written: Pandoc's tree has no data store.",
+          "limit": "format",
+          "round-trip": "none",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "dataset",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "fig",
+          "from": "fig",
+          "example": "<fig src=elephant.png | An adult African elephant.>",
+          "disposition": "maps",
+          "to": "Figure",
+          "back": "fig",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "figure",
+          "from": "figure",
+          "example": "<figure src=elephant.png | An adult African elephant.>",
+          "disposition": "maps",
+          "to": "Figure",
+          "back": "fig",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "caption",
+          "from": "caption",
+          "example": "<aside caption=\"A boxed remark\" | The body of the box.>",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A box's caption is written as a paragraph; a figure's or a table's is its own.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "caption",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "table",
+          "from": "table",
+          "example": "<table #tbl:prices csv caption=\"Prices\">\nname,price\nfoo,1\nbar,2\n</table>",
+          "disposition": "maps",
+          "to": "Table",
+          "back": "table",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Table",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "svg",
+          "from": "svg",
+          "example": "<svg #fig:circle viewBox=\"0 0 100 100\" caption=\"A simple circle\" |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>",
+          "disposition": "maps",
+          "to": "RawBlock[format=html]",
+          "round-trip": "none",
+          "note": "Raw HTML: a writer of another format leaves it out (the format's own table says so).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "svg",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "html",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "diagram",
+          "from": "diagram",
+          "example": "<diagram mermaid>\ngraph LR\n  A[Start] --> B{Decision}\n</diagram>",
+          "disposition": "degrades",
+          "to": "CodeBlock",
+          "message": "A diagram is written as its source, in a code block marked with its engine; its caption is not written.",
+          "limit": "format",
+          "back": "code-block",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "diagram",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "diagram-src",
+          "from": "diagram[src]",
+          "example": "<diagram mermaid src=probe.mmd />",
+          "disposition": "degrades",
+          "to": "CodeBlock",
+          "message": "A diagram is written as its source, in a code block marked with its engine; its caption is not written.",
+          "limit": "format",
+          "back": "code-block",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "diagram",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "src",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book",
+          "from": "book",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "book",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-title",
+          "from": "book-title",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Meta[key=title]",
+          "back": "title",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "back": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-subtitle",
+          "from": "book-subtitle",
+          "frame": "whole",
+          "example": "<meta type=book>\n<title | Probe Book>\n<subtitle | A Second Line>\n</meta>\n\n<chapter | Origins>\n\nContent.",
+          "disposition": "maps",
+          "to": "Meta[key=subtitle]",
+          "back": "subtitle",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "back": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-front",
+          "from": "book-front",
+          "frame": "book",
+          "example": "<preface | Preface>\n\nBefore the book.\n\n<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-body",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-front",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-body",
+          "from": "book-body",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-body",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-body",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-back",
+          "from": "book-back",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.\n\n<appendix | Notation>\n\nAfter the book.",
+          "disposition": "maps",
+          "to": "Pandoc",
+          "back": "article-body",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-back",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article-body",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part",
+          "from": "book-part",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Header[level=1]",
+          "back": "section",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-title",
+          "from": "book-part-title",
+          "frame": "book",
+          "example": "<chapter | Origins>\n\nContent of the chapter.",
+          "disposition": "maps",
+          "to": "Header",
+          "back": "section-title",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-part-title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "section-title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-subtitle",
+          "from": "book-part-subtitle",
+          "frame": "book",
+          "example": "<chapter | Origins>\n<book-part-subtitle | Where it began>\n\nContent of the chapter.",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A chapter's subtitle is written as a paragraph under its heading.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "book-part-subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "nav",
+          "from": "nav",
+          "frame": "whole",
+          "example": "<meta type=website>\n<title | Probe Site>\n</meta>\n\n<nav>\n<item | Welcome>\nWelcome text.\n</nav>",
+          "disposition": "none",
+          "message": "A website's navigation is not written.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "nav",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "nav-group",
+          "from": "nav-group",
+          "frame": "whole",
+          "example": "<meta type=website>\n<title | Probe Site>\n</meta>\n\n<nav>\n<nav-group title=\"Start\">\n<item | Welcome>\nWelcome text.\n</nav-group>\n</nav>",
+          "disposition": "none",
+          "message": "A website's navigation is not written.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "nav-group",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "item",
+          "from": "item",
+          "frame": "whole",
+          "example": "<meta type=website>\n<title | Probe Site>\n</meta>\n\n<nav>\n<item | Welcome>\nWelcome text.\n</nav>",
+          "disposition": "none",
+          "message": "A website's navigation is not written.",
+          "report": "summary",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "item",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+      ],
       "import": [
         {
           "id": "meta",

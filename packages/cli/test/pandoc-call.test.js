@@ -26,7 +26,10 @@
 //   cut line      a line a kill cut in the middle is not reported as a warning (a stand-in Pandoc,
 //                 which cuts a line every time; it needs no Pandoc);
 //   continued     a warning of several lines stays one message, on a run that failed as on one
-//                 that finished, and the one line holds only the error.
+//                 that finished, and the one line holds only the error;
+//   write         the same call turned round (#536): writePandoc refuses an unbounded limit (needs
+//                 no Pandoc), returns the writer's text, runs in the folder it is given, hands out
+//                 Pandoc's warnings, and a tree Pandoc refuses is one line naming the output.
 //
 // Each case drives `enscribe import` in process (run(), as cli.test.js does). The inputs are under
 // test/pandoc-call/, not test/fixtures/: the import guard asks every importable file under
@@ -37,7 +40,7 @@
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { delimiter, dirname, isAbsolute, join, relative, sep } from 'node:path';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { run } from '../src/cli.js';
 import * as pandocImport from '../src/pandoc-import.js';
@@ -135,6 +138,47 @@ export function run_tests() {
       assert.throws(() => pandocImport.runPandoc(input, 'latex', { limits }), TypeError, `runPandoc refuses ${JSON.stringify(limits)}`);
       assert.throws(() => pandocImport.pandocVersion(limits), TypeError, `pandocVersion refuses ${JSON.stringify(limits)}`);
     }
+  });
+
+  // Writing (#536): the same call turned round — Pandoc's tree on stdin, a writer, the folder the
+  // output goes to, the same limits and the same handling of what Pandoc says.
+  const TREE = { 'pandoc-api-version': [1, 23, 1], meta: {}, blocks: [
+    { t: 'Header', c: [1, ['sec:one', [], []], [{ t: 'Str', c: 'One' }]] },
+    { t: 'Para', c: [{ t: 'Str', c: 'Alpha' }, { t: 'Space' }, { t: 'Str', c: 'bravo.' }] },
+  ] };
+  check('the write refuses a limit that would leave Pandoc unbounded', false, () => {
+    assert.equal(typeof pandocImport.writePandoc, 'function', 'the call has a writer, writePandoc');
+    for (const limits of [{ seconds: 0, memory: '2g' }, { memory: '2g' }, { seconds: 120, memory: '' }]) {
+      assert.throws(() => pandocImport.writePandoc(TREE, 'markdown', { limits, label: 'out.qmd' }), TypeError, `writePandoc refuses ${JSON.stringify(limits)}`);
+    }
+  });
+
+  check('a tree is written by Pandoc\'s writer, in the folder given, its warnings handed out', true, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-write-'));
+    try {
+      const said = [];
+      const md = pandocImport.writePandoc(TREE, 'markdown', { cwd: dir, label: 'out.qmd', onMessage: (m) => said.push(m) });
+      assert.equal(md, '# One {#sec:one}\n\nAlpha bravo.\n', `the Markdown writer's text: ${JSON.stringify(md)}`);
+      // A file the options name is read from the folder given, as a read reads from the input's folder.
+      writeFileSync(join(dir, 'head.tex'), '% a header of the probe\n');
+      const tex = pandocImport.writePandoc(TREE, 'latex', { cwd: dir, label: 'out.tex', options: ['-s', '-H', 'head.tex'] });
+      assert.ok(tex.includes('% a header of the probe') && tex.includes('\\section{One}\\label{sec:one}'), 'the LaTeX writer, with a file named relative to the folder given');
+      // A warning Pandoc gives while writing reaches the sink: a citation it cannot resolve.
+      const cited = { ...TREE, blocks: [{ t: 'Para', c: [{ t: 'Cite', c: [[{ citationId: 'nobody', citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 }], [{ t: 'Str', c: '@nobody' }]] }] }] };
+      pandocImport.writePandoc(cited, 'latex', { cwd: dir, label: 'out.tex', options: ['--citeproc'], onMessage: (m) => said.push(m) });
+      assert.ok(said.some((m) => /nobody/.test(m.text)), `Pandoc's warning reaches the sink: ${JSON.stringify(said)}`);
+      return `Pandoc ${version}`;
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  check('a tree Pandoc refuses: one line naming the output, Pandoc\'s reason in it', true, () => {
+    let error = null;
+    try { pandocImport.writePandoc({ meta: {}, blocks: [] }, 'markdown', { label: 'out.qmd' }); } catch (e) { error = e; }
+    assert.ok(error instanceof pandocImport.PandocError && error.ending === 'stopped', `a PandocError that stopped: ${error}`);
+    assert.ok(error.message.startsWith('Pandoc could not write out.qmd: '), `names the output: ${error.message}`);
+    assert.ok(!error.message.includes('\n'), `one line: ${error.message}`);
   });
 
   check('a bad limit is refused with one line', false, () => {
