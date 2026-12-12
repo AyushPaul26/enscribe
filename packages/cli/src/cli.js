@@ -127,6 +127,10 @@ resolves them, and it runs under a time and a memory limit: some inputs make
 Pandoc read without end. What Pandoc warns about is reported with the run's
 other messages.
 
+A Quarto or R Markdown file (.qmd, .Rmd) is read as Quarto reads it. Each code
+cell becomes a listing of its code, with its options kept; nothing runs, and the
+run says so once. Inline expressions and shortcodes are kept as typed.
+
 Usage:
   enscribe import <input> [options]
 
@@ -147,7 +151,7 @@ Options:
   --quiet              Suppress warnings (Pandoc's own, and what the import loses)
   -h, --help           Show this help
 
-Format is detected from the extension (.tex .qmd .md .docx .rst .adoc .org …).
+Format is detected from the extension (.tex .qmd .Rmd .md .docx .rst .adoc .org …).
 Citations resolve when a .bib file is found (the document's bibliography field,
 or a single .bib beside the input). LaTeX \\label/\\ref cross-references are not
 preserved by pandoc and arrive as plain links/text.
