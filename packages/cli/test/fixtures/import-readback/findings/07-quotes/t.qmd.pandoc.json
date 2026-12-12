@@ -1,6 +1,6 @@
 {
  "pandoc": "3.6.3",
- "from": "markdown",
+ "from": "markdown-smart-auto_identifiers",
  "source-sha256": "8bb556e59937e5721efe95c890965ae7509d2fbbd22d7b2cf7580342c96877a9",
  "tree": {
   "pandoc-api-version": [
@@ -21,25 +21,15 @@
       "t": "Space"
      },
      {
-      "t": "Quoted",
-      "c": [
-       {
-        "t": "DoubleQuote"
-       },
-       [
-        {
-         "t": "Str",
-         "c": "quoted"
-        },
-        {
-         "t": "Space"
-        },
-        {
-         "t": "Str",
-         "c": "phrase"
-        }
-       ]
-      ]
+      "t": "Str",
+      "c": "\"quoted"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "phrase\""
      },
      {
       "t": "Space"

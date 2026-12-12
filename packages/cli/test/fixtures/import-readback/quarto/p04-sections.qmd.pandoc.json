@@ -1,6 +1,6 @@
 {
  "pandoc": "3.6.3",
- "from": "markdown",
+ "from": "markdown-smart-auto_identifiers",
  "source-sha256": "5d2c71bf6925d7f71acf0ffa0fa3372d1e0b653061ca0d98de4e8a804738dccd",
  "tree": {
   "pandoc-api-version": [
@@ -55,7 +55,7 @@
     "c": [
      2,
      [
-      "unnumbered-sub",
+      "",
       [
        "unnumbered"
       ],
@@ -90,7 +90,7 @@
     "c": [
      2,
      [
-      "unlisted-and-unnumbered",
+      "",
       [
        "unnumbered",
        "unlisted"
@@ -157,7 +157,7 @@
     "c": [
      4,
      [
-      "four",
+      "",
       [],
       []
      ],
@@ -174,7 +174,7 @@
     "c": [
      5,
      [
-      "five",
+      "",
       [],
       []
      ],
@@ -191,7 +191,7 @@
     "c": [
      1,
      [
-      "setext-heading",
+      "",
       [],
       []
      ],
@@ -315,7 +315,7 @@
     "c": [
      2,
      [
-      "acknowledgments",
+      "",
       [
        "appendix"
       ],

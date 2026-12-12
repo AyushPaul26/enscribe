@@ -32,10 +32,7 @@ import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: sha
 // Input extension → pandoc `--from` format. Override with the `from` option.
 const EXT_TO_FORMAT = {
   '.tex': 'latex', '.latex': 'latex',
-  '.qmd': 'markdown', '.md': 'markdown', '.markdown': 'markdown',
-  // R Markdown is read as Pandoc's Markdown (#187, slice 7's `.Rmd`, its smallest form). Pandoc reads a
-  // chunk whose header is braced (```{r}) as inline code, not a code block: slice 7's pre-pass is its.
-  '.rmd': 'markdown',
+  '.md': 'markdown', '.markdown': 'markdown',
   '.docx': 'docx', '.odt': 'odt', '.epub': 'epub',
   '.rst': 'rst', '.adoc': 'asciidoc', '.asciidoc': 'asciidoc',
   '.org': 'org', '.textile': 'textile', '.html': 'html', '.htm': 'html',
@@ -234,9 +231,11 @@ export class PandocMissingError extends Error {
 
 /**
  * The formats with a disposition table of their own, by extension: a file of one is read by that table,
- * with the reader the table names (notes/specs/interchange.md, "Which table reads a file").
+ * with the reader the table names (notes/specs/interchange.md, "Which table reads a file"). Quarto and R
+ * Markdown (#187). Pandoc reads an R Markdown chunk whose header is braced (```{r}) as inline code, not a
+ * code block: slice 7's pre-pass is its.
  */
-const EXT_TO_TABLE = {};
+const EXT_TO_TABLE = { '.qmd': 'quarto', '.rmd': 'quarto' };
 
 /**
  * The table that reads an input: its format's own, or the table of Pandoc's tree. A reader given by

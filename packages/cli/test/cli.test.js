@@ -164,9 +164,9 @@ export function run_tests() {
     assert.equal(missing.code, 1, 'missing input → exit 1');
     assert.ok(missing.err.includes('input file not found'), 'helpful message for missing input');
 
-    // R Markdown is read as Pandoc's Markdown (#187, the smallest form of slice 7's `.Rmd`).
-    assert.equal(detectFormat('note.Rmd'), 'markdown', '.Rmd is read as Pandoc\'s Markdown');
-    assert.equal(detectFormat('note.rmd'), 'markdown', '.rmd is read as Pandoc\'s Markdown');
+    // R Markdown is read as Quarto is, by the Quarto table and its reader (#187, slice 4).
+    assert.equal(detectFormat('note.Rmd'), 'markdown-smart-auto_identifiers', '.Rmd is read with the Quarto table\'s reader');
+    assert.equal(detectFormat('note.rmd'), 'markdown-smart-auto_identifiers', '.rmd is read with the Quarto table\'s reader');
 
     if (hasPandoc()) {
       const html = invoke(['import', TEX_FIXTURE]);
