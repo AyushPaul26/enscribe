@@ -491,6 +491,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | Enscribe | Case | Pandoc's tree | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `p` |  | `Para` | maps |  | `p` (maps) |
+| `p[type]` |  | `Para` | degrades | A paragraph's type is not written. (a limit of Pandoc's tree) | `p` (degrades) |
 
 <sub-sub-section | Emphasis & marking>
 
@@ -504,6 +505,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `i[type=taxonomic]` |  | `Emph` | degrades | The `type` of `<i>` is not written. (a limit of Pandoc's tree) | `i` (degrades) |
 | `kbd` |  | its words only | degrades | Keyboard keys are not marked; their words are written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `output` |  | its words only | degrades | A program's output is not marked; its words are written. (a limit of Pandoc's tree) | its words only (degrades) |
+| `s[type]` |  | `Strikeout` | degrades | The `type` of `<s>` is not written. (a limit of Pandoc's tree) | `s` (degrades) |
 | `s` |  | `Strikeout` | maps |  | `s` (maps) |
 | `samp` |  | its words only | degrades | Sample output is not marked; its words are written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `strong` |  | `Strong` | maps |  | `b` (degrades) |
@@ -528,7 +530,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `note[type]` |  | `Note` | degrades | A note's type is not written. (a limit of Pandoc's tree) | `note` (degrades); **not working yet (#536)** |
 | `note-list` |  | `Note` | maps |  | `note-list` (maps) |
 | `endnotes` |  | — | does not translate | The place of the notes is not written: each format places them itself. (a limit of Pandoc's tree) | nothing (does not translate) |
-| `aside` |  | `Div.aside` | degrades | Pandoc's tree has no aside: it is written as a block marked `aside`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `aside` |  | `Div.aside` | degrades | Pandoc's tree has no aside: it is written as a block marked `aside`, with its id; its frame, its border and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `aside[type]` |  | `Div.aside[type]` | maps |  | its words only (degrades) |
 
 <sub-sub-section | Quotation & sourcing>
@@ -536,6 +538,8 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | Enscribe | Case | Pandoc's tree | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `a` |  | `Link[target]` | maps |  | `a` (maps) |
+| `a[rel]` |  | `Link[target][rel]` | maps |  | `a` (degrades) |
+| `a[target]` |  | `Link[target]` | degrades | A link's `target`, the window it opens in, is not written. (a limit of Pandoc's tree) | `a` (degrades) |
 | `a[title]` |  | `Link[target][title]` | maps |  | `a` (maps) |
 | `q` |  | `Quoted[type=DoubleQuote]` | maps |  | `q` (maps) |
 | `q[cite]` |  | `Quoted[type=DoubleQuote]` | degrades | A quotation's source address is not written. (a limit of Pandoc's tree) | `q` (degrades) |
@@ -545,6 +549,8 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `blockquote[type]` |  | `BlockQuote` | degrades | A quotation's type is not written. (a limit of Pandoc's tree) | `blockquote` (degrades) |
 | `quote` |  | `BlockQuote` | maps |  | `blockquote` (maps) |
 | `ref` |  | `Link[target]` | degrades | A cross-reference is written as a link holding the words Enscribe prints for it; the format does not keep it up to date. (a limit of Pandoc's tree) | `a` (degrades) |
+| `ref[type]` |  | `Link[target]` | degrades | The `type` of a reference is not written. (a limit of Pandoc's tree) | `a` (degrades) |
+| `ref[link=false]` |  | `Span` | maps |  | its words only (degrades) |
 | `ref` | to an id that does not exist | `Emph` | degrades | A cross-reference to an id that does not exist is written as the mark the page shows, in italics. (a limit of Pandoc's tree) | `i` (degrades) |
 | `cite` |  | `Cite` | maps; **not working yet (#536)** |  | `cite` (maps) |
 | `bibliography` |  | `Div[id=refs]` | maps; **not working yet (#536)** |  | `bibliography` (maps) |
@@ -554,15 +560,16 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 | Enscribe | Case | Pandoc's tree | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `frame` |  | `Div.frame` | degrades | Pandoc's tree has no frame: it is written as a block marked `frame`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `frame` |  | `Div.frame` | degrades | Pandoc's tree has no frame: it is written as a block marked `frame`, with its id; its frame, its border and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `frame[type]` |  | `Div.frame[type]` | maps |  | its words only (degrades) |
-| `minipage` |  | `Div.minipage` | degrades; **not working yet (#536)** | Pandoc's tree has no minipage: it is written as a block marked `minipage`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `minipage` |  | `Div.minipage` | degrades; **not working yet (#536)** | Pandoc's tree has no minipage: it is written as a block marked `minipage`, with its id; its frame, its border and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `fig` |  | `Figure` | maps; **not working yet (#536)** |  | `fig` (maps) |
 | `figure` |  | `Figure` | maps; **not working yet (#536)** |  | `fig` (maps) |
 | `caption` |  | its words only | degrades | A box's caption is written as a paragraph; a figure's or a table's is its own. (a limit of Pandoc's tree) | its words only (degrades) |
 | `table` |  | `Table` | maps; **not working yet (#536)** |  | `table` (maps) |
 | `svg` |  | `RawBlock[format=html]` | maps; **not working yet (#536)** |  | nothing (does not translate) |
-| `diagram` |  | `CodeBlock` | degrades | A diagram is written as its source, in a code block marked with its engine. (a limit of Pandoc's tree) | `code-block` (degrades) |
+| `diagram` |  | `CodeBlock` | degrades | A diagram is written as its source, in a code block marked with its engine; its caption is not written. (a limit of Pandoc's tree) | `code-block` (degrades) |
+| `diagram[src]` |  | `CodeBlock` | degrades; **not working yet (#536)** | A diagram is written as its source, in a code block marked with its engine; its caption is not written. (a limit of Pandoc's tree) | `code-block` (degrades) |
 
 <sub-sub-section | Formal statements>
 
@@ -571,23 +578,23 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `dl` |  | `DefinitionList` | maps |  | `dl` (maps) |
 | `dt` |  | `DefinitionList` | maps |  | `dt` (maps) |
 | `dd` |  | `DefinitionList` | maps |  | `dd` (maps) |
-| `glossary` |  | `Div.glossary` | degrades | Pandoc's tree has no glossary: it is written as a block marked `glossary`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | `dl` (degrades) |
+| `glossary` |  | `Div.glossary` | degrades | Pandoc's tree has no glossary: it is written as a block marked `glossary`, holding its terms and their definitions. (a limit of Pandoc's tree) | `dl` (degrades) |
 | `glossary-entry` |  | `DefinitionList` | maps |  | `dl` (degrades) |
-| `theorem` |  | `Div.theorem` | degrades | Pandoc's tree has no theorem, label or number: it is written as a block marked `theorem`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `theorem` |  | `Div.theorem` | degrades | Pandoc's tree has no theorem: it is written as a block marked `theorem`, with its id; its label and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `theorem[name]` |  | `Div.theorem[name]` | maps |  | its words only (degrades) |
-| `lemma` |  | `Div.lemma` | degrades | Pandoc's tree has no lemma, label or number: it is written as a block marked `lemma`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `lemma` |  | `Div.lemma` | degrades | Pandoc's tree has no lemma: it is written as a block marked `lemma`, with its id; its label and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `lemma[name]` |  | `Div.lemma[name]` | maps |  | its words only (degrades) |
-| `corollary` |  | `Div.corollary` | degrades | Pandoc's tree has no corollary, label or number: it is written as a block marked `corollary`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `corollary` |  | `Div.corollary` | degrades | Pandoc's tree has no corollary: it is written as a block marked `corollary`, with its id; its label and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `corollary[name]` |  | `Div.corollary[name]` | maps |  | its words only (degrades) |
-| `proposition` |  | `Div.proposition` | degrades | Pandoc's tree has no proposition, label or number: it is written as a block marked `proposition`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `proposition` |  | `Div.proposition` | degrades | Pandoc's tree has no proposition: it is written as a block marked `proposition`, with its id; its label and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `proposition[name]` |  | `Div.proposition[name]` | maps |  | its words only (degrades) |
-| `definition` |  | `Div.definition` | degrades | Pandoc's tree has no definition, label or number: it is written as a block marked `definition`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `definition` |  | `Div.definition` | degrades | Pandoc's tree has no definition: it is written as a block marked `definition`, with its id; its label and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `definition[name]` |  | `Div.definition[name]` | maps |  | its words only (degrades) |
-| `example` |  | `Div.example` | degrades | Pandoc's tree has no example, label or number: it is written as a block marked `example`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `example` |  | `Div.example` | degrades | Pandoc's tree has no example: it is written as a block marked `example`, with its id; its label and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `example[name]` |  | `Div.example[name]` | maps |  | its words only (degrades) |
-| `remark` |  | `Div.remark` | degrades | Pandoc's tree has no remark, label or number: it is written as a block marked `remark`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `remark` |  | `Div.remark` | degrades | Pandoc's tree has no remark: it is written as a block marked `remark`, with its id; its label and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `remark[name]` |  | `Div.remark[name]` | maps |  | its words only (degrades) |
-| `proof` |  | `Div.proof` | degrades | Pandoc's tree has no proof or label: it is written as a block marked `proof`, with its id, and the formats Pandoc writes show only what it holds. (a limit of Pandoc's tree) | its words only (degrades) |
+| `proof` |  | `Div.proof` | degrades | Pandoc's tree has no proof: it is written as a block marked `proof`, with its id; its label is not written. (a limit of Pandoc's tree) | its words only (degrades) |
 | `proof[name]` |  | `Div.proof[name]` | maps |  | its words only (degrades) |
 
 <sub-sub-section | Notation>
@@ -596,12 +603,14 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 |---|---|---|---|---|---|
 | `inline-code` |  | `Code` | maps |  | `inline-code` (maps) |
 | `code` |  | `Code` | maps |  | `code` (maps) |
+| `code[src]` |  | `Code` | maps; **not working yet (#536)** |  | `code` (maps) |
+| `code-block[src]` |  | `CodeBlock` | maps; **not working yet (#536)** |  | `code-block` (maps) |
 | `code-block` |  | `CodeBlock` | maps |  | `code-block` (maps) |
 | `inline-math` |  | `Math[type=InlineMath]` | maps |  | `inline-math` (maps) |
-| `display-math` |  | `Math[type=DisplayMath]` | degrades | An equation's number is not written: Pandoc's tree has no numbered equation. (a limit of Pandoc's tree) | `display-math` (degrades); **not working yet (#536)** |
-| `display-math[numbered=false]` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
+| `display-math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
+| `display-math` | numbered by the render | `Math[type=DisplayMath]` | degrades | An equation's number is not written: Pandoc's tree has no numbered equation. (a limit of Pandoc's tree) | `display-math` (degrades); **not working yet (#536)** |
 | `display-math[environment]` |  | `Math[type=DisplayMath]` | degrades; **not working yet (#536)** | An equation's environment is not written: Pandoc's display math holds one equation, without its environment. (a limit of Pandoc's tree) | `display-math` (degrades) |
-| `math` |  | `Math[type=DisplayMath]` | degrades | An equation's number is not written: Pandoc's tree has no numbered equation. (a limit of Pandoc's tree) | `display-math` (degrades); **not working yet (#536)** |
+| `math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
 
 <sub-sub-section | Stores>
 
@@ -616,25 +625,38 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | Enscribe | Case | Pandoc's tree | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `meta` |  | `Meta` | maps |  | `meta` (maps) |
+| `meta[icon]` |  | `Meta` | degrades | A page's icon is not written. (a limit of Pandoc's tree) | `meta` (degrades) |
+| `meta[slug]` |  | `Meta` | degrades | A page's slug is not written. (a limit of Pandoc's tree) | `meta` (degrades) |
 | `title` |  | `Meta[key=title]` | maps |  | `title` (maps) |
+| `title` | inside `<meta>`, with an id | `Meta[key=title]` | degrades | An element of the metadata keeps no id: Pandoc's metadata holds none. (a limit of Pandoc's tree) | `title` (degrades) |
 | `title` | outside `<meta>`: the title of a box | `Para` | degrades | A box's title is written as a paragraph at its head. (a limit of Pandoc's tree) | `p` (degrades) |
 | `article-title` |  | `Meta[key=title]` | maps |  | `article-title` (maps) |
+| `subtitle[id]` |  | `Meta[key=subtitle]` | degrades | An element of the metadata keeps no id: Pandoc's metadata holds none. (a limit of Pandoc's tree) | `subtitle` (degrades) |
 | `subtitle` |  | `Meta[key=subtitle]` | maps |  | `subtitle` (maps) |
 | `article-subtitle` |  | `Meta[key=subtitle]` | maps |  | `article-subtitle` (maps) |
 | `author` |  | `Meta[key=author]` | maps |  | `author` (maps) |
+| `author[id]` |  | `Meta[key=author]` | degrades | An element of the metadata keeps no id: Pandoc's metadata holds none. (a limit of Pandoc's tree) | `author` (degrades) |
+| `author[corresponding]` |  | `Meta[key=author]` | degrades | Which author is the corresponding one is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | `author` (degrades) |
 | `name` |  | `Meta[key=author]` | maps |  | `author` (degrades) |
 | `affiliation` |  | — | does not translate | An author's affiliation is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `email` |  | — | does not translate | An author's email is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `orcid` |  | — | does not translate | An author's ORCID is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `editor` |  | — | does not translate | An editor is not written: Pandoc's tree gives editors no field. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `date` |  | `Meta[key=date]` | maps |  | `date` (maps) |
-| `date[type=submission]` |  | `Meta[key=date]` | degrades | A date's type is not written: Pandoc's tree has one date. (a limit of Pandoc's tree) | `date` (degrades) |
+| `date[type]` |  | — | does not translate | A date of another kind (a submission, an acceptance) is not written: Pandoc's tree has one date, the document's. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `date[format]` |  | `Meta[key=date]` | degrades | A date's display format is not written. (a limit of Pandoc's tree) | `date` (degrades) |
+| `date[id]` |  | `Meta[key=date]` | degrades | An element of the metadata keeps no id: Pandoc's metadata holds none. (a limit of Pandoc's tree) | `date` (degrades) |
+| `publication-date[format]` |  | `Meta[key=date]` | degrades | A date's display format is not written. (a limit of Pandoc's tree) | `date` (degrades) |
 | `publication-date` |  | `Meta[key=date]` | maps |  | `date` (degrades) |
+| `keywords[id]` |  | `Meta[key=keywords]` | degrades | An element of the metadata keeps no id: Pandoc's metadata holds none. (a limit of Pandoc's tree) | `keywords` (degrades) |
 | `keywords` |  | `Meta[key=keywords]` | maps |  | `keywords` (maps) |
 | `lang` |  | `Meta[key=lang]` | maps |  | `lang` (maps) |
 | `license` |  | — | does not translate | A licence is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `subject[scheme]` |  | `Meta[key=subject]` | degrades | A subject's scheme is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `subject` |  | `Meta[key=subject]` | maps |  | nothing (does not translate) |
 | `version` |  | — | does not translate | A version is not written: Pandoc's tree gives it no field. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `abstract[id]` |  | `Meta[key=abstract]` | degrades | An element of the metadata keeps no id: Pandoc's metadata holds none. (a limit of Pandoc's tree) | `abstract` (degrades) |
+| `abstract[word-limit]` |  | `Meta[key=abstract]` | degrades | An abstract's word limit is not written. (a limit of Pandoc's tree) | `abstract` (degrades) |
 | `abstract[type]` |  | `Meta[key=abstract]` | degrades | An abstract's type is not written. (a limit of Pandoc's tree) | `abstract` (degrades) |
 | `abstract` |  | `Meta[key=abstract]` | maps |  | `abstract` (degrades) |
 | `config` |  | — | does not translate | A setting is not written: Pandoc's tree has none of Enscribe's settings. (a limit of Pandoc's tree) | nothing (does not translate) |
@@ -657,6 +679,8 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `article-front` |  | `Meta` | maps |  | `article-front` (maps) |
 | `article-body` |  | `Pandoc` | maps |  | `article-body` (maps) |
 | `article-back` |  | `Pandoc` | maps |  | `article-back` (maps) |
+| `article[numbering-style]` |  | `Pandoc` | degrades | An article's numbering style is not written. (a limit of Pandoc's tree) | `article` (degrades) |
+| `article[note-position]` |  | `Pandoc` | degrades | An article's place for its notes is not written: each format places them itself. (a limit of Pandoc's tree) | `article` (degrades) |
 | `section` |  | `Header[level=1]` | maps |  | `section` (maps) |
 | `section[numbered=false]` |  | `Header[level=1].unnumbered` | maps |  | `section` (maps) |
 | `section[listed=false]` |  | `Header[level=1].unlisted` | maps |  | `section` (maps) |
@@ -690,6 +714,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `span` | no vocabulary file: not an element: a tag the vocabulary does not hold (`<span>` left it in #334) | its words only | degrades | A tag Enscribe does not know is written as its words. (a limit of Pandoc's tree) | its words only (degrades) |
 | `list` | no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `BulletList` | maps |  | `list` (maps) |
 | `list[ordered=true]` | no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `OrderedList[start][style]` | maps |  | `list` (maps) |
+| `list` | a task list; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `BulletList` | maps |  | `list` (degrades) |
 | `list` | a bullet list with a `marker=`; no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `BulletList` | degrades | A bullet list's marker is not written: Pandoc's tree has one bullet. (a limit of Pandoc's tree) | `list` (degrades) |
 | `br` | no vocabulary file: #481: a hard break has no vocabulary file; `<br />` becomes one | `LineBreak` | maps |  | nothing (does not translate) |
 | `comment` | no vocabulary file: not an element: an HTML comment, kept in the source and hidden on render | `RawBlock[format=html]` | maps |  | `comment` (maps) |
