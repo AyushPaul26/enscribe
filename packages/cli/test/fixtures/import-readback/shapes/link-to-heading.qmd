@@ -1,0 +1,7 @@
+# Methods
+
+Text.
+
+# Results
+
+See [Methods] and [the methods](#methods).

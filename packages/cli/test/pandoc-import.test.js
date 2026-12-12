@@ -52,8 +52,8 @@ export function run_tests() {
   {
     assert.equal(detectFormat('paper.tex'), 'latex');
     // A .qmd is read by the Quarto table, with its reader (notes/specs/interchange.md, "Which table
-    // reads a file"; ruled on #187, 2026-12-10: quotes and dashes as typed, the author's ids only).
-    assert.equal(detectFormat('slides.qmd'), 'markdown-smart-auto_identifiers');
+    // reads a file"; ruled on #187, 2026-12-10: quotes and dashes as typed).
+    assert.equal(detectFormat('slides.qmd'), 'markdown-smart');
     assert.equal(detectFormat('slides.qmd'), INTERCHANGE.quarto.reader, 'the reader is the Quarto table\'s own');
     assert.equal(tableFor('slides.qmd'), 'quarto');
     assert.equal(tableFor('notes.md'), 'pandoc', 'a plain Markdown file is read by the table of Pandoc\'s tree');
@@ -80,18 +80,28 @@ export function run_tests() {
     console.log('PASS: pandoc-import — every table that reads Pandoc\'s tree is loaded, with its cases');
   }
 
-  // ── checklist items 7 and 8 on #187: a .qmd keeps its quotation marks as typed, and its headings
-  //    carry no id Pandoc made up. Read from the stored trees of the read-back inputs, which are made
-  //    with the reader `enscribe import` uses for a .qmd.
+  // ── checklist item 7 on #187: a .qmd keeps its quotation marks as typed. Read from the stored tree
+  //    of the read-back input, which is made with the reader `enscribe import` uses for a .qmd.
   {
     const treeOf = (rel) => JSON.parse(readFileSync(join(FIXTURES, 'import-readback', 'findings', rel, 't.qmd.pandoc.json'), 'utf8'));
     const quotes = treeOf('07-quotes');
     assert.equal(quotes.from, detectFormat('t.qmd'), 'the quotes input is read with the reader for a .qmd');
     assert.equal(tagged(convertPandoc(quotes.tree, { table: 'quarto' }), 'q').length, 0, 'a quoted phrase in a .qmd is not a <q> element: its marks are typed');
-    const ids = treeOf('08-auto-id');
-    const sections = tagged(convertPandoc(ids.tree, { table: 'quarto' }), 'section');
-    assert.ok(sections.length > 0 && sections.every((n) => !n.id), `a heading in a .qmd carries no id Pandoc made up: ${sections.map((n) => n.id).join(', ')}`);
-    console.log('PASS: pandoc-import — a .qmd keeps its quotation marks and gets no invented heading id (#187 items 7, 8)');
+    console.log('PASS: pandoc-import — a .qmd keeps its quotation marks as typed (#187 item 7)');
+  }
+
+  // ── a link to a heading reaches it. A .qmd's headings keep the ids Pandoc gives them, as Quarto's do:
+  //    an author links to them, by address (`[the methods](#methods)`) or by Pandoc's short form
+  //    (`[Methods]`), whose address Pandoc fills from the id (the review of part 2, 2026-12-12).
+  {
+    const stored = JSON.parse(readFileSync(join(FIXTURES, 'import-readback', 'shapes', 'link-to-heading.qmd.pandoc.json'), 'utf8'));
+    assert.equal(stored.from, detectFormat('t.qmd'), 'the input is read with the reader for a .qmd');
+    const tree = convertPandoc(stored.tree, { table: 'quarto' });
+    const ids = new Set(tagged(tree, 'section').map((n) => n.id).filter(Boolean));
+    const targets = tagged(tree, 'a').map((n) => n.kwargs?.href ?? n.positional?.[0]);
+    assert.equal(targets.length, 2, `both links come through: ${JSON.stringify(targets)}`);
+    for (const href of targets) assert.ok(href?.startsWith('#') && ids.has(href.slice(1)), `the link to ${href} reaches a heading with that id (ids: ${[...ids].join(', ')})`);
+    console.log('PASS: pandoc-import — a link to a heading of a .qmd reaches it, by address and by Pandoc\'s short form');
   }
 
   // ── structure + inline + metadata ────────────────────────────────────────

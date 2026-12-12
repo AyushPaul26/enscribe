@@ -12485,7 +12485,7 @@ export const INTERCHANGE = deepFreeze({
       "format": "quarto",
       "name": "Quarto",
       "extends": "pandoc",
-      "reader": "markdown-smart-auto_identifiers",
+      "reader": "markdown-smart",
       "frames": {
         "import": {
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",

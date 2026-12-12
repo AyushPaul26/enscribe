@@ -1,6 +1,6 @@
 {
  "pandoc": "3.6.3",
- "from": "markdown-smart-auto_identifiers",
+ "from": "markdown-smart",
  "source-sha256": "9af42ecd5196657cc71c5f02c27257a0e4f6fd2bbc4234b028dde5254c2ba18c",
  "tree": {
   "pandoc-api-version": [
@@ -39,7 +39,7 @@
     "c": [
      1,
      [
-      "",
+      "divs-and-spans",
       [],
       []
      ],
@@ -381,7 +381,7 @@
        "c": [
         2,
         [
-         "",
+         "tab-a",
          [],
          []
         ],
@@ -421,7 +421,7 @@
        "c": [
         2,
         [
-         "",
+         "tab-b",
          [],
          []
         ],

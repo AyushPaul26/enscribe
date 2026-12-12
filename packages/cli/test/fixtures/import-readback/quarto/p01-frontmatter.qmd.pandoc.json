@@ -1,6 +1,6 @@
 {
  "pandoc": "3.6.3",
- "from": "markdown-smart-auto_identifiers",
+ "from": "markdown-smart",
  "source-sha256": "fafc5abdf76c8f0ff9c9c6d5977a4eeecfcb491340ed73f6e27f839b14d0be2a",
  "tree": {
   "pandoc-api-version": [
@@ -447,7 +447,7 @@
     "c": [
      1,
      [
-      "",
+      "intro",
       [],
       []
      ],

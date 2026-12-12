@@ -1,6 +1,6 @@
 {
  "pandoc": "3.6.3",
- "from": "markdown-smart-auto_identifiers",
+ "from": "markdown-smart",
  "source-sha256": "ddf4eb22457dcb8b31ed2d4451b7c62f73157979a3cf30c8fd4f105b47ec5637",
  "tree": {
   "pandoc-api-version": [
@@ -67,7 +67,7 @@
     "c": [
      1,
      [
-      "",
+      "citations",
       [],
       []
      ],
@@ -1099,7 +1099,7 @@
     "c": [
      1,
      [
-      "",
+      "references",
       [
        "unnumbered"
       ],
@@ -1129,7 +1129,7 @@
     "c": [
      1,
      [
-      "",
+      "after-the-references",
       [],
       []
      ],

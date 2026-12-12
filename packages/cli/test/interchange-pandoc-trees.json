@@ -9941,7 +9941,7 @@
  },
  "quarto frame body": {
   "pandoc": "3.6.3",
-  "from": "markdown-smart-auto_identifiers",
+  "from": "markdown-smart",
   "source-sha256": "9199a96eab61d8997779ac9d3f9f47a9dc62db84969c7ca3818304cb708c236b",
   "tree": {
    "pandoc-api-version": [

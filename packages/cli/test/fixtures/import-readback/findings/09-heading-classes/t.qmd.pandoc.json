@@ -1,6 +1,6 @@
 {
  "pandoc": "3.6.3",
- "from": "markdown-smart-auto_identifiers",
+ "from": "markdown-smart",
  "source-sha256": "fb14cbc95372584c1e784fea96bc1e74ccd648195028dee162034e93ed84278e",
  "tree": {
   "pandoc-api-version": [
@@ -15,7 +15,7 @@
     "c": [
      1,
      [
-      "",
+      "preface",
       [
        "unnumbered",
        "unlisted"
@@ -44,7 +44,7 @@
     "c": [
      4,
      [
-      "",
+      "depth-four",
       [],
       []
      ],
@@ -77,7 +77,7 @@
     "c": [
      5,
      [
-      "",
+      "depth-five",
       [],
       []
      ],

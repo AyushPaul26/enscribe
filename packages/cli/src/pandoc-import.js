@@ -32,7 +32,7 @@ import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: sha
 // Input extension → pandoc `--from` format. Override with the `from` option.
 const EXT_TO_FORMAT = {
   '.tex': 'latex', '.latex': 'latex',
-  '.md': 'markdown', '.markdown': 'markdown',
+  '.qmd': 'markdown', '.md': 'markdown', '.markdown': 'markdown', '.rmd': 'markdown',
   '.docx': 'docx', '.odt': 'odt', '.epub': 'epub',
   '.rst': 'rst', '.adoc': 'asciidoc', '.asciidoc': 'asciidoc',
   '.org': 'org', '.textile': 'textile', '.html': 'html', '.htm': 'html',

@@ -14,9 +14,10 @@ name: Quarto
 
 extends: pandoc
 
-# Quotation marks and dashes as typed (Enscribe's typography sets them on the page, as Quarto's does),
-# and a heading's id only where the author wrote one (Enscribe makes its own). Ruled on #187, 2026-12-10.
-reader: markdown-smart-auto_identifiers
+# Quotation marks and dashes as typed: Enscribe's typography sets them on the page, as Quarto's does
+# (ruled on #187, 2026-12-10). The ids Pandoc gives headings are kept, as Quarto's reading keeps them: an
+# author's links point at them (notes/specs/interchange.md, "`reader`").
+reader: markdown-smart
 
 frames:
   import:
