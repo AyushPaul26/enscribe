@@ -40,6 +40,16 @@ const EXT_TO_FORMAT = {
 };
 
 /**
+ * The formats `enscribe export --to` offers, and the writer that writes each (#536; interchange.md,
+ * "Export through Pandoc's tree"): Pandoc's writer, its options, the output's extension. The call's
+ * arguments, as EXT_TO_FORMAT is the reader's; what a construct becomes is the table's.
+ */
+export const PANDOC_WRITERS = Object.freeze({
+  quarto: Object.freeze({ writer: 'markdown', options: Object.freeze(['-s']), extension: 'qmd' }),
+  latex: Object.freeze({ writer: 'latex', options: Object.freeze(['-s']), extension: 'tex' }),
+});
+
+/**
  * The limits every run of Pandoc is under, unless the caller gives others (`enscribe import
  * --pandoc-time <seconds> --pandoc-memory <size>`). The memory is Pandoc's heap, in the form
  * Pandoc's runtime reads (`+RTS -M2g`); its process holds about 1.4 times that when it stops.
@@ -77,7 +87,7 @@ const EXIT_HEAP_EXHAUSTED = 251;
  * stdin is closed, so Pandoc never waits on a terminal. stdout and stderr are captured: nothing
  * Pandoc says reaches the terminal except through the caller.
  */
-function startPandoc(args, { cwd, limits }) {
+function startPandoc(args, { cwd, limits, input }) {
   // A limit that is not one of its forms could leave Pandoc unbounded (Node reads a timeout of 0 as
   // none), so it is refused here, before Pandoc starts.
   if (!LIMIT_FORMS.seconds.test(String(limits?.seconds)) || !LIMIT_FORMS.memory.test(String(limits?.memory))) {
@@ -86,7 +96,9 @@ function startPandoc(args, { cwd, limits }) {
   return spawnSync('pandoc', ['+RTS', `-M${limits.memory}`, '-RTS', ...args], {
     cwd,
     encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
+    // A read closes stdin; a write gives Pandoc its tree there, then the end of it (#536).
+    stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
+    input,
     timeout: limits.seconds * 1000,
     killSignal: 'SIGKILL',
     maxBuffer: MAX_OUTPUT,
@@ -193,6 +205,13 @@ function readFailure(input, end, reason, limits) {
   return `Pandoc could not read ${input}: ${reason}. Change the source there, or try a newer Pandoc.`;
 }
 
+/** The one line for a write that did not succeed (#536). */
+function writeFailure(label, end, reason, limits) {
+  if (end.limit === 'memory') return `Pandoc did not finish writing ${label}: it reached its memory limit (--pandoc-memory ${limits.memory}) and was stopped. Raise the limit.`;
+  if (end.limit === 'time') return `Pandoc did not finish writing ${label}: it ran for its time limit (--pandoc-time ${limits.seconds}) and was stopped. Raise the limit.`;
+  return `Pandoc could not write ${label}: ${reason}.`;
+}
+
 /** A message of Pandoc's as an author reads it: its text once, and how many times when more than once. */
 export function pandocSaid({ text, count }) {
   return count > 1 ? `${text} (${count.toLocaleString('en-US')} times)` : text;
@@ -219,9 +238,10 @@ export function hasPandoc() {
 }
 
 export class PandocMissingError extends Error {
-  constructor() {
+  /** @param {'import' | 'export'} [what] - what needed Pandoc: an import (a read) or an export (a write) */
+  constructor(what = 'import') {
     super(
-      'pandoc is required for LaTeX / Quarto / DOCX import. ' +
+      `pandoc is required for LaTeX / Quarto / DOCX ${what}. ` +
         'Install it from https://pandoc.org/installing.html',
     );
     this.name = 'PandocMissingError';
@@ -284,6 +304,26 @@ export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMes
   for (const message of messages) onMessage(message);
   if (end) throw new PandocError(readFailure(inputPath, end, reasonOf(run, error), limits), end);
   return JSON.parse(run.stdout);
+}
+
+/**
+ * Write Pandoc's tree with Pandoc's writer `writer` and its `options`, and return the text it writes
+ * (#536; interchange.md, "The call to Pandoc"): the same call as runPandoc, turned round. Pandoc runs
+ * in `cwd`, the folder the output goes to, so a file the options name is read from there; the tree is
+ * on its stdin. Each message Pandoc gives goes to `onMessage`, however the run ends. `label` names the
+ * output in the one line of a failure.
+ *
+ * Throws PandocMissingError when there is no Pandoc, and PandocError when Pandoc stopped or reached a
+ * limit.
+ */
+export function writePandoc(tree, writer, { options = [], cwd = process.cwd(), label = 'the export', limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
+  const run = startPandoc(['-f', 'json', '-t', writer, ...options], { cwd, limits, input: JSON.stringify(tree) });
+  if (run.error?.code === 'ENOENT') throw new PandocMissingError('export');
+  const end = endingOf(run);
+  const { messages, error } = readStderr(run.stderr, end);
+  for (const message of messages) onMessage(message);
+  if (end) throw new PandocError(writeFailure(label, end, reasonOf(run, error), limits), end);
+  return run.stdout;
 }
 
 // ─── Pandoc's tree, as the table of Pandoc's tree reads it ──────────────────
