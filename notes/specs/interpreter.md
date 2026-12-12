@@ -1467,9 +1467,11 @@ bibliography is injected.
 document-wide bibliography** placed at the end of `<book-back>`, mirroring the
 article path. book-structuring creates `<book-back>` only when there is
 back-matter (appendix/glossary); if none exists, bibliography creates one and
-appends it to the `<book>`. Per-chapter (chapter-scoped) bibliographies —
-scoped the way `note-scope=chapter` scopes footnotes — are a deferred
-post-alpha option (filed in GitHub Issues).
+appends it to the `<book>`. A `<bibliography>` that stands inside a chapter of
+a multi-file book — written in any file the master names, by any route — is that
+chapter's list instead: the assembler marks it `chapter-scoped`, book structuring
+keeps it in its book-part, and this plugin fills it with the references that
+chapter cites (`master-document.md` §Citations).
 
 **HTML generation:** citation-js `format('bibliography', ...)` with
 `template: style`, `format: 'html'`, `lang: 'en-US'`. Each `.csl-entry` div

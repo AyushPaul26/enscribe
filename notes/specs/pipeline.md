@@ -1282,15 +1282,20 @@ hover-preview libraries, live-link DSL); a caller can override any of them.
 A pair of async variants handle documents that must fetch external sources
 before the synchronous render. `renderAsync(source, options)` pre-fetches each
 external `<library src>` bibliography (#133); `renderMasterAsync(source,
-options)` pre-fetches each `<section src>` child of a multi-file master document
-and stitches them — via the shared `assembleMasterDocument`, the same assembler
-the CLI `build` command uses — into one article (#194). Both resolve relative
-`src` paths against `document.baseURI`, then run the same synchronous pipeline
-over the loaded content; a source that fails to fetch renders a visible inline
-error (always-renders), and each has a `…IntoAsync` element-writing counterpart.
-`renderMasterAsync` is single-level — only the master's own `<section src>`
-children are loaded, matching the assembler — and falls back to
-`renderAsync`/`render` for a source with no `<section src>` children.
+options)` pre-fetches every file a multi-file master document names, at any
+depth — its structural `src` entries and `<include>`s, and those of every file
+they name, each by its one spelling (`master-document.md` §Path resolution) —
+and stitches them, via the shared `assembleMasterDocument`, the same assembler
+the CLI `build` command uses, into one article or book (#194, #620). Both
+resolve relative `src` paths against `document.baseURI`, then run the same
+synchronous pipeline over the loaded content; a source that fails to fetch
+renders a visible inline error (always-renders), and each has a `…IntoAsync`
+element-writing counterpart. The master's own file name (`options.masterName`;
+the live shell passes the name it fetched, the editors and each website page
+master theirs) heads the include chain exactly as the command line's does, so a
+cycle through the master is caught at the same step live and built.
+`renderMasterAsync` falls back to `renderAsync`/`render` for a source that
+names no file.
 
 For the live-editor case (#48), the built pipeline is **memoized on the resolved
 options**: the build depends only on those options, not on the per-call source
