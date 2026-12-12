@@ -839,7 +839,13 @@ also fails when:
 - a row framed for a reader has no stored tree, or its stored tree was made from
   another framed example (its hash differs), or a stored tree names no row; and,
   when this machine has the Pandoc that made the trees, that Pandoc gives another
-  tree now. With another Pandoc, or none, one line says the trees were not compared.
+  tree now. With another Pandoc, or none, one line says the trees were not compared;
+- the stored trees, the read-back corpus's and the rows' own, were not all made by one
+  Pandoc. A tree is compared with a fresh run only where this machine has the Pandoc
+  that made it, so trees of two Pandocs would stand side by side, each holding its own
+  Pandoc's reading. The guard names each tree made by a Pandoc other than the one that
+  made the most of them, and the command that makes every stored tree again
+  (`make-pandoc-trees.mjs` with no argument).
 
 A row that the code does not yet keep ("What a row records", above) is listed in a
 registry of known failures beside the guard (`interchange-rows.known-failures.js`),
