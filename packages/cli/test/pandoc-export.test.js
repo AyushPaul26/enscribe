@@ -1,0 +1,199 @@
+// The Pandoc export (#536; notes/specs/interchange.md, "Export through Pandoc's tree"): an Enscribe
+// document becomes Pandoc's tree by the export rows of the table of Pandoc's tree, and Pandoc's writer
+// writes the file. These cases hold the command's own path; the guard of the disposition tables
+// (interchange-rows.test.js) holds every export row.
+//
+//   tree        the regression example becomes the tree the rows say: its metadata, its sections,
+//               its equations with their ids as anchors, its references as links holding the words
+//               the render prints, its inline code; and the run reports exactly the rows' messages
+//               (needs no Pandoc);
+//   words       nothing vanishes in silence: every word of a document is in the tree, or inside a
+//               construct the run reported (needs no Pandoc);
+//   command     `enscribe export <file> --to quarto|latex` writes the file with Pandoc's writer, to
+//               `-o` or standard output, and prints the losses in the rows' words (needs Pandoc);
+//   refusals    a document the export does not read yet (a table, a book, a master document) stops it
+//               with one line and writes nothing; `--to` that names no format, and a bad limit, are one
+//               line too (needs no Pandoc).
+//
+// Every input is written here, or is an example of this repository.
+
+import assert from 'node:assert';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
+import { liftToCanonicalMdast } from '@enscribejs/enscribe';
+import { run } from '../src/cli.js';
+import { exportPandocTree } from '../src/pandoc-export.js';
+import { hasPandoc } from '../src/pandoc-import.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = join(__dirname, '..', '..', '..');
+const REGRESSION = join(REPO_ROOT, 'examples', 'regression-live', 'article.emd');
+const message = (id) => INTERCHANGE.pandoc.export.find((r) => r.id === id).message;
+
+function invoke(argv) {
+  let out = '', err = '';
+  const code = run(argv, { stdout: { write: (s) => { out += s; } }, stderr: { write: (s) => { err += s; } } });
+  return { code, out, err, lines: err.split('\n').filter((l) => l.trim() !== '') };
+}
+
+/** Every node of a Pandoc tree (its metadata's values, then its blocks), each once. */
+function* nodesOf(x) {
+  if (Array.isArray(x)) { for (const y of x) yield* nodesOf(y); return; }
+  if (!x || typeof x !== 'object') return;
+  if (typeof x.t === 'string') yield x;
+  for (const v of Object.values(x)) if (v && typeof v === 'object') yield* nodesOf(v);
+}
+/** The words of a Pandoc tree or node. */
+function textOf(x) {
+  let out = '';
+  for (const n of nodesOf(x)) {
+    if (n.t === 'Str' || n.t === 'MetaString') out += ` ${n.c}`;
+    if (n.t === 'Code' || n.t === 'Math' || n.t === 'CodeBlock' || n.t === 'RawBlock' || n.t === 'RawInline') out += ` ${n.c[1]}`;
+  }
+  return out;
+}
+const wordsIn = (s) => String(s ?? '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** The words of a canonical node, its text and its opaque content. */
+function canonicalWords(n) {
+  if (!n || typeof n !== 'object') return '';
+  let out = typeof n.value === 'string' ? ` ${n.value}` : '';
+  if (typeof n.content === 'string') out += ` ${n.content}`;
+  for (const k of ['children', 'content']) if (Array.isArray(n[k])) for (const c of n[k]) out += canonicalWords(c);
+  return out;
+}
+
+function exportOf(source, path) {
+  const reports = [];
+  const taken = [];
+  const { tree } = exportPandocTree(source, path, { onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) });
+  return { tree, reports, taken };
+}
+
+function treeOfTheRegressionExample() {
+  const { tree, reports } = exportOf(readFileSync(REGRESSION, 'utf8'), REGRESSION);
+  assert.deepEqual(tree['pandoc-api-version'], [1, 23, 1], 'the tree names the version of Pandoc\'s types the importer reads');
+  const meta = tree.meta;
+  assert.equal(textOf(meta.title).trim(), 'Ordinary Least Squares in One Page', 'the title is the metadata\'s title');
+  assert.equal(textOf(meta.subtitle).trim(), 'A Single-Article Live Example', 'the subtitle');
+  assert.equal(meta.author?.t, 'MetaList', 'the authors are a list');
+  assert.equal(textOf(meta.author).trim(), 'The Enscribe Team', 'the author');
+  const headers = tree.blocks.filter((b) => b.t === 'Header');
+  assert.deepEqual(headers.map((h) => [h.c[0], textOf(h.c[2]).trim()]), [[1, 'The model'], [1, 'The normal equations'], [1, 'Why one render suffices']], 'three sections, each a first-level heading');
+  const anchors = [...nodesOf(tree.blocks)].filter((n) => n.t === 'Span' && n.c[0][0].startsWith('eqn:'));
+  assert.deepEqual(anchors.map((s) => s.c[0][0]), ['eqn:rss', 'eqn:slope'], 'each labelled equation keeps its id as an anchor');
+  for (const s of anchors) assert.ok(s.c[1].length === 1 && s.c[1][0].t === 'Math' && s.c[1][0].c[0].t === 'DisplayMath', 'the anchor holds the display equation');
+  assert.ok(tree.blocks.some((b) => b.t === 'Para' && b.c.length === 1 && b.c[0].t === 'Span'), 'an equation on its own line stands in a paragraph of its own');
+  const links = [...nodesOf(tree.blocks)].filter((n) => n.t === 'Link');
+  assert.deepEqual(links.map((l) => [l.c[2][0], textOf(l.c[1]).trim()]),
+    [['#eqn:rss', 'Eq. 1'], ['#eqn:rss', 'Eq. 1'], ['#eqn:rss', 'Eq. 1'], ['#eqn:slope', 'Eq. 2'], ['#eqn:slope', 'Eq. 2']],
+    'each reference is a link to its target\'s id, holding the words the render prints (the document sets "Eq.")');
+  const code = [...nodesOf(tree.blocks)].filter((n) => n.t === 'Code');
+  assert.deepEqual(code.map((c) => c.c[1]), ['?edit'], 'the inline code');
+  const inline = [...nodesOf(tree.blocks)].filter((n) => n.t === 'Math' && n.c[0].t === 'InlineMath');
+  assert.equal(inline.length, 6, 'the six inline equations');
+  // The run reports what the rows say, in their words: the setting once, each numbered equation, each reference.
+  const count = (m) => reports.filter((r) => r === m).length;
+  assert.equal(count(message('config')), 1, 'the setting, once in the run');
+  assert.equal(count(message('display-math')), 2, 'each numbered equation\'s number');
+  assert.equal(count(message('ref')), 5, 'each reference');
+  assert.equal(reports.length, 8, `nothing else is reported: ${JSON.stringify(reports)}`);
+  console.log('PASS: pandoc-export — the regression example becomes the tree its rows say, and the run reports their messages');
+}
+
+/** Each word of a canonical node: in the tree, or inside a construct whose row the run reported. */
+function wordsOutside(source, path) {
+  const { tree, taken } = exportOf(source, path);
+  const kept = new Set(wordsIn(textOf(tree)));
+  const reported = new Set();
+  for (const { node, t } of taken) {
+    if ([t.deciding, ...t.adding].some((r) => r && r.disposition !== 'maps')) for (const w of wordsIn(canonicalWords(node))) reported.add(w);
+  }
+  return wordsIn(canonicalWords(liftToCanonicalMdast(source))).filter((w) => !kept.has(w) && !reported.has(w));
+}
+
+function nothingVanishesInSilence() {
+  const inputs = [
+    [REGRESSION, readFileSync(REGRESSION, 'utf8')],
+    ['probe.emd', [
+      '<meta type=article>', '<title | Alpha <i | bravo> charlie>', '<author | Delta Echo>', '<author>', '<name | Foxtrot Golf>', '<affiliation | Hotel India Lab>', '<email | juliet@example.org>', '</author>', '</meta>', '',
+      '<config number-sections />', '',
+      '<section #sec:kilo -numbered | Kilo <b | lima>>', '',
+      'Mike *november* **oscar** ~~papa~~ `quebec` <q | romeo> <abbr title="Sierra Tango" | ST> <kbd | uniform> <var | victor>.<note | Whiskey xray.>', '',
+      '<aside type=note title="Yankee" | Zulu alpha.>', '',
+      '<theorem #thm:one name="Bravo" | Charlie delta.>', '',
+      '- echo', '- foxtrot', '', '3. golf', '4. hotel', '',
+      '<dl>', '<dt | india>', '<dd | juliet.>', '</dl>', '',
+      '> kilo lima', '', '<!-- mike november -->', '', '---', '',
+      '```python', 'oscar = 1', '```', '',
+      'See <ref @sec:kilo> and <ref @thm:one>.',
+    ].join('\n')],
+  ];
+  for (const [path, source] of inputs) {
+    const lost = wordsOutside(source, path);
+    assert.deepEqual(lost, [], `${path}: words neither in the tree nor in a construct the run reported: ${lost.join(', ')}`);
+  }
+  console.log('PASS: pandoc-export — every word of a document is in the tree, or inside a construct the run reported');
+}
+
+function theCommand() {
+  if (!hasPandoc()) { console.log('pandoc-export: the command\'s cases need Pandoc, and there is none on PATH: not run'); return; }
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-'));
+  try {
+    const qmd = join(dir, 'article.qmd');
+    const q = invoke(['export', REGRESSION, '--to', 'quarto', '-o', qmd]);
+    assert.equal(q.code, 0, `export --to quarto exits 0: ${q.err}`);
+    const text = readFileSync(qmd, 'utf8');
+    assert.ok(text.startsWith('---\n') && text.includes('title: Ordinary Least Squares in One Page'), 'the .qmd opens with its front matter');
+    assert.ok(text.includes('# The model') && text.includes('[Eq. 1](#eqn:rss)') && text.includes('$$S(m, b)'), `the .qmd holds the sections, the references and the equations:\n${text}`);
+    assert.ok(q.err.includes(`pandoc-export: ${message('ref')} (5 times)`), `the losses are printed in the rows' words, each once with its count:\n${q.err}`);
+    const t = invoke(['export', REGRESSION, '--to', 'latex']);
+    assert.equal(t.code, 0, `export --to latex exits 0: ${t.err}`);
+    assert.ok(t.out.includes('\\begin{document}') && t.out.includes('\\section{The model}') && t.out.includes('\\hyperref[eqn:rss]{Eq. 1}') && t.out.includes('\\label{eqn:rss}'),
+      `with no -o, the LaTeX file goes to standard output:\n${t.out.slice(0, 400)}`);
+    console.log('PASS: pandoc-export — export --to quarto and --to latex write the file with Pandoc\'s writer, and print the losses in the rows\' words');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function refusals() {
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-'));
+  try {
+    const write = (name, text) => { const p = join(dir, name); writeFileSync(p, text); return p; };
+    const out = join(dir, 'out.qmd');
+    const cases = [
+      [write('table.emd', 'Alpha.\n\n<table csv>\na,b\n1,2\n</table>\n'), /^enscribe: export: .*<table>.* is not exported yet/],
+      [write('book.emd', '<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter | One>\n\nText.\n'), /^enscribe: export: a book .* is not exported yet/],
+      [write('master.emd', `<meta type=article>\n<title | M>\n</meta>\n\n<section src="${write('child.emd', 'Child text.\n')}" | One>\n`), /^enscribe: export: a document assembled from other files .* is not exported yet/],
+    ];
+    for (const [input, line] of cases) {
+      const r = invoke(['export', input, '--to', 'quarto', '-o', out]);
+      assert.equal(r.code, 1, `${input}: exits 1`);
+      assert.equal(r.lines.length, 1, `${input}: one line:\n${r.err}`);
+      assert.match(r.lines[0], line, `${input}: the line names what is not exported yet`);
+      assert.ok(!existsSync(out), `${input}: nothing is written`);
+    }
+    const plain = write('plain.emd', 'Alpha bravo.\n');
+    const none = invoke(['export', plain]);
+    assert.deepEqual(none.lines, ['enscribe: export needs --to quarto or --to latex'], 'no --to: one line naming the formats');
+    const other = invoke(['export', plain, '--to', 'docx']);
+    assert.deepEqual(other.lines, ['enscribe: export cannot write docx yet: --to takes quarto or latex'], 'a format the export does not offer: one line');
+    const limit = invoke(['export', plain, '--to', 'latex', '--pandoc-time', '2x']);
+    assert.deepEqual(limit.lines, ['enscribe: --pandoc-time takes a whole number of seconds (got 2x)'], 'a bad limit: one line, as for import');
+    console.log('PASS: pandoc-export — a table, a book and a master document are refused in one line with nothing written; --to and a bad limit are one line');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export function run_tests() {
+  const failures = [];
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theCommand, refusals]) {
+    try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
+  }
+  assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);
+}
