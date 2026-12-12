@@ -98,7 +98,8 @@ export function run() {
     assert.match(html, /include cycle: part\.emd → part\.emd/);
     assert.match(html, /Still here[\s\S]*?enscribe-master-src-error[\s\S]*?After\./);
     assert.ok(warnings.some((m) => m.includes('cycle detected')));
-    assert.ok(warnings.some((m) => m.includes('could not load <section src="missing.emd">')));
+    assert.ok(warnings.includes('include: could not load <section src=missing.emd>: no such file: missing.emd'),
+      'a missing section file named in a loaded file: the one wording (no "resolved" when it is the path as written)');
     console.log('PASS: #620 — a nested cycle or missing section is visible and assembly continues');
     passed++;
   }
@@ -282,9 +283,10 @@ export function run() {
     assert.match(html, /enscribe-master-src-error/, 'S1: the missing child renders the master-src error family flag (not a bare <p>)');
     assert.match(html, /role="alert"/, 'S1: the placeholder carries role=alert so the family CSS styles it');
     // (the pipeline typography turns the message's straight quotes into curly quotes, hence the . for the quote)
-    assert.match(html, /could not load chapter source .missing\.emd./, 'S1: the flag names the missing source');
-    // Channel 2 — the stream warning names the failure:
-    assert.ok(warnings.some((w) => /master: could not load <chapter src="missing\.emd">/.test(w)),
+    // #620: one wording for both kinds of entry, on the page and in the message.
+    assert.match(html, /could not load &#x3C;chapter src=missing\.emd>: no such file: missing\.emd/, 'S1: the flag names the tag and the missing source as written');
+    // Channel 2 — the stream warning names the failure, in the same words:
+    assert.ok(warnings.some((w) => w === 'include: could not load <chapter src=missing.emd>: no such file: missing.emd'),
       'S1: the CLI/console warning names the missing chapter source (second channel)');
     // Never-fail: the chapter is still emitted as a numbered book-part — it keeps its number/title.
     assert.match(html, /Chapter one body/, 'S1: the sibling chapter still renders (assembly continues)');

@@ -12,9 +12,10 @@
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { buildEnscribePipeline, assembleMasterDocument } from '@enscribejs/enscribe';
+import { renderArticleFile } from '../src/render-document.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // The multi-file fixtures live in the canonical enscribe rendered-fixture home
@@ -518,5 +519,38 @@ export function run_tests() {
     assert.equal(warnings.length, 0, `the external-asset book assembles with no warnings (got: ${warnings.join('; ')})`);
 
     console.log('PASS: #190 slice 3 — cross-file external asset resolves to its rebased path; cross-chapter <ref> resolves');
+  }
+
+  // ── #620 / #574: a named file that cannot be read, through the real file system ──────────────────
+  // One wording for both kinds of entry, the same on the page and in the message: the tag and path as
+  // the author wrote them, the path they resolved to inside the document, the reason — and never a
+  // path from the author's computer (a built page is published).
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-unreadable-'));
+    mkdirSync(join(dir, 'ch'));
+    const masterPath = join(dir, 'book.emd');
+    const master = '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<chapter src=ch/absent.emd | Absent>\n';
+    writeFileSync(masterPath, master);
+    writeFileSync(join(dir, 'ch/one.emd'), '<meta title="One" />\n\nOne words.\n\n<section src=missing.emd | Missing>\n\nAfter missing.\n\n<include src=gone.emd />\n\nAfter gone.\n');
+    const file = renderArticleFile({ value: master, path: masterPath });
+    const html = String(file);
+    const messages = file.messages.map((m) => String(m.reason));
+    const sentences = [
+      'could not load <section src=missing.emd> (resolved "ch/missing.emd"): no such file or directory',
+      'could not load <include src=gone.emd> (resolved "ch/gone.emd"): no such file or directory',
+      'could not load <chapter src=ch/absent.emd>: no such file or directory',
+    ];
+    const pageText = html.replace(/&#x3C;/g, '<').replace(/&#x3E;/g, '>').replace(/&#x22;|[“”]/g, '"');
+    for (const s of sentences) {
+      assert.ok(pageText.includes(s), `the page's box reads: ${s}`);
+      assert.ok(messages.some((m) => m === `include: ${s}`), `the message reads: include: ${s}`);
+    }
+    assert.ok(!html.includes(dir) && !messages.some((m) => m.includes(dir)),
+      'neither the page nor the message names the folder on the author\'s computer');
+    assert.match(html, /<h3>Missing<\/h3>[\s\S]*?enscribe-master-src-error[\s\S]*?After missing\.[\s\S]*?enscribe-include-error[\s\S]*?After gone\./,
+      'each box stands where its entry stood, and the rest renders');
+    assert.match(html, /<h2>Absent<\/h2>[\s\S]*?enscribe-master-src-error/, 'the missing chapter keeps its heading');
+    rmSync(dir, { recursive: true, force: true });
+    console.log('PASS: #620/#574 — an unreadable named file: one wording on page and in the message, no path from the author\'s computer');
   }
 }

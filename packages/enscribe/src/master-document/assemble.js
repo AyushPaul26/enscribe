@@ -261,14 +261,15 @@ function spliceSource(node, baseSrc, chain, ctx) {
     try {
       ({ body, metaTitle } = loadFileBody(composed, [...chain, composed], ctx));
     } catch (err) {
-      if (structural) {
-        // #413 S1: the structural marker (and hence its number/title) is still emitted below.
-        ctx.warn(`master: could not load <${node.tagname} src="${composed}">: ${err.message}`);
-        body = [masterSrcErrorNode(composed, `could not load ${node.tagname} source "${composed}": ${err.message}`)];
-      } else {
-        ctx.warn(`include: could not load <include src="${node.kwargs.src}"> (resolved "${composed}"): ${err.message}`);
-        body = [includeErrorNode(node.kwargs.src, `could not load "${composed}": ${err.message}`)];
-      }
+      // One wording for both kinds of entry, the same on the page and in the message (#620): the tag
+      // and path as the author wrote them, the path they resolved to inside the document when that
+      // differs, then the reason — never a path from the author's computer (#574). A structural
+      // entry's marker (its number and title, #413 S1) is still emitted below.
+      const written = node.kwargs.src;
+      const resolved = composed !== written ? ` (resolved "${composed}")` : '';
+      const sentence = `could not load <${node.tagname} src=${asWritten(written)}>${resolved}: ${readFailureReason(err)}`;
+      ctx.warn(`include: ${sentence}`);
+      body = [structural ? masterSrcErrorNode(written, sentence) : includeErrorNode(written, sentence)];
     }
   }
   if (!structural) return body;
@@ -278,6 +279,27 @@ function spliceSource(node, baseSrc, chain, ctx) {
   // Title precedence (spec): inline pipe override > the file's own title > "Title Missing".
   const title = pipeTitle || metaTitle || 'Title Missing';
   return [{ ...node, kwargs: stripSrc(node.kwargs), content: title }, ...body];
+}
+
+// A `src` value spelled as an author writes it in a tag: bare when it can be (`src=ch/one.emd`), quoted
+// only when it must be (a space, a `>` or a `|` would end a bare value).
+function asWritten(src) {
+  if (src !== '' && !/[\s"'>|]/.test(src)) return src;
+  return src.includes('"') ? `'${src}'` : `"${src}"`;
+}
+
+// The reason a file could not be read, in words that hold no path from the author's computer. A Node
+// file-system error names the absolute path it tried (`ENOENT: no such file or directory, open
+// '/home/…'`), so its plain description is kept and the path is not (#574; master-document.md
+// §Recursion and cycles, "A file that cannot be read"). Other readers' reasons — the browser's
+// `HTTP 404 Not Found`, an editor's in-memory map — carry no such path.
+function readFailureReason(err) {
+  const message = String(err?.message ?? err);
+  if (typeof err?.path === 'string' && err.path !== '') {
+    const plain = /^[A-Z][A-Z0-9_]*: ([^,]+)/.exec(message);
+    return plain ? plain[1] : message.split(err.path).join('…');
+  }
+  return message;
 }
 
 // A visible `__include-error` marker node (rendered by includeErrorHandler as a

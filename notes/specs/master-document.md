@@ -172,8 +172,9 @@ body (`<section src=f | T>` is `<section | T>` followed by the include, and only
 fails). An `<include>` opens nothing, so its marker stands alone.
 
 **A file that cannot be read** is flagged where it stands, in both channels, in one wording for both
-kinds of entry: `could not load <section src="missing.emd"> (resolved "ch/missing.emd"): no such
-file or directory` — the tag and path as the author wrote them, the path they resolved to inside
+kinds of entry: `could not load <section src=missing.emd> (resolved "ch/missing.emd"): no such
+file or directory` — the tag and path as the author wrote them (the path bare, quoted only where a
+bare value could not hold it), the path they resolved to inside
 the document when it differs, then the reason. The marker on the page never shows a path from the
 author's computer (a built page is published); the terminal message may.
 The same file included at **two different sites** is *not* a cycle and is legal — pure substitution
