@@ -13824,10 +13824,10 @@ export const INTERCHANGE = deepFreeze({
           "variant": "to an id that does not exist",
           "example": "See <ref @eqn:missing> for details.",
           "disposition": "degrades",
-          "to": "Strong",
-          "message": "A cross-reference to an id that does not exist is written as the mark the page shows, in bold.",
+          "to": "Emph",
+          "message": "A cross-reference to an id that does not exist is written as the mark the page shows, in italics.",
           "limit": "format",
-          "back": "b",
+          "back": "i",
           "round-trip": "degrades",
           "frame": "body",
           "selectors": {
@@ -13837,12 +13837,12 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Strong",
+              "name": "Emph",
               "classes": [],
               "attrs": [],
             },
             "back": {
-              "name": "b",
+              "name": "i",
               "classes": [],
               "attrs": [],
             },

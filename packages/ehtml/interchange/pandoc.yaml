@@ -2393,10 +2393,10 @@ export:
     example: |-
       See <ref @eqn:missing> for details.
     disposition: degrades
-    to: Strong
-    message: "A cross-reference to an id that does not exist is written as the mark the page shows, in bold."
+    to: Emph
+    message: "A cross-reference to an id that does not exist is written as the mark the page shows, in italics."
     limit: format
-    back: b
+    back: i
     round-trip: degrades
   - id: cite
     from: cite
