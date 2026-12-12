@@ -1,0 +1,12 @@
+---
+title: A Probe of R Markdown
+---
+
+Some words before the chunk.
+
+```{r probe-chunk, echo=FALSE}
+x <- c(1, 2, 3)
+mean(x)
+```
+
+Words after the chunk.

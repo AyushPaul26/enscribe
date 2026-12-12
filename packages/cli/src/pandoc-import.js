@@ -33,6 +33,9 @@ import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: sha
 const EXT_TO_FORMAT = {
   '.tex': 'latex', '.latex': 'latex',
   '.qmd': 'markdown', '.md': 'markdown', '.markdown': 'markdown',
+  // R Markdown is read as Pandoc's Markdown (#187, slice 7's `.Rmd`, its smallest form). Pandoc reads a
+  // chunk whose header is braced (```{r}) as inline code, not a code block: slice 7's pre-pass is its.
+  '.rmd': 'markdown',
   '.docx': 'docx', '.odt': 'odt', '.epub': 'epub',
   '.rst': 'rst', '.adoc': 'asciidoc', '.asciidoc': 'asciidoc',
   '.org': 'org', '.textile': 'textile', '.html': 'html', '.htm': 'html',
