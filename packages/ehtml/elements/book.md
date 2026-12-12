@@ -119,13 +119,6 @@ related_plugins:
       Expands book-part shorthands (<chapter>, <part>, <appendix>, etc.)
       to <book-part book-part-type="...">. Honors explicit <book> if
       the author wrote it. See notes/specs/pipeline.md for the full pipeline.
-deferred_features:
-  - name: book-part-import
-    description: |
-      Future support for <book-part src="..."> and shorthand forms
-      (<chapter src="...">, <part src="...">) to reference book-parts from
-      external files. The build system would inline the referenced content
-      before rendering.
 ---
 
 # `<book>`

@@ -122,6 +122,34 @@ export function run() {
     passed++;
   }
 
+  // #620: every structural element can come from a file — the sections at every depth and the book
+  // parts in both spellings (master-document.md §Structure entries), in the master and in any file it
+  // names. Before, a sub-section, a sub-sub-section and a `<book-part type=… src>` showed their heading
+  // and lost their file's text with no message.
+  {
+    const warnings = [];
+    const article = render({
+      'master.emd': '<meta type=article title="T" />\n\n<section src=sec.emd | Sec>\n\nAfter sec.\n\n<sub-section src=top-sub.emd | Top sub>\n',
+      'sec.emd': 'Sec words.\n\n<sub-section src=parts/sub.emd | Sub>\n',
+      'parts/sub.emd': 'Sub words.\n\n<sub-sub-section src=deep.emd | Deep>\n',
+      'parts/deep.emd': 'Deep words.\n',
+      'top-sub.emd': 'Top sub words.\n',
+    }, 'master.emd', warnings);
+    assert.match(article,
+      /<h2>Sec<\/h2>[\s\S]*?Sec words\.[\s\S]*?<h3>Sub<\/h3>[\s\S]*?Sub words\.[\s\S]*?<h4>Deep<\/h4>[\s\S]*?Deep words\.[\s\S]*?After sec\.[\s\S]*?<h3>Top sub<\/h3>[\s\S]*?Top sub words\./,
+      'a sub-section and a sub-sub-section bring their files in, in the master and below it');
+    const book = render({
+      'book.emd': '<meta type=book title="B" />\n\n<book-part type=chapter src=ch.emd | Canonical>\n\nAfter canonical.\n',
+      'ch.emd': 'Chapter words.\n\n<book-part type=appendix src=app.emd | Notes>\n',
+      'app.emd': 'Appendix words.\n',
+    }, 'book.emd', warnings);
+    assert.match(book, /<h2>Canonical<\/h2>[\s\S]*?Chapter words\./, 'a `<book-part type=chapter src>` brings its file in');
+    assert.match(book, /Notes[\s\S]*?Appendix words\./, 'a `<book-part>` named inside a chapter file brings its file in');
+    assert.deepEqual(warnings, [], 'no warning');
+    console.log('PASS: #620 — sub-sections, sub-sub-sections and `<book-part>` in its full spelling can come from a file');
+    passed++;
+  }
+
   // ── structure crosses the boundary: deepest-open-container ──────────────────
   {
     // chapter1.emd ends with an OPEN sub-section (the spec's own example): master

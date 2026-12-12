@@ -33,13 +33,15 @@ import { isEnscribeTag } from '../core/tag.js';
 import { composeRel, dirOf } from '../core/paths.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { BACK_MATTER_TAGS } from '../interpreter/lib/back-matter.js';
+import { SECTION_TAGNAMES } from '../interpreter/lib/section-kinds.js';
 
-// The tagnames that, carrying a `src`, name a child file the master assembles in:
-// `<section>` (the article spine) plus every book-part shorthand (the book spine).
-// BOOK_PART_SHORTHANDS is the gate's own authority for "what expands to a book-part",
-// so keying off it means the assembler resolves exactly the tags the gate later
-// structures — add a book-part shorthand once and both move together (no drift).
-export const MASTER_SRC_TAGS = new Set(['section', ...BOOK_PART_SHORTHANDS]);
+// The tagnames that, carrying a `src`, name a file (master-document.md §Structure entries): exactly the
+// structural elements — the sections at every depth (SECTION_TAGNAMES, the vocab's `sections`
+// category) and every book part, in its short spelling (BOOK_PART_SHORTHANDS, the gate's own authority
+// for "what expands to a book-part") and in its full one (`book-part`, what each shorthand expands to).
+// Built from those two lists, so a section depth or a book-part shorthand added once moves the
+// assembler with it (#620: a sub-section and a full-spelling book part used to lose their file).
+export const MASTER_SRC_TAGS = new Set([...SECTION_TAGNAMES, ...BOOK_PART_SHORTHANDS, 'book-part']);
 
 /**
  * True iff `node` is a master structure entry that pulls its content from a child
