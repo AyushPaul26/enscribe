@@ -389,9 +389,11 @@ export function resolveRoute(chapter, hash, model) {
  *   read from `sources`, not from here)
  * @param {string|null} [opts.pageSlug] - the website page slug when this book edits as a website
  *   sub-view (so the rebuilt model's rail/route hrefs are `?page=<slug>&chapter=…`); null standalone.
+ * @param {string} [opts.masterName] - the master's own file name, heading the include chain as in
+ *   read mode (#630).
  * @returns {{ rebuild: () => { numbered: object, file: object, model: object } }}
  */
-export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null }) {
+export function createIncrementalRebuilder({ masterSource, sources, proc, loadedSources = {}, pageSlug = null, masterName = '' }) {
   // Memoize parse by source string; return a CLONE so the cached tree stays pristine while
   // runSync mutates the assembled clones. Cache-miss == a source seen for the first time
   // (the edited chapter on each edit), so exactly one re-parse per edit.
@@ -416,6 +418,7 @@ export function createIncrementalRebuilder({ masterSource, sources, proc, loaded
         return text;
       },
       warn: () => {},
+      selfSrc: masterName,
     });
     const numbered = proc.runSync(tree, file);
     const model = buildLiveBook({ numbered, file, pageSlug });

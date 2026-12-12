@@ -218,9 +218,10 @@ Options:
 
 const BUILD_HELP = `enscribe build — assemble a multi-file master document, then render it
 
-A master document names its child files with <section src> / <chapter src> entries;
-build loads each child (paths relative to the master), stitches them into one tree
-in document order, and renders it as an article or book per <meta type>.
+A master document names its child files with <section src> / <chapter src> entries,
+and a child may name further files the same way; build loads each one (a path is
+relative to the file that writes it), stitches them into one tree in document
+order, and renders it as an article or book per <meta type>.
 
 A BOOK builds to SEPARATE per-chapter pages by default — one standalone HTML page per
 chapter at a per-chapter URL (e.g. 1-introduction.html), plus index.html, each with

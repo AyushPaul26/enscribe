@@ -30,6 +30,7 @@
 // "decide during the build" judgment slices — see #190.
 
 import { isEnscribeTag } from '../core/tag.js';
+import { composeRel, dirOf } from '../core/paths.js';
 import { BOOK_PART_SHORTHANDS } from '../interpreter/plugins/normalize-to-canonical.js';
 import { BACK_MATTER_TAGS } from '../interpreter/lib/back-matter.js';
 
@@ -89,28 +90,9 @@ export function hasMasterSrcEntries(tree) {
   return (tree?.children ?? []).some(isSourceEntry);
 }
 
-/**
- * POSIX-relative composition: a `src` written inside the file at `baseSrc` (a
- * master-relative path, '' for the master itself) resolves against that file's
- * directory — the universal including-file rule (§Path resolution), applied
- * recursively. Absolute paths and URLs pass through.
- */
-export function composeRel(baseSrc, src) {
-  if (!src || src.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
-  const slash = baseSrc.lastIndexOf('/');
-  const dir = slash >= 0 ? baseSrc.slice(0, slash) : '';
-  const composed = dir ? `${dir}/${src}` : src;
-  // Keep master lookup keys and absolute bases intact. For nested relative files, a
-  // spelling like ch/./one.emd must match ch/one.emd in both the chain and the fetch set.
-  if (!baseSrc || composed.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(composed)) return composed;
-  const parts = [];
-  for (const part of composed.split('/')) {
-    if (part === '.') continue;
-    if (part === '..' && parts.length && parts.at(-1) !== '..') parts.pop();
-    else parts.push(part);
-  }
-  return parts.join('/');
-}
+// The one spelling of a path (master-document.md §Path resolution, "One spelling"): composed in
+// core/paths.js, re-exported here for the package's existing public export.
+export { composeRel };
 
 /**
  * The `<include src>` targets of a parsed tree's top level, composed against the
@@ -165,7 +147,8 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
   // is caught one traversal later, when a non-master file re-enters the chain — but the
   // marker then names the sub-cycle rather than the full chain. Callers that know their
   // own file name should pass it.
-  const rootChain = selfSrc ? [selfSrc] : [];
+  // #630: the master's own name in the one spelling, like every name in the chain.
+  const rootChain = selfSrc ? [composeRel('', selfSrc)] : [];
   const out = [];
 
   for (const node of master.children ?? []) {
@@ -216,8 +199,7 @@ function loadFileBody(src, chain, ctx, { chapterScopeBibs = false } = {}) {
   const kids = tree.children ?? [];
   const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
   const metaTitle = meta?.kwargs?.title ?? '';
-  const srcSlash = src.lastIndexOf('/');
-  const srcDir = srcSlash >= 0 ? src.slice(0, srcSlash) : '';
+  const srcDir = dirOf(src);
 
   const body = [];
   for (const c of kids) {
@@ -336,20 +318,9 @@ function stripSrc(kwargs) {
   return rest;
 }
 
-// Rewrite a child-relative asset/library `src` to master-relative: prefix it with the
-// child file's directory, so the build's single master-relative resolve (assetsDir =
-// masterDir for the CLI, the master URL for the browser preload) finds it. Absolute
-// paths and URLs (http:, data:, …) are not child-relative — leave them. POSIX-style
-// relative joining only (no node:path — this module runs in the browser too).
-function rebaseSrc(childSrc, src) {
-  if (!src || src.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
-  const slash = childSrc.lastIndexOf('/');
-  const dir = slash >= 0 ? childSrc.slice(0, slash) : '';
-  return dir ? `${dir}/${src}` : src;
-}
-
 // A hoisted child <data>'s `src`s are authored relative to the child; rewrite them
-// master-relative (#190). At parse stage <data> content is a raw string (the recursive
+// master-relative (#190), in the one spelling (composeRel — the same composition every named
+// file gets). At parse stage <data> content is a raw string (the recursive
 // parser structures it later), so the rewrite is a string transform over the src
 // ATTRIBUTES of src-bearing apparatus only (DATA_SRC_RE's pipe guard skips inline content).
 function rebaseChildData(dataNode, childSrc) {
@@ -357,7 +328,7 @@ function rebaseChildData(dataNode, childSrc) {
   const content = dataNode.content.replace(DATA_SRC_RE, (_m, pre, val) => {
     const q = (val[0] === '"' || val[0] === "'") ? val[0] : '';
     const raw = q ? val.slice(1, -1) : val;
-    return `${pre}${q}${rebaseSrc(childSrc, raw)}${q}`;
+    return `${pre}${q}${composeRel(childSrc, raw)}${q}`;
   });
   return content === dataNode.content ? dataNode : { ...dataNode, content };
 }
