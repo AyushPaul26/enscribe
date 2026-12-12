@@ -475,10 +475,14 @@ function decision(row) {
 function takesTests(element, row) {
   const to = row.selectors.to;
   if (sameElement(element, to.name)) return true;
+  return to.attrs.every((a) => vocabularyHas(element, a.name));
+}
+
+/** Whether the vocabulary gives an element an attribute: its id, a kwarg, a flag or a named positional. */
+function vocabularyHas(element, name) {
   const declared = VOCABULARY[element]?.enscribe_attributes ?? {};
-  const has = (name) => name === 'id' || ['kwargs', 'booleans'].some((k) => declared[k]?.[name] !== undefined)
+  return name === 'id' || ['kwargs', 'booleans'].some((k) => declared[k]?.[name] !== undefined)
     || (declared.positional ?? []).some((p) => p.name === name);
-  return to.attrs.every((a) => has(a.name));
 }
 
 /**
@@ -629,7 +633,7 @@ const metaItems = (value) => (value?.t === 'MetaList' ? value.c : value ? [value
 const givenAsBlocks = (maps) => (n) => metaItems(n.value).some((v) => (v.t === 'MetaBlocks' && (v.c.length > 1 || !isLine(v.c))) || (maps && v.t === 'MetaMap'));
 
 const CASES = {
-  'code-block-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
+  'code-block-attributes': (n) => kvs(n).some(([k]) => !vocabularyHas('code-block', k)),
   'raw-block-comment': (n) => onlyComment(n.c[0], n.c[1]),
   'raw-block-math-latex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
   'raw-block-math-tex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
@@ -966,13 +970,15 @@ const BUILDERS = {
     ...defs.map((blocks) => makeTag('dd', mapBlocks(blocks, { ...FLOW, container: 'definition' }))),
   ])),
   hr: () => ({ type: 'thematicBreak' }),
-  // A code block: built from its text, its language (its first class, a format word) and its other
-  // classes, which `<code-block>` has; and from what its rows give it (placed). It is the Markdown fence
-  // the gate keeps (#480), or the tag when it carries an id, a class or an attribute, which a fence
-  // cannot. LIFESPAN: the fence, until #480 settles which form the gate keeps.
+  // A code block: built from its text, its language (its first class, a format word), its other
+  // classes and the key-value attributes `<code-block>` has (code-block-attributes reports the others);
+  // and from what its rows give it (placed). It is the Markdown fence the gate keeps (#480), or the tag
+  // when it carries an id, a class or an attribute, which a fence cannot.
+  // LIFESPAN: the fence, until #480 settles which form the gate keeps.
   'code-block'(n, at, taken, attrs) {
     const lang = classesOf(n)[0] ?? null;
-    const { id, classes, kwargs } = placed('code-block', attrs);
+    const own = Object.fromEntries(kvs(n).filter(([k]) => k !== 'id' && vocabularyHas('code-block', k)));
+    const { id, classes, kwargs } = placed('code-block', { ...own, ...attrs });
     const kept = [...new Set([...classesOf(n).slice(1), ...classes])];
     if (!id && kept.length === 0 && Object.keys(kwargs).length === 0) return { type: 'code', lang, value: n.c[1] };
     return { ...makeOpaqueTag('code-block', `${n.c[1]}\n`, { contentHandler: 'code-block', id, classes: kept, kwargs, positional: lang ? [lang] : [] }), form: 'long' };

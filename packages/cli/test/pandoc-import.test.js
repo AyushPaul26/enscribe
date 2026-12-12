@@ -110,7 +110,7 @@ export function run_tests() {
     emph.to = 'i[probe-key]';
     emph.selectors.to.attrs.push({ name: 'probe-key', op: 'present' });
     const tables = loadPandocTables(altered, PANDOC_CASES);
-    const run = (inline) => convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [inline] }] }, { table: tables.pandoc });
+    const run = (inline) => convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [inline] }] }, { table: tables.pandoc, onDropped: () => {} });
     const [given] = tagged(run({ t: 'Code', c: [['', ['python'], [['probe-key', 'v']]], 'x = 1'] }), 'code');
     assert.equal(given?.kwargs?.['probe-key'], 'v', 'a presence test takes the node\'s own attribute of that name');
     const [absent] = tagged(run({ t: 'Code', c: [['', ['python'], []], 'x = 1'] }), 'code');
@@ -134,6 +134,23 @@ export function run_tests() {
     const [withId] = tagged(block(['python'], 'listing-one'), 'code-block');
     assert.ok(withId?.id === 'listing-one' && withId.classes.length === 0, 'an id still makes the tag, with no class');
     console.log('PASS: pandoc-import — a code block keeps its classes');
+  }
+
+  // ── the row code-block-attributes: a key-value attribute Enscribe's code block has is kept; any other
+  //    is not, and the row says so, once, in its words. Its classes are kept (above).
+  {
+    const row = INTERCHANGE.pandoc.import.find((r) => r.id === 'code-block-attributes');
+    const reports = [];
+    const tree = convertPandoc({ meta: {}, blocks: [{ t: 'CodeBlock', c: [['', ['python', 'numberLines'], [['key', 'value'], ['src', '@snippet']]], 'x = 1'] }] },
+      { onDropped: (m) => reports.push(String(m)) });
+    const [tag] = tagged(tree, 'code-block');
+    assert.deepEqual(tag?.kwargs, { src: '@snippet' }, 'an attribute `<code-block>` has is kept; one it does not have is not');
+    assert.deepEqual(tag?.classes, ['numberLines'], 'its classes are kept');
+    assert.deepEqual(reports, [row.message], 'the loss is reported once, in the row\'s words');
+    const quiet = [];
+    convertPandoc({ meta: {}, blocks: [{ t: 'CodeBlock', c: [['', ['python', 'numberLines'], [['src', '@snippet']]], 'x = 1'] }] }, { onDropped: (m) => quiet.push(String(m)) });
+    assert.deepEqual(quiet, [], 'a code block whose attributes are all kept reports nothing');
+    console.log('PASS: pandoc-import — a code block keeps the attributes `<code-block>` has, and reports the others');
   }
 
   // ── checklist item 7 on #187: a .qmd keeps its quotation marks as typed. Read from the stored tree

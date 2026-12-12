@@ -10475,12 +10475,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-attributes",
           "from": "CodeBlock",
-          "variant": "with more classes than its language, or key-value attributes",
+          "variant": "with a key-value attribute that Enscribe's code block does not have",
           "example": "```{.python .numberLines key=\"value\"}\nprobe = 1\n```",
           "disposition": "degrades",
           "to": "code-block",
-          "message": "A code block's classes after its language, and its key-value attributes, are not kept.",
+          "message": "A key-value attribute that Enscribe's code block does not have is not kept; a code block's classes are kept.",
           "limit": "language",
+          "note": "An attribute `<code-block>` has (`src`, `options`) is kept under its name.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -13090,12 +13091,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-attributes",
           "from": "CodeBlock",
-          "variant": "with more classes than its language, or key-value attributes",
+          "variant": "with a key-value attribute that Enscribe's code block does not have",
           "example": "```{.python .numberLines key=\"value\"}\nprobe = 1\n```",
           "disposition": "degrades",
           "to": "code-block",
-          "message": "A code block's classes after its language, and its key-value attributes, are not kept.",
+          "message": "A key-value attribute that Enscribe's code block does not have is not kept; a code block's classes are kept.",
           "limit": "language",
+          "note": "An attribute `<code-block>` has (`src`, `options`) is kept under its name.",
           "frame": "body",
           "selectors": {
             "from": {
