@@ -411,6 +411,7 @@ function buildInterchangeEmd() {
     ['does not translate', 'It is left out.'],
   ]) + '\n';
   out += 'A format that Pandoc reads (Markdown, Quarto, R Markdown, LaTeX, Word and the rest) is imported through Pandoc\'s tree: by the rows of the table of Pandoc\'s tree, and by those of a table of its own, where it has one.\n\n';
+  out += 'A format that Pandoc writes is exported the same way, the other way round: `enscribe export paper.emd --to quarto -o paper.qmd` (or `--to latex`) turns the document into Pandoc\'s tree by the export rows of the table of Pandoc\'s tree, and Pandoc\'s own writer writes the file. The run says what does not translate, in the words of the rows below, each once with its count.\n\n';
   out += 'A construct is named the way the tables name it: an element, then a test of its attributes or classes in brackets. `note[position=margin]` is a `<note>` whose `position` is `margin`; `Div.callout-note` is a node with the class `callout-note`. "After a round trip" is what comes back when the export is imported again: it **maps** only when the same construct comes back and the two documents render the same.\n\n';
 
   for (const [format, t] of Object.entries(INTERCHANGE)) {
