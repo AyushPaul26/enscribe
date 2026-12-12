@@ -32,7 +32,8 @@ import { buildStaticWebsite } from './static-website.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
-import { detectFormat, tableFor, runPandoc, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
+import { detectFormat, tableFor, runPandoc, convertPandoc, pandocSaid, writePandoc, PANDOC_WRITERS, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
+import { exportPandocTree, ExportRefusal } from './pandoc-export.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -49,6 +50,7 @@ Commands:
   render <input.emd>       Render an Enscribe document to self-contained HTML
   build <master.emd>       Assemble a multi-file master document, then render it
   export-jats <input.emd>  Export an Enscribe document to JATS 1.3 XML
+  export <input.emd>       Export an Enscribe document to Quarto or LaTeX via pandoc
   import-jats <input.xml>  Import a JATS XML article (→ HTML, or --emd source)
   import <input>           Import LaTeX / Quarto / DOCX / … via pandoc
   lift <input.emd>         Rewrite mixed markdown/sigil source to canonical form
@@ -268,6 +270,28 @@ Note:
   (toc / endnotes / bibliography) are still deferred.
 `;
 
+const EXPORT_HELP = `enscribe export — export an Enscribe document to Quarto or LaTeX via pandoc
+
+Turns the document into Pandoc's tree, by the rows of the table of Pandoc's tree,
+and has Pandoc's writer write the file: a .qmd for Quarto, a .tex for LaTeX.
+What does not translate is reported in plain words, each once with its count; the
+page "What translates" lists every construct. Requires pandoc on PATH
+(https://pandoc.org/installing.html).
+
+Usage:
+  enscribe export <input.emd> --to <quarto|latex> [options]
+
+Options:
+  --to <format>        quarto or latex
+  -o, --output <file>  Write to <file> (default: stdout)
+  --pandoc-time <seconds>
+                       Stop Pandoc after this many seconds (default ${PANDOC_LIMITS.seconds})
+  --pandoc-memory <size>
+                       Pandoc's memory limit, e.g. 512m or 4g (default ${PANDOC_LIMITS.memory})
+  --quiet              Suppress warnings (Pandoc's own, and what the export loses)
+  -h, --help           Show this help
+`;
+
 const EXPORT_JATS_HELP = `enscribe export-jats — export an Enscribe document to JATS 1.3 XML
 
 Usage:
@@ -295,7 +319,7 @@ function parseCommandArgs(args) {
   const opts = {
     input: null, output: null, help: false,
     embed: undefined, dslMode: undefined, quiet: false, markdown: false, emd: false,
-    toc: undefined, theme: undefined, chapterNav: undefined, from: undefined,
+    toc: undefined, theme: undefined, chapterNav: undefined, from: undefined, to: undefined,
     pages: undefined, package: false, assetDelivery: undefined,
     fragment: false, css: undefined, emitCss: false,
   };
@@ -354,6 +378,12 @@ function parseCommandArgs(args) {
     else if (a === '--edit') opts.edit = true;
     else if (a === '--title') { opts.title = args[++i]; if (opts.title == null) throw new CliError('--title needs a value'); }
     else if (a.startsWith('--title=')) opts.title = a.slice('--title='.length);
+    else if (a === '--to') {
+      opts.to = args[++i];
+      if (opts.to == null) throw new CliError('--to needs a format: quarto or latex');
+    } else if (a.startsWith('--to=')) {
+      opts.to = a.slice('--to='.length);
+    }
     else if (a === '--from' || a === '-f') {
       opts.from = args[++i];
       if (opts.from == null) throw new CliError('--from needs a format (e.g. latex, markdown, docx)');
@@ -642,19 +672,62 @@ function doImportJats(opts, diag) {
 }
 
 /**
- * What an import loses, in the table's words (#187, slice 3; notes/specs/interchange.md, "Import loss
- * accounting"): the importer hands each loss to `onDropped`, and `report` puts each message on the
- * file once, with its count, as Pandoc's own warnings are said (Pandoc's tree carries no position
- * that would tell two apart).
+ * What an import or an export loses, in the table's words (#187, slice 3; #536; notes/specs/
+ * interchange.md, "Import loss accounting", "Export through Pandoc's tree"): the converter hands each
+ * loss to `onDropped`, and `report` puts each message on the file once, with its count, as Pandoc's own
+ * warnings are said (Pandoc's tree carries no position that would tell two apart). `source` names the
+ * converter: `pandoc-import` or `pandoc-export`.
  */
-export function lossAccount() {
+export function lossAccount(source = 'pandoc-import') {
   const said = new Map();
   return {
     onDropped: (message) => said.set(message, (said.get(message) ?? 0) + 1),
     report: (file) => {
-      for (const [text, count] of said) file.message(`pandoc-import: ${pandocSaid({ text, count })}`, undefined, 'pandoc-import:dropped');
+      for (const [text, count] of said) file.message(`${source}: ${pandocSaid({ text, count })}`, undefined, `${source}:dropped`);
     },
   };
+}
+
+/**
+ * `enscribe export <input> --to <format>` (#536; interchange.md, "Export through Pandoc's tree"): the
+ * document as Pandoc's tree, by the table's export rows, then Pandoc's writer for the format, through
+ * the one call. What the run loses is put on the render run's file, in the rows' words, with what
+ * Pandoc says; a document the export does not write yet is refused in one line, nothing written.
+ */
+function doExport(opts, diag) {
+  if (!opts.input) throw new CliError('no input file given (an .emd to export)');
+  if (!opts.to) throw new CliError('export needs --to quarto or --to latex');
+  const writer = PANDOC_WRITERS[opts.to];
+  if (!writer) throw new CliError(`export cannot write ${opts.to} yet: --to takes ${Object.keys(PANDOC_WRITERS).join(' or ')}`);
+  const source = readInput(opts.input);
+  const limits = { seconds: opts.pandocTime ?? PANDOC_LIMITS.seconds, memory: opts.pandocMemory ?? PANDOC_LIMITS.memory };
+  return withQuiet(opts.quiet, () => {
+    const losses = lossAccount('pandoc-export');
+    let made;
+    try {
+      made = exportPandocTree(source, opts.input, { onDropped: losses.onDropped });
+    } catch (e) {
+      if (e instanceof ExportRefusal) throw new CliError(e.message);
+      throw e;
+    }
+    const { tree, file } = made;
+    losses.report(file);
+    try {
+      return writePandoc(tree, writer.writer, {
+        options: writer.options,
+        // Pandoc runs in the folder the output goes to: the current one for standard output.
+        cwd: opts.output ? dirname(resolve(opts.output)) : process.cwd(),
+        label: opts.output ?? `the export of ${opts.input}`,
+        limits,
+        onMessage: (said) => file.message(`pandoc-export: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-export:pandoc-warning'),
+      });
+    } catch (e) {
+      throw new CliError(e.message);
+    } finally {
+      suppressMessagesIfQuiet(file);
+      diag?.report(file);
+    }
+  });
 }
 
 function doImport(opts, diag) {
@@ -1102,6 +1175,14 @@ export function run(argv, io = {}) {
           return 0;
         }
         emit(doExportJats(opts, diag), opts, out);
+        diag.summary();
+        return 0;
+      }
+      case 'export': {
+        const opts = parseCommandArgs(rest);
+        if (opts.help) { out.write(EXPORT_HELP); return 0; }
+        const diag = createDiagnostics({ quiet: opts.quiet, err });
+        emit(doExport(opts, diag), opts, out);
         diag.summary();
         return 0;
       }
