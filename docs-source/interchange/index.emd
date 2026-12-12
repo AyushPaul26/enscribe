@@ -484,7 +484,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 <sub-section | From Pandoc's tree to Enscribe>
 
-"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.
+"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run.
 
 <sub-sub-section | Front matter>
 
