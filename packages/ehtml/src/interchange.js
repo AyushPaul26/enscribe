@@ -11404,7 +11404,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "![A probe caption](probe.png){#fig-probe width=50%}",
           "disposition": "maps",
           "to": "fig[width][id]",
-          "note": "Its image, its caption, its id and the image's `width` are kept; the image takes no row of its own.",
+          "note": "Its image, its caption, its id, the image's `width` and its description (as `alt`) are kept; the image takes no row of its own.",
           "frame": "body",
           "selectors": {
             "from": {

@@ -948,7 +948,8 @@ const BUILDERS = {
     return makeTag('a', mapInlines(inlines, { ...at, wrappers: at.wrappers + 1 }), placed('a', attrs));
   },
   // A figure: built from its first image (its `src`, a path the document names for Enscribe to read,
-  // and its `width`) and its caption, the figure's content, whose blocks take rows of their own. Its
+  // its `width`, and its description as the figure's `alt`) and its caption, the figure's content,
+  // whose blocks take rows of their own. Its
   // other images are lost (`figure-panels`); its blocks other than its images stand after it
   // (`figure-other-blocks`). An image alone in its paragraph is a figure built from the image: its
   // description is its `alt` (the row's note), and it takes in the paragraph.
@@ -960,8 +961,11 @@ const BUILDERS = {
     }
     const image = figureImages(n)[0];
     const caption = mapBlocks(n.c[1][1] ?? [], { ...FLOW, container: 'figure' });
-    const opts = placed('fig', { ...attrs, ...(image ? { src: pathFor(image.c[2][0]) } : {}) });
-    const fig = caption.length ? { ...makeTag('fig', caption, opts), form: caption.length > 1 ? 'long' : 'short' } : { ...makeTag('fig', [], opts), selfClosing: true };
+    const alt = image ? line(wordsOf(image.c[1])) : '';
+    const opts = placed('fig', { ...attrs, ...(image ? { src: pathFor(image.c[2][0]) } : {}), ...(alt ? { alt } : {}) });
+    // The short form holds one paragraph; any other caption is the long form's, as the parser makes it.
+    const short = caption.length === 1 && caption[0].type === 'paragraph';
+    const fig = caption.length ? { ...makeTag('fig', caption, opts), form: short ? 'short' : 'long' } : { ...makeTag('fig', [], opts), selfClosing: true };
     const after = mapBlocks((n.c[2] ?? []).filter((b) => !onlyImages(b)), at);
     return [fig, ...after];
   },

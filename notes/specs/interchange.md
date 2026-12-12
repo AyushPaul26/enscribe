@@ -489,7 +489,8 @@ choices: a choice is a format's, in its own table.
   table's caption is its `caption`, its words; markup in it, or more than one block, is
   `table-caption-markup`'s.
 - **What a figure takes in.** A figure is built from its first image, which gives it its
-  `src` and its `width` and takes no row, and from its caption, which is the figure's
+  `src`, its `width` and its description (as `alt`) and takes no row, and from its
+  caption, which is the figure's
   content: the caption's blocks take rows of their own. Its other images are lost
   (`figure-panels`), and its other blocks are imported as they stand, after it
   (`figure-other-blocks`).

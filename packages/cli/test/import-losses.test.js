@@ -27,8 +27,8 @@ const CASES = [
   },
   {
     source: 'b2-figure.html',
-    what: "a figure's caption of two paragraphs, and a paragraph beside its image",
-    words: ['Victor caption one.', 'Whiskey caption two.', 'Uniform words in the figure.'],
+    what: "a figure's caption of two paragraphs, its image's description, and a paragraph beside its image",
+    words: ['alt="tango image"', 'Victor caption one.', 'Whiskey caption two.', 'Uniform words in the figure.'],
     rows: ['figure-other-blocks'],
   },
   {
@@ -101,6 +101,16 @@ HAND.push(
   { what: 'an abstract holding two headings', rows: ['header-nested'],
     ast: { meta: { title: MI('A Probe Title'), abstract: { t: 'MetaBlocks', c: [H(2, 'Background'), P('Back words.'), H(2, 'Results'), P('Result words.')] } }, blocks: [P('Body words.')] },
     words: ['Background', 'Back words.', 'Results', 'Result words.'] },
+);
+
+// A figure's image keeps its description, as the figure's alt (the review of part 3b, finding 3).
+const figure = (id, caption, alt) => ({ t: 'Figure', c: [A(id), [null, caption ? [Plain(words(caption))] : []],
+  [Plain([{ t: 'Image', c: [A(), words(alt), ['probe.png', '']] }])]] });
+HAND.push(
+  { what: 'a figure whose image has a description of its own', rows: [],
+    ast: { blocks: [figure('fig-x', 'Probe counts by year.', 'A line chart of probe counts rising')] }, words: ['alt="A line chart of probe counts rising"', 'Probe counts by year.'] },
+  { what: 'a figure with no caption, whose image has a description', rows: [],
+    ast: { blocks: [figure('', null, 'A map of the probe sites')] }, words: ['alt="A map of the probe sites"'] },
 );
 
 export function run_tests() {
