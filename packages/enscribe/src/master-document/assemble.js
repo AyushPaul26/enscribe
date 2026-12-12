@@ -101,6 +101,8 @@ export { composeRel };
  * file's own (master-relative) path — the discovery primitive the browser's
  * transitive prefetch and the live-folder copy closure share (#424). When following
  * a child, include structural sources in the same walk (#620). Deduped, document order.
+ * The `structural` switch and this second statement of "what names a file" go when assembly itself
+ * becomes the discovery (#633).
  */
 export function collectIncludeSrcs(tree, baseSrc = '', { structural = false } = {}) {
   return [
