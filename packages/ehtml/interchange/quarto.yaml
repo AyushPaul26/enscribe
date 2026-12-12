@@ -40,6 +40,21 @@ frames:
 
 import:
 
+  # ── Labels written as words after their node ───────────────────────────────
+  # Pandoc leaves an equation's label as text; Quarto reads it (its filter `process_equations`, Quarto
+  # 1.8.27). The label is taken in, and is the node's id, renamed by `labels`. (A table's label at the end of
+  # its caption is Pandoc's own to read, from Pandoc 3.10: it is the table's id, renamed like every id.)
+  - id: math-display-label
+    from: Math[type=DisplayMath]
+    variant: followed by a label, `{#eq-…}`, with only spaces between
+    example: |-
+      $$
+      a = b
+      $$ {#eq-probe}
+    disposition: maps
+    to: display-math[id]
+    note: Quarto reads only an id that starts `eq-` there; `{#eq-x}.` and `{#other}` stay as written, as in Quarto.
+
   # ── References ─────────────────────────────────────────────────────────────
   # Quarto reads a citation whose key's prefix is a label as a cross-reference (its filter `resolveRefs`,
   # Quarto 1.8.27), and looks the key up with its first letter small (`@Fig-x` is `@fig-x`).

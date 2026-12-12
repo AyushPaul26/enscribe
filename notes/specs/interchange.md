@@ -408,10 +408,10 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   the node stands in its place; "alone" is read on the paragraph as its nodes stand once
   mapped, so a span round the node does not count. A row whose case is that a label is
   written as words after its node, where Pandoc leaves it as text (Quarto's
-  `math-display-label`: `{#eq-x}` after display mathematics, with only space between;
-  `table-caption-label`: `{#tbl-x}` at the end of a table's caption), takes in that
-  label and the space before it: they take no row, are not words of the paragraph or the
-  caption, and do not count against "alone"; the label is the node's id. A paragraph that
+  `math-display-label`: `{#eq-x}` after display mathematics, with only space between),
+  takes in that label and the space before it: they take no row, are not words of the
+  paragraph, and do not count against "alone"; the label is the node's id. A row takes
+  in what it takes in only when the node takes it. A paragraph that
   would hold nothing is not made, as the parser makes none. Which parts of a kind a
   builder takes in is stated once, beside the builder, in the converter.
 

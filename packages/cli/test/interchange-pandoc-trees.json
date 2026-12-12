@@ -9986,6 +9986,74 @@
    ]
   }
  },
+ "quarto row math-display-label": {
+  "pandoc": "3.6.3",
+  "from": "markdown-smart",
+  "source-sha256": "221d7b20900e2a4c117112983cdefed94938ddf716417f5df72f8e9953221edc",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\na = b\n"
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "{#eq-probe}"
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "quarto row ref-in-text": {
   "pandoc": "3.6.3",
   "from": "markdown-smart",

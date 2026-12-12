@@ -134,6 +134,32 @@ export function run_tests() {
     console.log('PASS: pandoc-import — two rows that agree are both taken: an author\'s map and another\'s paragraphs both report (#645)');
   }
 
+  // ── Quarto's label written as words after display mathematics, `{#eq-…}` ("What a row takes in",
+  //    "The Quarto table", notes/specs/interchange.md). A labelled equation alone in its paragraph meets two
+  //    rows that agree (it stands alone; its label is its id), and takes both.
+  {
+    const M = (tex) => ({ t: 'Math', c: [{ t: 'DisplayMath' }, tex] });
+    const ast = { meta: {}, blocks: [
+      { t: 'Para', c: [M('a = b'), SP, S('{#eq-one}')] },
+      { t: 'Para', c: [S('Text'), SP, M('e = f'), SP, S('{#eq-mid}'), SP, S('after.')] },
+      { t: 'Para', c: [M('g = h'), SP, S('{#eq-dot}.')] },
+      { t: 'Para', c: [M('i = j'), SP, S('{#other-label}')] },
+    ] };
+    const said = [];
+    const taken = [];
+    const tree = convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: (m) => said.push(m),
+      onTaken: (n, t) => { if (n.t === 'Math') taken.push([t.deciding, ...t.also, ...t.adding].map((r) => r.id).sort()); } });
+    assert.deepEqual(taken[0], ['math-display-alone', 'math-display-label'], `a labelled equation alone in its paragraph takes both rows that agree: ${JSON.stringify(taken)}`);
+    const maths = tagged(tree, 'display-math');
+    assert.deepEqual(maths.map((m) => m.id ?? null), ['eqn:one', 'eqn:mid', null, null], `an equation's label is its id, renamed; Quarto reads only {#eq-…} with only spaces before it: ${JSON.stringify(maths.map((m) => m.id))}`);
+    assert.equal(tree.children[0]?.tagname, 'display-math', 'a labelled equation alone in its paragraph stands as a block, the label taken in');
+    const words = JSON.stringify(tree);
+    assert.ok(!words.includes('{#eq-one}') && !words.includes('{#eq-mid}'), 'a label taken in is not words on the page');
+    assert.ok(words.includes('{#eq-dot}.') && words.includes('{#other-label}'), 'what Quarto does not read as a label stays as written');
+    assert.deepEqual(said, [], `nothing is lost, so nothing is reported: ${JSON.stringify(said)}`);
+    console.log('PASS: pandoc-import — Quarto: an equation\'s label written as words is its id (#187 item 1, GAP-I2)');
+  }
+
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
   //    happened"; notes/specs/interchange.md, "Import loss accounting"). The main row of the metadata
   //    takes every entry with no row of its own, and its one line names those entries, in order.

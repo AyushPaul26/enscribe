@@ -15183,6 +15183,39 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "math-display-label",
+          "from": "Math[type=DisplayMath]",
+          "variant": "followed by a label, `{#eq-…}`, with only spaces between",
+          "example": "$$\na = b\n$$ {#eq-probe}",
+          "disposition": "maps",
+          "to": "display-math[id]",
+          "note": "Quarto reads only an id that starts `eq-` there; `{#eq-x}.` and `{#other}` stay as written, as in Quarto.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "ref-in-text",
           "from": "Cite[mode=AuthorInText]",
           "variant": "each of whose keys is a label",

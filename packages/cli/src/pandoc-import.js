@@ -569,10 +569,11 @@ export function loadPandocRows(rows, cases, name = "the table of Pandoc's tree")
 // ─── The cases: what a node holds or where it sits, by row id ───────────────
 //
 // One case for each row with a `variant`; each names its row. `at` is where the node stands:
-// `{ container, wrappers, paragraph }` — the nearest block quote, list item, definition, note, figure
-// caption or table cell holding it (null in the flow of the document), how many inline wrappers hold
-// it, and the inlines of the paragraph it stands in (none in a table's cell, where nothing stands
-// alone: "What a table's cells take", notes/specs/interchange.md).
+// `{ container, wrappers, paragraph, siblings }` — the nearest block quote, list item, definition, note,
+// figure caption or table cell holding it (null in the flow of the document), how many inline wrappers
+// hold it, the inlines of the paragraph it stands in (none in a table's cell, where nothing stands
+// alone: "What a table's cells take", notes/specs/interchange.md), and, for an inline, the list of
+// inlines it stands in, beside it (a label written after it).
 
 /** A LaTeX math environment the vocabulary's `display-math` names (a starred one too), and its body. */
 const MATH_ENVIRONMENTS = new Set((VOCABULARY['display-math'].enscribe_attributes.positional ?? [])
@@ -654,6 +655,35 @@ function renameLabel(id) {
 }
 /** A citation key as Quarto looks it up: its first letter small (`@Fig-x` is `@fig-x`). */
 const keyAsLookedUp = (key) => key.charAt(0).toLowerCase() + key.slice(1);
+/**
+ * A label written as words after its node, which Pandoc leaves as text and Quarto reads: the row that
+ * reads it takes it in ("What a row takes in", notes/specs/interchange.md). Per run, the words taken in,
+ * which stand nowhere and are no node's words, and the label each node reads, which is its id.
+ */
+let _takenIn = new WeakMap(); // a list of inlines → the indices of its words taken in
+let _labelOf = new WeakMap();
+/** Take in the word at `i` of `list`: by its place, not its object, since a tree may share one node in two places. */
+function takeIn(list, i) {
+  if (!_takenIn.has(list)) _takenIn.set(list, new Set());
+  _takenIn.get(list).add(i);
+}
+const isTakenIn = (list, i) => _takenIn.get(list)?.has(i) === true;
+/** Spaces: what may stand between a node and its label. */
+const isSpace = (x) => x?.t === 'Space' || x?.t === 'SoftBreak';
+/**
+ * An equation's label as Quarto reads it: `{#eq-…}`, alone in a text node after display maths, with only
+ * spaces between. `{ id, list, from, to }`: the label, and the places of the words it is (the spaces
+ * before it included). It reads; it takes nothing in.
+ */
+function equationLabel(n, at) {
+  const sib = at.siblings ?? [];
+  let i = sib.indexOf(n);
+  if (i < 0) return null;
+  const from = i + 1;
+  for (i += 1; isSpace(sib[i]); i++);
+  const m = sib[i]?.t === 'Str' && /^\{#(eq-[^ }]+)\}$/.exec(sib[i].c);
+  return m ? { id: m[1], list: sib, from, to: i } : null;
+}
 /** A citation each of whose keys is a label of the table: a reference. */
 const allLabels = (n) => n.c[0].length > 0
   && n.c[0].every((it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(it.citationId).startsWith(p)));
@@ -663,6 +693,7 @@ const CASES = {
   'ref-in-text': allLabels,
   'ref-bracketed': allLabels,
   'ref-number': allLabels,
+  'math-display-label': (n, at) => equationLabel(n, at) !== null,
   'code-block-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
   'raw-block-comment': (n) => onlyComment(n.c[0], n.c[1]),
   'raw-block-math-latex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
@@ -782,8 +813,8 @@ const text = (value) => ({ type: 'text', value });
  */
 function wordsOf(nodes) {
   let out = '';
-  for (const x of nodes ?? []) {
-    if (!x || typeof x !== 'object') continue;
+  for (const [i, x] of (nodes ?? []).entries()) {
+    if (!x || typeof x !== 'object' || isTakenIn(nodes, i)) continue;
     let words;
     if (x.t === 'Str') words = x.c;
     else if (x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak') words = ' ';
@@ -903,6 +934,8 @@ const VALUE_OF = {
   // A figure's id is its own, or else its image's.
   id: (n) => {
     if (n.t === 'Figure') return attrOf(n)[0] || figureImages(n)[0]?.c[0][0] || null;
+    // A label read as words beside its node (an equation's, a table caption's) is its id.
+    if (n.t === 'Math') return _labelOf.get(n) ?? null;
     return ['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table'].includes(n.t) ? attrOf(n)[0] || null : null;
   },
   // A link's address; one to an id follows its renaming by the table's labels.
@@ -956,17 +989,39 @@ function placed(element, attrs) {
 /** The deciding rows a node takes: they agree, and all of them apply ("How rows combine on one node"). */
 const decidingRows = (taken) => [taken.deciding, ...(taken.also ?? [])];
 
-/** The rows a node takes: its kind's, or, for a kind with no row of its own, its family's. */
-const takeRows = (n, at, family) => _rows.take(n, at) ?? _rows.take({ ...n, t: family }, at);
+/**
+ * What a row takes in beside its node, by the row's id ("What a row takes in"): done when the node takes
+ * the row, and only then, so a row a node does not take changes nothing. A label taken in stands nowhere,
+ * is no node's words, and is its node's id.
+ */
+const TAKES_IN = {
+  'math-display-label': (n, at) => {
+    const label = equationLabel(n, at);
+    for (let j = label.from; j <= label.to; j++) takeIn(label.list, j);
+    _labelOf.set(n, label.id);
+  },
+};
+// Each entry names a row of a table the importer loads, as each case does.
+for (const id of Object.keys(TAKES_IN)) {
+  if (!Object.values(INTERCHANGE).some((t) => (t.import ?? []).some((r) => r.id === id))) throw new Error(`the importer takes in for a row named ${id}, and no table has it`);
+}
+
+/** The rows a node takes: its kind's, or, for a kind with no row of its own, its family's; what they take in is taken in. */
+function takeRows(n, at, family) {
+  const taken = _rows.take(n, at) ?? _rows.take({ ...n, t: family }, at);
+  for (const row of [...decidingRows(taken), ...taken.adding]) TAKES_IN[row.id]?.(n, at);
+  return taken;
+}
 
 /**
  * A paragraph's inlines as its nodes stand in it once mapped: a node that takes a row to `text` (a span,
  * small capitals) gives its content in its place. "Alone in a paragraph" is read on this list.
  */
 function standingInlines(inlines, at) {
-  return (inlines ?? []).flatMap((x) => {
+  return (inlines ?? []).flatMap((x, i) => {
+    if (isTakenIn(inlines, i)) return [];
     if (x.t === 'Str' || x.t === 'Space' || x.t === 'SoftBreak') return [x];
-    const taken = takeRows(x, at, INLINES);
+    const taken = takeRows(x, { ...at, siblings: inlines }, INLINES);
     return taken.deciding.to === 'text' ? standingInlines(inlinesOf(x), at) : [x];
   });
 }
@@ -1309,10 +1364,11 @@ function buildByRows(n, at, taken, family) {
 /** Pandoc inlines to Enscribe inlines. */
 function mapInlines(inlines, at = FLOW) {
   const out = [];
-  for (const n of inlines ?? []) {
+  for (const [i, n] of (inlines ?? []).entries()) {
+    if (isTakenIn(inlines, i)) continue;
     if (n.t === 'Str') out.push(text(n.c));
     else if (n.t === 'Space' || n.t === 'SoftBreak') out.push(text(' '));
-    else { const r = byRows(n, at, INLINES); if (r) out.push(...(Array.isArray(r) ? r : [r])); }
+    else { const r = byRows(n, { ...at, siblings: inlines }, INLINES); if (r) out.push(...(Array.isArray(r) ? r : [r])); }
   }
   return merged(out);
 }
@@ -1390,6 +1446,8 @@ export function convertPandoc(ast, opts = {}) {
   _rows = PANDOC_TABLES[opts.table ?? 'pandoc'];
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   _labels = INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null;
+  _takenIn = new WeakMap();
+  _labelOf = new WeakMap();
   try {
     const { head, tail } = mapMeta(ast.meta);
     if (_metaFieldsRow) say(_metaFieldsRow.id, fieldsLine(_metaFieldsRow.message, _metaFields));
