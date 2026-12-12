@@ -805,6 +805,23 @@ export function run_tests() {
   console.log(`PASS: escaped text reads back in every position the serializer writes text (${positions} positions)`);
   plainTextIsWrittenAsBefore();
   console.log('PASS: a document with no character to escape is written byte for byte as before (3 targets)');
+
+  // ── A fenced code block is written with a fence one backtick longer than the longest run of
+  //    backticks that starts a line of its code, and never shorter than three (#641;
+  //    escape-rules-spec.md, "Writing text back"): a run inside a line ends nothing and is not counted.
+  {
+    const code = 'A fence inside:\n\n```python\nprint(1)\n```\n````\nx = "`````" mid-line';
+    const tree = { type: 'root', children: [{ type: 'code', lang: 'markdown', meta: null, value: code }] };
+    for (const target of TARGETS) {
+      const written = serializeCanonical(tree, { target });
+      assert.ok(written.startsWith('`````markdown\n') && written.trimEnd().endsWith('\n`````'), `${target}: the fence is one longer than the longest fence line of the code: ${JSON.stringify(written)}`);
+      const back = [...nodesOf(liftToCanonicalMdast(written))].find((node) => node.type === 'code');
+      assert.equal(back?.value, code, `${target}: the code reads back as it was`);
+    }
+    const plain = serializeCanonical({ type: 'root', children: [{ type: 'code', lang: 'python', meta: null, value: 'x = "````"' }] });
+    assert.ok(plain.startsWith('```python\n'), `a block with no fence line keeps three backticks: ${JSON.stringify(plain)}`);
+    console.log('PASS: a fenced code block\'s fence is longer than every fence line its code holds (#641)');
+  }
   const idioms = markdownIdiomsOnlyWhereTheyForm();
   console.log(`PASS: a Markdown idiom is written only where it forms (${idioms} cases)`);
 }

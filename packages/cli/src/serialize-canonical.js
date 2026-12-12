@@ -579,12 +579,16 @@ function serializeListItem(item, where = PROSE) {
   return out.join('\n');
 }
 
-// A markdown fenced code block, which the gate leaves in markdown shape. The fence is a
-// fixed three backticks, so code that itself holds a fence line ends early when written
-// back: registered class S9 (test/register-roundtrip.known-failures.js). This function
-// exists only until fenced code is normalized at the gate, and goes with that fix.
+// A markdown fenced code block, which the gate leaves in markdown shape. Its fence is one
+// backtick longer than the longest run of backticks that starts a line of the code (after at
+// most three spaces, as a closing fence may), and never shorter than three: a fence ends at
+// such a line as long as its own, so a shorter fence would end the block at a fence its code
+// shows (escape-rules-spec.md, "Writing text back"; #641). It is the rule of Pandoc's writer.
+// LIFESPAN: this function exists only until fenced code is normalized at the gate (#480).
 function fence(lang, value) {
-  return '```' + (lang ?? '') + '\n' + value + '\n```';
+  const longest = Math.max(0, ...[...value.matchAll(/^ {0,3}(`+)/gm)].map((m) => m[1].length));
+  const ticks = '`'.repeat(Math.max(3, longest + 1));
+  return ticks + (lang ?? '') + '\n' + value + '\n' + ticks;
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
