@@ -14508,7 +14508,8 @@ export const INTERCHANGE = deepFreeze({
           "message": "An equation's number is not written: Pandoc's tree has no numbered equation.",
           "limit": "format",
           "back": "display-math",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "The import numbers the equation again, as the render does: the round trip gives the same document.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -22762,7 +22763,8 @@ export const INTERCHANGE = deepFreeze({
           "message": "An equation's number is not written: Pandoc's tree has no numbered equation.",
           "limit": "format",
           "back": "display-math",
-          "round-trip": "degrades",
+          "round-trip": "maps",
+          "note": "The import numbers the equation again, as the render does: the round trip gives the same document.",
           "frame": "body",
           "selectors": {
             "from": {

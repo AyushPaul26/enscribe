@@ -529,7 +529,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `note[placement=margin]` |  | `Note` | degrades | A margin note is written as a footnote. (a limit of Pandoc's tree) | `note` (degrades) |
 | `note[placement=end]` |  | `Note` | maps |  | `note` (maps) |
 | `note[position=end]` |  | `Note` | maps |  | `note` (maps) |
-| `note[type]` |  | `Note` | degrades | A note's type is not written. (a limit of Pandoc's tree) | `note` (degrades); **not working yet (#536)** |
+| `note[type]` |  | `Note` | degrades | A note's type is not written. (a limit of Pandoc's tree) | `note` (degrades) |
 | `note-list` |  | `Note` | maps |  | `note-list` (maps) |
 | `endnotes` |  | — | does not translate | The place of the notes is not written: each format places them itself. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `aside` |  | `Div.aside` | degrades | Pandoc's tree has no aside: it is written as a block marked `aside`, with its id; its frame, its border and its number are not written. (a limit of Pandoc's tree) | its words only (degrades) |
@@ -610,7 +610,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `code-block` |  | `CodeBlock` | maps |  | `code-block` (maps) |
 | `inline-math` |  | `Math[type=InlineMath]` | maps |  | `inline-math` (maps) |
 | `display-math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
-| `display-math` | numbered by the render | `Math[type=DisplayMath]` | degrades | An equation's number is not written: Pandoc's tree has no numbered equation. (a limit of Pandoc's tree) | `display-math` (degrades); **not working yet (#536)** |
+| `display-math` | numbered by the render | `Math[type=DisplayMath]` | degrades | An equation's number is not written: Pandoc's tree has no numbered equation. (a limit of Pandoc's tree) | `display-math` (maps) |
 | `display-math[environment]` |  | `Math[type=DisplayMath]` | degrades; **not working yet (#536)** | An equation's environment is not written: Pandoc's display math holds one equation, without its environment. (a limit of Pandoc's tree) | `display-math` (degrades) |
 | `math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
 

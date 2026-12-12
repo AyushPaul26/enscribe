@@ -18,10 +18,6 @@ export const CLASSES = {
     root: 'packages/cli/src/pandoc-export.js — the exporter refuses, in one line, a construct whose builder comes with part 2 of pandoc-export (NOT_EXPORTED_YET: a table, a figure, a citation and its library, inline SVG, display math with an environment, a book, code or a diagram read from a file; and a minipage, whose content it does not read yet), so the row is not run past the converter',
     owner: 'pandoc-export part 2 (#536)',
   },
-  E2: {
-    root: 'packages/ehtml/build/interchange.js, check 9 — an export that loses what the render does not show (an equation\'s number, which the import computes again; a note\'s type) gives back a document that renders the same, so its round trip maps; check 9 refuses `round-trip: maps` on a `degrades` export, so the row says `degrades` and the guard sees it map',
-    owner: 'Found while building pandoc-export (#536): a question for Ariel',
-  },
   B1: {
     root: 'packages/ehtml/elements/bib-entry.md — the vocabulary declares a generated element `<bib-entry>` (and a plugin, enscribeBibEntryRegistration, that does not exist); nothing makes it: no tree holds a bib-entry node and the render holds no <bib-entry> (the bibliography renders each entry as <div class="csl-entry">), so the row\'s `from` is found nowhere',
     owner: 'bib-entry-not-made (#544)',
@@ -58,8 +54,6 @@ export const CLASSES = {
 export const KNOWN_FAILURES = {
   // The export rows of Pandoc's tree (#536).
   'pandoc export bib-entry': { from: ['B1'] },
-  'pandoc export note-type': { 'round trip': ['E2'] },
-  'pandoc export display-math-numbered': { 'round trip': ['E2'] },
   'pandoc export code-src': { converter: ['E1'] },
   'pandoc export code-block-src': { converter: ['E1'] },
   'pandoc export diagram-src': { converter: ['E1'] },

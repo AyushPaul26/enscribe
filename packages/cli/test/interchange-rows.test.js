@@ -321,6 +321,8 @@ const FALSE_ROWS = [
     change: withRow({ 'round-trip': 'maps' }) },
   { label: 'X3', format: 'pandoc', direction: 'export', id: 'title-in-box', check: 'from', what: 'a variant whose case no node of its example meets',
     change: withRow({ example: '<subtitle | A Second Line>', frame: 'meta' }) },
+  { label: 'X4', format: 'pandoc', direction: 'export', id: 'b', check: 'round trip', what: 'a round trip said to degrade, where the construct comes back whole and the page is the same',
+    change: withRow({ 'round-trip': 'degrades' }) },
 ];
 
 const PNG = PROBE_PNG;
@@ -676,8 +678,12 @@ function checkRoundTrip(table, row, { src, back, frame, inFrame, words, instance
     }
   }
   const ownElement = row.selectors.back && sameName(row.selectors.back.name, fromSel.name);
+  // A round trip is judged by the construct that comes back, with what the author typed on it, and by
+  // the page (notes/specs/interchange.md, "The four dispositions"): what the row's `from` tests (an
+  // attribute, a class) is what the author typed; where it does not come back, the loss is seen.
+  const typedBack = ownElement && [...walkTree(back.gate)].some((x) => meetsSelector(fromSel, enscribeView(x)));
   if (rt === 'maps' && !same) broken['round trip'].push('`maps`, and the two documents do not render the same');
-  if (rt === 'degrades' && same && ownElement) broken['round trip'].push(`\`degrades\`, and ${row.back} comes back and the two documents render the same`);
+  if (rt === 'degrades' && same && typedBack) broken['round trip'].push(`\`degrades\`, and ${row.from} comes back, with what its \`from\` tests, and the two documents render the same`);
   if (rt === 'none') {
     if (words && norm(wordsOf(back.gate)).includes(words)) broken['round trip'].push(`none, and its words came back ("${words.slice(0, 60)}")`);
   } else if (row.back === 'text') {
