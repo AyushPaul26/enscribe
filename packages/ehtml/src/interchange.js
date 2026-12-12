@@ -9928,12 +9928,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-title-blocks",
           "from": "Meta[key=title]",
-          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
           "frame": "meta",
           "example": "title: |\n  First paragraph of the probe title\n\n  Second paragraph of the probe title",
           "disposition": "degrades",
           "to": "title",
-          "message": "A title given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "message": "A title given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
             "from": {
@@ -9983,12 +9983,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-subtitle-blocks",
           "from": "Meta[key=subtitle]",
-          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
           "frame": "meta",
           "example": "title: A Probe Title\nsubtitle: |\n  First line of the probe subtitle\n\n  Second line of the probe subtitle",
           "disposition": "degrades",
           "to": "subtitle",
-          "message": "A subtitle given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "message": "A subtitle given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
             "from": {
@@ -10123,12 +10123,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-date-blocks",
           "from": "Meta[key=date]",
-          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
           "frame": "meta",
           "example": "date: |\n  - the first probe day\n  - the second probe day",
           "disposition": "degrades",
           "to": "date",
-          "message": "A date given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "message": "A date given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
             "from": {
@@ -10204,12 +10204,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-keywords-blocks",
           "from": "Meta[key=keywords]",
-          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
           "frame": "meta",
           "example": "keywords:\n  - elephants\n  - |\n    savanna\n\n    grassland",
           "disposition": "degrades",
           "to": "keywords",
-          "message": "A keyword given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "message": "A keyword given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
             "from": {
@@ -10259,12 +10259,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "meta-lang-blocks",
           "from": "Meta[key=lang]",
-          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
           "frame": "meta",
           "example": "lang: |\n  fr-CA\n\n  en-CA",
           "disposition": "degrades",
           "to": "lang",
-          "message": "A language given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "message": "A language given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
           "limit": "language",
           "selectors": {
             "from": {

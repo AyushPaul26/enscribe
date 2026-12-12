@@ -75,6 +75,25 @@ HAND.push(
     ast: { blocks: [table([[words('Site')]], [[words('north')], [[]], [words('south')]])] }, words: ['<td>north</td> </tr> <tr> <td></td> </tr> <tr> <td>south</td>'] },
 );
 
+// A metadata entry given as a map keeps its words: its name (or a name of given and family), or else
+// every value's; one given as one paragraph is no loss (the review of part 3b, finding 2).
+const MI = (text) => ({ t: 'MetaInlines', c: words(text) });
+const MM = (fields) => ({ t: 'MetaMap', c: fields });
+HAND.push(
+  { what: 'an author whose name is given as given and family', rows: ['meta-author-map'],
+    ast: { meta: { title: MI('A Probe Title'), author: { t: 'MetaList', c: [MM({ name: MM({ given: MI('Ada'), family: MI('Probe') }) })] } }, blocks: [P('Body words.')] }, words: ['Ada Probe'] },
+  { what: 'a date given as a map of fields', rows: ['meta-date-blocks'],
+    ast: { meta: { title: MI('A Probe Title'), date: MM({ year: { t: 'MetaString', c: '2024' }, month: { t: 'MetaString', c: '3' } }) }, blocks: [P('Body words.')] }, words: ['2024'] },
+  { what: 'a keyword given as a map of fields', rows: ['meta-keywords-blocks'],
+    ast: { meta: { title: MI('A Probe Title'), keywords: { t: 'MetaList', c: [MI('probes'), MM({ term: MI('savanna') })] } }, blocks: [P('Body words.')] }, words: ['probes, savanna'] },
+  { what: 'a title given as a map of fields', rows: ['meta-title-blocks'],
+    ast: { meta: { title: MM({ main: MI('A Probe Title') }) }, blocks: [P('Body words.')] }, words: ['A Probe Title'] },
+  { what: 'an abstract given as a map of languages', rows: [],
+    ast: { meta: { title: MI('A Probe Title'), abstract: MM({ en: MI('An English abstract of the probe.') }) }, blocks: [P('Body words.')] }, words: ['An English abstract of the probe.'] },
+  { what: 'a title given as one paragraph of blocks', rows: [],
+    ast: { meta: { title: { t: 'MetaBlocks', c: [P('A Probe Title')] } }, blocks: [P('Body words.')] }, words: ['A Probe Title'] },
+);
+
 export function run_tests() {
   for (const c of HAND) {
     const reports = [];

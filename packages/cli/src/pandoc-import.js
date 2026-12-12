@@ -608,8 +608,8 @@ const onlyImages = (b) => (b.t === 'Plain' || b.t === 'Para') && b.c.some((x) =>
 
 /** An entry of the metadata's value, as a list of values (a list gives its items). */
 const metaItems = (value) => (value?.t === 'MetaList' ? value.c : value ? [value] : []);
-/** An entry of the metadata given as blocks: several paragraphs, or a block that is not one. */
-const givenAsBlocks = (n) => metaItems(n.value).some((v) => v.t === 'MetaBlocks');
+/** An entry of the metadata given as blocks (several paragraphs, or a block that is not one), or, where `maps` says, as a map of fields. */
+const givenAsBlocks = (maps) => (n) => metaItems(n.value).some((v) => (v.t === 'MetaBlocks' && (v.c.length > 1 || !isLine(v.c))) || (maps && v.t === 'MetaMap'));
 
 const CASES = {
   'code-block-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
@@ -666,7 +666,8 @@ const CASES = {
   'cite-mixed': (n) => new Set(n.c[0].map((it) => it.citationMode?.t)).size > 1,
   // The metadata. An entry given as blocks, where its element holds a line ("The metadata").
   'meta-author-map': (n) => metaItems(n.value).some((v) => v.t === 'MetaMap'),
-  ...Object.fromEntries(['title', 'subtitle', 'author', 'date', 'keywords', 'lang'].map((key) => [`meta-${key}-blocks`, givenAsBlocks])),
+  // An author given as a map is meta-author-map's; any other such field's map is its own row's.
+  ...Object.fromEntries(['title', 'subtitle', 'author', 'date', 'keywords', 'lang'].map((key) => [`meta-${key}-blocks`, givenAsBlocks(key !== 'author')])),
 };
 
 /** The table of Pandoc's tree, loaded: the importer refuses to load on a tie or on a case that names no row. */
@@ -1017,7 +1018,9 @@ const BUILDERS = {
   // An abstract: built from the entry's blocks (or its line, as one paragraph), which take rows of
   // their own, in the flow of the abstract (a heading in it is a section of it).
   abstract(n) {
-    const blocks = metaItems(n.value).flatMap((v) => (v.t === 'MetaBlocks' ? mapBlocks(v.c, FLOW)
+    // A map's values each stand as the abstract's blocks (an abstract by language).
+    const values = (v) => (v.t === 'MetaMap' ? Object.values(v.c).flatMap(values) : v.t === 'MetaList' ? v.c.flatMap(values) : [v]);
+    const blocks = values(n.value).flatMap((v) => (v.t === 'MetaBlocks' ? mapBlocks(v.c, FLOW)
       : [{ type: 'paragraph', children: mapInlines(metaLine(v), FLOW) }]));
     return { ...makeTag('abstract', blocks), form: 'long' };
   },
@@ -1061,15 +1064,23 @@ for (const name of SECTION_TAGNAMES) {
 }
 
 /**
- * A metadata value as a line of inlines: its inlines, a string's text, a map's name. Blocks give one
- * line: a paragraph its inlines, any other block its words, joined by a space.
+ * A metadata value as a line of inlines: its inlines, a string's text. Blocks give one line: a
+ * paragraph its inlines, any other block its words, joined by a space. A map gives its name: its
+ * `name`, its `literal`, or its `given` and `family` (CSL's name fields); else its values, joined
+ * by commas.
  */
 function metaLine(v) {
   if (!v) return [];
   if (v.t === 'MetaInlines') return v.c;
   if (v.t === 'MetaString') return [{ t: 'Str', c: v.c }];
   if (v.t === 'MetaBool') return [{ t: 'Str', c: String(v.c) }];
-  if (v.t === 'MetaMap') return metaLine(v.c.name);
+  if (v.t === 'MetaMap') {
+    const f = v.c;
+    if (f.name) return metaLine(f.name);
+    if (f.literal) return metaLine(f.literal);
+    if (f.given || f.family) return [...metaLine(f.given), ...(f.given && f.family ? [{ t: 'Space' }] : []), ...metaLine(f.family)];
+    return metaLine({ t: 'MetaList', c: Object.values(f) });
+  }
   if (v.t === 'MetaList') return v.c.flatMap((x, i) => (i ? [{ t: 'Str', c: ',' }, { t: 'Space' }, ...metaLine(x)] : metaLine(x)));
   if (v.t === 'MetaBlocks') {
     return v.c.flatMap((b, i) => [...(i ? [{ t: 'Space' }] : []), ...(b.t === 'Para' || b.t === 'Plain' ? b.c : [{ t: 'Str', c: line(wordsOf([b])) }])]);

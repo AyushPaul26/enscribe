@@ -512,9 +512,12 @@ choices: a choice is a format's, in its own table.
   `<meta>` is written only when it holds something, as `<meta type=article>`. An entry
   whose element holds a line gives it its inlines, or a string's text; a list gives one
   `<author>` for each item, and one `<keywords>` holding the items, separated by
-  commas, as the vocabulary writes keywords. Given as blocks, such an entry is still one
-  line: a paragraph gives its inlines and any other block its words, joined by a space,
-  and its row `meta-<key>-blocks` says so.
+  commas, as the vocabulary writes keywords. Given as blocks, or as a map of fields, such
+  an entry is still one line: a paragraph gives its inlines and any other block its
+  words, joined by a space; a map gives its name (its `name`, or its `given` and
+  `family`), or else its values' words; and its row `meta-<key>-blocks` says so (an
+  author's map is `meta-author-map`'s). One paragraph given as blocks is no loss. An
+  abstract given as a map holds each of its values.
 - **Paths an import writes.** A file the document names for Enscribe to read (a
   bibliography, a figure's image) is written relative to the folder of the `.emd` the
   import writes, since the `.emd` reads it from there: as the document wrote it when the

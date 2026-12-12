@@ -492,19 +492,19 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 |---|---|---|---|---|---|
 | `Meta` |  | — | does not translate | A metadata field with no row of its own is not imported. (a limit of Enscribe) | once per run, in one line |
 | `Meta[key=title]` |  | `title` | maps |  |  |
-| `Meta[key=title]` | given as several paragraphs, or as a block that is not a paragraph | `title` | degrades | A title given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words. (a limit of Enscribe) | each time |
+| `Meta[key=title]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `title` | degrades | A title given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=subtitle]` |  | `subtitle` | maps |  |  |
-| `Meta[key=subtitle]` | given as several paragraphs, or as a block that is not a paragraph | `subtitle` | degrades | A subtitle given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words. (a limit of Enscribe) | each time |
+| `Meta[key=subtitle]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `subtitle` | degrades | A subtitle given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=author]` |  | `author` | maps |  |  |
 | `Meta[key=author]` | given as several paragraphs, or as a block that is not a paragraph | `author` | degrades | An author's name given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words. (a limit of Enscribe) | each time |
 | `Meta[key=author]` | an author given as a map of fields | `author` | degrades | An author given as a map of fields is imported by its name alone; Pandoc's tree gives its other fields no meaning. (a limit of Pandoc's tree) | each time |
 | `Meta[key=date]` |  | `date` | maps |  |  |
-| `Meta[key=date]` | given as several paragraphs, or as a block that is not a paragraph | `date` | degrades | A date given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words. (a limit of Enscribe) | each time |
+| `Meta[key=date]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `date` | degrades | A date given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=abstract]` |  | `abstract` | maps |  |  |
 | `Meta[key=keywords]` |  | `keywords` | maps |  |  |
-| `Meta[key=keywords]` | given as several paragraphs, or as a block that is not a paragraph | `keywords` | degrades | A keyword given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words. (a limit of Enscribe) | each time |
+| `Meta[key=keywords]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `keywords` | degrades | A keyword given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=lang]` |  | `lang` | maps |  |  |
-| `Meta[key=lang]` | given as several paragraphs, or as a block that is not a paragraph | `lang` | degrades | A language given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words. (a limit of Enscribe) | each time |
+| `Meta[key=lang]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `lang` | degrades | A language given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=bibliography]` |  | `library[src]` | maps |  |  |
 | `Meta[key=csl]` |  | — | does not translate | A citation style given as a CSL file is not imported; Enscribe's `citation-style` takes a style's name. (a limit of Enscribe) | once per run, in one line |
 | `Meta[key=nocite]` |  | — | does not translate | `nocite` is not imported: Enscribe has no way to list a work that is not cited. (a limit of Enscribe) | once per run, in one line |
