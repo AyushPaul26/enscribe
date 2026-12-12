@@ -1,0 +1,145 @@
+// How rows combine on one node (notes/specs/interchange.md, "How rows combine on one node"): the
+// one statement of it, for every converter that reads a table and for the guard that runs the
+// tables. A node meets every row of its kind whose `from` its view matches and, for a row with a
+// `variant`, whose case holds; it takes the deciding row of highest rank it meets and every adding
+// row it meets. Everything here is computed from the rows; the only code that names a row is a
+// converter's cases, one for each row with a variant.
+//
+// The two sides of a row differ by direction: an import row's `from` is the other format's shape and
+// its `to` an Enscribe element; an export row the other way round. What a side knows (which names are
+// one element, which attributes an element takes) is given as a SIDE: Enscribe's is the vocabulary
+// (ENSCRIBE_SIDE, below); Pandoc's is stated beside the view of a Pandoc node, in the CLI.
+
+import { VOCABULARY } from './data.js';
+import { meetsSelector, excludeEachOther } from './selector.js';
+
+/** The tests of a selector that set a value: each class, and each `[attr=value]`. A presence test is not one. */
+export const valueTests = (sel) => [...sel.classes.map((c) => `.${c}`), ...sel.attrs.filter((a) => a.op === '=').map((a) => `[${a.name}=${a.value}]`)];
+
+/** A kind's main row: its `from` tests nothing, and it has no case. */
+export const isMainRow = (row) => row.selectors.from.classes.length === 0 && row.selectors.from.attrs.length === 0 && row.variant === undefined;
+
+/** A row's rank: a row with a case above every row without one; then the number of its `from`'s tests. */
+const rankOf = (row) => (row.variant !== undefined ? 1000 : 0) + row.selectors.from.classes.length + row.selectors.from.attrs.length;
+
+/** The canonical key of an element: an alias counts as the element it names (they share one entry). */
+const enscribeKey = (name) => (VOCABULARY[name] ? Object.keys(VOCABULARY).find((k) => VOCABULARY[k] === VOCABULARY[name]) : name);
+
+/**
+ * Enscribe's side of a row: one element under its names (an alias counts as its target), and the
+ * attributes the vocabulary gives an element (its id, kwargs, flags and named positionals).
+ */
+export const ENSCRIBE_SIDE = Object.freeze({
+  key: enscribeKey,
+  takesAttribute(element, name) {
+    const declared = VOCABULARY[element]?.enscribe_attributes ?? {};
+    return name === 'id' || ['kwargs', 'booleans'].some((k) => declared[k]?.[name] !== undefined)
+      || (declared.positional ?? []).some((p) => p.name === name);
+  },
+});
+
+/**
+ * Whether a row decides the element of a node of its kind, or adds to it: it adds when its `to` names
+ * the element its kind's main row names, with every test of a value the main row's `to` has, and
+ * perhaps more. A presence test is not compared. The main row decides; so does a row to `text` or to
+ * nothing. `side` is the side `to` names.
+ */
+export function rowDecides(row, main, side = ENSCRIBE_SIDE) {
+  if (row === main || row.id === main.id) return true;
+  if (!row.to || !main.to || row.to === 'text' || main.to === 'text') return true;
+  if (side.key(row.selectors.to.name) !== side.key(main.selectors.to.name)) return true;
+  const mine = new Set(valueTests(row.selectors.to));
+  return !valueTests(main.selectors.to).every((t) => mine.has(t));
+}
+
+/** What a deciding row decides, as one string: an element with its value tests, `text`, or nothing. */
+function decision(row, side) {
+  if (row.disposition === 'none' || !row.to) return 'nothing';
+  if (row.to === 'text') return 'text';
+  const to = row.selectors.to;
+  return [side.key(to.name), ...valueTests(to).sort()].join('');
+}
+
+/**
+ * The rows of a table's list, indexed for a converter, with the checks the spec puts on loading them:
+ * a tie between two rows of one kind is refused, naming both; every row with a case has one in
+ * `cases`, and every case names such a row.
+ *
+ * @param {object[]} rows - one list of a table (`INTERCHANGE.<format>.import` or `.export`)
+ * @param {object} how
+ * @param {Record<string, Function>} how.cases - row id → (node, at) => boolean
+ * @param {(node: object) => ({ name: string, classes: string[], attrs: Map<string, string> } | null)} how.view
+ *   what a selector sees of a node of the side `from` names (null: the node is no construct)
+ * @param {{ key: Function, takesAttribute: Function }} how.from - the side `from` names
+ * @param {{ key: Function, takesAttribute: Function }} how.to - the side `to` names
+ * @param {string} how.table - how the refusals name the table ("the table of Pandoc's tree")
+ * @param {string} how.converter - how they name the converter ("the importer")
+ */
+export function loadRows(rows, { cases, view, from, to, table, converter }) {
+  const byKind = new Map();
+  for (const row of rows) {
+    const kind = from.key(row.selectors.from.name);
+    if (!byKind.has(kind)) byKind.set(kind, []);
+    byKind.get(kind).push(row);
+  }
+  const deciding = new Map();
+  for (const [kind, list] of byKind) {
+    const main = list.find(isMainRow);
+    if (!main) throw new Error(`${table}: the kind ${kind} has no main row (one with no test and no case)`);
+    for (const row of list) deciding.set(row.id, rowDecides(row, main, to));
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const [a, b] = [list[i], list[j]];
+        if (excludeEachOther(a.selectors.from, b.selectors.from)) continue;
+        if (deciding.get(a.id) && deciding.get(b.id)) {
+          // They decide differently: another element, value, `text` or nothing, or another disposition.
+          // Two rows of one rank, or two rows with cases (a case cannot be shown to exclude another),
+          // must then have selectors that exclude each other: else the order of the rows would decide.
+          const differ = decision(a, to) !== decision(b, to) || a.disposition !== b.disposition;
+          const cased = a.variant !== undefined && b.variant !== undefined;
+          if (differ && (rankOf(a) === rankOf(b) || cased)) {
+            throw new Error(`${table}: the rows ${a.id} and ${b.id} tie: ${cased ? 'both have a case' : 'one rank'}, and they decide ${decision(a, to)} (${a.disposition}) and ${decision(b, to)} (${b.disposition})`);
+          }
+        } else if (!deciding.get(a.id) && !deciding.get(b.id)) {
+          for (const x of a.selectors.to.attrs) {
+            const y = b.selectors.to.attrs.find((t) => t.name === x.name && t.op === '=' && x.op === '=' && t.value !== x.value);
+            if (y) throw new Error(`${table}: the rows ${a.id} and ${b.id} tie: they set ${x.name} to ${x.value} and ${y.value}`);
+          }
+        }
+      }
+    }
+  }
+  const variants = rows.filter((r) => r.variant !== undefined);
+  for (const row of variants) {
+    if (typeof cases[row.id] !== 'function') throw new Error(`${table}: the row ${row.id} has a case ("${row.variant}") and ${converter} has none for it`);
+  }
+  for (const id of Object.keys(cases)) {
+    if (!variants.some((r) => r.id === id)) throw new Error(`${converter} has a case named ${id}, and ${table} has no row with a case of that id`);
+  }
+
+  /** Whether an element takes an adding row's tests: it is the element the row names, or its side gives it every attribute the row tests. */
+  const takesTests = (element, row) => to.key(element) === to.key(row.selectors.to.name)
+    || row.selectors.to.attrs.every((a) => to.takesAttribute(element, a.name));
+
+  return {
+    /** The rows of a kind, or undefined for a kind the table has no row for. */
+    rowsOf: (kind) => byKind.get(from.key(kind)),
+    /** Whether a row decides the element of its node, or adds to it. */
+    decides: (row) => deciding.get(row.id),
+    /**
+     * The rows a node takes: `{ deciding, adding }`, or null for a node of a kind with no row of its
+     * own. `at` is where the node stands, for the cases.
+     */
+    take(node, at) {
+      const v = view(node);
+      const list = v ? byKind.get(from.key(v.name)) : undefined;
+      if (!list) return null;
+      const met = list.filter((r) => meetsSelector(r.selectors.from, v) && (r.variant === undefined || cases[r.id](node, at)));
+      let top = null;
+      for (const r of met) if (deciding.get(r.id) && (top === null || rankOf(r) > rankOf(top))) top = r;
+      return { deciding: top, adding: met.filter((r) => !deciding.get(r.id)) };
+    },
+    /** The tests an adding row gives the element a node becomes, if the element takes them. */
+    takesTests,
+  };
+}

@@ -27,7 +27,7 @@
 import { VOCABULARY } from '@enscribejs/ehtml';
 // The disposition tables (#491, notes/specs/interchange.md): the "What translates" page and the
 // JATS line of each eHTML element are generated from them, so neither can say more than the table.
-import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, isMainRow } from '@enscribejs/ehtml/interchange';
 // The guard's registry of known failures (#491, "what a row records"): a row states what the formats
 // allow, and the registry says where Enscribe does not do it yet. The page marks those rows, so a
 // reader can tell the two apart; docs:check fails when the registry changes and the page does not.
@@ -327,7 +327,6 @@ const DISPOSITION_WORDS = { maps: 'maps', choice: 'maps with a choice', degrades
 const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree" };
 const formatLabel = (format) => FORMAT_LABEL[format] ?? format.toUpperCase();
 const LIMIT_WORDS = { format: (t) => `a limit of ${formatLabel(t.format)}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };
-const isMainRow = (r) => !r.variant && r.selectors.from.classes.length === 0 && r.selectors.from.attrs.length === 0;
 
 // The guard's checks of a row, split as the registry's module splits them: what the converter writes,
 // and what comes back.

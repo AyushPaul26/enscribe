@@ -4,12 +4,14 @@
 // same freshness check. The disposition tables of notes/specs/interchange.md: per
 // format, every row of both lists, each selector as written and parsed (`selectors`),
 // and, for a table that `extends` another, the rows it inherits (`inherited`); and what the
-// forms of a selector test (`meetsSelector`, `excludeEachOther`; src/selector.js).
+// forms of a selector test (`meetsSelector`, `excludeEachOther`; src/selector.js), and how
+// rows combine on one node (`loadRows` and its parts; src/rows.js).
 //
 // Imported as `@enscribejs/ehtml/interchange`; the package's main entry does not
 // import it, so the browser bundle does not carry it.
 
 export { meetsSelector, excludeEachOther } from './selector.js';
+export { loadRows, rowDecides, valueTests, isMainRow, ENSCRIBE_SIDE } from './rows.js';
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
