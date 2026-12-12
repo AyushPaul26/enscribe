@@ -144,7 +144,7 @@ Options:
                        Stop Pandoc after this many seconds (default ${PANDOC_LIMITS.seconds})
   --pandoc-memory <size>
                        Pandoc's memory limit, e.g. 512m or 4g (default ${PANDOC_LIMITS.memory})
-  --quiet              Suppress warnings (Pandoc's own, and unmapped pandoc nodes)
+  --quiet              Suppress warnings (Pandoc's own, and what the import loses)
   -h, --help           Show this help
 
 Format is detected from the extension (.tex .qmd .md .docx .rst .adoc .org …).
