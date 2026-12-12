@@ -150,6 +150,51 @@ export function run() {
     passed++;
   }
 
+  // #620, Ariel's ruling (a): a reference list stands where its file is spliced. In any file the master
+  // names, by any route (a section tag, an include) and at any depth, a `<bibliography>` inside a chapter
+  // is that chapter's list — as if typed in the chapter's own file (master-document.md §Citations).
+  {
+    const LIB = '<data>\n<library bibtex |\n@book{h1, title={Herons}, year=2001}\n@book{h2, title={Egrets}, year=2002}\n@book{h3, title={Storks}, year=2003}\n>\n</data>\n';
+    const bookOf = (files) => render({ 'book.emd': `<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<include src=between.emd />\n\n<chapter src=ch/two.emd />\n\n${LIB}`, ...files }, 'book.emd');
+    const base = {
+      'between.emd': 'Between cites <cite @h2>.\n',
+      'ch/two.emd': '<meta title="Two" />\n\nTwo cites <cite @h3>.\n',
+    };
+    // the list in a file that the chapter file INCLUDES (today: the book's list, at the end)
+    const viaInclude = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<include src=refs.emd />\n', 'ch/refs.emd': '<bibliography />\n' });
+    // the list in a SECTION file inside the chapter file
+    const viaSection = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<section src=refs.emd | Sources>\n', 'ch/refs.emd': '<bibliography />\n' });
+    // the list typed in the chapter file itself — the reference both must equal
+    const typed = bookOf({ ...base, 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n\n<bibliography />\n' });
+    const chapterOne = (html) => html.slice(html.indexOf('<h2>One</h2>'), html.indexOf('<h2>Two</h2>'));
+    for (const [label, html] of [['typed in the chapter file', typed], ['included into the chapter file', viaInclude], ['in a section file', viaSection]]) {
+      const one = chapterOne(html);
+      assert.match(one, /<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?<\/bibliography>/, `${label}: chapter One holds its own list`);
+      assert.ok(!/csl-entry-id="h3"/.test(one), `${label}: chapter One's list does not hold chapter Two's reference`);
+      assert.ok(!/<book-back>[\s\S]*<bibliography>/.test(html), `${label}: no book-level list at the end`);
+    }
+    // a list in a file the MASTER includes between two chapters stands inside the chapter before it
+    const between = bookOf({ ...base, 'between.emd': 'Between cites <cite @h2>.\n\n<bibliography />\n', 'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n' });
+    assert.match(chapterOne(between), /<bibliography>[\s\S]*?csl-entry-id="h2"[\s\S]*?<\/bibliography>/, 'an included list between chapters is the chapter-before\'s list');
+    assert.ok(!/<book-back>[\s\S]*<bibliography>/.test(between), 'and not the book\'s');
+    // a list in a file the master includes BEFORE the first chapter stands at book level: the book's list
+    const front = render({
+      'book.emd': `<meta type=book title="B" />\n\nLead cites <cite @h3>.\n\n<include src=front.emd />\n\n<chapter src=ch/one.emd />\n\n${LIB}`,
+      'front.emd': 'Front words.\n\n<bibliography />\n',
+      'ch/one.emd': '<meta title="One" />\n\nOne cites <cite @h1>.\n',
+    }, 'book.emd');
+    assert.match(front, /<book-back>[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h1"[\s\S]*?csl-entry-id="h3"/, 'a list standing before the first chapter is the book\'s list');
+    assert.ok(!/<book-front>[\s\S]*?<bibliography>[\s\S]*?<\/book-front>/.test(front), 'and no empty list is left in the front matter');
+    // an article is unchanged: a section file's list is the article's list, at its end
+    const article = render({
+      'a.emd': `<meta type=article title="A" />\n\nLead cites <cite @h1>.\n\n<section src=s.emd | S>\n\n<section | Next>\n\nNext cites <cite @h3>.\n\n${LIB}`,
+      's.emd': 'S cites <cite @h2>.\n\n<bibliography />\n',
+    }, 'a.emd');
+    assert.match(article, /<article-back>[\s\S]*?<bibliography>[\s\S]*?csl-entry-id="h3"/, 'article: the list is the article\'s, at its end');
+    console.log('PASS: #620 — a reference list in any named file, by any route, is the list of the chapter it stands in');
+    passed++;
+  }
+
   // ── structure crosses the boundary: deepest-open-container ──────────────────
   {
     // chapter1.emd ends with an OPEN sub-section (the spec's own example): master

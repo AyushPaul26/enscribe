@@ -189,14 +189,9 @@ export function assembleMasterDocument({ source, readFile, resolve, parse, warn 
  * @param {string}   src   - the file's master-relative path
  * @param {string[]} chain - the include chain that led here (for cycle detection)
  * @param {object}   ctx   - { readFile, resolve, parse, warn }
- * @param {object}   [o]
- * @param {boolean}  [o.chapterScopeBibs=false] - #190 split_bib: a STRUCTURAL child's
- *   <bibliography> is that chapter's (marked chapter-scoped). An include's is NOT —
- *   included content is "typed there", so its <bibliography> means whatever it would
- *   mean written at the call site.
  * @returns {{ body: object[], metaTitle: string }}
  */
-function loadFileBody(src, chain, ctx, { chapterScopeBibs = false } = {}) {
+function loadFileBody(src, chain, ctx) {
   const tree = ctx.parse(ctx.readFile(ctx.resolve(src)));
   const kids = tree.children ?? [];
   const meta = kids.find((c) => isEnscribeTag(c, 'meta'));
@@ -223,10 +218,12 @@ function loadFileBody(src, chain, ctx, { chapterScopeBibs = false } = {}) {
     }
     let node = c;
     if (isEnscribeTag(c, 'data')) node = rebaseChildData(c, src);
-    else if (chapterScopeBibs && isEnscribeTag(c, 'bibliography')) {
-      // #190 split_bib: a <bibliography> in a CHILD's body is that chapter's
-      // bibliography. Mark it so book-structuring keeps it INSIDE the book-part — a
-      // flat sibling is otherwise routed to back-matter (a BACK_MATTER_TAGS boundary).
+    else if (isEnscribeTag(c, 'bibliography')) {
+      // #190 split_bib, #620 (Ariel's ruling (a)): a <bibliography> in any file the master names — by
+      // any route, at any depth — stands where that file is spliced, so inside a chapter it is that
+      // chapter's list (master-document.md §Citations). Mark it so book-structuring keeps it in place,
+      // INSIDE the book-part — a flat sibling is otherwise routed to back-matter (a BACK_MATTER_TAGS
+      // boundary). Only the master's own text holds the book-level marker (#628).
       node = { ...c, kwargs: { ...c.kwargs, 'chapter-scoped': true } };
     }
     // #408: stamp body nodes with the file's directory so the src-rebase pass
@@ -262,7 +259,7 @@ function spliceSource(node, baseSrc, chain, ctx) {
     body = [includeErrorNode(node.kwargs.src, `include cycle: ${display}`)];
   } else {
     try {
-      ({ body, metaTitle } = loadFileBody(composed, [...chain, composed], ctx, { chapterScopeBibs: structural }));
+      ({ body, metaTitle } = loadFileBody(composed, [...chain, composed], ctx));
     } catch (err) {
       if (structural) {
         // #413 S1: the structural marker (and hence its number/title) is still emitted below.

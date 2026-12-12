@@ -106,6 +106,14 @@ export function assembleBookPartContents(children, metaNode) {
       currentBookPart = node;
       continue;
     }
+    // A `<bibliography>` from a named file is marked to stand where it is spliced (assemble.js;
+    // master-document.md §Citations): inside a chapter it is that chapter's list. One that stands
+    // outside every chapter — before the first, or after a back-matter boundary — stands at book
+    // level, so it is the book's list: the mark is dropped and it routes as back-matter (#620).
+    if (!currentBookPart && isEnscribeTag(node) && node.kwargs?.['chapter-scoped']) {
+      const { 'chapter-scoped': _standsInPlace, ...kwargs } = node.kwargs;
+      node.kwargs = kwargs;
+    }
     if (isBackMatter(node)) {
       out.push(node);
       currentBookPart = null;
@@ -212,8 +220,8 @@ function ownContentBesides(own, written) {
 }
 
 function isBackMatter(node) {
-  // #190 split_bib: a chapter-scoped back-matter tag (the assembler stamps a child's own
-  // <bibliography> with the `chapter-scoped` kwarg) is NOT back-matter — it stays inside its
+  // #190 split_bib: a chapter-scoped back-matter tag (the assembler stamps a <bibliography> from any
+  // named file with the `chapter-scoped` kwarg) is NOT back-matter — it stays inside its
   // book-part so it renders that chapter's content only; an unmarked one routes to back-matter.
   return isEnscribeTag(node) && BACK_MATTER_TAGS.has(node.tagname) && !node.kwargs?.['chapter-scoped'];
 }
