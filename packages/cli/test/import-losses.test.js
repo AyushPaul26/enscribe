@@ -125,6 +125,19 @@ HAND.push(
     words: ['@probe2024 more words'] },
 );
 
+// A citation's prefix that ends with a comma: of one item, written as `prefix=`, exactly; of several,
+// the comma cannot be written before the key, so it is dropped and reported (the review of part 3b).
+const BIB = { bibliography: { t: 'MetaInlines', c: [S('probe.bib')] } };
+const cites = (...items) => ({ t: 'Cite', c: [items.map(([key, prefix, suffix]) => ({ citationId: key, citationMode: { t: 'NormalCitation' }, citationPrefix: prefix ?? [], citationSuffix: suffix ?? [] })), []] });
+HAND.push(
+  { what: 'a citation of one item whose prefix ends with a comma', rows: [],
+    ast: { meta: BIB, blocks: [{ t: 'Para', c: [...words('As shown'), SP, cites(['probe2024', words('see, e.g.,'), [S(','), SP, S('p. 4')]]), S('.')] }] },
+    words: ['(see, e.g., Probe, 2024, p. 4)'] },
+  { what: 'a citation of two items whose first prefix ends with a comma', rows: ['cite-markup'],
+    ast: { meta: BIB, blocks: [{ t: 'Para', c: [...words('As shown'), SP, cites(['probe2024', words('see,')], ['other2023']), S('.')] }] },
+    words: ['see Probe, 2024', 'Other, 2023'] },
+);
+
 export function run_tests() {
   for (const c of HAND) {
     const reports = [];

@@ -582,7 +582,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width]` | maps |  |  |
 | `Image` | with a title, or attributes other than an id and `width` | `a` | degrades | An image's title, and its attributes other than `width`, are not kept. (a limit of Enscribe) | each time |
 | `Cite` |  | `cite` | maps |  |  |
-| `Cite` | with markup in a prefix or a suffix | `cite` | degrades | The markup in a citation's prefix or suffix is not kept, nor raw content written for another format; its words are. (a limit of Enscribe) | each time |
+| `Cite` | with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma | `cite` | degrades | The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are. (a limit of Enscribe) | each time |
 | `Cite[mode=AuthorInText]` |  | `cite[style=narrative]` | maps |  |  |
 | `Cite[mode=SuppressAuthor]` |  | `cite[style=suppress-author]` | maps |  |  |
 | `Cite` | whose items have different forms | `cite` | degrades | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) | each time |

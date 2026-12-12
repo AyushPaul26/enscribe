@@ -662,7 +662,8 @@ const CASES = {
   'image-alone': (n, at) => imageAlone(n, at),
   'image-attributes': (n) => Boolean(n.c[2][1]) || classesOf(n).length > 0 || kvs(n).some(([k]) => k !== 'width'),
   // Citations.
-  'cite-markup': (n) => n.c[0].some((it) => !plainWords(it.citationPrefix) || !plainWords(it.citationSuffix)),
+  'cite-markup': (n) => n.c[0].some((it) => !plainWords(it.citationPrefix) || !plainWords(it.citationSuffix))
+    || n.c[0].some((it) => endsWithComma(line(wordsOf(it.citationPrefix))) && (n.c[0].length > 1 || line(wordsOf(it.citationPrefix)).includes('"'))),
   'cite-mixed': (n) => new Set(n.c[0].map((it) => it.citationMode?.t)).size > 1,
   // The metadata. An entry given as blocks, where its element holds a line ("The metadata").
   'meta-author-map': (n) => metaItems(n.value).some((v) => v.t === 'MetaMap'),
@@ -1011,9 +1012,15 @@ const BUILDERS = {
   // A citation: built from its items, each in Pandoc's own citation syntax, which `<cite>` reads
   // (cite.md, the citation item grammar): its prefix, its key, and its suffix with the comma that
   // leads a locator. Its `style` is the form its rows give it.
+  //
+  // A prefix that ends with a comma cannot stand before its key (`, @key` starts a new item): a
+  // citation of one item takes it as `prefix=`, which `<cite>` reads onto its one item; in a citation
+  // of several, the comma is dropped, and `cite-markup` says so.
   cite(n, at, taken, attrs) {
-    const kwargs = attrs.style ? { style: attrs.style } : {};
-    const rawArgs = ` ${attrs.style ? `style=${attrs.style} ` : ''}${citeItems(n)}`;
+    const lone = n.c[0].length === 1 ? line(wordsOf(n.c[0][0].citationPrefix)) : '';
+    const prefix = endsWithComma(lone) && !lone.includes('"') ? lone : null;
+    const kwargs = { ...(attrs.style ? { style: attrs.style } : {}), ...(prefix ? { prefix } : {}) };
+    const rawArgs = ` ${attrs.style ? `style=${attrs.style} ` : ''}${prefix ? `prefix="${prefix}" ` : ''}${citeItems(n, { written: true, prefixAsAttribute: Boolean(prefix) })}`;
     // A citation holds no content: its words are its items'.
     return { ...makeTag('cite', [], { kwargs }), atRefs: n.c[0].map((it) => it.citationId), rawArgs, content: null };
   },
@@ -1033,13 +1040,20 @@ const BUILDERS = {
     .map((p) => ({ ...makeTag('library', [], { kwargs: { src: pathFor(p) } }), selfClosing: true, contentHandler: 'library' })),
 };
 
-/** A citation's items in Pandoc's citation syntax, which `<cite>` reads: each its prefix, key and suffix. */
-function citeItems(n) {
+/**
+ * A citation's items in Pandoc's citation syntax, which `<cite>` reads: each its prefix, key and suffix.
+ * Written into `<cite>` (`written`), a prefix ends with no comma, which would start a new item, and a
+ * prefix given as an attribute is left out here.
+ */
+function citeItems(n, { written = false, prefixAsAttribute = false } = {}) {
   return n.c[0].map((it) => {
-    const prefix = line(wordsOf(it.citationPrefix));
+    let prefix = prefixAsAttribute ? '' : line(wordsOf(it.citationPrefix));
+    if (written) prefix = prefix.replace(/[\s,]+$/, '');
     return `${prefix ? `${prefix} ` : ''}@${it.citationId}${citeSuffix(wordsOf(it.citationSuffix).replace(/\s+/g, ' ').trimEnd())}`;
   }).join('; ');
 }
+/** A prefix that ends with a comma. */
+const endsWithComma = (prefix) => /,\s*$/.test(prefix);
 
 /** A citation item's suffix after its key: a locator follows the comma Enscribe reads it after. */
 function citeSuffix(suffix) {

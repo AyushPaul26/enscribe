@@ -498,7 +498,11 @@ choices: a choice is a format's, in its own table.
   inside `<cite>`: its prefix, its key, and its suffix as Pandoc gives it, whose leading
   comma and locator Enscribe reads as Pandoc does (`packages/ehtml/elements/cite.md`, the
   citation item grammar). A prefix and a suffix are their words; markup in either is
-  `cite-markup`'s. The citation's second part, the citation as the reader saw it written,
+  `cite-markup`'s. A prefix that ends with a comma cannot stand before its key, where a
+  comma starts a new item: a citation of one item writes it as `prefix=`, which `<cite>`
+  reads onto its one item; in a citation of several, the comma is dropped, and
+  `cite-markup` says so. Where only words are kept (a table's caption), a citation's
+  words are itself as Pandoc's syntax writes it (`see @key, p. 4`). The citation's second part, the citation as the reader saw it written,
   is not read: Enscribe prints the citation again from the library.
 - **The metadata.** Each entry of the metadata is a node, `Meta[key=…]`, and an entry
   with no row of its own takes `meta`. The element an entry's row decides stands in the

@@ -12111,11 +12111,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "cite-markup",
           "from": "Cite",
           "frame": "cited",
-          "variant": "with markup in a prefix or a suffix",
+          "variant": "with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma",
           "example": "As shown [*see* @probe2024].",
           "disposition": "degrades",
           "to": "cite",
-          "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format; its words are.",
+          "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.",
           "limit": "language",
           "selectors": {
             "from": {
