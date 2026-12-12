@@ -372,5 +372,6 @@ export function run() {
     passed++;
   }
 
-  console.log(`include (#424, #426, #620): ${passed} passed`);
+  console.log(`include (#424, #426, #620): ${passed}/17 passed`);
+  assert.equal(passed, 17, 'every include case ran');
 }

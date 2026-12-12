@@ -1,0 +1,7 @@
+Transects are flown at a fixed height.
+
+<fig #fig:grid src=grid.png | The transect grid.>
+
+<include src=../shared/safety.emd />
+
+<sub-section src=calibration.emd | Calibration>

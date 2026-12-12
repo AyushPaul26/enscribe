@@ -23,7 +23,8 @@ import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'n
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, basename, resolve, relative } from 'node:path';
 import { VFile } from 'vfile';
-import { buildEnscribePipeline, assembleMasterDocument, isMasterSrcEntry, hasMasterSrcEntries, publishBookPages, emitLiveShell } from '../src/interpreter/index.js';
+import { buildEnscribePipeline, assembleMasterDocument, publishBookPages, emitLiveShell } from '../src/interpreter/index.js';
+import { isMasterSource, consumedChildren } from './fixture-masters.mjs';
 import { MASTER_BOOK_SHELL_PARAMS } from './fixtures/master-book/shell-params.mjs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = join(__dirname, 'fixtures');
@@ -90,31 +91,11 @@ const TOC_FIXTURES = new Set([
  * and the browser `renderMasterAsync` perform — into one document, then rendered
  * to a single golden. The child `.emd` files are fragments consumed by the
  * assembly, so they get no standalone golden. Detection reuses the assembler's own
- * shared `hasMasterSrcEntries` gate + `isMasterSrcEntry` predicate (no drift, #426:
- * structural), and the children are read off the parsed master, so this is general —
- * not hardcoded to the master/, master-xref/, … dirs or to one document class.
+ * `hasMasterSrcEntries` gate (no drift, #426: structural), and the children are exactly
+ * the files the assembler reads for each master, at any depth (#620; fixture-masters.mjs,
+ * shared with render-parity), so this is general — not hardcoded to the master/,
+ * master-xref/, … dirs or to one document class.
  */
-function isMaster(src, proc) {
-  return hasMasterSrcEntries(proc.parse(src));
-}
-
-// The set of child source paths consumed by every master fixture — skipped in
-// the render loop so they get no standalone golden. Each child `src` is resolved
-// against its own master's directory, exactly as the assembler resolves it.
-function collectConsumedChildren(emdPaths) {
-  const consumed = new Set();
-  const proc = buildEnscribePipeline({});
-  for (const p of emdPaths) {
-    const src = readFileSync(p, 'utf8');
-    if (!isMaster(src, proc)) continue;
-    for (const node of proc.parse(src).children ?? []) {
-      if (isMasterSrcEntry(node)) {
-        consumed.add(join(dirname(p), node.kwargs.src));
-      }
-    }
-  }
-  return consumed;
-}
 
 /**
  * Wrap an interpreter fragment in a full HTML document shell.
@@ -178,13 +159,14 @@ export function renderFixtureHtml(emdPath) {
   // handoff `enscribe build` and the browser `renderMasterAsync` also perform). A
   // plain document renders straight through.
   let fragment;
-  if (isMaster(src, processor)) {
+  if (isMasterSource(src)) {
     const masterDir = dirname(emdPath);
     const tree = assembleMasterDocument({
       source: src,
       readFile: (p) => readFileSync(p, 'utf8'),
       resolve: (rel) => join(masterDir, rel),
       parse: (s) => processor.parse(s),
+      selfSrc: basename(emdPath),   // the master's own name heads the include chain, as on the command line
     });
     fragment = String(processor.stringify(processor.runSync(tree)));
   } else {
@@ -223,7 +205,7 @@ export function renderAllFixtures() {
   const emdFiles = findEmd(FIXTURES_DIR).sort();
   // A master's `src` structure children are consumed by assembly and get no standalone
   // golden; compute that skip set from the masters themselves.
-  const consumed = collectConsumedChildren(emdFiles);
+  const consumed = consumedChildren(emdFiles);
   const out = [];
   for (const emdPath of emdFiles.filter((p) => !consumed.has(p))) {
     out.push({ relPath: relative(FIXTURES_DIR, join(dirname(emdPath), `${basename(emdPath, '.emd')}.html`)), html: renderFixtureHtml(emdPath) });

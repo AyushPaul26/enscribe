@@ -1,0 +1,9 @@
+<meta title="Results (child fallback)" />
+
+The grid in <ref @fig:grid> covered the whole reserve.
+
+<fig #fig:herd src=herd.png | The largest herd.>
+
+<section #sec:herd-size | Herd size>
+
+Herds were larger in the dry season.
