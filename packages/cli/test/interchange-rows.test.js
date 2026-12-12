@@ -61,10 +61,8 @@ import { INTERCHANGE, meetsSelector, isMainRow } from '@enscribejs/ehtml/interch
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES } from '../src/pandoc-import.js';
-import { enscribeView, GATE_GAPS, exportPandocTree } from '../src/pandoc-export.js';
-import { BLOCK_KINDS, PANDOC_API_VERSION } from '../src/pandoc-import.js';
-import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles } from './make-pandoc-trees.mjs';
+import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, isMainRow } from '../src/pandoc-import.js';
+import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
 import { HANDLED_META, HANDLED_BACK, DROPPED_METADATA } from '../src/jats-import/index.js';
@@ -271,9 +269,8 @@ const CONVERTERS = {
     printsFromTable: false,
   },
   // The table of Pandoc's tree: import only, each row run from its stored tree (no Pandoc). The
-  // importer prints from the table, so the `report` check is run on its rows.
-  // Its export rows (#536) run through the exporter's first two steps, which give the tree
-  // `enscribe export` hands Pandoc's writer: no Pandoc either.
+  // importer prints from the table, so the `report` check is run on its rows. A table that extends it
+  // (the Quarto table) is run by the same converter, the importer reading by that table.
   pandoc: {
     checkRow: (table, conv, row, dir, bare, direction) => (direction === 'export' ? checkPandocExportRow : checkPandocRow)(table, row, dir, bare),
     bare: (table, row, dir, direction) => (direction === 'export' ? pandocExportRun : pandocRun)(table, row, '', dir),
@@ -766,9 +763,9 @@ const rowKinds = (table) => new Set((table.import ?? []).map((r) => r.selectors.
 /** The Pandoc tree of a row's framed example (`example` '' for the bare frame): the stored tree,
  *  or, for a `tree` frame, the frame itself, read as it stands. */
 function pandocTreeOf(table, row, example) {
-  if (readerOfFrame(row.frame) === null) return JSON.parse(framedPandocExample(table, row.frame, example));
+  if (readerOfFrame(row.frame, table) === null) return JSON.parse(framedPandocExample(table, row.frame, example));
   // `treeOf`, on a row the guard changed to something false: the stored tree of another row.
-  const key = example === '' ? `frame ${row.frame}` : `row ${row.treeOf ?? row.id}`;
+  const key = example === '' ? rowTreeKey(table, 'frame', row.frame) : rowTreeKey(table, 'row', row.treeOf ?? row.id);
   const rec = rowTrees()[key];
   if (!rec) throw new Error(`no stored tree for ${key}: make them with node packages/cli/test/make-pandoc-trees.mjs --rows`);
   return rec.tree;
@@ -803,7 +800,7 @@ function pandocRun(table, row, example, dir) {
   const ast = pandocTreeOf(table, row, example);
   const input = join(dir, 'probe.md');
   const reports = [];
-  const tree = convertPandoc(structuredClone(ast), { onDropped: (what) => reports.push(String(what)) });
+  const tree = convertPandoc(structuredClone(ast), { table: table.format, onDropped: (what) => reports.push(String(what)) });
   const out = join(dir, 'back.emd');
   const file = new VFile({ path: input });
   writeFileSync(out, writeImported(tree, file, null));
@@ -828,7 +825,7 @@ function checkPandocRow(table, row, dir, bare) {
   const takenMessages = new Set();
   const taking = (tree, example = false) => {
     const out = [];
-    convertPandoc(structuredClone(tree), { onDropped: () => {},
+    convertPandoc(structuredClone(tree), { table: table.format, onDropped: () => {},
       onTaken: (node, t) => {
         if (example) for (const r of [t.deciding, ...t.adding]) if (r.message) takenMessages.add(r.message);
         if (!(t.deciding.id === row.id || t.adding.some((r) => r.id === row.id))) return;
@@ -844,7 +841,7 @@ function checkPandocRow(table, row, dir, bare) {
   // it does not hold (notes/specs/interchange.md, "The table of Pandoc's tree").
   if (isMainRow(row)) {
     const cased = new Set();
-    convertPandoc(structuredClone(ast), { onDropped: () => {}, onTaken: (node, t) => {
+    convertPandoc(structuredClone(ast), { table: table.format, onDropped: () => {}, onTaken: (node, t) => {
       if (node.t !== fromSel.name) return;
       for (const r of [t.deciding, ...t.adding]) if (r.variant !== undefined) cased.add(r.id);
     } });
@@ -910,8 +907,8 @@ function checkPandocRow(table, row, dir, bare) {
 }
 
 /**
- * The stored trees of the table of Pandoc's tree, held to its framed examples (and to a fresh run,
- * where this machine has the Pandoc that made them); and every kind of node in any stored tree
+ * The stored trees of the tables that read Pandoc's tree, held to their framed examples (and to a fresh
+ * run, where this machine has the Pandoc that made them); and every kind of node in any stored tree
  * (the read-back corpus's and the rows') held to the rows. The problems, as messages.
  */
 // ─── the export rows of Pandoc's tree (#536) ──────────────────────────────────
@@ -1065,10 +1062,10 @@ function checkPandocExportRow(table, row, dir, bare) {
   return broken;
 }
 
-function checkPandocTrees(table) {
+function checkPandocTrees(tables) {
   const problems = [];
   const trees = rowTrees();
-  const jobs = rowTreeJobs(table);
+  const jobs = tables.flatMap((table) => rowTreeJobs(table));
   const here = pandocVersion();
   const notCompared = {};
   for (const job of jobs) {
@@ -1080,12 +1077,12 @@ function checkPandocTrees(table) {
     if (JSON.stringify(makeTextTree(job.text, job.reader).tree) !== JSON.stringify(rec.tree)) problems.push(`${job.key}: Pandoc ${here} gives another tree now`);
   }
   const keys = new Set(jobs.map((j) => j.key));
-  for (const key of Object.keys(trees)) if (!keys.has(key)) problems.push(`${key}: a stored tree for no row or frame of the table`);
+  for (const key of Object.keys(trees)) if (!keys.has(key)) problems.push(`${key}: a stored tree for no row or frame of a table`);
   for (const [version, n] of Object.entries(notCompared)) {
     console.log(`interchange rows: ${n} stored trees of the table of Pandoc's tree were made with Pandoc ${version}; this machine has ${here ? `Pandoc ${here}` : 'no Pandoc'}: not compared with a fresh run`);
   }
 
-  const kinds = rowKinds(table);
+  const kinds = new Set(tables.flatMap((table) => [...rowKinds(table)]));
   for (const kind of PANDOC_KINDS) {
     if (!kinds.has(kind) && !TEXT_KINDS[kind]) problems.push(`the kind ${kind} of Pandoc's schema has no row of the table of Pandoc's tree, and is not Pandoc's text`);
   }
@@ -1221,7 +1218,8 @@ export function run_tests() {
   const listProblems = [];
   try {
     for (const [format, table] of Object.entries(INTERCHANGE)) {
-      const conv = CONVERTERS[format];
+      // A table that extends Pandoc's is run by the Pandoc importer, reading by that table.
+      const conv = CONVERTERS[format] ?? (table.extends === 'pandoc' ? CONVERTERS.pandoc : undefined);
       assert.ok(conv, `interchange rows: the ${format} table has no converter in this guard, so nothing runs its rows`);
 
       // The bare frame, run once per frame: an example of nothing. For an export frame: its
@@ -1270,7 +1268,7 @@ export function run_tests() {
         for (const line of unread) console.error(`  EXPORT ATTRIBUTES: ${line}`);
         assert.equal(unread.length, 0, `interchange rows: ${unread.length} attribute(s) of the vocabulary that no export row of Pandoc's tree says anything about`);
         console.log(`export attributes (pandoc): ${Object.keys(ATTRIBUTES_WITHOUT_ROW).length} on the list of attributes without a row, each with its reason`);
-        const problems = checkPandocTrees(table);
+        const problems = checkPandocTrees(pandocTables());
         for (const line of problems) console.error(`  PANDOC TREES: ${line}`);
         assert.equal(problems.length, 0, `interchange rows: ${problems.length} problem(s) with the stored trees of the table of Pandoc's tree, or its kinds: remake the trees with node packages/cli/test/make-pandoc-trees.mjs --rows, or write the row`);
       }
@@ -1291,7 +1289,8 @@ export function run_tests() {
         falseRows.push({ f, caught: broken[f.check] ?? [] });
       }
 
-      for (const [direction, rows] of [['export', table.export ?? []], ['import', table.import ?? []]]) {
+      // A table's own rows: the rows a table inherits are run in the table they come from ("`extends`").
+      for (const [direction, rows] of [['export', table.export ?? []], ['import', table.import ?? []]].map(([d, list]) => [d, list.filter((r) => !r.inherited)])) {
         for (const row of rows) {
           const dir = join(work, format, direction, row.id);
           mkdirSync(dir, { recursive: true });

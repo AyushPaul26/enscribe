@@ -9938,5 +9938,52 @@
     }
    ]
   }
+ },
+ "quarto frame body": {
+  "pandoc": "3.6.3",
+  "from": "markdown-smart",
+  "source-sha256": "9199a96eab61d8997779ac9d3f9f47a9dc62db84969c7ca3818304cb708c236b",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
  }
 }

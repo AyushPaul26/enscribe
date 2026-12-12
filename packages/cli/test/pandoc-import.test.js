@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, bibliographyPaths } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, PANDOC_CASES, bibliographyPaths } from '../src/pandoc-import.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
@@ -51,12 +51,57 @@ export function run_tests() {
   // ── format detection ─────────────────────────────────────────────────────
   {
     assert.equal(detectFormat('paper.tex'), 'latex');
-    assert.equal(detectFormat('slides.qmd'), 'markdown');
+    // A .qmd is read by the Quarto table, with its reader (notes/specs/interchange.md, "Which table
+    // reads a file"; ruled on #187, 2026-12-10: quotes and dashes as typed).
+    assert.equal(detectFormat('slides.qmd'), 'markdown-smart');
+    assert.equal(detectFormat('slides.qmd'), INTERCHANGE.quarto.reader, 'the reader is the Quarto table\'s own');
+    assert.equal(tableFor('slides.qmd'), 'quarto');
+    assert.equal(tableFor('notes.md'), 'pandoc', 'a plain Markdown file is read by the table of Pandoc\'s tree');
+    assert.equal(tableFor('paper.tex'), 'pandoc');
+    assert.equal(tableFor('slides.qmd', 'markdown'), 'pandoc', 'a reader given by hand is read by the table of Pandoc\'s tree');
+    assert.equal(detectFormat('slides.qmd', 'markdown'), 'markdown', '--from overrides the table\'s reader');
     assert.equal(detectFormat('report.docx'), 'docx');
     assert.equal(detectFormat('notes.rst'), 'rst');
     assert.equal(detectFormat('whatever.xyz', 'latex'), 'latex', '--from overrides extension');
     assert.throws(() => detectFormat('mystery.zzz'), /detect the input format/, 'unknown extension throws');
     console.log('PASS: pandoc format detection');
+  }
+
+  // ── the tables that read Pandoc's tree (notes/specs/interchange.md, "`extends`") ──
+  {
+    const tables = loadPandocTables(INTERCHANGE, PANDOC_CASES);
+    assert.deepEqual(Object.keys(tables).sort(), ['pandoc', 'quarto'], 'every table that reads Pandoc\'s tree is loaded: Pandoc\'s, and each that extends it');
+    assert.throws(() => loadPandocTables(INTERCHANGE, { ...PANDOC_CASES, 'case-of-no-row': () => true }),
+      /case-of-no-row/, 'a case that names a row of no table the importer loads is refused');
+    // A .qmd read by the Quarto table takes the rows it inherits (a heading is a section).
+    const tree = convertPandoc({ meta: {}, blocks: [{ t: 'Header', c: [1, A(), [S('Intro')]] }] }, { table: 'quarto' });
+    assert.equal(tagged(tree, 'section').length, 1, 'the Quarto table takes the rows it inherits');
+    assert.throws(() => convertPandoc({ meta: {}, blocks: [] }, { table: 'nowhere' }), /nowhere/, 'a table no file declares is refused');
+    console.log('PASS: pandoc-import — every table that reads Pandoc\'s tree is loaded, with its cases');
+  }
+
+  // ── checklist item 7 on #187: a .qmd keeps its quotation marks as typed. Read from the stored tree
+  //    of the read-back input, which is made with the reader `enscribe import` uses for a .qmd.
+  {
+    const treeOf = (rel) => JSON.parse(readFileSync(join(FIXTURES, 'import-readback', 'findings', rel, 't.qmd.pandoc.json'), 'utf8'));
+    const quotes = treeOf('07-quotes');
+    assert.equal(quotes.from, detectFormat('t.qmd'), 'the quotes input is read with the reader for a .qmd');
+    assert.equal(tagged(convertPandoc(quotes.tree, { table: 'quarto' }), 'q').length, 0, 'a quoted phrase in a .qmd is not a <q> element: its marks are typed');
+    console.log('PASS: pandoc-import — a .qmd keeps its quotation marks as typed (#187 item 7)');
+  }
+
+  // ── a link to a heading reaches it. A .qmd's headings keep the ids Pandoc gives them, as Quarto's do:
+  //    an author links to them, by address (`[the methods](#methods)`) or by Pandoc's short form
+  //    (`[Methods]`), whose address Pandoc fills from the id (the review of part 2, 2026-12-12).
+  {
+    const stored = JSON.parse(readFileSync(join(FIXTURES, 'import-readback', 'shapes', 'link-to-heading.qmd.pandoc.json'), 'utf8'));
+    assert.equal(stored.from, detectFormat('t.qmd'), 'the input is read with the reader for a .qmd');
+    const tree = convertPandoc(stored.tree, { table: 'quarto' });
+    const ids = new Set(tagged(tree, 'section').map((n) => n.id).filter(Boolean));
+    const targets = tagged(tree, 'a').map((n) => n.kwargs?.href ?? n.positional?.[0]);
+    assert.equal(targets.length, 2, `both links come through: ${JSON.stringify(targets)}`);
+    for (const href of targets) assert.ok(href?.startsWith('#') && ids.has(href.slice(1)), `the link to ${href} reaches a heading with that id (ids: ${[...ids].join(', ')})`);
+    console.log('PASS: pandoc-import — a link to a heading of a .qmd reaches it, by address and by Pandoc\'s short form');
   }
 
   // ── structure + inline + metadata ────────────────────────────────────────

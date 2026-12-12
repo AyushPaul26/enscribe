@@ -21,6 +21,9 @@
 // that runs the rows, interchange-pandoc-trees.json: one record for each row whose frame a reader
 // reads (`row <id>`), and one for each such frame with nothing in it (`frame <name>`), which the
 // guard compares a row's output with. The record's hash is the hash of the framed example.
+// A table that extends Pandoc's (the Quarto table) has its own rows' trees there too, read with its
+// `reader` and keyed with its name first (`quarto row <id>`, `quarto frame <name>`); the rows it
+// inherits are the table of Pandoc's tree's (notes/specs/interchange.md, "`extends`").
 //
 // The guard reads the trees through the helpers exported here, so what a stored tree is, and
 // how one is made, is stated once.
@@ -98,13 +101,26 @@ export function writeRowProbeFiles(dir) {
 }
 
 /**
- * The Pandoc reader that reads a frame of the table of Pandoc's tree (notes/specs/interchange.md,
+ * The Pandoc reader that reads a frame of a table that reads Pandoc's tree (notes/specs/interchange.md,
  * "The table of Pandoc's tree"): `html` is read by Pandoc's HTML reader; `tree` by none, since it is
- * Pandoc's tree itself; every other frame by Pandoc's Markdown reader.
+ * Pandoc's tree itself; every other frame by the table's `reader`, else by Pandoc's Markdown reader.
  */
-export function readerOfFrame(frame) {
+export function readerOfFrame(frame, table = INTERCHANGE.pandoc) {
   if (frame === 'tree') return null;
-  return frame === 'html' ? 'html' : 'markdown';
+  return frame === 'html' ? 'html' : table.reader ?? 'markdown';
+}
+
+/** The tables that read Pandoc's tree: the table of Pandoc's tree, and each table that extends it. */
+export function pandocTables() {
+  return Object.values(INTERCHANGE).filter((t) => t.format === 'pandoc' || t.extends === 'pandoc');
+}
+
+/** A table's own rows: for a table that extends another, those it does not inherit. */
+export const ownRows = (table) => (table.import ?? []).filter((r) => !r.inherited);
+
+/** The key of a stored tree of a table's row (`row`) or bare frame (`frame`): the table's name first, but for Pandoc's. */
+export function rowTreeKey(table, kind, name) {
+  return `${table.format === 'pandoc' ? '' : `${table.format} `}${kind} ${name}`;
 }
 
 /** A row's example in its frame (or the bare frame, with `example` empty). */
@@ -116,12 +132,12 @@ export function framedPandocExample(table, frame, example) {
 export function rowTreeJobs(table = INTERCHANGE.pandoc) {
   const jobs = [];
   for (const frame of Object.keys(table.frames.import)) {
-    const reader = readerOfFrame(frame);
-    if (reader) jobs.push({ key: `frame ${frame}`, text: framedPandocExample(table, frame, ''), reader });
+    const reader = readerOfFrame(frame, table);
+    if (reader) jobs.push({ key: rowTreeKey(table, 'frame', frame), text: framedPandocExample(table, frame, ''), reader });
   }
-  for (const row of table.import) {
-    const reader = readerOfFrame(row.frame);
-    if (reader) jobs.push({ key: `row ${row.id}`, text: framedPandocExample(table, row.frame, row.example), reader });
+  for (const row of ownRows(table)) {
+    const reader = readerOfFrame(row.frame, table);
+    if (reader) jobs.push({ key: rowTreeKey(table, 'row', row.id), text: framedPandocExample(table, row.frame, row.example), reader });
   }
   return jobs;
 }
@@ -145,7 +161,7 @@ export function readRowTrees() {
 
 function makeRowTrees() {
   const out = {};
-  for (const { key, text, reader } of rowTreeJobs()) out[key] = makeTextTree(text, reader);
+  for (const table of pandocTables()) for (const { key, text, reader } of rowTreeJobs(table)) out[key] = makeTextTree(text, reader);
   writeFileSync(ROW_TREES_PATH, JSON.stringify(out, null, 1) + '\n');
   console.log(`${ROW_TREES_PATH}  (${Object.keys(out).length} trees, pandoc ${pandocVersion()})`);
 }

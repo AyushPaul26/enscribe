@@ -32,10 +32,7 @@ import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: sha
 // Input extension → pandoc `--from` format. Override with the `from` option.
 const EXT_TO_FORMAT = {
   '.tex': 'latex', '.latex': 'latex',
-  '.qmd': 'markdown', '.md': 'markdown', '.markdown': 'markdown',
-  // R Markdown is read as Pandoc's Markdown (#187, slice 7's `.Rmd`, its smallest form). Pandoc reads a
-  // chunk whose header is braced (```{r}) as inline code, not a code block: slice 7's pre-pass is its.
-  '.rmd': 'markdown',
+  '.qmd': 'markdown', '.md': 'markdown', '.markdown': 'markdown', '.rmd': 'markdown',
   '.docx': 'docx', '.odt': 'odt', '.epub': 'epub',
   '.rst': 'rst', '.adoc': 'asciidoc', '.asciidoc': 'asciidoc',
   '.org': 'org', '.textile': 'textile', '.html': 'html', '.htm': 'html',
@@ -252,11 +249,28 @@ export class PandocMissingError extends Error {
   }
 }
 
+/**
+ * The formats with a disposition table of their own, by extension: a file of one is read by that table,
+ * with the reader the table names (notes/specs/interchange.md, "Which table reads a file"). Quarto and R
+ * Markdown (#187). Pandoc reads an R Markdown chunk whose header is braced (```{r}) as inline code, not a
+ * code block: slice 7's pre-pass is its.
+ */
+const EXT_TO_TABLE = { '.qmd': 'quarto', '.rmd': 'quarto' };
+
+/**
+ * The table that reads an input: its format's own, or the table of Pandoc's tree. A reader given by
+ * hand (`--from`) is read by the table of Pandoc's tree: the author has chosen how the file is read.
+ */
+export function tableFor(inputPath, override) {
+  if (override) return 'pandoc';
+  return EXT_TO_TABLE[extname(inputPath).toLowerCase()] ?? 'pandoc';
+}
+
 /** Resolve the pandoc `--from` format for an input path (or honor an override). */
 export function detectFormat(inputPath, override) {
   if (override) return override;
   const ext = extname(inputPath).toLowerCase();
-  const fmt = EXT_TO_FORMAT[ext];
+  const fmt = INTERCHANGE[EXT_TO_TABLE[ext]]?.reader ?? EXT_TO_FORMAT[ext];
   if (!fmt) {
     throw new Error(
       `cannot detect the input format from extension '${ext || '(none)'}'. ` +
@@ -623,8 +637,32 @@ const CASES = {
   ...Object.fromEntries(['title', 'subtitle', 'author', 'date', 'keywords', 'lang'].map((key) => [`meta-${key}-blocks`, givenAsBlocks(key !== 'author')])),
 };
 
-/** The table of Pandoc's tree, loaded: the importer refuses to load on a tie or on a case that names no row. */
-export const PANDOC_ROWS = loadPandocRows(INTERCHANGE.pandoc.import, CASES);
+/**
+ * Every table that reads Pandoc's tree, loaded: the table of Pandoc's tree, and each table that extends
+ * it, with the rows it inherits ("`extends`", notes/specs/interchange.md). A table is loaded with the
+ * cases of its own rows and of those it inherits, and a case that names a row of no table loaded is
+ * refused, as is a tie, or a row with a case and none for it (loadPandocRows).
+ */
+export function loadPandocTables(interchange, cases) {
+  const names = Object.keys(interchange).filter((n) => n === 'pandoc' || interchange[n].extends === 'pandoc');
+  const cased = (rows) => new Set(rows.filter((r) => r.variant !== undefined).map((r) => r.id));
+  for (const id of Object.keys(cases)) {
+    if (!names.some((n) => cased(interchange[n].import ?? []).has(id))) {
+      throw new Error(`the importer has a case named ${id}, and no table that reads Pandoc's tree has a row with a case of that id`);
+    }
+  }
+  return Object.fromEntries(names.map((n) => {
+    const rows = interchange[n].import ?? [];
+    const own = cased(rows);
+    const label = n === 'pandoc' ? "the table of Pandoc's tree" : `the ${interchange[n].name} table`;
+    return [n, loadPandocRows(rows, Object.fromEntries(Object.entries(cases).filter(([id]) => own.has(id))), label)];
+  }));
+}
+
+/** The tables, loaded once: the importer refuses to load on a tie or on a case that names no row. */
+const PANDOC_TABLES = loadPandocTables(INTERCHANGE, CASES);
+/** The table of Pandoc's tree, loaded. */
+export const PANDOC_ROWS = PANDOC_TABLES.pandoc;
 export { CASES as PANDOC_CASES };
 
 // ─── AST → Enscribe mdast ───────────────────────────────────────────────────
@@ -633,6 +671,7 @@ const _dropped = new Set(); // with no sink, each row's message is printed once 
 let _onDropped = null; // per-run (#412); convertPandoc is synchronous and non-reentrant
 let _onTaken = null; // per run: (node, { deciding, adding }) for each node the rows map (the guard reads it)
 let _paths = null; // per run: { source, target }, the folders of "Paths an import writes"
+let _rows = PANDOC_ROWS; // per run: the table the input is read by (convertPandoc's `table`)
 
 /**
  * The loss mark, `<lost what=… | words>` (packages/ehtml/elements/lost.md; #187 item 15): a tag of the
@@ -759,7 +798,7 @@ const VALUE_OF = {
 
 /** The attributes the rows a node takes give the element it becomes: value tests set, presence tests read. */
 function attributesFor(n, taken, element) {
-  const tests = [taken.deciding.selectors.to, ...taken.adding.filter((r) => PANDOC_ROWS.takesTests(element, r)).map((r) => r.selectors.to)];
+  const tests = [taken.deciding.selectors.to, ...taken.adding.filter((r) => _rows.takesTests(element, r)).map((r) => r.selectors.to)];
   const out = {};
   for (const sel of tests) {
     for (const a of sel.attrs) {
@@ -792,7 +831,7 @@ function placed(element, attrs) {
 }
 
 /** The rows a node takes: its kind's, or, for a kind with no row of its own, its family's. */
-const takeRows = (n, at, family) => PANDOC_ROWS.take(n, at) ?? PANDOC_ROWS.take({ ...n, t: family }, at);
+const takeRows = (n, at, family) => _rows.take(n, at) ?? _rows.take({ ...n, t: family }, at);
 
 /**
  * A paragraph's inlines as its nodes stand in it once mapped: a node that takes a row to `text` (a span,
@@ -1184,7 +1223,8 @@ export function bibliographyPaths(meta) {
 
 
 /**
- * Convert a pandoc JSON AST to an Enscribe mdast tree, by the rows of the table of Pandoc's tree.
+ * Convert a pandoc JSON AST to an Enscribe mdast tree, by the rows of a table that reads Pandoc's tree:
+ * `table` names it (`tableFor` gives an input's), the table of Pandoc's tree when none is named.
  *
  * `onDropped(message)` hears each loss, in its row's words; `onTaken(node, { deciding, adding })` hears
  * the rows each node takes (the guard of the disposition tables reads it). `paths: { source, target }`
@@ -1192,7 +1232,7 @@ export function bibliographyPaths(meta) {
  * notes/specs/interchange.md); with none, a path is written as the document wrote it.
  *
  * @param {object} ast  parsed pandoc JSON AST
- * @param {{ onDropped?: Function, onTaken?: Function, paths?: { source: string, target: string } }} [opts]
+ * @param {{ table?: string, onDropped?: Function, onTaken?: Function, paths?: { source: string, target: string } }} [opts]
  * @returns {import('mdast').Root}
  */
 export function convertPandoc(ast, opts = {}) {
@@ -1201,6 +1241,8 @@ export function convertPandoc(ast, opts = {}) {
   _onDropped = opts.onDropped ?? null; // #412: complete drop account via the CLI's file.message
   _onTaken = opts.onTaken ?? null;
   _paths = opts.paths ?? null;
+  _rows = PANDOC_TABLES[opts.table ?? 'pandoc'];
+  if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   try {
     const { head, tail } = mapMeta(ast.meta);
     return { type: 'root', children: [...head, ...mapBlocks(ast.blocks ?? []), ...tail] };
@@ -1208,5 +1250,6 @@ export function convertPandoc(ast, opts = {}) {
     _onDropped = null;
     _onTaken = null;
     _paths = null;
+    _rows = PANDOC_ROWS;
   }
 }
