@@ -152,7 +152,15 @@ function asInlines(nodes) {
   return nodes;
 }
 
-const lineOf = (n, at) => tidy(asInlines(mapNodes(contentOf(n, at), { ...at, inline: true })));
+/**
+ * A line a node holds: its inlines, or, where it holds them in one paragraph (a Markdown heading's
+ * title, as the gate gives it), that paragraph's inlines; the paragraph takes no row of its own.
+ */
+function lineOf(n, at) {
+  const content = contentOf(n, at).filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
+  const line = content.length === 1 && content[0].type === 'paragraph' ? content[0].children : content;
+  return tidy(asInlines(mapNodes(line, { ...at, inline: true })));
+}
 const spanOf = (n, at) => asInlines(mapNodes(contentOf(n, at), { ...at, inline: true }));
 const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), { ...at, inline: false }), tight);
 

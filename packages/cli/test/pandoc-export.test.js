@@ -116,8 +116,11 @@ function wordsOutside(source, path) {
 }
 
 function nothingVanishesInSilence() {
+  const CHAPTER = join(REPO_ROOT, 'examples', 'savanna-live', 'chapter-one.emd');
   const inputs = [
     [REGRESSION, readFileSync(REGRESSION, 'utf8')],
+    // A chapter kept as its own file, read alone: its `##` headings hold their titles in a paragraph.
+    [CHAPTER, readFileSync(CHAPTER, 'utf8')],
     ['probe.emd', [
       '<meta type=article>', '<title | Alpha <i | bravo> charlie>', '<author | Delta Echo>', '<author>', '<name | Foxtrot Golf>', '<affiliation | Hotel India Lab>', '<email | juliet@example.org>', '</author>', '</meta>', '',
       '<config number-sections />', '',
