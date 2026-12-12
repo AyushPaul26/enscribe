@@ -1016,12 +1016,13 @@ const BUILDERS = {
     return { ...makeTag('cite', [], { kwargs }), atRefs: n.c[0].map((it) => it.citationId), rawArgs, content: null };
   },
   // An abstract: built from the entry's blocks (or its line, as one paragraph), which take rows of
-  // their own, in the flow of the abstract (a heading in it is a section of it).
+  // their own, as a container's do: a heading in it is a paragraph (`header-nested`).
   abstract(n) {
     // A map's values each stand as the abstract's blocks (an abstract by language).
     const values = (v) => (v.t === 'MetaMap' ? Object.values(v.c).flatMap(values) : v.t === 'MetaList' ? v.c.flatMap(values) : [v]);
-    const blocks = values(n.value).flatMap((v) => (v.t === 'MetaBlocks' ? mapBlocks(v.c, FLOW)
-      : [{ type: 'paragraph', children: mapInlines(metaLine(v), FLOW) }]));
+    const inAbstract = { ...FLOW, container: 'abstract' };
+    const blocks = values(n.value).flatMap((v) => (v.t === 'MetaBlocks' ? mapBlocks(v.c, inAbstract)
+      : [{ type: 'paragraph', children: mapInlines(metaLine(v), inAbstract) }]));
     return { ...makeTag('abstract', blocks), form: 'long' };
   },
   // A library: built from a path the document names, one for each file, as named and as a path the

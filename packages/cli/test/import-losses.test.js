@@ -94,6 +94,15 @@ HAND.push(
     ast: { meta: { title: { t: 'MetaBlocks', c: [P('A Probe Title')] } }, blocks: [P('Body words.')] }, words: ['A Probe Title'] },
 );
 
+// A heading in an abstract is a paragraph, reported, as in any other container: a section an importer
+// builds inside an abstract is folded into a paragraph when rendered (the review of part 3b; #635).
+const H = (level, text) => ({ t: 'Header', c: [level, A(text.toLowerCase()), words(text)] });
+HAND.push(
+  { what: 'an abstract holding two headings', rows: ['header-nested'],
+    ast: { meta: { title: MI('A Probe Title'), abstract: { t: 'MetaBlocks', c: [H(2, 'Background'), P('Back words.'), H(2, 'Results'), P('Result words.')] } }, blocks: [P('Body words.')] },
+    words: ['Background', 'Back words.', 'Results', 'Result words.'] },
+);
+
 export function run_tests() {
   for (const c of HAND) {
     const reports = [];

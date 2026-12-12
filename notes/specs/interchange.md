@@ -504,8 +504,9 @@ choices: a choice is a format's, in its own table.
   document's `<meta>` when the language lets `<meta>` hold it (the gate's list of
   `<meta>`'s children: title, subtitle, author, date, keywords, lang, and the rest).
   `<abstract>` is not on that list: it stands at the head of the document's body, and
-  its blocks take rows of their own; a heading in it is a section of the abstract,
-  since an abstract may hold sections, so `header-nested` does not name the abstract.
+  its blocks take rows of their own, as a container's do, so a heading in it is
+  `header-nested`'s paragraph. (An abstract may hold sections; sections an importer
+  builds in one are folded into a paragraph when the page is rendered, #635.)
   `<library>` stands in `<data>`, the one element whose content the vocabulary lets hold
   it, at the end of the document, one `<library>` for each file named. No
   `<bibliography>` is written: the pipeline places the list of references itself.
