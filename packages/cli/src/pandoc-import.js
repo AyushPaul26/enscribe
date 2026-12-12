@@ -966,13 +966,16 @@ const BUILDERS = {
     ...defs.map((blocks) => makeTag('dd', mapBlocks(blocks, { ...FLOW, container: 'definition' }))),
   ])),
   hr: () => ({ type: 'thematicBreak' }),
-  // A code block: built from its text and its language (its first class, a format word). It is the
-  // Markdown fence the gate keeps (#480), or the tag when it carries an id, which a fence cannot.
-  // LIFESPAN: the fence, until #480 settles which form the gate keeps.
+  // A code block: built from its text, its language (its first class, a format word) and its other
+  // classes, which `<code-block>` has; and from what its rows give it (placed). It is the Markdown fence
+  // the gate keeps (#480), or the tag when it carries an id, a class or an attribute, which a fence
+  // cannot. LIFESPAN: the fence, until #480 settles which form the gate keeps.
   'code-block'(n, at, taken, attrs) {
     const lang = classesOf(n)[0] ?? null;
-    if (!attrs.id) return { type: 'code', lang, value: n.c[1] };
-    return { ...makeOpaqueTag('code-block', `${n.c[1]}\n`, { contentHandler: 'code-block', id: attrs.id, positional: lang ? [lang] : [] }), form: 'long' };
+    const { id, classes, kwargs } = placed('code-block', attrs);
+    const kept = [...new Set([...classesOf(n).slice(1), ...classes])];
+    if (!id && kept.length === 0 && Object.keys(kwargs).length === 0) return { type: 'code', lang, value: n.c[1] };
+    return { ...makeOpaqueTag('code-block', `${n.c[1]}\n`, { contentHandler: 'code-block', id, classes: kept, kwargs, positional: lang ? [lang] : [] }), form: 'long' };
   },
   'inline-code': (n) => ({ type: 'inlineCode', value: n.c[1] }),
   code: (n, at, taken, attrs) => ({ ...makeOpaqueTag('code', n.c[1], { contentHandler: 'code', ...placed('code', attrs) }), form: 'long' }),

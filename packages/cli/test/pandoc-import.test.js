@@ -120,6 +120,22 @@ export function run_tests() {
     console.log('PASS: pandoc-import — a presence test in a row\'s `to` takes the node\'s own attribute');
   }
 
+  // ── a code block keeps its classes: its first class is its language, and `<code-block>` has classes
+  //    (packages/ehtml/elements/code-block.md), so the others are kept on the tag. A block with only a
+  //    language, and no id, is the Markdown fence it was.
+  {
+    const block = (classes, id = '') => convertPandoc({ meta: {}, blocks: [{ t: 'CodeBlock', c: [[id, classes, []], 'x = 1'] }] });
+    const [tag] = tagged(block(['python', 'numberLines', 'probe']), 'code-block');
+    assert.equal(tag?.positional?.[0], 'python', 'the first class is the language');
+    assert.deepEqual(tag?.classes, ['numberLines', 'probe'], 'the other classes are kept');
+    const fence = block(['python']).children[0];
+    assert.equal(fence.type, 'code', 'a code block with only a language is a Markdown fence');
+    assert.equal(fence.lang, 'python');
+    const [withId] = tagged(block(['python'], 'listing-one'), 'code-block');
+    assert.ok(withId?.id === 'listing-one' && withId.classes.length === 0, 'an id still makes the tag, with no class');
+    console.log('PASS: pandoc-import — a code block keeps its classes');
+  }
+
   // ── checklist item 7 on #187: a .qmd keeps its quotation marks as typed. Read from the stored tree
   //    of the read-back input, which is made with the reader `enscribe import` uses for a .qmd.
   {
