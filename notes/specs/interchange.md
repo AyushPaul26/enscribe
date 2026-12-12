@@ -475,6 +475,8 @@ takes it after `-f`. It reads the format's files, and the examples of the file's
 rows in every frame that is read as Markdown ("The table of Pandoc's tree"). Without it,
 the format is read as the table it extends reads (Pandoc's Markdown for an example, the
 extension's reader for a file: `markdown` for a `.qmd`). The Quarto table reads with
+`quarto.lua-smart`: Enscribe's Quarto reader ("The Quarto reader"), which is Pandoc's
+Markdown reader after a pre-pass for cells and shortcodes, given the extensions of
 `markdown-smart` (ruled on #187, 2026-12-10): Pandoc does not turn quotation marks and
 dashes into its own nodes, which Enscribe's typography sets on the page as Quarto's
 does. It keeps the ids Pandoc gives headings the author wrote none for (the
@@ -545,14 +547,15 @@ choices: a choice is a format's, in its own table.
   itself, as JSON, read as it stands, for the two family rows, whose kinds no reader
   makes, and for a shape only a reader of another format makes (a short caption, which
   Pandoc's LaTeX reader gives); every other frame is read as Markdown, with the
-  `reader` of the file the row is in, where it names one (`markdown-smart`
+  `reader` of the file the row is in, where it names one (`quarto.lua-smart`
   for the Quarto table's rows). `cited` is the body
   of a document that names its bibliography (`probe.bib`, which the guard writes beside
   the example), for the citations' rows: a citation prints from its library. A `tree` frame is valid JSON with its
   example empty, so a `tree` example is a whole list of blocks.
 - **Pandoc makes each example's tree once,** through the one call to Pandoc, and the
   tree is stored beside the guard (`packages/cli/test/interchange-pandoc-trees.json`)
-  with the Pandoc that made it, the reader, and the hash of the framed example: the
+  with the Pandoc that made it, the reader, the hash of the framed example and, for a
+  reader the importer ships, the hash of the reader's file ("The call to Pandoc"): the
   read-back guard's stored trees, keyed by the table and the row (a row of an extending
   file is keyed by that file, so that its tree, read with that file's reader, is not a
   tree of the file it extends). `make-pandoc-trees.mjs` makes and
@@ -641,7 +644,7 @@ choices: a choice is a format's, in its own table.
 ### The Quarto table
 
 `quarto.yaml` extends the table of Pandoc's tree and reads with
-`markdown-smart` (`reader`). It holds Quarto's conventions, each as
+`quarto.lua-smart` (`reader`; "The Quarto reader"). It holds Quarto's conventions, each as
 Quarto's own filters find it in Pandoc's tree (Quarto 1.8.27); a `.qmd` and an `.Rmd`
 are read by it.
 
@@ -669,6 +672,82 @@ are read by it.
 - **Front matter.** `number-sections` and `toc` are the settings of the same name, in
   the document's `<config>`. A key with no row of its own is reported as the table of
   Pandoc's tree reports one.
+- **Code cells** (IX-Q2). A cell reaches the importer as a code block with the class
+  `cell` ("The Quarto reader") and becomes a listing: a `<code-block>` with its language,
+  the class `cell`, and its header's label and options as written in `options`; its `#|`
+  lines and its code are the block's text. So an export can write it back as the same
+  cell. Nothing runs: the run says once, with a count, that cells were kept as listings
+  and not run, so what they would print is not on the page, and the page carries no mark
+  for it (ruled on #187, 2026-12-12). A cell its author hid (`echo: false`,
+  `include=FALSE`) is shown like every cell, until running code is designed (ruled the
+  same day). The page shows the code, not `options`.
+- **Inline expressions.** Inline code whose text starts with `r` and a space or `#`
+  (knitr's form) or with a language of letters in braces and a space (`{python} `,
+  Quarto's) is an expression a knitr or Jupyter run would replace with its value. It is
+  kept as inline code, as typed, and the run says once, with a count, that it was not
+  run. Pandoc reads it as ordinary inline code, so the case is the importer's, which
+  reads the code's text.
+- **Shortcodes.** A shortcode reaches the importer as a span with the class `shortcode`
+  holding it as written ("The Quarto reader"). It is kept as written, as text, and the
+  run says once, with a count, that shortcodes are not expanded. Which shortcodes have
+  an Enscribe form (`include` read in place, `meta` and `var` as their values, `kbd` as
+  `<kbd>`) is for rows of their own.
+
+### The Quarto reader
+
+A Quarto or R Markdown file holds two text patterns that Pandoc's Markdown reader cannot
+read. A **code cell's opening fence** holds braces, a language and its options
+(` ```{r setup, echo=FALSE} `), which is not Pandoc's fence syntax: Pandoc reads the cell
+as inline code with its line breaks gone, or, at a blank line inside it, as words, a
+heading and a stray fence that pairs with the next cell's. A **shortcode**
+(`{{< meta title >}}`) is Quarto's, not Pandoc's. Quarto's own reader handles both in a
+pre-pass and then calls Pandoc's Markdown reader (`readqmd.lua` in Quarto 1.8.27, which
+Quarto gives Pandoc as its reader). Enscribe's Quarto reader does the same: a Pandoc
+custom reader the importer ships (`packages/cli/src/readers/quarto.lua`), which the
+Quarto table names (`reader: quarto.lua-smart`). It is the one statement of what a cell
+fence and a shortcode are; what each becomes is a row of the Quarto table.
+
+- **A cell** opens at a line of spaces, three or more backticks, spaces, then braces
+  holding a language of letters and, after a space or a comma, the cell's label and
+  options, with nothing after the braces but spaces. This is the rule Quarto's engines
+  use to find a cell (`breakQuartoMd`, Quarto 1.8.27). Quarto's fallback reader has a
+  narrower rule, which skips a header holding `=`; with no engine run, Quarto's own page
+  damages ` ```{r setup, echo=FALSE} ` as Pandoc does, so that rule would leave every R
+  Markdown cell with options broken. Not cells, as Quarto's engines read them: `{=html}`
+  (raw content, which Pandoc reads), `{.python}` (Pandoc's attributes), `{{python}}`
+  (Quarto's form for showing a cell as an example) and `{python3}` (a language is letters
+  only). A line ends at a line break; a carriage return before it ends the line too.
+- **A shortcode** is `{{< … >}}` on one line; `{{{< … >}}}` is Quarto's way to write one
+  as text.
+- **What Pandoc is handed.** The text with each pattern replaced by a placeholder: a word
+  of letters and digits made from a stem the text does not hold (lengthened until the text
+  holds no copy of it), a number, and a closing letter, so no placeholder is a word the
+  author typed. A cell's placeholder stands where its braces stood, so Pandoc reads the
+  fence as an ordinary fenced code block, which ends where Pandoc ends it. No line is
+  added, removed or joined, so Pandoc's line numbers are the source's. Pandoc's Markdown
+  reader is given every extension of Pandoc's Markdown, on or off as the reader's name
+  says (`-smart`), and the text under the input's name, so Pandoc's messages name the
+  file and the line as they do for any input. A Pandoc that takes no named text (3.6.3
+  takes only its own sources) is given the text alone: its messages name the line, and
+  the run's report names the file above them.
+- **What is put back,** in the tree Pandoc returns, before the tree leaves Pandoc. A
+  cell's placeholder, where it is a code block's first class, gives that block the cell's
+  language as its first class, the class `cell`, and, when the header holds more than the
+  language, the key-value attribute `options`: what follows the language and the spaces
+  or comma after it, as written (`{r setup, echo=FALSE}` gives `setup, echo=FALSE`;
+  `{r, include=FALSE}` gives `include=FALSE`). A shortcode's placeholder in running text
+  is a span with the class `shortcode` holding the shortcode as written; an escaped
+  shortcode's is its text, `{{< … >}}`. Every other placeholder (in code, raw content, an
+  HTML comment, a link's address or title, an attribute's value) is the text it hid.
+- **What it leaves alone.** A file with no cell and no shortcode gives exactly the tree
+  `markdown-smart` gives; the read-back guard's stored trees are made with the reader.
+
+It needs the Pandoc features Quarto's own reader needs (a custom reader that takes
+extensions, and `pandoc.read`); it is run with Pandoc 3.6.3 and 3.10. What the reader
+does not keep is not Pandoc's and not a row's: the number of backticks of a cell's fence,
+its indentation in a list item, the spaces around its braces, and the space or comma
+after its language. Pandoc keeps none of these for any fence, and knitr and Quarto read
+a cell the same whichever was written.
 
 ### The checks, when the tables are compiled
 
@@ -834,7 +913,8 @@ also fails when:
   are Pandoc's own output, so a kind a newer Pandoc adds shows as soon as a tree that
   holds it is made;
 - a row framed for a reader has no stored tree, or its stored tree was made from
-  another framed example (its hash differs), or a stored tree names no row; and,
+  another framed example (its hash differs) or with another version of a reader the
+  importer ships (its reader's hash differs), or a stored tree names no row; and,
   when this machine has the Pandoc that made the trees, that Pandoc gives another
   tree now. With another Pandoc, or none, one line says the trees were not compared.
 
@@ -902,7 +982,11 @@ translates". As designed on #187 (2026-12-10), and built where the table has the
   back on export, is ruled (Q4 on #187) and not built. The structured data block of
   #134 is not needed.
 - **Code cells** and their `#|` options → an inert listing that keeps the cell as
-  written (IX-Q2). Nothing runs. The vocabulary has no execution kwargs.
+  written (IX-Q2): a `<code-block>` with its language, the class `cell` and its header's
+  options (`options`), its `#|` lines in its text ("The Quarto table"). Nothing runs, and
+  the run says so once. The vocabulary has no execution kwargs.
+- **Shortcodes** → kept as written, and reported; those with an Enscribe form are rows
+  of their own, later.
 - **Project model** (`_quarto.yml`, multi-file) → the **master-document** system,
   in a later slice.
 
@@ -1008,6 +1092,16 @@ passed as given, so Pandoc's own lookup still applies: from its working folder,
 which is the input's, then in its data folder. In that case alone a reader beside the
 input is found too.
 
+**A reader the importer ships.** A custom reader named by a file name alone
+(`quarto.lua-smart`) that is one of the importer's own readers, in its folder of readers
+(`packages/cli/src/readers/`), is that reader: the call gives Pandoc its path. Any other
+custom reader keeps the caller's meaning (above); a reader of one's own with the same file
+name is given with its folder (`./quarto.lua`). So a table names its reader by a name that
+holds on every machine, and a stored tree records that name, with the hash of the
+reader's file. The guards fail on a stored tree whose reader's file has changed since,
+whether or not the machine has Pandoc, so a changed reader is not met by trees it no
+longer makes.
+
 **What Pandoc says.** Pandoc's warnings are read from its stderr and go through the
 diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,
 with no position: Pandoc's text holds it, and it may name an included file). They are
@@ -1057,8 +1151,9 @@ the input or retry, and a feature Pandoc lacks is fixed upstream.
 - **config-as-data (#134)** — Quarto frontmatter maps here.
 - **master-document** — Quarto projects map here.
 - **runnable code (future)** — Quarto code-chunk options map onto the
-  execution/display kwargs; until that ships, imported chunks degrade to inert
-  `<code>` listings (IX-Q2, answered).
+  execution/display kwargs; until that ships, an imported cell is a listing, a
+  `<code-block>` with the class `cell` whose `options` keeps its header for export
+  (IX-Q2, answered).
 - **`<html-passthrough>` (#37)** — not used on import: a raw node Pandoc hands over
   leaves a visible marker and a warning (IX-Q1, ruled on #187), unless the table of
   Pandoc's tree gives it a form (an HTML comment; a LaTeX math environment).
@@ -1072,10 +1167,14 @@ Issues, decided there, not here.
   classed passthrough nor a silent drop. Content always comes through in the nearest
   form that reads back, with a warning; a construct with no content to keep leaves a
   loss mark (`<lost>`) and a warning; a setting is listed once in the run's report. The
-  boundary of the contract is the table.
+  boundary of the contract is the table. Two cases were settled on 2026-12-12: what a
+  code cell would have printed leaves no mark, and the run says once that cells were not
+  run (the finish line asks for a page without error marks and a run that says what was
+  lost); a shortcode is kept as written, and reported.
 - **IX-Q2 — code-chunk mapping before runnable code exists.** *Answered* on #187
   (2026-12-10): an inert listing that keeps the cell as written, its `#|` option lines
-  in its body, written back as a cell on export. An executed mode is not designed.
+  in its body, written back as a cell on export. An executed mode is not designed. Its
+  form, its report, and a hidden cell are in "The Quarto table" (ruled 2026-12-12).
 - **IX-Q3 — export form decisions.** For LaTeX export, which document class /
   template assumptions are baked in vs configurable? For DOCX export, which
   reference styling (a default `reference.docx`) ships? These are projection
