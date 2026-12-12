@@ -45,7 +45,46 @@ const CASES = [
   },
 ];
 
+// Trees written by hand, for shapes the independent review of part 3b found: each input's words are
+// on the page, nothing on it is a mark of an error or the text of a tag, and the run reports exactly
+// the rows named. Added class by class, each seen to fail first.
+const A = (id = '', classes = [], kvs = []) => [id, classes, kvs];
+const S = (s) => ({ t: 'Str', c: s });
+const SP = { t: 'Space' };
+const words = (text) => text.split(' ').flatMap((w, i) => (i ? [SP, S(w)] : [S(w)]));
+const P = (text) => ({ t: 'Para', c: words(text) });
+const Plain = (inlines) => ({ t: 'Plain', c: inlines });
+const cell = (inlines) => [A(), { t: 'AlignDefault' }, 1, 1, inlines === null ? [] : [Plain(inlines)]];
+const row = (cells) => [A(), cells.map(cell)];
+const table = (head, body) => ({ t: 'Table', c: [A(), [null, []], head[0].map(() => [{ t: 'AlignDefault' }, { t: 'ColWidthDefault' }]),
+  [A(), head.map(row)], [[A(), 0, [], body.map(row)]], [A(), []]] });
+const em = (text) => ({ t: 'Emph', c: words(text) });
+const HAND = [];
+
+// A column is parsed by its head's name: a name that is empty, holds a comma or is not the head's own
+// cannot name it, so the whole table is parsed (the review of part 3b, finding 1). A row of one
+// empty cell is still a row.
+HAND.push(
+  { what: 'a table whose first head cell is empty, over a column with formatting', rows: [],
+    ast: { blocks: [table([[[], words('2023')]], [[[em('Homo')], words('1')]])] }, words: ['<td><i>Homo</i></td>'] },
+  { what: 'a table whose head name holds a comma', rows: [],
+    ast: { blocks: [table([[words('Mean, SD')]], [[[{ t: 'Strong', c: words('3.2') }, S(','), SP, S('0.1')]]])] }, words: ['<td><b>3.2</b>, 0.1</td>'] },
+  { what: 'a table with two heads of one name, one column plain with a literal asterisk', rows: [],
+    ast: { blocks: [table([[words('Value'), words('Value')]], [[[em('alpha')], [S('c'), SP, S('*zulu*'), SP, S('d')]]])] }, words: ['<td><i>alpha</i></td>', '<td>c *zulu* d</td>'] },
+  { what: 'a table of one column with an empty cell', rows: [],
+    ast: { blocks: [table([[words('Site')]], [[words('north')], [[]], [words('south')]])] }, words: ['<td>north</td> </tr> <tr> <td></td> </tr> <tr> <td>south</td>'] },
+);
+
 export function run_tests() {
+  for (const c of HAND) {
+    const reports = [];
+    const tree = convertPandoc(structuredClone({ meta: {}, ...c.ast }), { onDropped: (m) => reports.push(m) });
+    const html = String(renderArticleTreeFile(tree, { assetsDir: DIR })).replace(/\s+/g, ' ');
+    for (const w of c.words) assert.ok(html.includes(w), `${c.what}: "${w}" is not on the page — ${html.slice(html.indexOf('<article'), html.indexOf('</article>')).slice(0, 600)}`);
+    for (const bad of ['??', '&#x3C;']) assert.ok(!html.includes(bad), `${c.what}: the page holds "${bad}" — ${html.slice(html.indexOf('<article'), html.indexOf('</article>')).slice(0, 600)}`);
+    assert.deepEqual([...new Set(reports)].sort(), c.rows.map(message).sort(), `${c.what}: the run reports exactly ${c.rows.join(', ') || 'nothing'} — got ${JSON.stringify(reports)}`);
+    console.log(`PASS: import-losses — ${c.what}: every word on the page, no mark, ${c.rows.length ? `reported (${c.rows.join(', ')})` : 'nothing reported'}`);
+  }
   for (const c of CASES) {
     const ast = JSON.parse(readFileSync(join(DIR, c.source + TREE_SUFFIX), 'utf8')).tree;
     const reports = [];

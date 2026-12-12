@@ -984,15 +984,18 @@ const BUILDERS = {
     const headRow = t.headRows[0] ?? null;
     const body = [...t.bodyRows, ...t.footRows];
     const width = Math.max(0, ...[headRow, ...body].filter(Boolean).map((row) => (row[1] ?? []).length));
-    // A column is parsed when a body cell of it holds markup; with no head row there are no names, so
-    // every cell is.
+    // A column is parsed when a body cell of it holds markup, named in parse-columns by its head. A
+    // head that cannot name it (none, an empty one, one holding a comma or a quote, one another head
+    // shares) leaves no name, so every cell is parsed.
     const parsedCols = new Set();
     for (let c = 0; c < width; c++) if (body.some((row) => row[1]?.[c] && cellHasMarkup(row[1][c]))) parsedCols.add(c);
-    const parseAll = !headRow && parsedCols.size > 0;
-    const written = (row) => (row[1] ?? []).map((cell, c) => csvCell(cellText(cell, parseAll || parsedCols.has(c))));
     const headWritten = headRow ? (headRow[1] ?? []).map((cell) => cellText(cell, false)) : null;
-    const csv = [...(headWritten ? [headWritten.map(csvCell)] : []), ...body.map(written)].map((cells) => cells.join(',')).join('\n');
-    if (headRow && parsedCols.size) kwargs['parse-columns'] = [...parsedCols].map((c) => headWritten[c]).filter(Boolean).join(', ');
+    const names = (c) => { const name = headWritten?.[c]; return Boolean(name) && !/[,"]/.test(name) && headWritten.filter((h) => h === name).length === 1; };
+    const parseAll = parsedCols.size > 0 && ![...parsedCols].every(names);
+    const written = (row) => (row[1] ?? []).map((cell, c) => csvCell(cellText(cell, parseAll || parsedCols.has(c))));
+    // A row whose cells are all empty is still a row: written `""`, not a blank line.
+    const csv = [...(headWritten ? [headWritten.map(csvCell)] : []), ...body.map(written)].map((cells) => cells.join(',') || '""').join('\n');
+    if (parsedCols.size && !parseAll) kwargs['parse-columns'] = [...parsedCols].map((c) => headWritten[c]).join(', ');
     const booleans = {};
     if (!headRow) booleans.headers = false;
     if (parseAll) booleans['parse-text'] = true;
