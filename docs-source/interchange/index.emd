@@ -45,6 +45,7 @@ A construct is named the way the tables name it: an element, then a test of its 
 | `i` | written as the Markdown idiom `*…*` | `italic` | maps |  | `i` (maps) |
 | `i[type=taxonomic]` |  | `italic` | degrades | The `type` of `<i>` is not written. | `i` (degrades) |
 | `kbd` |  | its words only | degrades | `<kbd>` is not written; its words are kept. | its words only (degrades) |
+| `lost` |  | its words only | degrades | A loss mark (`<lost>`) is not written as a mark; its words are written as text. | its words only (degrades) |
 | `output` |  | its words only | degrades | `<output>` is not written; its words are kept. | its words only (degrades) |
 | `s` |  | `strike` | maps |  | `s` (maps) |
 | `s` | written as the Markdown idiom `~~…~~` | `strike` | maps |  | `s` (maps) |

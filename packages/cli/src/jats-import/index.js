@@ -170,18 +170,19 @@ function noteDropped(name, node) {
 }
 
 /**
- * #412: a visible loss-point placeholder, in the ??…?? marker family. Rendered by
- * the engine's __import-error handler as `??import: WHAT — DETAIL (source line N)??`
- * with the error styling. Emitted at drop sites where content is genuinely LOST
+ * #412: a visible loss mark, `<lost what=… line=… | words>` (packages/ehtml/elements/lost.md; #187
+ * item 15), a tag of the vocabulary: the .emd keeps it, it reads back as itself, and it renders
+ * as `??import: WHAT — WORDS (source line N)??` with the error styling. At block position it is a
+ * paragraph holding only the mark (`block`), as the parser reads such a line. Emitted at drop sites where content is genuinely LOST
  * in the reading flow (a whole table, an unresolved footnote body, an unknown
  * block); degrades that keep the content visible (math falling back to code text,
  * an unknown statement rendering as a theorem) warn without a placeholder.
  */
-function makeImportError(what, detail, node) {
+function makeImportError(what, detail, node, block = false) {
   const kwargs = { what };
-  if (detail) kwargs.detail = detail;
   if (node?.line != null) kwargs.line = String(node.line);
-  return { type: 'enscribeTag', tagname: '__import-error', kwargs, content: null };
+  const mark = { ...makeTag('lost', detail ? [{ type: 'text', value: detail }] : [], { kwargs }), paragraphUnwrapped: true };
+  return block ? { type: 'paragraph', children: [mark] } : mark;
 }
 
 // ─── public API ───────────────────────────────────────────────────────────────
@@ -868,7 +869,7 @@ function convertTableWrap(tw) {
   const id = prefixId(tw.attributes.id, 'tab');
   const caption = captionText(tw);
   const innerTable = collectEls(tw, 'table')[0];
-  if (!innerTable) { noteDropped('table-wrap(no <table>)', tw); return makeImportError('table-wrap', 'no <table> inside — the table was dropped', tw); }
+  if (!innerTable) { noteDropped('table-wrap(no <table>)', tw); return makeImportError('table-wrap', 'no <table> inside — the table was dropped', tw, true); }
 
   const result = tableToCsv(innerTable);
   if (result.complex) {
@@ -1279,7 +1280,7 @@ function convertBlock(node, depth) {
       // warns once so it is not lost without notice.
       if (!DROPPED_METADATA.has(node.name)) {
         noteDropped(node.name, node);
-        return makeImportError(node.name, 'element is not yet imported — its content was dropped', node);
+        return makeImportError(node.name, 'element is not yet imported — its content was dropped', node, true);
       }
       return null;
   }

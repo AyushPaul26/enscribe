@@ -57,11 +57,7 @@ const docName = (path) => relative(REPO_ROOT, path).split(sep).join('/');
 // one, an importer prints them to the console. Where they go does not change the tree.
 const onDropped = () => {};
 
-/**
- * A file `enscribe import` reads: one whose format the importer can tell from its name.
- * Until detectFormat knows `.Rmd` (#187, slice 7), a new `.Rmd` fixture with no stored tree
- * is not noticed: it joins the corpus only when its tree is made (with --from markdown).
- */
+/** A file `enscribe import` reads: one whose format the importer can tell from its name. */
 function isPandocSource(name) {
   try { detectFormat(name); return true; } catch { return false; }
 }

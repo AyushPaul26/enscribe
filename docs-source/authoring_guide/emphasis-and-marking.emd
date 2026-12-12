@@ -71,6 +71,21 @@ Press <kbd | Ctrl+C> to copy.
 monospace font by default, distinguishing it from surrounding
 prose.*
 
+<section #ag-lost | `<lost>`>
+
+Compiles to eHTML `<span>`.
+
+<code #code:ag-lost-1>
+Alpha <i | bravo <lost what=RawInline(html) | Raw content written for one output format is not imported.> delta> echo.
+</code>
+
+<minipage #mp:ag-lost-1>
+Alpha <i | bravo <lost what=RawInline(html) | Raw content written for one output format is not imported.> delta> echo.
+</minipage>
+
+*A loss mark inside italic text: a real tag, so it reads back as itself
+and the italic goes on after it.*
+
 <section #ag-output | `<output>`>
 
 Compiles to eHTML `<output>`.
