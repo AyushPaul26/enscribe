@@ -3,10 +3,13 @@
 // `packages/ehtml/build/generate-data-module.js`, the generator of data.js, under the
 // same freshness check. The disposition tables of notes/specs/interchange.md: per
 // format, every row of both lists, each selector as written and parsed (`selectors`),
-// and, for a table that `extends` another, the rows it inherits (`inherited`).
+// and, for a table that `extends` another, the rows it inherits (`inherited`); and what the
+// forms of a selector test (`meetsSelector`, `excludeEachOther`; src/selector.js).
 //
 // Imported as `@enscribejs/ehtml/interchange`; the package's main entry does not
 // import it, so the browser bundle does not carry it.
+
+export { meetsSelector, excludeEachOther } from './selector.js';
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -917,8 +920,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "monospace",
           "back": "inline-code",
-          "round-trip": "degrades",
-          "note": "The spaces inside the sigil are written into `<monospace>`; on the way back they move outside the code.",
+          "round-trip": "maps",
+          "note": "The spaces inside the sigil are written into `<monospace>`, and come back inside the sigil.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -946,7 +949,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "monospace",
           "back": "inline-code",
           "round-trip": "degrades",
-          "note": "It comes back as inline code in backticks, which renders the same.",
+          "note": "It comes back as inline code, in the sigil, which renders the same.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -1965,6 +1968,24 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "config-book",
+          "from": "config",
+          "variant": "in a book with no other back matter",
+          "frame": "book",
+          "example": "<config number-sections />\n\n<chapter | Origins>\n\nText of the chapter.",
+          "disposition": "none",
+          "message": "`<config>` is not written. Its settings act on the output (a numbered chapter gets a `<label>`), and are not kept.",
+          "round-trip": "none",
+          "note": "A settings block is in no region (#578): the book has no `<book-back>` for it.",
+          "selectors": {
+            "from": {
+              "name": "config",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "article",
           "from": "article",
           "example": "Alpha bravo.",
@@ -2496,6 +2517,35 @@ export const INTERCHANGE = deepFreeze({
             },
             "to": {
               "name": "app",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "book-part-file",
+          "from": "book-part",
+          "variant": "a chapter kept as its own file",
+          "frame": "whole",
+          "example": "<meta type=book-part title=\"First Chapter\" />\n\nSome words of the chapter.",
+          "disposition": "maps",
+          "to": "book-part-wrapper",
+          "back": "book-part",
+          "round-trip": "maps",
+          "note": "BITS 2.0's root for a part exchanged alone: an empty `<book-meta/>`, then the part as in a book (#496).",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "book-part-wrapper",
               "classes": [],
               "attrs": [],
             },
@@ -4605,6 +4655,36 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "list-item-holding-display-math",
+          "from": "list",
+          "variant": "an item holding display math",
+          "example": "<list>\n<li> alpha\n\n<$$ x^2 $$>\n<li> bravo\n</list>",
+          "disposition": "maps",
+          "to": "list-item",
+          "back": "list",
+          "round-trip": "maps",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "note": "JATS holds a block in a list item, other than a list, inside a `<p>` (#591).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "list-item",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "dl",
           "from": "dl",
           "example": "<dl>\n<dt | enscribe>\n<dd | An academic publishing system.>\n<dt | eHTML>\n<dd | The canonical vocabulary.>\n</dl>",
@@ -4695,6 +4775,35 @@ export const INTERCHANGE = deepFreeze({
           "to": "def",
           "back": "dd",
           "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "dd",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "def",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dd",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "dd-holding-list",
+          "from": "dd",
+          "variant": "a definition holding a list",
+          "example": "<dl>\n<dt | enscribe>\n<dd>\nAn academic publishing system.\n\n- one\n- two\n</dd>\n</dl>",
+          "disposition": "maps",
+          "to": "def",
+          "back": "dd",
+          "round-trip": "maps",
+          "note": "JATS holds a block in a definition inside a `<p>`: `<def>` holds only paragraphs (#591).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -4948,6 +5057,180 @@ export const INTERCHANGE = deepFreeze({
           "to": "fn",
           "back": "note",
           "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fn",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-holding-list",
+          "from": "note",
+          "variant": "holding a list",
+          "example": "Alpha, with a claim<note | First words.\n\n- one\n- two\n> and more words.\n\nOmega.",
+          "disposition": "maps",
+          "to": "fn",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fn",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-holding-display-math",
+          "from": "note",
+          "variant": "holding display math",
+          "example": "Alpha, with a claim<note | First words.\n\n<$$ x^2 + y^2 $$>> and more words.\n\nOmega.",
+          "disposition": "maps",
+          "to": "fn",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fn",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-holding-table",
+          "from": "note",
+          "variant": "holding a table",
+          "example": "Alpha, with a claim<note | First words.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n> and more words.\n\nOmega.",
+          "disposition": "maps",
+          "to": "fn",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fn",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-holding-figure",
+          "from": "note",
+          "variant": "holding a figure",
+          "example": "Alpha, with a claim<note | First words.\n\n<fig src=a.png | A caption.>> and more words.\n\nOmega.",
+          "disposition": "maps",
+          "to": "fn",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fn",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-holding-blockquote",
+          "from": "note",
+          "variant": "holding a quotation",
+          "example": "Alpha, with a claim<note | First words.\n\n<blockquote | Quoted words.>> and more words.\n\nOmega.",
+          "disposition": "maps",
+          "to": "fn",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "fn",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "note",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "note-holding-code-block",
+          "from": "note",
+          "variant": "holding a code block",
+          "example": "Alpha, with a claim<note | First words.\n\n<code-block python |\nprint(1)\n>> and more words.\n\nOmega.",
+          "disposition": "maps",
+          "to": "fn",
+          "back": "note",
+          "round-trip": "maps",
+          "note": "JATS holds a block in a footnote inside a `<p>`: `<fn>` holds only paragraphs (#591).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -5282,6 +5565,41 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "theorem-holding-display-math",
+          "from": "theorem",
+          "variant": "holding display math",
+          "example": "<theorem>\nStated words.\n\n<$$ x^2 + y^2 $$>\n</theorem>",
+          "disposition": "maps",
+          "to": "statement[content-type=theorem]",
+          "back": "theorem",
+          "round-trip": "maps",
+          "note": "JATS holds a block in a statement, other than a paragraph or a statement, inside a `<p>` (#591).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "statement",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "content-type",
+                  "op": "=",
+                  "value": "theorem",
+                },
+              ],
+            },
+            "back": {
+              "name": "theorem",
               "classes": [],
               "attrs": [],
             },
@@ -10473,8 +10791,8 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "header-4",
-          "from": "Header[level=4]",
+          "id": "header-deep",
+          "from": "Header[level>=4]",
           "example": "#### A Probe Heading",
           "disposition": "degrades",
           "to": "sub-sub-section",
@@ -10488,64 +10806,8 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [
                 {
                   "name": "level",
-                  "op": "=",
+                  "op": ">=",
                   "value": "4",
-                },
-              ],
-            },
-            "to": {
-              "name": "sub-sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "header-5",
-          "from": "Header[level=5]",
-          "example": "##### A Probe Heading",
-          "disposition": "degrades",
-          "to": "sub-sub-section",
-          "message": "A heading below the third level is imported as a third-level section.",
-          "limit": "language",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "5",
-                },
-              ],
-            },
-            "to": {
-              "name": "sub-sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "header-6",
-          "from": "Header[level=6]",
-          "example": "###### A Probe Heading",
-          "disposition": "degrades",
-          "to": "sub-sub-section",
-          "message": "A heading below the third level is imported as a third-level section.",
-          "limit": "language",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "6",
                 },
               ],
             },
@@ -11419,7 +11681,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "math-display-alone",
           "from": "Math[type=DisplayMath]",
-          "variant": "alone in a paragraph or a tight block",
+          "variant": "alone in a paragraph or a tight block, or beside other display equations only",
           "example": "$$a = b$$",
           "disposition": "maps",
           "to": "display-math",
@@ -11447,11 +11709,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "math-display-wrapped",
           "from": "Math[type=DisplayMath]",
-          "variant": "inside emphasis, a span or another inline wrapper",
+          "variant": "inside emphasis, a link or another element that wraps it in the line (a span, which is not kept, wraps nothing)",
           "example": "*The probe $$a = b$$ holds.*",
           "disposition": "maps",
           "to": "display-math",
-          "note": "The wrapper is split round the equation. Written inside one, the equation does not read back as the paragraph it stood in.",
+          "note": "The equation stays inside the wrapper, in the line, as display math.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -11862,8 +12124,8 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "raw-inline-math-tex",
           "from": "RawInline[format=tex]",
-          "variant": "holding one LaTeX math environment",
-          "example": "\\begin{align}\nq &= r\n\\end{align}",
+          "variant": "holding one LaTeX math environment, not alone in a paragraph or a tight block",
+          "example": "Text \\begin{align}q &= r\\end{align} more.",
           "disposition": "maps",
           "to": "display-math[environment]",
           "frame": "body",
@@ -11892,12 +12154,78 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "raw-inline-math-tex-alone",
+          "from": "RawInline[format=tex]",
+          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only",
+          "example": "\\begin{align}\nq &= r\n\\end{align}",
+          "disposition": "maps",
+          "to": "display-math[environment]",
+          "note": "It takes in the paragraph it is alone in, as `math-display-alone` does.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "tex",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "raw-inline-math-latex",
           "from": "RawInline[format=latex]",
-          "variant": "holding one LaTeX math environment",
+          "variant": "holding one LaTeX math environment, not alone in a paragraph or a tight block",
           "example": "Text `\\begin{gather}q = r\\end{gather}`{=latex} more.",
           "disposition": "maps",
           "to": "display-math[environment]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "raw-inline-math-latex-alone",
+          "from": "RawInline[format=latex]",
+          "variant": "holding one LaTeX math environment, alone in a paragraph or a tight block, or beside other display equations only",
+          "example": "`\\begin{gather}q = r\\end{gather}`{=latex}",
+          "disposition": "maps",
+          "to": "display-math[environment]",
+          "note": "It takes in the paragraph it is alone in, as `math-display-alone` does.",
           "frame": "body",
           "selectors": {
             "from": {
