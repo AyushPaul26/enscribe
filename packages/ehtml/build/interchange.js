@@ -116,6 +116,9 @@ export function compileInterchange(files, vocabulary) {
     const base = typeof src?.extends === 'string' && parsed[src.extends] && files[src.extends] ? src.extends : null;
     const table = { format: src?.format, name: src?.name };
     if (base) table.extends = base;
+    // A file's own, never inherited ("reader", "labels"; check 13 keeps them to a file that extends).
+    if (typeof src?.reader === 'string') table.reader = src.reader;
+    if (isObject(src?.labels)) table.labels = { ...src.labels };
     // A row's example sits in a frame of its own file: an inherited row (`inherited: <file>`)
     // keeps the frames of the file it comes from.
     table.frames = src?.frames;
@@ -154,7 +157,9 @@ function compileChoices(choices) {
 
 // ─── the checks, numbered as notes/specs/interchange.md numbers them ──────────
 
-const FILE_KEYS = new Set(['format', 'name', 'extends', 'frames', 'choices', 'export', 'import']);
+/** A Pandoc reader as `-f` takes it: a name (a word, or a path to a custom reader), then extensions. */
+const READER_FORM = /^[A-Za-z0-9_./-]+(?:[+-][A-Za-z0-9_]+)*$/;
+const FILE_KEYS = new Set(['format', 'name', 'extends', 'reader', 'labels', 'frames', 'choices', 'export', 'import']);
 const ROW_FIELDS = {
   export: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'back', 'round-trip', 'vocabulary']),
   import: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note']),
@@ -241,6 +246,35 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
   }
   const base = typeof src.extends === 'string' && files[src.extends] ? files[src.extends] : null;
   const hasOutsideReader = Boolean(src.extends) || extendedBy.length > 0;
+
+  // 13 — reader and labels: a file's own, only in a file that extends another. `labels` is one to
+  // one, so that it reads in both directions ("labels"): no empty prefix, no two Enscribe prefixes
+  // the same, no prefix that begins with another of its side, and each Enscribe prefix a label's
+  // form, ending with ":". (A map's keys are different by construction.)
+  for (const key of ['reader', 'labels']) {
+    if (src[key] !== undefined && typeof src.extends !== 'string') err(13, `"${key}" is in a file that extends no other`);
+  }
+  if (src.reader !== undefined && (typeof src.reader !== 'string' || !READER_FORM.test(src.reader))) {
+    err(13, `"reader" must be a reader as Pandoc's -f takes it (a name, then +ext or -ext), not ${JSON.stringify(src.reader)}`);
+  }
+  if (src.labels !== undefined) {
+    if (!isObject(src.labels) || Object.values(src.labels).some((v) => typeof v !== 'string')) {
+      err(13, '"labels" must map each of the format\'s prefixes to Enscribe\'s');
+    } else {
+      const pairs = Object.entries(src.labels);
+      for (const [theirs, ours] of pairs) {
+        if (!theirs || !ours) err(13, `"labels" has an empty prefix ("${theirs}": "${ours}")`);
+        else if (!ours.endsWith(':')) err(13, `"labels": Enscribe's prefix "${ours}" does not end with ":", the form of an Enscribe label`);
+      }
+      for (const [side, values] of [['the format\'s', pairs.map(([t]) => t)], ['Enscribe\'s', pairs.map(([, o]) => o)]]) {
+        values.forEach((a, i) => values.forEach((b, j) => {
+          if (i >= j || !a || !b) return;
+          if (a === b) err(13, `"labels" gives two prefixes ${side} prefix "${a}", so it cannot be read back`);
+          else if (a.startsWith(b) || b.startsWith(a)) err(13, `"labels": ${side} prefixes "${a}" and "${b}" begin alike, so which one an id has is not one answer`);
+        }));
+      }
+    }
+  }
 
   // 11 — frames.
   for (const [dir, frames] of Object.entries(isObject(src.frames) ? src.frames : {})) {
