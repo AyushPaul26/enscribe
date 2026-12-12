@@ -182,6 +182,32 @@ Press <kbd | <kbd | Ctrl>+<kbd | C>> to copy.
 render the outer block as the chord and the inner blocks as
 individual keys, both monospace.*
 
+<section #eh-lost | `<lost>`>
+
+<sub-section | Specification>
+
+`category` `inline-formatting` · eHTML `<span>` · JATS its words only (degrades) · `content` `prose` → `<children>`
+
+| attribute | kind | values / default | notes |
+|---|---|---|---|
+| `what` | kwarg |  | What was lost, as the importer names it. |
+| `line` | kwarg |  | The line of the source the lost thing stood on, where the importer's reader gives one (the JATS importer's XML parser does; Pandoc's tree has no positions). |
+
+Produced by: canonical `<lost>`.
+
+<sub-section | Examples>
+
+<code #code:eh-lost-1>
+Alpha <i | bravo <lost what=RawInline(html) | Raw content written for one output format is not imported.> delta> echo.
+</code>
+
+<minipage #mp:eh-lost-1>
+Alpha <i | bravo <lost what=RawInline(html) | Raw content written for one output format is not imported.> delta> echo.
+</minipage>
+
+*A loss mark inside italic text: a real tag, so it reads back as itself
+and the italic goes on after it.*
+
 <section #eh-output | `<output>`>
 
 <sub-section | Specification>

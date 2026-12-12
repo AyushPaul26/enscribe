@@ -584,6 +584,25 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "lost",
+          "from": "lost",
+          "example": "Alpha <lost what=RawInline(html) | probe words of a loss> bravo.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A loss mark (`<lost>`) is not written as a mark; its words are written as text.",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "JATS has no loss mark. The exporter writes the mark's words in the running text, and does not say so yet (#496).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lost",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "output",
           "from": "output",
           "example": "The function returns <output | 42> for the test input.",
@@ -10228,6 +10247,25 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "kbd",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "lost",
+          "from": "lost",
+          "example": "Alpha <lost what=RawInline(html) | probe words of a loss> bravo.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A loss mark (`<lost>`) is not written as a mark; its words are written as text, without what it names.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lost",
               "classes": [],
               "attrs": [],
             },

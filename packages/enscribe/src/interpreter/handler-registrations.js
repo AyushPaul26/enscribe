@@ -40,6 +40,7 @@ import { frameHandler } from './handlers/frame.js';
 import { asideHandler } from './handlers/aside.js';
 import { minipageHandler } from './handlers/minipage.js';
 import { theoremFamilyHandler } from './handlers/theorem.js';
+import { lostHandler } from './handlers/lost.js';
 
 // One registration record per handler: `handlerModule` (the id declared by the
 // vocab entries in `ehtml/elements/<tag>.md`) → `handler` (the fn).
@@ -57,6 +58,7 @@ export const HANDLER_REGISTRATIONS = [
   { handlerModule: './handlers/aside.js', handler: asideHandler },
   { handlerModule: './handlers/minipage.js', handler: minipageHandler },
   { handlerModule: './handlers/theorem.js', handler: theoremFamilyHandler },
+  { handlerModule: './handlers/lost.js', handler: lostHandler },
 ];
 
 /**

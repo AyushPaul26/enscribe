@@ -188,11 +188,20 @@ drop is never console-only:
   "The call to Pandoc"). Pandoc's tree carries no positions, so no placeholder
   stands where such content was lost; whether the document should show it is
   open (#546).
-- **Content genuinely lost in the reading flow leaves a visible placeholder** at
-  the loss point — the `__import-error` node, rendered in the `??…??` marker
-  family (`??import: what — detail (source line N)??`, error-styled): an
+- **Content genuinely lost in the reading flow leaves a loss mark** at the loss
+  point: `<lost what=… | words>`, a tag of the vocabulary
+  (`packages/ehtml/elements/lost.md`), rendered in the `??…??` marker family
+  (`??import: what — words (source line N)??`, error-styled). Its `what` names
+  what was lost and its content says why, in the row's words. Because it is a real
+  tag, the `.emd` an import writes keeps it where it stood, it reads back as
+  itself, and it does not end a tag it stands inside; at block position it is a
+  line holding only the mark, so a paragraph, as for any tag that sits in a line.
+  The author sees it on opening the file and deletes it once the loss is dealt
+  with. It stands for raw content written for another format (a raw block or a
+  raw inline), a node of a kind no row names (a block or an inline), and, from
+  the JATS importer, an
   unresolvable or circular footnote body, an empty `table-wrap`, an unknown JATS
-  block, an unmapped pandoc block or raw block. Degrades that keep the content
+  block. Degrades that keep the content
   visible warn WITHOUT a placeholder: math falling back to literal code text, an
   unknown statement rendering as a `<theorem>`, an unknown xref keeping its link
   text, a graphic-less `fig` keeping its caption — the reader already sees the

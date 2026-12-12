@@ -1045,6 +1045,16 @@ export:
     limit: format
     back: text
     round-trip: degrades
+  - id: lost
+    from: lost
+    example: |-
+      Alpha <lost what=RawInline(html) | probe words of a loss> bravo.
+    disposition: degrades
+    to: text
+    message: "A loss mark (`<lost>`) is not written as a mark; its words are written as text, without what it names."
+    limit: format
+    back: text
+    round-trip: degrades
   - id: output
     from: output
     example: |-

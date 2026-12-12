@@ -1,7 +1,7 @@
 // GENERATED — do not edit.
 // Regenerated from `packages/ehtml/elements/*.md` by
 // `packages/ehtml/build/generate-data-module.js`.
-// Source files: 103 vocabulary entries.
+// Source files: 104 vocabulary entries.
 //
 // The generator is build-time-only (it uses `fs` / `js-yaml`); the
 // emitted module below is pure data — no `fs`, no dependencies,
@@ -4218,6 +4218,68 @@ const _license = Object.freeze({
     "_sourceFile": "license.md",
   });
 
+const _lost = Object.freeze({
+    "semantic_role": "lost",
+    "category": "inline-formatting",
+    "source_position": "inline",
+    "semantic_family": "emphasis-and-marking",
+    "html_output": {
+      "element": "span",
+      "is_html_native": false,
+      "default_attributes": {
+        "class": "import-error",
+      },
+      "notes": "Rendered as the import's loss flag, in the ??…?? marker family:\n<span class=\"import-error\">??import: WHAT — WORDS (source line N)??</span>,\nwith the error styling. The same flag whether the page comes from the\nimport directly or from the .emd it wrote.\n",
+    },
+    "enscribe_attributes": {
+      "id": {
+        "maps_to": {
+          "html": "id",
+        },
+      },
+      "classes": {
+        "maps_to": {
+          "html": "class",
+        },
+      },
+      "kwargs": {
+        "what": {
+          "maps_to": {
+            "html": "data-what",
+          },
+          "required": true,
+          "notes": "What was lost, as the importer names it. For Pandoc's tree it is the\nkind of node, with a raw node's format (`RawInline(html)`); for JATS,\nthe XML element.\n",
+        },
+        "line": {
+          "maps_to": {
+            "html": "data-source-line",
+          },
+          "required": false,
+          "notes": "The line of the source the lost thing stood on, where the importer's\nreader gives one (the JATS importer's XML parser does; Pandoc's tree\nhas no positions).\n",
+        },
+      },
+    },
+    "content": {
+      "shape": {
+        "contains": [
+          "inline",
+        ],
+      },
+      "becomes": "children",
+      "notes": "The words that say what was lost: the importer writes its row's message\n(for Pandoc's tree, the row of packages/ehtml/interchange/pandoc.yaml the\nnode took). An author may edit or delete them.\n",
+    },
+    "shorthand_examples": [
+      {
+        "source": "Alpha <i | bravo <lost what=RawInline(html) | Raw content written for one output format is not imported.> delta> echo.",
+        "ehtml": "<p>Alpha <i>bravo <span class=\"import-error\" data-what=\"RawInline(html)\">??import: RawInline(html) — Raw content written for one output format is not imported.??</span> delta</i> echo.</p>",
+        "notes": "A loss mark inside italic text: a real tag, so it reads back as itself\nand the italic goes on after it.\n",
+      },
+    ],
+    "interpreter_strategy": "handler",
+    "handler_module": "./handlers/lost.js",
+    "_sourceFile": "lost.md",
+  });
+
 const _meta = Object.freeze({
     "semantic_role": "meta",
     "category": "structured-data-containers",
@@ -6961,6 +7023,7 @@ export const VOCABULARY = Object.freeze({
   "lemma": _lemma,
   "library": _library,
   "license": _license,
+  "lost": _lost,
   "meta": _meta,
   "minipage": _minipage,
   "name": _name,

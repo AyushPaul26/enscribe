@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { run } from '../src/cli.js';
-import { hasPandoc } from '../src/pandoc-import.js';
+import { hasPandoc, detectFormat } from '../src/pandoc-import.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(__dirname, 'fixtures', 'sample.emd');
@@ -164,6 +164,10 @@ export function run_tests() {
     assert.equal(missing.code, 1, 'missing input → exit 1');
     assert.ok(missing.err.includes('input file not found'), 'helpful message for missing input');
 
+    // R Markdown is read as Pandoc's Markdown (#187, the smallest form of slice 7's `.Rmd`).
+    assert.equal(detectFormat('note.Rmd'), 'markdown', '.Rmd is read as Pandoc\'s Markdown');
+    assert.equal(detectFormat('note.rmd'), 'markdown', '.rmd is read as Pandoc\'s Markdown');
+
     if (hasPandoc()) {
       const html = invoke(['import', TEX_FIXTURE]);
       assert.equal(html.code, 0, 'import .tex exits 0 (pandoc present)');
@@ -181,6 +185,12 @@ export function run_tests() {
       const emd = invoke(['import', TEX_FIXTURE, '--emd']);
       assert.ok(emd.out.includes('<section #') && (emd.out.includes('<b | bold>') || emd.out.includes('<b>bold</b>')), '--emd → canonical source');
       console.log('PASS: import .tex via pandoc (styled standalone #414, --fragment, --emd)');
+
+      // My R Markdown note imports, its chunk's code kept (as Pandoc's Markdown reads it).
+      const rmd = invoke(['import', join(__dirname, 'fixtures', 'import-readback', 'shapes', 'chunk.Rmd'), '--emd']);
+      assert.equal(rmd.code, 0, `import .Rmd exits 0: ${rmd.err}`);
+      assert.ok(rmd.out.includes('A Probe of R Markdown') && rmd.out.includes('x <- c(1, 2, 3)'), `the .Rmd's title and chunk come through: ${rmd.out}`);
+      console.log('PASS: import .Rmd via pandoc (read as Pandoc\'s Markdown)');
 
       // #187 (pandoc-mapper, Q1): the import names the bibliography files the document names, at paths
       // relative to the folder of the .emd it writes (notes/specs/interchange.md, "Paths an import

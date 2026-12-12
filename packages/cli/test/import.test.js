@@ -871,11 +871,11 @@ graph TD
     assert.ok(drops.some((d) => d.name === 'xref-fn(unresolved)'), 'unresolved footnote reported');
     assert.ok(drops.some((d) => d.name === 'table-wrap(no <table>)'), 'empty table-wrap reported');
 
-    // Placeholders at the loss points, with provenance kwargs.
-    const markers = findAll(tree, (n) => n.type === 'enscribeTag' && n.tagname === '__import-error');
+    // Loss marks at the loss points (<lost>, #187 item 15), with provenance kwargs and their words.
+    const markers = findAll(tree, (n) => n.type === 'enscribeTag' && n.tagname === 'lost');
     assert.equal(markers.length, 4, 'a placeholder per genuine content loss (fn + 2 chem + table)');
     const fn = markers.find((m) => m.kwargs.what === 'footnote');
-    assert.ok(fn && /fn9/.test(fn.kwargs.detail) && fn.kwargs.line, 'footnote placeholder names the rid and line');
+    assert.ok(fn && /fn9/.test(fn.content.map((t) => t.value).join('')) && fn.kwargs.line, 'footnote placeholder names the rid and line');
     console.log('PASS: jats-import (#412) — complete drop account + loss-point placeholders');
   }
 }

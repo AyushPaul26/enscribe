@@ -173,7 +173,7 @@ export function run_tests() {
     assert.ok(drops.includes(rawBlock.message), 'raw block reported, in its row\'s words');
     const markers = [];
     (function walk(ns) { for (const n of ns ?? []) {
-      if (n?.type === 'enscribeTag' && n.tagname === '__import-error') markers.push(n);
+      if (n?.type === 'enscribeTag' && n.tagname === 'lost') markers.push(n); // the loss mark, #187 item 15
       if (Array.isArray(n?.children)) walk(n.children);
       if (Array.isArray(n?.content)) walk(n.content);
     } })(tree.children ?? tree);
