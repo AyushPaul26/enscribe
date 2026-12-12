@@ -98,9 +98,11 @@ function check(label, cond) {
 // - 2026-12-11: #543 — `align.md` / `cases.md` / `matrix.md` / `eqnarray.md` removed (folded into
 //   display math as its environment words; the four tags are gate shorthands → `<display-math align>`
 //   and kin). Net: 107 → 103 primary. (The aliases are three: `quote`, `figure` and `math`.)
+// #187 (pandoc-mapper): `<lost>`, the loss mark an import writes where it could not bring something
+//   across (elements/lost.md). Net: 103 → 104 primary.
 check(
-  `VOCABULARY has 106 entries (103 primary + the 'quote', 'figure' and 'math' aliases)`,
-  Object.keys(VOCABULARY).length === 106,
+  `VOCABULARY has 107 entries (104 primary + the 'quote', 'figure' and 'math' aliases)`,
+  Object.keys(VOCABULARY).length === 107,
 );
 
 // Build-time loader has nothing to report in normal state.

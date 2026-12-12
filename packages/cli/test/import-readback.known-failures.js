@@ -18,7 +18,6 @@
 // root says where it is: an importer, the import command, the serializer, the parser, the
 // reader or the language.
 export const CLASSES = {
-  R2: { root: 'packages/cli/src/serialize-canonical.js — the importer\'s loss marker (an `__import-error` node) is written as a named tag; the parser reads no tag whose name begins with `_`, so it reads back as text, and the marker is gone with no warning', owner: '#187 (checklist item 15)' },
   R7: { root: 'packages/cli/src/jats-import — text keeps the XML\'s layout whitespace (a line break and the next line\'s indentation), which the parser never produces: a tag\'s content that ends with a line break renders with it directly, and trimmed when it is read back', owner: 'jats-import-gaps (#513)' },
   R9: { root: 'packages/enscribe/src/interpreter/lib/parse-inline.js parseInlineCellToMdast() — it runs recursive content without the flow-tag list the render pipeline passes, so a <note> read in a table cell loses the paragraph the same note keeps in prose; plain .emd shows it too', owner: 'cell-parse-steps (#531)' },
 };
@@ -27,22 +26,12 @@ export const CLASSES = {
 export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/findings/14c-autolink/t.qmd': { 'import --emd': ['U5'] },
   'packages/cli/test/fixtures/import-readback/quarto/p13-shortcodes.qmd': { 'import --emd': ['R13'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p14-raw.qmd': { 'import --emd': ['R2'] },
   'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R13', 'U5'] },
   'packages/cli/test/fixtures/import-readback/shapes/bare-url.qmd': { 'import --emd': ['R13'] },
-  // A raw inline inside emphasis: the marker's written form ends the `<i>` at its `>` (#187 item 15).
-  'packages/cli/test/fixtures/import-readback/shapes/raw-inline-in-emphasis.md': { 'import --emd': ['R2'] },
-  'packages/cli/test/fixtures/document-41-jats-refs-notes-tables.xml': { 'import-jats --emd': ['R2'] },
   'packages/cli/test/fixtures/document-57-jats-complex-table.xml': { 'import-jats --emd': ['R7', 'R9'] },
   'packages/cli/test/fixtures/import-readback/jats/layout-whitespace.xml': { 'import-jats --emd': ['R7'] },
-  'packages/cli/test/fixtures/import-readback/jats/loss-marker.xml': { 'import-jats --emd': ['R2'] },
   'packages/cli/test/fixtures/pnas_sample.xml': { 'import-jats --emd': ['R7'] },
-  // The rows of the table of Pandoc's tree (lift-lower-round-trip.md, "Imported trees"): the five pairs
-  // reply 21 of pandoc-mapper allowed. A row whose node leaves a marker: the marker's written form (R2).
-  'pandoc row raw-block': { 'import --emd': ['R2'] },
-  'pandoc row raw-inline': { 'import --emd': ['R2'] },
-  'pandoc row block': { 'import --emd': ['R2'] },
-  'pandoc row inline': { 'import --emd': ['R2'] },
-  // The bare address (R13, U5).
+  // The rows of the table of Pandoc's tree (lift-lower-round-trip.md, "Imported trees"): the bare
+  // address (R13, U5).
   'pandoc row link-uri': { 'import --emd': ['R13', 'U5'] },
 };

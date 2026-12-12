@@ -682,11 +682,14 @@ let _onDropped = null; // per-run (#412); convertPandoc is synchronous and non-r
 let _onTaken = null; // per run: (node, { deciding, adding }) for each node the rows map (the guard reads it)
 let _paths = null; // per run: { source, target }, the folders of "Paths an import writes"
 
-/** #412: a visible loss-point placeholder (see jats-import's twin). */
-function makeImportError(what, detail) {
-  const kwargs = { what };
-  if (detail) kwargs.detail = detail;
-  return { type: 'enscribeTag', tagname: '__import-error', kwargs, content: null };
+/**
+ * The loss mark, `<lost what=… | words>` (packages/ehtml/elements/lost.md; #187 item 15): a tag of the
+ * vocabulary, so the .emd keeps it, it reads back as itself, and it does not end a tag it stands in.
+ * At block position it is a paragraph holding only the mark, as the parser reads such a line.
+ */
+function lostMark(what, words, block) {
+  const mark = { ...makeTag('lost', [text(words)], { kwargs: { what } }), paragraphUnwrapped: true };
+  return block ? { type: 'paragraph', children: [mark] } : mark;
 }
 
 const text = (value) => ({ type: 'text', value });
@@ -1138,13 +1141,13 @@ function buildTag(name, n, at, attrs) {
 /** A node mapped by the rows it takes: a node, a list of nodes, or nothing. */
 function byRows(n, at, family) {
   const taken = takeRows(n, at, family);
-  const built = buildByRows(n, at, taken);
+  const built = buildByRows(n, at, taken, family);
   // A paragraph a node standing alone in it takes in takes no row of its own.
   if (!built?.[TAKEN_IN]) _onTaken?.(n, taken);
   return built;
 }
 
-function buildByRows(n, at, taken) {
+function buildByRows(n, at, taken, family) {
   for (const row of [taken.deciding, ...taken.adding]) reportRow(row);
   const row = taken.deciding;
   if (row.disposition === 'none') {
@@ -1153,7 +1156,7 @@ function buildByRows(n, at, taken) {
     if (n.t === 'LineBreak') return text(' ');
     if (n.t === 'Meta') return null;
     const what = n.t === 'RawBlock' || n.t === 'RawInline' ? `${n.t}(${n.c[0]})` : n.t;
-    return makeImportError(what, row.message);
+    return lostMark(what, row.message, family === BLOCKS);
   }
   if (row.to === 'text') {
     // Its content stands in its place: no element is made, so the node wraps nothing.

@@ -1300,10 +1300,9 @@ const MAX_ALIAS_HOPS = 8;
 // `file` is threaded through from the plugin transformer for warning emission, and `run`
 // (what this plugin instance was given: the parser a tagged Markdown table is read with).
 function normalizeNode(node, file, run) {
-  // #412: engine-internal nodes (tagname '__…') are plugin/importer PRODUCTS, not
-  // authored tags — the JATS/pandoc importers inject loss-point placeholders
-  // (__import-error) BEFORE the gate runs. They pass through untouched: no authored
-  // kwarg allowlist applies to them, and the INTERNAL_REGISTRY renders them.
+  // #412: engine-internal nodes (tagname '__…') are plugin PRODUCTS, not authored tags. They
+  // pass through untouched: no authored kwarg allowlist applies to them, and the INTERNAL_REGISTRY
+  // renders them. (An importer's loss mark is the vocabulary's <lost>, an ordinary tag, #187.)
   if (isEnscribeTag(node) && node.tagname.startsWith('__')) return node;
   let current = node;
   for (let hop = 0; hop < MAX_ALIAS_HOPS; hop++) {
