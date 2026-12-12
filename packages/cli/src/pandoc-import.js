@@ -856,7 +856,9 @@ function attributesFor(n, taken, element) {
   if (classes.length) out.classes = classes;
   for (const sel of tests) {
     for (const a of sel.attrs) {
-      const v = a.op === '=' ? a.value : VALUE_OF[a.name]?.(n) ?? null;
+      // A presence test of a name the mapper has no reader of its own for takes the value the node's
+      // view gives (pandocView: its id, its key-value attributes and its fields), as a selector reads it.
+      const v = a.op === '=' ? a.value : VALUE_OF[a.name] ? VALUE_OF[a.name](n) ?? null : pandocView(n).attrs.get(a.name) ?? null;
       if (v !== null && v !== '') out[a.name] = v;
     }
   }

@@ -98,6 +98,28 @@ export function run_tests() {
     console.log('PASS: pandoc-import — a class a row\'s `to` names is set on the element');
   }
 
+  // ── a presence test in a row's `to` takes the value from the node (interchange.md, "Selectors"): an
+  //    attribute the mapper reads no other way is the node's own key-value attribute of that name, on a
+  //    kind of node that carries attributes. Run on a table changed in memory, as above.
+  {
+    const altered = structuredClone(INTERCHANGE);
+    const code = altered.pandoc.import.find((r) => r.id === 'code-language');
+    code.to = 'code[language][probe-key]';
+    code.selectors.to.attrs.push({ name: 'probe-key', op: 'present' });
+    const emph = altered.pandoc.import.find((r) => r.id === 'emph');
+    emph.to = 'i[probe-key]';
+    emph.selectors.to.attrs.push({ name: 'probe-key', op: 'present' });
+    const tables = loadPandocTables(altered, PANDOC_CASES);
+    const run = (inline) => convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [inline] }] }, { table: tables.pandoc });
+    const [given] = tagged(run({ t: 'Code', c: [['', ['python'], [['probe-key', 'v']]], 'x = 1'] }), 'code');
+    assert.equal(given?.kwargs?.['probe-key'], 'v', 'a presence test takes the node\'s own attribute of that name');
+    const [absent] = tagged(run({ t: 'Code', c: [['', ['python'], []], 'x = 1'] }), 'code');
+    assert.equal(absent?.kwargs?.['probe-key'], undefined, 'a node without the attribute gives none');
+    const [i] = tagged(run({ t: 'Emph', c: [S('word')] }), 'i');
+    assert.ok(i && i.kwargs?.['probe-key'] === undefined, 'a kind of node that carries no attributes gives none, and is mapped');
+    console.log('PASS: pandoc-import — a presence test in a row\'s `to` takes the node\'s own attribute');
+  }
+
   // ── checklist item 7 on #187: a .qmd keeps its quotation marks as typed. Read from the stored tree
   //    of the read-back input, which is made with the reader `enscribe import` uses for a .qmd.
   {
