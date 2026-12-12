@@ -78,9 +78,9 @@ drop is never console-only:
   `degrades` or `none` row a node takes prints the row's `message`, for each node
   (`report: each`) or once in the run (`summary`), and the same message said again is
   printed once with its count, as Pandoc's own warnings are (Pandoc's tree gives no
-  position that would tell two apart). An explicitly named `bibliography:` file that
-  cannot be read is a warned miss (`pandoc-import:bibliography`), not a silent
-  fall-through.
+  position that would tell two apart). A `bibliography:` file the document names that
+  does not exist is said once, naming it (`pandoc-import:bibliography`), not passed over
+  in silence ("Paths an import writes").
   What Pandoc itself warns about (an include file it could not load, for one)
   reaches the seam too, in Pandoc's words (`pandoc-import:pandoc-warning`; see
   "The call to Pandoc"). Pandoc's tree carries no positions, so no placeholder
@@ -351,10 +351,11 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   never depends on the order of the rows.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
-  its own, and what it loses there is the row's: a figure's image and caption, a
-  table's cells, a citation's items, the content of a `none` row's node, an image a
-  link holds when the link takes `link-image`. What it holds as children (a paragraph's
-  inlines, a section's title, a list item's blocks) takes rows of its own. A node that
+  its own, and what it loses there is the row's: a figure's image, a table's cells and
+  caption, a citation's items, the content of a `none` row's node, an image a link holds
+  when the link takes `link-image`. What it holds as children (a paragraph's inlines, a
+  section's title, a list item's blocks, a figure's caption, the line a table's cell
+  holds: "The table of Pandoc's tree") takes rows of its own. A node that
   takes a row to `text` makes no element: its content stands in its place, and it wraps
   nothing. A row whose case is that its node stands alone in a paragraph or a tight block
   (`math-display-alone`, `image-alone`) takes in that paragraph, which takes no row, and
@@ -465,6 +466,61 @@ choices: a choice is a format's, in its own table.
   in the importer's code, named by the row's `id`, and each case names such a row; the
   importer refuses to load otherwise. A main row's example meets no variant row of its
   kind, so every case has an example on which it does not hold.
+- **What a table's cells take.** A cell takes no row: it is part of its table, which is
+  built from its rows by `table` and its variants. What a cell holds does take rows. A
+  cell that holds one paragraph, or nothing, is a line: that paragraph's inlines take rows
+  of their own, as a paragraph's do, except that nothing stands alone in a cell, which is
+  not a place a block can stand (an image there is `image-inline`'s link, and a display
+  equation stays in the line). The line is written into the cell as Enscribe source. A
+  column whose body cells hold markup is named in `parse-columns`, and each of its cells
+  is written as source, a plain one too, so that its text reads back as it is; a table
+  with no head row has no names for its columns, so it parses every cell
+  (`+parse-text`). Anything else a cell holds, a second block or a block that is not a
+  paragraph, is the table's to take in (`table-cell-blocks`): the cell holds its words.
+  A heading in a cell is such a block, so `header-nested` does not name a table cell. A
+  table's caption is its `caption`, its words; markup in it, or more than one block, is
+  `table-caption-markup`'s.
+- **What a figure takes in.** A figure is built from its first image, which gives it its
+  `src` and its `width` and takes no row, and from its caption, which is the figure's
+  content: the caption's blocks take rows of their own. Its other images are lost
+  (`figure-panels`), and its other blocks are imported as they stand, after it
+  (`figure-other-blocks`).
+- **A citation** is built from its items, each written in Pandoc's own citation syntax
+  inside `<cite>`: its prefix, its key, and its suffix as Pandoc gives it, whose leading
+  comma and locator Enscribe reads as Pandoc does (`packages/ehtml/elements/cite.md`, the
+  citation item grammar). A prefix and a suffix are their words; markup in either is
+  `cite-markup`'s. The citation's second part, the citation as the reader saw it written,
+  is not read: Enscribe prints the citation again from the library.
+- **The metadata.** Each entry of the metadata is a node, `Meta[key=…]`, and an entry
+  with no row of its own takes `meta`. The element an entry's row decides stands in the
+  document's `<meta>` when the language lets `<meta>` hold it (the gate's list of
+  `<meta>`'s children: title, subtitle, author, date, keywords, lang, and the rest).
+  `<abstract>` is not on that list: it stands at the head of the document's body, and
+  its blocks take rows of their own; a heading in it is a section of the abstract,
+  since an abstract may hold sections, so `header-nested` does not name the abstract.
+  `<library>` stands in `<data>`, the one element whose content the vocabulary lets hold
+  it, at the end of the document, one `<library>` for each file named. No
+  `<bibliography>` is written: the pipeline places the list of references itself.
+  `<meta>` is written only when it holds something, as `<meta type=article>`. An entry
+  whose element holds a line gives it its inlines, or a string's text; a list gives one
+  `<author>` for each item, and one `<keywords>` holding the items, separated by
+  commas, as the vocabulary writes keywords.
+- **Paths an import writes.** A file the document names for Enscribe to read (a
+  bibliography, a figure's image) is written relative to the folder of the `.emd` the
+  import writes, since the `.emd` reads it from there: as the document wrote it when the
+  `.emd` is written beside the source; rebased when `-o` names another folder; and,
+  when the `.emd` goes to standard output, relative to the current folder, where a
+  redirect puts it. An absolute path, and an address with a scheme, are written as
+  they stand. The HTML path renders with the source's folder as the base, so the same
+  paths resolve there, and the document's citations with them. A link's address (an
+  `<a>`, and an image in running text, which becomes a link) is the reader's to follow,
+  not a file Enscribe reads, and is written as the document wrote it. A bibliography
+  file the document names that does not exist (beside the source, or at its path) is
+  said once, naming it (`pandoc-import:bibliography`); its `<library>` is written as
+  named, so that it loads once the file is there, and the import finishes. On the HTML
+  path the page then shows the library's own load error, as it does for any document
+  whose library is missing. The import names only the files the document names: it
+  does not look for a `.bib` the document does not name, as Pandoc does not.
 
 ### The checks, when the tables are compiled
 

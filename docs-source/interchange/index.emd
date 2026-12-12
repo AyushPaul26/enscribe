@@ -531,14 +531,14 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Header[level=2]` |  | `sub-section` | maps |  |  |
 | `Header[level=3]` |  | `sub-sub-section` | maps |  |  |
 | `Header[level>=4]` |  | `sub-sub-section` | degrades | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
-| `Header` | inside a block quote, a list item, a definition, a table cell or a note | `p` | degrades | A heading inside a block quote, a list, a table or a note is imported as a paragraph; Enscribe has sections only in the flow of the document. (a limit of Enscribe) | each time |
+| `Header` | inside a block quote, a list item, a definition or a note | `p` | degrades | A heading inside a block quote, a list or a note is imported as a paragraph; Enscribe has sections only in the flow of the document. (a limit of Enscribe) | each time |
 | `Header.unnumbered` |  | `section[numbered=false]` | maps |  |  |
 | `Header.unlisted` |  | `section[listed=false]` | maps |  |  |
 | `Header` | with classes other than `unnumbered` and `unlisted`, or key-value attributes | `section` | degrades | A heading's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
 | `HorizontalRule` |  | `hr` | maps |  |  |
 | `Table` |  | `table[parse-columns][caption]` | maps; **not working yet (#187)** |  |  |
 | `Table` | with a cell spanning rows or columns, or more than one head row | `table` | maps |  |  |
-| `Table` | of more than one cell, a cell of which holds a list, a table, an image or more than one paragraph | `table` | degrades; **not working yet (#187)** | A table cell's lists, tables, images and second paragraphs are imported as their words. (a limit of Enscribe) | each time |
+| `Table` | of more than one cell, a cell of which holds anything but one paragraph (a second block, or a block that is not a paragraph) | `table` | degrades; **not working yet (#187)** | A table cell's blocks beyond one paragraph (a list, a heading, a second paragraph, a table) are imported as their words. (a limit of Enscribe) | each time |
 | `Table` | of one cell, whose content is not a single paragraph of text | its words only | degrades; **not working yet (#187)** | A table of one cell holding blocks is a layout; its blocks are imported as they stand, without the table. (a limit of Enscribe) | each time |
 | `Table` | with markup in its caption | `table` | degrades; **not working yet (#187)** | The markup in a table's caption is not kept; its words are. (a limit of Enscribe) | each time |
 | `Table` | with aligned columns or cells | `table` | degrades; **not working yet (#187)** | The alignment of a table's columns and cells is not kept. (a limit of Enscribe) | each time |

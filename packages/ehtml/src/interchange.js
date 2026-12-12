@@ -10821,11 +10821,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "header-nested",
           "from": "Header",
-          "variant": "inside a block quote, a list item, a definition, a table cell or a note",
+          "variant": "inside a block quote, a list item, a definition or a note",
           "example": "> ## A Probe Heading",
           "disposition": "degrades",
           "to": "p",
-          "message": "A heading inside a block quote, a list, a table or a note is imported as a paragraph; Enscribe has sections only in the flow of the document.",
+          "message": "A heading inside a block quote, a list or a note is imported as a paragraph; Enscribe has sections only in the flow of the document.",
+          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`); a heading in an abstract is a section of the abstract.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -10997,11 +10998,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "table-cell-blocks",
           "from": "Table",
-          "variant": "of more than one cell, a cell of which holds a list, a table, an image or more than one paragraph",
+          "variant": "of more than one cell, a cell of which holds anything but one paragraph (a second block, or a block that is not a paragraph)",
           "example": "+-----------+-------------+\n| Name      | Items       |\n+===========+=============+\n| probe     | - one       |\n|           | - two       |\n+-----------+-------------+",
           "disposition": "degrades",
           "to": "table",
-          "message": "A table cell's lists, tables, images and second paragraphs are imported as their words.",
+          "message": "A table cell's blocks beyond one paragraph (a list, a heading, a second paragraph, a table) are imported as their words.",
           "limit": "language",
           "frame": "body",
           "selectors": {
