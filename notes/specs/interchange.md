@@ -24,8 +24,9 @@ through Pandoc, Quarto included:
   universal document converter, with mature readers and writers for LaTeX and
   DOCX. enscribe maps between **pandoc's AST** and its own eHTML model; pandoc
   does the format parsing. Writing a LaTeX or DOCX parser from scratch would be
-  wasted effort — pandoc already did it. enscribe already ships the import half of
-  this (`enscribe import`, the pandoc bridge); the export half is the new work.
+  wasted effort — pandoc already did it. enscribe ships both halves of this:
+  `enscribe import` reads through Pandoc's readers, and `enscribe export` writes
+  through Pandoc's writers ("Export through Pandoc's tree", below).
 - **Quarto and R Markdown are read through Pandoc too,** with a table of their own
   (ruled on #187, 2026-12-10). Quarto itself reads a `.qmd` with Pandoc's Markdown
   reader and lays its conventions on the tree Pandoc returns: `@fig-x` reaches Quarto
@@ -392,7 +393,8 @@ key-value attribute of the same name: `## Methods {level=5}` is seen with `level
 An entry of the document's metadata is a node named `Meta` whose attribute `key` is
 the entry's key (`Meta[key=title]`), and the document itself is a node named `Pandoc`
 (the name of the type of the whole tree), with no attributes: a row keyed by it says
-what every document of a format sets ("The Quarto table"). The importer exports the one function that gives
+what every document of a format sets ("The Quarto table"), and an export row names it
+for a construct that is the document (`article`). The importer exports the one function that gives
 this view of a node (`pandocView`), and the guard imports it, so it is stated once. A value is written bare, or in double quotes when it holds a space or
 `]`. No value holds a double quote: a quoted value ends at the next one, and no row
 needs one.
@@ -833,7 +835,11 @@ importer, and the one function that writes an imported tree as source (what `imp
 --emd` writes); the guard reads that source back as the JATS rows' output is read. A
 row of a table that extends Pandoc's (the Quarto table) is run the same way, through
 the importer reading by that table; the guard runs the table's own rows, and the rows
-it inherits in the table they come from ("`extends`"). A
+it inherits in the table they come from ("`extends`"). An export row of Pandoc's tree
+is run through the exporter's first two steps, which give the tree `enscribe export`
+hands Pandoc's writer, so it too runs with no Pandoc: the tree is the output, read by
+the view the import rows are read with (`pandocView`), and its round trip is that
+tree through the importer and `writeImported`. A
 table whose format has no converter in the guard fails the guard, because its rows
 would be rows nothing runs. It fails, naming the row, when:
 
@@ -1070,8 +1076,9 @@ new):
 - `enscribe import <file>` — Quarto / LaTeX / DOCX → HTML, or canonical `.emd`
   (`--emd`). Every format through Pandoc's readers; Quarto and R Markdown with the
   Quarto table ("Which table reads a file").
-- `enscribe export <file> --to <quarto|latex|docx>` — `.emd` → the target format.
-  Every format through Pandoc's writers (#536).
+- `enscribe export <file> --to <quarto|latex>` — `.emd` → the target format, for
+  every format through Pandoc's tree and Pandoc's writer ("Export through Pandoc's
+  tree"). A format joins `--to` with a writer and rows of its own (DOCX: #189).
 
 Both run on the same eHTML model as every other enscribe operation, so an
 imported document is indistinguishable from a hand-authored one once it lands.

@@ -61,7 +61,8 @@ import { INTERCHANGE, meetsSelector, isMainRow } from '@enscribejs/ehtml/interch
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, isMainRow } from '../src/pandoc-import.js';
+import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, BLOCK_KINDS, PANDOC_API_VERSION } from '../src/pandoc-import.js';
+import { enscribeView, GATE_GAPS, exportPandocTree } from '../src/pandoc-export.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
