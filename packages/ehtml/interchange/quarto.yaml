@@ -1,0 +1,31 @@
+# The disposition table of Quarto (#491, #187 slice 4): the conventions Quarto lays on Pandoc's tree.
+#
+# The design of record is notes/specs/interchange.md, "The Quarto table", "`extends`", "`reader`" and
+# "`labels`". Quarto reads a `.qmd` with Pandoc's Markdown reader and lays its conventions on the tree
+# Pandoc returns, so this table extends the table of Pandoc's tree (`pandoc.yaml`) and holds only those
+# conventions; every row of Pandoc's tree applies as it stands. A `.qmd` and an `.Rmd` are read by it.
+#
+# Compiled by packages/ehtml/build/generate-data-module.js with the other tables, and held to the
+# importer by packages/cli/test/interchange-rows.test.js, which runs this table's own rows from the
+# trees Pandoc made of their examples, read with `reader` (packages/cli/test/make-pandoc-trees.mjs).
+
+format: quarto
+name: Quarto
+
+extends: pandoc
+
+# Quotation marks and dashes as typed: Enscribe's typography sets them on the page, as Quarto's does
+# (ruled on #187, 2026-12-10). The ids Pandoc gives headings are kept, as Quarto's reading keeps them: an
+# author's links point at them (notes/specs/interchange.md, "`reader`").
+reader: markdown-smart
+
+frames:
+  import:
+    body: |
+      Alpha bravo.
+
+      {example}
+
+      Charlie delta.
+
+import: []

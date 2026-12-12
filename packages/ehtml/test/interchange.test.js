@@ -4,7 +4,7 @@
 //   1. THE COMPILE CHECKS, each provoked. A small valid set of files (an invented format with
 //      both lists, and a pair joined by `extends`) compiles with no error; then one change at a
 //      time makes it false, and the check the spec numbers must name the row. The checks of
-//      `extends` are provoked here only: no real file uses `extends` yet.
+//      `extends` that the Quarto table does not provoke are provoked here.
 //   2. THE REAL TABLES: the compiled module the generator wrote (src/interchange.js) holds the
 //      JATS table with both lists, and the vocabulary's `jats_counterpart` field agrees with the
 //      main export rows, or the element is on the list of known differences.
@@ -78,6 +78,8 @@ function valid() {
       format: 'ext',
       name: 'A format that extends base',
       extends: 'base',
+      reader: 'markdown-smart-auto_identifiers',
+      labels: { 'fig-': 'fig:', 'tbl-': 'tab:', 'eq-': 'eqn:' },
       frames: { import: { body: '{example}' } },
       import: [
         { id: 'callout', from: 'Div.callout-note', example: '::: {.callout-note}\nx\n:::', disposition: 'maps', to: 'aside[type=note]' },
@@ -202,6 +204,27 @@ provoke('a frame with `{example}` twice', 11, (f) => { f.alpha.frames.export.met
 // 12 — extends.
 provoke('`extends` naming a file that does not exist', 12, (f) => { f.ext.extends = 'gamma'; }, { file: 'ext' });
 provoke('`extends` naming a file that itself extends', 12, (f) => { f.base.extends = 'alpha'; f.ext.extends = 'base'; }, { file: 'ext' });
+
+// 13 — reader and labels: a file's own, only in a file that extends another; labels one to one.
+provoke('`reader` in a file that extends no other', 13, (f) => { f.base.reader = 'markdown'; }, { file: 'base' });
+provoke('`labels` in a file that extends no other', 13, (f) => { f.base.labels = { 'fig-': 'fig:' }; }, { file: 'base' });
+provoke('a `reader` that Pandoc\'s -f could not take', 13, (f) => { f.ext.reader = 'markdown smart'; }, { file: 'ext' });
+provoke('`labels` that is not a map of strings', 13, (f) => { f.ext.labels = ['fig-', 'fig:']; }, { file: 'ext' });
+provoke('`labels` with a value that is not a string', 13, (f) => { f.ext.labels = { 'fig-': 3 }; }, { file: 'ext' });
+provoke('`labels` with an empty prefix', 13, (f) => { f.ext.labels = { '': 'fig:' }; }, { file: 'ext' });
+provoke('`labels` giving two of the format\'s prefixes one Enscribe prefix', 13, (f) => { f.ext.labels = { 'fig-': 'fig:', 'figure-': 'fig:' }; }, { file: 'ext' });
+provoke('`labels` with a prefix of the format that begins with another', 13, (f) => { f.ext.labels = { 'fig-': 'fig:', 'fig-sub-': 'sub:' }; }, { file: 'ext' });
+provoke('`labels` with an Enscribe prefix that begins with another', 13, (f) => { f.ext.labels = { 'fig-': 'fig:', 'sub-': 'fig:sub:' }; }, { file: 'ext' });
+provoke('`labels` with an Enscribe prefix that does not end with a colon', 13, (f) => { f.ext.labels = { 'fig-': 'fig' }; }, { file: 'ext' });
+
+// reader and labels reach the compiled table, and are not inherited.
+{
+  const { tables } = compile(valid());
+  check('the compiled table carries its `reader` and its `labels`',
+    tables.ext.reader === 'markdown-smart-auto_identifiers' && tables.ext.labels?.['tbl-'] === 'tab:');
+  check('a table that names no `reader` or `labels` has none in its compiled form',
+    tables.base.reader === undefined && tables.base.labels === undefined);
+}
 
 // extends: the extending file's row overrides the base row with the same `from` and `variant`;
 // the base's other rows apply as they are.

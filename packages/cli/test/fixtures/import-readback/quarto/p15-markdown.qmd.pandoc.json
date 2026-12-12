@@ -1,6 +1,6 @@
 {
  "pandoc": "3.6.3",
- "from": "markdown",
+ "from": "markdown-smart",
  "source-sha256": "f79839ce52178faea56a7432745904ae816f3111d77c636611ee39f7cdd335e3",
  "tree": {
   "pandoc-api-version": [
@@ -184,25 +184,15 @@
     "t": "Para",
     "c": [
      {
-      "t": "Quoted",
-      "c": [
-       {
-        "t": "DoubleQuote"
-       },
-       [
-        {
-         "t": "Str",
-         "c": "Double"
-        },
-        {
-         "t": "Space"
-        },
-        {
-         "t": "Str",
-         "c": "quoted"
-        }
-       ]
-      ]
+      "t": "Str",
+      "c": "\"Double"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "quoted\""
      },
      {
       "t": "Space"
@@ -215,25 +205,15 @@
       "t": "Space"
      },
      {
-      "t": "Quoted",
-      "c": [
-       {
-        "t": "SingleQuote"
-       },
-       [
-        {
-         "t": "Str",
-         "c": "single"
-        },
-        {
-         "t": "Space"
-        },
-        {
-         "t": "Str",
-         "c": "quoted"
-        }
-       ]
-      ]
+      "t": "Str",
+      "c": "'single"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "quoted'"
      },
      {
       "t": "Space"
@@ -247,7 +227,7 @@
      },
      {
       "t": "Str",
-      "c": "–"
+      "c": "--"
      },
      {
       "t": "Space"
@@ -275,7 +255,7 @@
      },
      {
       "t": "Str",
-      "c": "—"
+      "c": "---"
      },
      {
       "t": "Space"
@@ -296,7 +276,7 @@
      },
      {
       "t": "Str",
-      "c": "dash…"
+      "c": "dash..."
      },
      {
       "t": "Space"

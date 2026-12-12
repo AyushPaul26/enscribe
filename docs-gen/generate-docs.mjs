@@ -414,7 +414,11 @@ function buildInterchangeEmd() {
   out += 'A format that Pandoc reads (Markdown, Quarto, R Markdown, LaTeX, Word and the rest) is imported through Pandoc\'s tree: by the rows of the table of Pandoc\'s tree, and by those of a table of its own, where it has one.\n\n';
   out += 'A construct is named the way the tables name it: an element, then a test of its attributes or classes in brackets. `note[position=margin]` is a `<note>` whose `position` is `margin`; `Div.callout-note` is a node with the class `callout-note`. "After a round trip" is what comes back when the export is imported again: it **maps** only when the same construct comes back and the two documents render the same.\n\n';
 
-  for (const [format, t] of Object.entries(INTERCHANGE)) {
+  for (const [format, compiled] of Object.entries(INTERCHANGE)) {
+    // A table's own rows: those a table inherits are listed with the table they come from ("`extends`",
+    // notes/specs/interchange.md). A table with no rows of its own lists nothing.
+    const t = { ...compiled, export: (compiled.export ?? []).filter((r) => !r.inherited), import: (compiled.import ?? []).filter((r) => !r.inherited) };
+    if (!t.export.length && !t.import.length) continue;
     out += `<section | ${t.name}>\n\n`;
     if (t.export?.length) {
       out += `<sub-section | From Enscribe to ${formatLabel(format)}>\n\n`;

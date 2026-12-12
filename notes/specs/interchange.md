@@ -15,10 +15,10 @@ fidelity demands full control. Interchange is a *feature* — a set
 of conveniences for moving between enscribe and the tools authors already use — not
 the mission. The mission is rich documents that render as HTML.
 
-## Two engines, and why the choice differs by format
+## Pandoc, for every format but JATS
 
-Interchange uses two distinct engines, picked per format by a single principle:
-**does enscribe already speak the format's substrate?**
+JATS is read and written natively (above). Every other format is read and written
+through Pandoc, Quarto included:
 
 - **Pandoc bridge** — for formats enscribe cannot parse natively. Pandoc is the
   universal document converter, with mature readers and writers for LaTeX and
@@ -26,22 +26,25 @@ Interchange uses two distinct engines, picked per format by a single principle:
   does the format parsing. Writing a LaTeX or DOCX parser from scratch would be
   wasted effort — pandoc already did it. enscribe already ships the import half of
   this (`enscribe import`, the pandoc bridge); the export half is the new work.
-- **Direct mapping** — for Quarto only. Quarto source (`.qmd`) is
-  pandoc-flavored Markdown plus a set of extensions, and **enscribe already parses
-  Markdown** (it is one of enscribe's three authoring registers). So enscribe is
-  uniquely positioned to handle `.qmd` *directly*: its Markdown register covers the
-  prose, and Quarto's extensions map onto enscribe constructs that already exist.
+- **Quarto and R Markdown are read through Pandoc too,** with a table of their own
+  (ruled on #187, 2026-12-10). Quarto itself reads a `.qmd` with Pandoc's Markdown
+  reader and lays its conventions on the tree Pandoc returns: `@fig-x` reaches Quarto
+  as a citation whose key starts with `fig-`, an equation's label as the text
+  `{#eq-x}` after it. So what a `.qmd` means is what Pandoc's reader returns for it,
+  and Quarto's conventions are rows of the Quarto table (`quarto.yaml`, which
+  `extends` the table of Pandoc's tree). Enscribe's own Markdown register is not
+  Pandoc's Markdown, so it is not used to read a `.qmd`.
 
-The split is not arbitrary. **Round-trip requires the direct engine, and only
-Quarto rounds trips.** Pandoc is a *converter*: it normalizes and reflows source on
-output — it does not preserve source form. A `.qmd → pandoc → .qmd` pass is
-therefore not faithful (heading styles, emphasis markers, wrapping, and ordering
-all drift). Faithful round-trip needs source-form-aware handling, which the direct
-reader/writer provides and pandoc structurally cannot. So:
+**Round trip is promised for Quarto only, and is judged by the document.** Pandoc is a
+*converter*: it normalizes and reflows source on output, and no import keeps the
+author's characters either (the canonical tree does not hold them; `lift` writes
+Enscribe's normal form). So the `.qmd` that comes back is one Quarto renders as the
+same document, row by row, where the row maps in both directions ("The four
+dispositions"); its text is Pandoc's normal form of the author's file. So:
 
 | Format | Import | Export | Round-trip | Engine |
 |---|---|---|---|---|
-| Quarto | yes | yes | **yes (the target)** | direct |
+| Quarto | yes | yes | **yes (the target)** | pandoc, with the Quarto table |
 | LaTeX | yes (lossy) | yes (lossy) | no | pandoc |
 | DOCX | yes (content) | yes (content) | no | pandoc |
 
@@ -55,6 +58,13 @@ selector cannot say. The table holds what is true of Pandoc's tree for every for
 Pandoc reads. A format that lays conventions of its own on the tree (Quarto's callouts
 and cross-reference prefixes, LaTeX's theorem environments, R Markdown's labels)
 states them in a table of its own, which names this one with `extends: pandoc`.
+
+**Which table reads a file.** A file of a format with a table of its own is read by
+that table, with the reader the table names (`reader`, "A file"): a `.qmd` and an
+`.Rmd` by the Quarto table. Any other file is read by the table of Pandoc's tree, with
+the reader its extension names (`EXT_TO_FORMAT`, beside the call to Pandoc). A reader
+given by hand (`--from`) is read by the table of Pandoc's tree: the author has chosen
+how the file is read.
 
 The importer reads its rules from the table: its code states no mapping. Where a case
 depends on what a node holds or where it sits, the code decides it and names the row
@@ -166,7 +176,8 @@ form, so that comparing the two renders shows the loss.
 ### Where the tables live, and who reads them
 
 The tables are under `packages/ehtml/interchange/`, one YAML file per format
-(`jats.yaml`; `pandoc.yaml`, the table of Pandoc's tree). The table states what the language has a home for in another format,
+(`jats.yaml`; `pandoc.yaml`, the table of Pandoc's tree; `quarto.yaml`, which extends
+it). The table states what the language has a home for in another format,
 so it belongs to the language package. The `ehtml` generator compiles every file
 into one module of its own, `packages/ehtml/src/interchange.js`, beside `data.js`,
 under the same freshness check (`check-data-fresh`). The package exports it as
@@ -195,6 +206,8 @@ the JATS exporter (#496), the JATS importer (#513), the Pandoc importer
 format: jats                 # the file's name, once; the prefix of its config keys (jats-<key>)
 name: JATS 1.3 and BITS 2.0  # how the page names it
 extends: pandoc              # optional; see "extends" below
+reader: markdown-smart                    # optional, with extends; see "reader" below
+labels: { 'fig-': 'fig:', … }             # optional, with extends; see "labels" below
 frames:                      # where an example sits, per direction; {example} occurs once
   export: { body: "<meta type=article>\n<title | Probe>\n</meta>\n\n{example}\n", … }
   import: { body: "<?xml …?><article>…<body>\n{example}\n</body></article>\n", … }
@@ -267,7 +280,7 @@ A selector names a node and tests its attributes. It has six forms, on every sid
 | `.class` | a class | `Div.callout-note` |
 | `[attr]` | the attribute is present | `fig[alt]` |
 | `[attr=value]` | it has this value | `note[position=margin]`, `fig[numbered=false]` |
-| `[attr^=value]` | its value starts with this | `Cite[id^=fig-]` |
+| `[attr^=value]` | its value starts with this | `a[href^=#]` |
 | `[attr>=number]` | the value is a whole number, and at least this | `Header[level>=4]` |
 
 On the Enscribe side the attributes are an element's kwargs, its boolean flags
@@ -280,7 +293,9 @@ carries with no attribute syntax: `level` (`Header`), `type` (`Math`, `Quoted`),
 `title` (`Link`, `Image`; a title that is empty is absent). A field wins over a
 key-value attribute of the same name: `## Methods {level=5}` is seen with `level` 2.
 An entry of the document's metadata is a node named `Meta` whose attribute `key` is
-the entry's key (`Meta[key=title]`). The importer exports the one function that gives
+the entry's key (`Meta[key=title]`), and the document itself is a node named `Pandoc`
+(the name of the type of the whole tree), with no attributes: a row keyed by it says
+what every document of a format sets ("The Quarto table"). The importer exports the one function that gives
 this view of a node (`pandocView`), and the guard imports it, so it is stated once. A value is written bare, or in double quotes when it holds a space or
 `]`. No value holds a double quote: a quoted value ends at the next one, and no row
 needs one.
@@ -302,8 +317,8 @@ variants.
 
 The selector is not Enscribe's own tag-opener syntax (`<note #id .class
 position=margin>`), although that also writes an element with classes and
-attributes, for three reasons. The tag opener has no prefix test (`Cite[id^=fig-]`
-is how Quarto's `@fig-x` is recognised) and no presence test: a bare word in the
+attributes, for three reasons. The tag opener has no prefix test (`a[href^=#]`
+says that an internal link's address begins with `#`) and no presence test: a bare word in the
 opener is a positional or a flag. And it would give foreign names Enscribe's
 meaning: `Div.callout-note` and `boxed-text[content-type=marginnote]` are not
 Enscribe tags, and a JATS attribute such as `xlink:href` is not a kwarg.
@@ -375,9 +390,14 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   nothing. A row whose case is that its node stands alone in a paragraph or a tight block
   (`math-display-alone`, `image-alone`) takes in that paragraph, which takes no row, and
   the node stands in its place; "alone" is read on the paragraph as its nodes stand once
-  mapped, so a span round the node does not count. A paragraph that would hold nothing
-  is not made, as the parser makes none. Which parts of a kind a builder takes in is
-  stated once, beside the builder, in the converter.
+  mapped, so a span round the node does not count. A row whose case is that a label is
+  written as words after its node, where Pandoc leaves it as text (Quarto's
+  `math-display-label`: `{#eq-x}` after display mathematics, with only space between;
+  `table-caption-label`: `{#tbl-x}` at the end of a table's caption), takes in that
+  label and the space before it: they take no row, are not words of the paragraph or the
+  caption, and do not count against "alone"; the label is the node's id. A paragraph that
+  would hold nothing is not made, as the parser makes none. Which parts of a kind a
+  builder takes in is stated once, beside the builder, in the converter.
 
 So the order is computed from the rows alone. A level-2 heading written
 `## Methods {.unnumbered key="value"}` meets four rows of the table of Pandoc's tree:
@@ -436,9 +456,66 @@ once. The rules:
 - a row's example sits in a frame of its own file: a row inherited from the extended
   file keeps that file's frames, and the compiled row names the file it comes from;
 - `limit: reader` is allowed only in a file that extends another or is extended:
-  a format with a direct converter (JATS) has no outside reader.
+  a format with a direct converter (JATS) has no outside reader;
+- `reader` and `labels` are a file's own: only a file that extends another has them,
+  and neither is inherited.
 
-The page for a format shows its rows with the extended file's.
+The converter loads the extending file's rows with those it inherits, and decides the
+cases of both: a case is named by a row of a table it loads, and every row with a
+`variant` in a table it loads has its case ("How rows combine on one node"). The guard
+runs an extending file's own rows, each example in a frame of that file and read with
+its `reader`; a row it inherits is run in the file it comes from. The page lists an
+extending file's own rows, with its reader and its labels, under the format's name,
+after the file it extends.
+
+### `reader`
+
+`reader` names the Pandoc reader that reads the format, with its extensions, as Pandoc
+takes it after `-f`. It reads the format's files, and the examples of the file's own
+rows in every frame that is read as Markdown ("The table of Pandoc's tree"). Without it,
+the format is read as the table it extends reads (Pandoc's Markdown for an example, the
+extension's reader for a file: `markdown` for a `.qmd`). The Quarto table reads with
+`markdown-smart` (ruled on #187, 2026-12-10): Pandoc does not turn quotation marks and
+dashes into its own nodes, which Enscribe's typography sets on the page as Quarto's
+does. It keeps the ids Pandoc gives headings the author wrote none for (the
+`auto_identifiers` extension, which Quarto's own reading keeps): an author links to
+them, by address (`[the methods](#methods)`) or by Pandoc's short form (`[Methods]`),
+whose address Pandoc fills from the id, so a reader without them would leave such a
+link pointing nowhere, and the short form with no address at all. (The 2026-12-10
+ruling also turned the extension off; the review of this slice's part 2 found the
+links it breaks, 2026-12-12.)
+
+### `labels`
+
+A format whose ids carry their kind in a prefix of their own states the pairs once, as
+a map from the format's prefix to Enscribe's. Quarto writes `fig-river` where Enscribe
+writes `fig:river`:
+
+```yaml
+labels:
+  'fig-': 'fig:'
+  'tbl-': 'tab:'
+  'eq-': 'eqn:'
+  'sec-': 'sec:'
+```
+
+It is the one statement of the renaming, and it reads both ways. Reading the format,
+an id that begins with one of the format's prefixes is written with Enscribe's in its
+place and the rest kept (`tbl-otters` becomes `tab:otters`); writing the format, an id
+that begins with one of Enscribe's prefixes is written with the format's
+(`tab:otters` becomes `tbl-otters`). Only the prefix is renamed, whatever element
+carries the id: an `<appendix>` whose id is `sec:x` is reached by `<ref @sec:x>`, which
+prints "Section A", as Quarto's PDF prints a reference to an appendix. The renaming holds for every id a converter
+writes, every reference's target and the address of every link to an id (`#sec-x`), so
+that a reference and a link still reach their target. An id that begins with no prefix
+of the map is written as it stands, both ways. Which citations are references is a
+row of the format's table, whose case reads this map ("The Quarto table").
+
+So that each direction undoes the other, the map is one to one: the format's prefixes
+are different from one another, and so are Enscribe's; no prefix begins with another
+prefix of the same side; and each of Enscribe's prefixes ends with `:`, the form of an
+Enscribe label (check 13). The guard holds each of Enscribe's prefixes to the
+prefixes a `<ref>` knows (`ref.md`), since the compiler does not read the engine.
 
 ### The table of Pandoc's tree
 
@@ -467,21 +544,27 @@ choices: a choice is a format's, in its own table.
   make (a table's foot rows, a figure of several images); `tree` is Pandoc's tree
   itself, as JSON, read as it stands, for the two family rows, whose kinds no reader
   makes, and for a shape only a reader of another format makes (a short caption, which
-  Pandoc's LaTeX reader gives); every other frame is read as Markdown. `cited` is the body
+  Pandoc's LaTeX reader gives); every other frame is read as Markdown, with the
+  `reader` of the file the row is in, where it names one (`markdown-smart`
+  for the Quarto table's rows). `cited` is the body
   of a document that names its bibliography (`probe.bib`, which the guard writes beside
   the example), for the citations' rows: a citation prints from its library. A `tree` frame is valid JSON with its
   example empty, so a `tree` example is a whole list of blocks.
 - **Pandoc makes each example's tree once,** through the one call to Pandoc, and the
   tree is stored beside the guard (`packages/cli/test/interchange-pandoc-trees.json`)
   with the Pandoc that made it, the reader, and the hash of the framed example: the
-  read-back guard's stored trees, keyed by row. `make-pandoc-trees.mjs` makes and
+  read-back guard's stored trees, keyed by the table and the row (a row of an extending
+  file is keyed by that file, so that its tree, read with that file's reader, is not a
+  tree of the file it extends). `make-pandoc-trees.mjs` makes and
   remakes them, so the guard runs with no Pandoc. When the trees are made again with a
   newer Pandoc, a changed tree shows in the stored file; a row whose example no longer
   holds its `from`, or whose output changed, fails its check; and a kind no row names
   fails the completeness check (below).
 - **The importer's cases are held to the rows.** Each row with a `variant` has one case
-  in the importer's code, named by the row's `id`, and each case names such a row; the
-  importer refuses to load otherwise. A main row's example meets no variant row of its
+  in the importer's code, named by the row's `id`, and each case names such a row of a
+  table the importer loads (the table of Pandoc's tree, and each table that extends it);
+  the importer refuses to load otherwise. A table is loaded with the cases of its own
+  rows and of those it inherits. A main row's example meets no variant row of its
   kind, so every case has an example on which it does not hold.
 - **What a table's cells take.** A cell takes no row: it is part of its table, which is
   built from its rows by `table` and its variants. What a cell holds does take rows. A
@@ -522,7 +605,10 @@ choices: a choice is a format's, in its own table.
   `header-nested`'s paragraph. (An abstract may hold sections; sections an importer
   builds in one are folded into a paragraph when the page is rendered, #635.)
   `<library>` stands in `<data>`, the one element whose content the vocabulary lets hold
-  it, at the end of the document, one `<library>` for each file named. No
+  it, at the end of the document, one `<library>` for each file named. Every setting the
+  rows give (the document's row, `Pandoc`, and an entry whose row decides `<config>`)
+  is written in one `<config>`, right after `<meta>` (first, when there is no `<meta>`),
+  holding them all; an entry's setting wins over the document's for the same key. No
   `<bibliography>` is written: the pipeline places the list of references itself.
   `<meta>` is written only when it holds something, as `<meta type=article>`. An entry
   whose element holds a line gives it its inlines, or a string's text; a list gives one
@@ -551,6 +637,38 @@ choices: a choice is a format's, in its own table.
   (`library-load: could not load library source "…": …`), and finishes. The import names
   only the files the document names: it does not look for a `.bib` the document does
   not name, as Pandoc does not.
+
+### The Quarto table
+
+`quarto.yaml` extends the table of Pandoc's tree and reads with
+`markdown-smart` (`reader`). It holds Quarto's conventions, each as
+Quarto's own filters find it in Pandoc's tree (Quarto 1.8.27); a `.qmd` and an `.Rmd`
+are read by it.
+
+- **The document.** Quarto numbers an equation, a figure or a table only when it
+  carries a label, and a reference prints Quarto's word, with its capital ("Figure 1").
+  The row keyed by the document, `Pandoc`, sets both in the document's `<config>`:
+  `number-equations=labeled` and the same for figures and tables, and
+  `ref-prefix-fig=Figure` and the same for tables, equations and sections. The words are
+  the default of the choice of reference words (ruled on #187, 2026-12-10; its value
+  `source` since 2026-12-11), which the `quarto-choices` slice turns into a flag and a pin.
+- **Labels.** `labels` renames Quarto's prefixes `fig-`, `tbl-`, `eq-` and `sec-`. A kind
+  Quarto names that Enscribe gives no target here yet (a theorem, a callout, a listing)
+  joins the map with the rows that make its target.
+- **References.** A citation each of whose keys is a label (its prefix is one of the
+  map's; a key written with a capital, `@Fig-x`, is read with a small letter, as Quarto
+  looks it up) is a reference: one `<ref>` for each key, separated by commas, as Quarto
+  prints several. Written `[-@x]`, it prints the number alone (`format=number`). Words
+  of the author's beside a key (`[Fig. @x]`) are not kept: the reference prints its own
+  word, and the row says so (#502). A citation that mixes labels and works stays a
+  citation.
+- **A label written as words.** `{#eq-x}` after display mathematics, with only space
+  between (Quarto reads only an id that starts `eq-` there), and `{#tbl-x}` at the end
+  of a table's caption are the equation's and the table's ids, taken in ("How rows
+  combine on one node").
+- **Front matter.** `number-sections` and `toc` are the settings of the same name, in
+  the document's `<config>`. A key with no row of its own is reported as the table of
+  Pandoc's tree reports one.
 
 ### The checks, when the tables are compiled
 
@@ -587,10 +705,15 @@ The generator refuses to write the module, naming the file and the row, when:
 10. a row with `round-trip: maps` has a `back` that is not its own `from` element;
 11. a row's `frame` is not a frame of its direction, or a frame holds `{example}`
     other than once;
-12. `extends` names a file that does not exist, or one that itself extends another.
+12. `extends` names a file that does not exist, or one that itself extends another;
+13. `reader` or `labels` is in a file that extends no other; `reader` is not a word
+    Pandoc's `-f` could take (a name, then `+` or `-` extensions); `labels` is not a map
+    of strings, has an empty prefix, gives two of the format's prefixes or two of
+    Enscribe's the same value, has a prefix that begins with another prefix of the same
+    side, or has an Enscribe prefix that does not end with `:`.
 
-No file uses `extends` yet, so the checks of `extends` are provoked with test data
-only.
+The Quarto table extends the table of Pandoc's tree. A check that its file does not
+provoke (a file that extends one that extends another) is provoked with test data.
 
 ### The guard
 
@@ -599,6 +722,9 @@ in its frame, through `export-jats` or `import-jats`. A row of Pandoc's tree is 
 from its stored tree, which takes the place of the call to Pandoc: through the
 importer, and the one function that writes an imported tree as source (what `import
 --emd` writes); the guard reads that source back as the JATS rows' output is read. A
+row of a table that extends Pandoc's (the Quarto table) is run the same way, through
+the importer reading by that table; the guard runs the table's own rows, and the rows
+it inherits in the table they come from ("`extends`"). A
 table whose format has no converter in the guard fails the guard, because its rows
 would be rows nothing runs. It fails, naming the row, when:
 
@@ -761,30 +887,28 @@ construction: it states the boundary rather than implying completeness.
 
 Quarto and enscribe share the RMarkdown lineage, so the **document models align**:
 sections, floats, cross-references, citations, code chunks, and frontmatter all
-have natural enscribe counterparts. The direct engine maps:
+have natural enscribe counterparts. The contract is the Quarto table, which extends the
+table of Pandoc's tree ("The Quarto table"), and its published form is the page "What
+translates". As designed on #187 (2026-12-10), and built where the table has the row:
 
-- **Prose** — via enscribe's existing Markdown register.
-- **Cross-references** (`@fig-x` / `#fig-x`) → enscribe's colon-id reference
-  resolution.
-- **Callouts** (`::: {.callout-note}` …) → `<aside type=note>` (the callout
-  taxonomy already exists).
-- **Frontmatter** (YAML) → `<config>` (flat) and the structured **data block**
-  (config-as-data, #134) — Quarto's `title:` / `bibliography:` / `format:` land on
-  exactly the `<meta>` / `<config>` / data surfaces enscribe just settled.
-- **Code chunks** + chunk options (`#| echo: false`) → `<code>` with the
-  execution/display kwargs (the runnable-code model — `run` / `echo` / `output`).
-- **Project model** (`_quarto.yml`, multi-file) → the **master-document** system:
-  a Quarto project maps onto an enscribe master document almost one-to-one.
+- **Prose** — Pandoc's reading of it, mapped by the rows of Pandoc's tree; not
+  Enscribe's Markdown register.
+- **Cross-references** — `@fig-x` and its kin become `<ref @fig:x>`, the prefixes
+  renamed by `labels`. `#fig-x` is a label, not a reference.
+- **Callouts** (`::: {.callout-note}` …) → `<aside type=note>`, with two choices
+  (`callout-important`, `callout-collapse`).
+- **Front matter** (YAML) → `<meta>`, `<config>` and `<library src>`. A key with no
+  Enscribe setting is reported; carrying such keys in one data block, to be written
+  back on export, is ruled (Q4 on #187) and not built. The structured data block of
+  #134 is not needed.
+- **Code cells** and their `#|` options → an inert listing that keeps the cell as
+  written (IX-Q2). Nothing runs. The vocabulary has no execution kwargs.
+- **Project model** (`_quarto.yml`, multi-file) → the **master-document** system,
+  in a later slice.
 
-The round-trip correctness model mirrors `lift` / `lower`: parse `.qmd` to the
-canonical eHTML form, and serialize back so that a directly-authored document
-survives the trip. Round-trip is expected to be *lossless for the constructs in
-the contract*, not for arbitrary Quarto — see the open forks for the v1 coverage
-line.
-
-That config-as-data, master-document, and runnable-code all map onto Quarto's
-core surfaces is why Quarto round-trip is tractable: most of the target already
-exists in enscribe. Those subsystems landing first is the precondition.
+A round trip is lossless for the rows that map in both directions, not for arbitrary
+Quarto (IX-Q1). Reading an article needs none of config-as-data, the master document
+or runnable code; only a Quarto project needs the master document.
 
 ### LaTeX — lossy both directions (pandoc)
 
@@ -810,9 +934,10 @@ The CLI surface (the existing `enscribe import` bridge is the foundation; export
 new):
 
 - `enscribe import <file>` — Quarto / LaTeX / DOCX → HTML, or canonical `.emd`
-  (`--emd`). Quarto via the direct reader; LaTeX / DOCX via the pandoc bridge.
+  (`--emd`). Every format through Pandoc's readers; Quarto and R Markdown with the
+  Quarto table ("Which table reads a file").
 - `enscribe export <file> --to <quarto|latex|docx>` — `.emd` → the target format.
-  Quarto via the direct writer; LaTeX / DOCX via the pandoc bridge.
+  Every format through Pandoc's writers (#536).
 
 Both run on the same eHTML model as every other enscribe operation, so an
 imported document is indistinguishable from a hand-authored one once it lands.
@@ -933,8 +1058,7 @@ the input or retry, and a feature Pandoc lacks is fixed upstream.
 - **master-document** — Quarto projects map here.
 - **runnable code (future)** — Quarto code-chunk options map onto the
   execution/display kwargs; until that ships, imported chunks degrade to inert
-  `<code>` listings (the chunk options are preserved as a deferred concern — see
-  the open forks).
+  `<code>` listings (IX-Q2, answered).
 - **`<html-passthrough>` (#37)** — not used on import: a raw node Pandoc hands over
   leaves a visible marker and a warning (IX-Q1, ruled on #187), unless the table of
   Pandoc's tree gives it a form (an HTML comment; a LaTeX math environment).
@@ -944,16 +1068,14 @@ the input or retry, and a feature Pandoc lacks is fixed upstream.
 Decisions owed before the feature is built; each is a discussion item in GitHub
 Issues, decided there, not here.
 
-- **IX-Q1 — Quarto v1 extension coverage.** Quarto's extension surface is large and
-  evolving (shortcodes, conditional content, crossref kinds, layout attributes).
-  Which subset is in the v1 round-trip contract, and what is the policy for an
-  out-of-contract construct on import (preserve as a classed passthrough, or
-  diagnose-and-drop)? The contract must name its boundary.
-- **IX-Q2 — code-chunk mapping before runnable code exists.** Runnable code is a
-  future subsystem. Until it ships, how does an imported Quarto chunk render — an
-  inert listing with its options stored for later, or a flagged "execution not yet
-  supported" block? This sets whether early Quarto round-trip is lossless for
-  chunk *options* even when it can't execute them.
+- **IX-Q1 — Quarto v1 extension coverage.** *Answered* on #187 (2026-12-10): neither a
+  classed passthrough nor a silent drop. Content always comes through in the nearest
+  form that reads back, with a warning; a construct with no content to keep leaves a
+  loss mark (`<lost>`) and a warning; a setting is listed once in the run's report. The
+  boundary of the contract is the table.
+- **IX-Q2 — code-chunk mapping before runnable code exists.** *Answered* on #187
+  (2026-12-10): an inert listing that keeps the cell as written, its `#|` option lines
+  in its body, written back as a cell on export. An executed mode is not designed.
 - **IX-Q3 — export form decisions.** For LaTeX export, which document class /
   template assumptions are baked in vs configurable? For DOCX export, which
   reference styling (a default `reference.docx`) ships? These are projection

@@ -1,6 +1,6 @@
 {
  "pandoc": "3.6.3",
- "from": "markdown",
+ "from": "markdown-smart",
  "source-sha256": "deedbbfbf6d62de4186fef7cc249a6f45e1c12718177b943a32f47301cbcba8a",
  "tree": {
   "pandoc-api-version": [
@@ -887,25 +887,7 @@
          },
          {
           "t": "Str",
-          "c": "{tbl-colwidths="
-         },
-         {
-          "t": "Quoted",
-          "c": [
-           {
-            "t": "DoubleQuote"
-           },
-           [
-            {
-             "t": "Str",
-             "c": "[75,25]"
-            }
-           ]
-          ]
-         },
-         {
-          "t": "Str",
-          "c": "}"
+          "c": "{tbl-colwidths=\"[75,25]\"}"
          }
         ]
        }
