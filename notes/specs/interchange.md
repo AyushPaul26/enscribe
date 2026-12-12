@@ -119,7 +119,10 @@ paper.emd
   guard reads them in. The render's own run of the same document (the route `render`
   takes, as `export-jats` reads its document, #576) gives what only the pipeline
   computes: the words each `<ref>` prints, from the one function that makes them
-  (`computeRefText`), and the run's own messages, which reach the seam with the
+  (`computeRefText`); whether it numbered each construct (`computedNumber`, the one
+  decision of numbering.js, read by the node's place in the source, which both trees
+  are parsed from; a node it cannot be matched to counts as numbered, so a loss is
+  said rather than missed); and the run's own messages, which reach the seam with the
   export's.
 - **The rows.** The exporter reads its rules from the table, as the importer does: its
   code states no mapping. A node's view is what a selector sees of a canonical node
@@ -135,11 +138,13 @@ paper.emd
   (display math on its own line) is wrapped in a `Para`. Text becomes Pandoc's text
   (`Str`, `Space`, `SoftBreak`), as the importer reads it. An element of the metadata
   becomes an entry of the tree's metadata (`Meta[key=…]`), not a block.
-- **A node's id is kept**, whatever row decides, as the importer keeps one: on the
-  node it becomes, where that kind holds an id (an `Attr`: `Header`, `Div`, `Span`,
-  `CodeBlock`, `Code`, `Link`, `Image`, `Table`, `Figure`); else by an anchor round it,
-  a `Span` with the id in a line or a `Div` with the id as a block, holding what the
-  node becomes (an equation, a paragraph, a note). No row names an anchor, so an id
+- **A node's id and classes are kept**, whatever row decides, as the importer keeps an
+  id: on the node it becomes, where that kind holds them (an `Attr`: `Header`, `Div`,
+  `Span`, `CodeBlock`, `Code`, `Link`, `Image`, `Table`, `Figure`), after the classes
+  the rows set; else by an anchor round it, a `Span` in a line or a `Div` as a block,
+  with the id and the classes, holding what the node becomes (an equation, a
+  paragraph, a note, a term of a definition list). An id on an element of the
+  metadata has no place in Pandoc's metadata: its row reports it. No row names an anchor, so an id
   never ties with another row of its kind. A reference to the construct then reaches
   it in every writer (Pandoc's LaTeX writer writes the id as a `\label`). A node that
   becomes its words (`text`) keeps its id the same way, round them; a node that becomes
@@ -153,6 +158,13 @@ paper.emd
   same account as the import's ("Import loss accounting"): the same message said again
   is printed once, with its count (`pandoc-export:dropped`). What Pandoc says while
   writing reaches the seam in Pandoc's words (`pandoc-export:pandoc-warning`).
+- **The metadata.** An element of `<meta>` becomes an entry of Pandoc's metadata, built
+  from what it holds: an author from its `<name>` (what else it holds takes rows of its
+  own, and a line of it follows the name), the keywords one item for each, split at the
+  commas between them, an abstract its blocks. A key Pandoc holds once (`title`,
+  `date`, …) given by two elements stops the export with one line, since the second
+  would replace the first in silence; a date of another kind (`type=submission`) is
+  not the document's date, and its row leaves it out and says so.
 - **Where it goes.** To standard output, or to the file `-o` names.
 
 ## Import loss accounting (#412 — placeholders + the complete account)
@@ -785,6 +797,17 @@ does a listed pair whose row is gone. The first reason is a fact the guard sees,
 is checked: a pair listed as having no words of its own, whose construct has some,
 fails. The list is checked apart from the registry, which excuses a failing row, not
 a wrong entry on the list.
+
+**The attributes the export rows read.** For the export list of the table of Pandoc's
+tree, every attribute the vocabulary declares for an element is tested by one of its
+export rows (in `from`), read by one (a presence test of `to`), or named on a list in
+the guard with the reason it is neither: the exporter reads it itself (a link's
+address), the gate lifts it into a child with rows of its own (a box's `title=`), its
+element's main row names it in its message, its element is left out whole, the
+pipeline makes its element, the element waits for a later part of the exporter, it
+has no effect on the page, or the render's own run decides it. A name a row now covers,
+or one the vocabulary no longer declares, fails, so the list only shrinks and no
+attribute an author writes is passed over in silence.
 
 **Valid output.** Every export output is validated against the format's schema: for
 JATS, the JATS 1.3 and BITS 2.0 DTDs in `packages/cli/dtd`, with `xmllint`, as the
