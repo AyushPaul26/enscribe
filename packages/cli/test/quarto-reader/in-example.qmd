@@ -1,0 +1,11 @@
+Words before.
+
+````markdown
+A cell, shown:
+
+```{r}
+x <- 1
+```
+````
+
+Words after.

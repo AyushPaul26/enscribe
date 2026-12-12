@@ -53,7 +53,7 @@ export function run_tests() {
     assert.equal(detectFormat('paper.tex'), 'latex');
     // A .qmd is read by the Quarto table, with its reader (notes/specs/interchange.md, "Which table
     // reads a file"; ruled on #187, 2026-12-10: quotes and dashes as typed).
-    assert.equal(detectFormat('slides.qmd'), 'markdown-smart');
+    assert.equal(detectFormat('slides.qmd'), 'quarto.lua-smart');
     assert.equal(detectFormat('slides.qmd'), INTERCHANGE.quarto.reader, 'the reader is the Quarto table\'s own');
     assert.equal(tableFor('slides.qmd'), 'quarto');
     assert.equal(tableFor('notes.md'), 'pandoc', 'a plain Markdown file is read by the table of Pandoc\'s tree');

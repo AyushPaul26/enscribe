@@ -18,6 +18,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, meetsSelector, excludeEachOther } from '@enscribejs/ehtml/interchange';
@@ -265,8 +266,25 @@ export function detectFormat(inputPath, override) {
 // `custom/` folder of Pandoc's data folder.
 const CUSTOM_READER = /^(.+\.lua)((?:[+-][A-Za-z0-9_]+)*)$/;
 
+/** The folder of the readers the importer ships (interchange.md, "A reader the importer ships"). */
+const SHIPPED_READERS = join(dirname(fileURLToPath(import.meta.url)), 'readers');
+
 /**
- * The reader as the caller meant it, for Pandoc running in `folder` (the input's). A custom reader's
+ * The file of a reader the importer ships, for a custom reader named by a file name alone
+ * (`quarto.lua-smart`, the Quarto table's), or null. A name with a folder (`./quarto.lua`) is the
+ * caller's, as any other custom reader is (readerFromCaller). So a table names its reader by a name
+ * that holds on every machine, and a stored tree records that name.
+ */
+export function shippedReader(fromFormat) {
+  const m = CUSTOM_READER.exec(fromFormat);
+  if (!m || m[1] !== basename(m[1])) return null;
+  const file = join(SHIPPED_READERS, m[1]);
+  return existsSync(file) ? file : null;
+}
+
+/**
+ * The reader as the caller meant it, for Pandoc running in `folder` (the input's). A reader the
+ * importer ships, named by its file name alone, is its file (shippedReader). A custom reader's
  * relative path that is found from the caller's folder is given to Pandoc relative to `folder`,
  * computed between real folders so that a symlinked folder still resolves; the reader keeps the file
  * name it was given, so a link named `x.lua` stays a reader by Pandoc's rule. One not found from the
@@ -275,7 +293,10 @@ const CUSTOM_READER = /^(.+\.lua)((?:[+-][A-Za-z0-9_]+)*)$/;
  */
 function readerFromCaller(fromFormat, folder) {
   const m = CUSTOM_READER.exec(fromFormat);
-  if (!m || isAbsolute(m[1]) || !existsSync(m[1])) return fromFormat;
+  if (!m) return fromFormat;
+  const shipped = shippedReader(fromFormat);
+  if (shipped) return shipped + m[2];
+  if (isAbsolute(m[1]) || !existsSync(m[1])) return fromFormat;
   return relative(realpathSync(folder), join(realpathSync(dirname(resolve(m[1]))), basename(m[1]))) + m[2];
 }
 

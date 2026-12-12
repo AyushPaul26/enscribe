@@ -1,0 +1,9 @@
+Words that look like the reader's own: enscribecell1e, enscribecellq, enscribeshortcode2e and enscribeshortcodeq.
+
+`enscribecell1e` in code.
+
+```{r}
+x <- 1 # enscribecell1e
+```
+
+A shortcode {{< meta title >}} beside enscribeshortcode1e.
