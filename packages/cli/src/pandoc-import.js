@@ -333,6 +333,9 @@ export function writePandoc(tree, writer, { options = [], cwd = process.cwd(), l
 // the mapper reads a node's content with it. It is Pandoc's definition, not a translation: what a
 // kind of node becomes is a row of packages/ehtml/interchange/pandoc.yaml.
 
+/** The version of Pandoc's types this schema states (pandoc-types 1.23, Pandoc 3.0 on): a tree the exporter writes names it. */
+export const PANDOC_API_VERSION = Object.freeze([1, 23, 1]);
+
 const BLOCKS = 'Block';
 const INLINES = 'Inline';
 /** kind → (content) → [[family, nodes]]: each list of nodes the kind holds, with its family. */
@@ -452,10 +455,10 @@ export function pandocView(node) {
 // Enscribe's elements in `to`. The only code that names a row is CASES, one case for each row with a
 // variant.
 
-/** Attributes every Pandoc node with an `Attr` takes: its id, and any key-value attribute. */
-const ATTR_KINDS = new Set(['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table', 'Figure']);
+/** The kinds of node that carry an `Attr`: an id, classes, key-value attributes. */
+export const PANDOC_ATTR_KINDS = new Set(['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table', 'Figure']);
 /** The fields a kind carries with no attribute syntax (pandocView reads them). */
-const FIELDS = {
+export const PANDOC_FIELDS = {
   Header: ['level'], Math: ['type'], Quoted: ['type'], RawBlock: ['format'], RawInline: ['format'],
   OrderedList: ['start', 'style', 'delim'], Cite: ['mode'], Link: ['target', 'title'], Image: ['target', 'title'], Meta: ['key'],
 };
@@ -467,7 +470,7 @@ const FIELDS = {
  */
 export const PANDOC_SIDE = Object.freeze({
   key: (name) => name,
-  takesAttribute: (kind, name) => (FIELDS[kind] ?? []).includes(name) || ATTR_KINDS.has(kind),
+  takesAttribute: (kind, name) => (PANDOC_FIELDS[kind] ?? []).includes(name) || PANDOC_ATTR_KINDS.has(kind),
 });
 
 /**
@@ -660,7 +663,7 @@ function wordsOf(nodes) {
   return out;
 }
 /** Pandoc's block kinds (pandoc-types 1.23). */
-const BLOCK_KINDS = new Set(['Plain', 'Para', 'LineBlock', 'CodeBlock', 'RawBlock', 'BlockQuote', 'OrderedList', 'BulletList',
+export const BLOCK_KINDS = new Set(['Plain', 'Para', 'LineBlock', 'CodeBlock', 'RawBlock', 'BlockQuote', 'OrderedList', 'BulletList',
   'DefinitionList', 'Header', 'HorizontalRule', 'Table', 'Figure', 'Div']);
 /** Words as they read in a line: each run of space one space, none at the ends. */
 const line = (s) => s.replace(/\s+/g, ' ').trim();

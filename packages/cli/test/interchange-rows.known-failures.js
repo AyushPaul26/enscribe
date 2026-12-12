@@ -14,6 +14,14 @@ export const ROUND_TRIP_CHECKS = ['round trip', 'back'];
 
 // CLASSES: the root of each kind of failure, where it is, and the issue that removes it.
 export const CLASSES = {
+  E1: {
+    root: 'packages/cli/src/pandoc-export.js — the exporter refuses, in one line, a construct whose builder comes with part 2 of pandoc-export (NOT_EXPORTED_YET: a table, a figure, a citation and its library, inline SVG, display math with an environment, a book; and a minipage, whose content it does not read yet), so the row is not run past the converter',
+    owner: 'pandoc-export part 2 (#536)',
+  },
+  E2: {
+    root: 'packages/ehtml/build/interchange.js, check 9 — an export that loses what the render does not show (an equation\'s number, which the import computes again; a note\'s type) gives back a document that renders the same, so its round trip maps; check 9 refuses `round-trip: maps` on a `degrades` export, so the row says `degrades` and the guard sees it map',
+    owner: 'Found while building pandoc-export (#536): a question for Ariel',
+  },
   B1: {
     root: 'packages/ehtml/elements/bib-entry.md — the vocabulary declares a generated element `<bib-entry>` (and a plugin, enscribeBibEntryRegistration, that does not exist); nothing makes it: no tree holds a bib-entry node and the render holds no <bib-entry> (the bibliography renders each entry as <div class="csl-entry">), so the row\'s `from` is found nowhere',
     owner: 'bib-entry-not-made (#544)',
@@ -48,6 +56,31 @@ export const CLASSES = {
 
 // KNOWN_FAILURES: "<format> <list> <row id>" → check → the classes that block it.
 export const KNOWN_FAILURES = {
+  // The export rows of Pandoc's tree (#536).
+  'pandoc export bib-entry': { from: ['B1'] },
+  'pandoc export note-type': { 'round trip': ['E2'] },
+  'pandoc export display-math': { 'round trip': ['E2'] },
+  'pandoc export math': { 'round trip': ['E2'] },
+  'pandoc export minipage': { converter: ['E1'] },
+  'pandoc export display-math-environment': { converter: ['E1'] },
+  'pandoc export cite': { converter: ['E1'] },
+  'pandoc export bibliography': { converter: ['E1'] },
+  'pandoc export data': { converter: ['E1'] },
+  'pandoc export library': { converter: ['E1'] },
+  'pandoc export fig': { converter: ['E1'] },
+  'pandoc export figure': { converter: ['E1'] },
+  'pandoc export table': { converter: ['E1'] },
+  'pandoc export svg': { converter: ['E1'] },
+  'pandoc export book': { converter: ['E1'] },
+  'pandoc export book-title': { converter: ['E1'] },
+  'pandoc export book-subtitle': { converter: ['E1'] },
+  'pandoc export book-front': { converter: ['E1'] },
+  'pandoc export book-body': { converter: ['E1'] },
+  'pandoc export book-back': { converter: ['E1'] },
+  'pandoc export book-part': { converter: ['E1'] },
+  'pandoc export book-part-title': { converter: ['E1'] },
+  'pandoc export book-part-subtitle': { converter: ['E1'] },
+
   'jats export bib-entry': { from: ['B1'] },
   'jats export a-internal': { 'round trip': ['M1'], back: ['M1'] },
   'jats export abbr': { to: ['X2'], 'round trip': ['X2', 'M1'], back: ['X2', 'M1'] },

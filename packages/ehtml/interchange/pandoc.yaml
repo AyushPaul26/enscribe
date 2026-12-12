@@ -1,6 +1,7 @@
-# The disposition table of Pandoc's tree (#491, #187 slice 3): what each kind of node Pandoc
+# The disposition table of Pandoc's tree (#491, #187 slice 3, #536): what each kind of node Pandoc
 # returns becomes in Enscribe, for every format Pandoc reads (Markdown, Quarto, R Markdown, LaTeX,
-# DOCX, and the rest).
+# DOCX, and the rest); and what each Enscribe construct becomes in Pandoc's tree, for every format
+# Pandoc writes (the export list, at the end, keyed by the Enscribe construct as the JATS table's is).
 #
 # The design of record is notes/specs/interchange.md, "The table of Pandoc's tree" and "How rows
 # combine on one node". Compiled by packages/ehtml/build/generate-data-module.js into
@@ -22,13 +23,40 @@
 # a paragraph (Pandoc reads a front matter only when its first line is not blank); the guard compares
 # a row's output with its frame's, so no row counts them.
 #
-# When the importer comes to do what a row says, the guard fails on its registered failure ("now
-# holds"): delete the entry in the same commit.
+# An export row's example is Enscribe source in an export frame. The guard runs it through the
+# exporter's first two steps, which give the tree `enscribe export` hands Pandoc's writer, so it needs
+# no Pandoc; its round trip is that tree through the importer. A class on a Div or a Span is a hook,
+# not a form ("What a row records"), so a construct Pandoc's tree holds only as a class degrades. A
+# node's id is kept on the node it becomes where that kind holds an id, else by an anchor round it.
+#
+# When the importer or the exporter comes to do what a row says, the guard fails on its registered
+# failure ("now holds"): delete the entry in the same commit.
 
 format: pandoc
-name: Pandoc's tree (every format Pandoc reads)
+name: Pandoc's tree (every format Pandoc reads and writes)
 
 frames:
+  export:
+    body: |
+      <meta type=article>
+      <title | Probe>
+      </meta>
+
+      {example}
+    meta: |
+      <meta type=article>
+      <title | Probe>
+      {example}
+      </meta>
+
+      Alpha bravo.
+    book: |
+      <meta type=book>
+      <title | Probe Book>
+      </meta>
+
+      {example}
+    whole: "{example}"
   import:
     body: |
       Alpha bravo.
@@ -913,3 +941,1813 @@ import:
     example: '{"t":"Para","c":[{"t":"Str","c":"Text"},{"t":"ProbeInline","c":[]}]}'
     disposition: none
     message: An inline node of a kind this table has no row for is not imported; a marker stands in its place.
+
+export:
+
+  # ── Inline formatting ────────────────────────────────────────────────────────────────────────────
+  - id: a
+    from: a
+    example: |-
+      See <a https://example.org/docs | the documentation> now.
+    disposition: maps
+    to: Link[target]
+    back: a
+    round-trip: maps
+  - id: a-title
+    from: a[title]
+    example: |-
+      See <a href=https://example.org/docs title="The docs" | the documentation> now.
+    disposition: maps
+    to: Link[target][title]
+    back: a
+    round-trip: maps
+  - id: abbr
+    from: abbr
+    example: |-
+      The <abbr title="Document Object Model" | DOM> is an API.
+    disposition: degrades
+    to: text
+    message: "An abbreviation's expansion is not written; its words are."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: b
+    from: b
+    example: |-
+      Alpha <b | bold> bravo.
+    disposition: maps
+    to: Strong
+    back: b
+    round-trip: maps
+  - id: b-type
+    from: b[type=keyword]
+    example: |-
+      The keyword <b type=keyword | recursion> is fundamental.
+    disposition: degrades
+    to: Strong
+    message: "The `type` of `<b>` is not written."
+    limit: format
+    back: b
+    round-trip: degrades
+  - id: em
+    from: em
+    example: |-
+      Alpha <em | emphasized> bravo.
+    disposition: maps
+    to: Emph
+    back: i
+    round-trip: degrades
+    note: "Pandoc's tree has one `Emph` for `<em>` and `<i>`, so `<i>` comes back, as from JATS."
+  - id: i
+    from: i
+    example: |-
+      Alpha <i | italic> bravo.
+    disposition: maps
+    to: Emph
+    back: i
+    round-trip: maps
+  - id: i-type
+    from: i[type=taxonomic]
+    example: |-
+      The species is <i type=taxonomic | Loxodonta africana>.
+    disposition: degrades
+    to: Emph
+    message: "The `type` of `<i>` is not written."
+    limit: format
+    back: i
+    round-trip: degrades
+  - id: kbd
+    from: kbd
+    example: |-
+      Press <kbd | Ctrl+C> to copy.
+    disposition: degrades
+    to: text
+    message: "Keyboard keys are not marked; their words are written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: output
+    from: output
+    example: |-
+      The function returns <output | 42> for the test input.
+    disposition: degrades
+    to: text
+    message: "A program's output is not marked; its words are written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: q
+    from: q
+    example: |-
+      She said <q | hello> in passing.
+    disposition: maps
+    to: Quoted[type=DoubleQuote]
+    back: q
+    round-trip: maps
+  - id: q-cite
+    from: q[cite]
+    example: |-
+      She said <q cite=https://example.com/source | hello> in passing.
+    disposition: degrades
+    to: Quoted[type=DoubleQuote]
+    message: "A quotation's source address is not written."
+    limit: format
+    back: q
+    round-trip: degrades
+  - id: s
+    from: s
+    example: |-
+      The price is <s | fifty> now forty.
+    disposition: maps
+    to: Strikeout
+    back: s
+    round-trip: maps
+  - id: samp
+    from: samp
+    example: |-
+      The command prints <samp | Hello, world!> to stdout.
+    disposition: degrades
+    to: text
+    message: "Sample output is not marked; its words are written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: strong
+    from: strong
+    example: |-
+      Alpha <strong | strongly emphasized> bravo.
+    disposition: maps
+    to: Strong
+    back: b
+    round-trip: degrades
+    note: "Pandoc's tree has one `Strong` for `<strong>` and `<b>`, so `<b>` comes back."
+  - id: sub
+    from: sub
+    example: |-
+      Water is H<sub | 2>O.
+    disposition: maps
+    to: Subscript
+    back: sub
+    round-trip: maps
+  - id: sup
+    from: sup
+    example: |-
+      The 1<sup | st> edition.
+    disposition: maps
+    to: Superscript
+    back: sup
+    round-trip: maps
+  - id: term
+    from: term
+    example: |-
+      An <term | eigenvector> is a non-zero vector.
+    disposition: degrades
+    to: text
+    message: "A term is not marked; its words are written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: u
+    from: u
+    example: |-
+      Alpha <u | underlined> bravo.
+    disposition: maps
+    to: Underline
+    back: u
+    round-trip: maps
+  - id: u-type
+    from: u[type=misspelling]
+    example: |-
+      The author wrote <u type=misspelling | recieve> in the original.
+    disposition: degrades
+    to: Underline
+    message: "The `type` of `<u>` is not written."
+    limit: format
+    back: u
+    round-trip: degrades
+  - id: var
+    from: var
+    example: |-
+      The function takes a parameter <var | n>.
+    disposition: degrades
+    to: text
+    message: "A variable is not marked; its words are written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: span
+    from: span
+    example: |-
+      Alpha <span class="hl">bravo</span> charlie.
+    disposition: degrades
+    to: text
+    message: "A tag Enscribe does not know is written as its words."
+    limit: format
+    back: text
+    round-trip: degrades
+    vocabulary: "not an element: a tag the vocabulary does not hold (`<span>` left it in #334)"
+
+  # ── Code ─────────────────────────────────────────────────────────────────────────────────────────
+  - id: inline-code
+    from: inline-code
+    example: |-
+      The function is `factorial`.
+    disposition: maps
+    to: Code
+    back: inline-code
+    round-trip: maps
+  - id: code
+    from: code
+    example: |-
+      Alpha <code language=python | x = 1> bravo.
+    disposition: maps
+    to: Code
+    back: code
+    round-trip: maps
+    note: "Its language is the code's first class; `<code>` with no language comes back as `inline-code`."
+  - id: code-block
+    from: code-block
+    example: |-
+      Alpha.
+
+      <code-block python>
+      print("hello, world")
+      print(2)
+      </code-block>
+
+      Bravo.
+    disposition: maps
+    to: CodeBlock
+    back: code-block
+    round-trip: maps
+    note: "Its language is the code block's first class, and its id is kept."
+
+  # ── The document and its metadata ────────────────────────────────────────────────────────────────
+  - id: article
+    from: article
+    example: |-
+      Alpha bravo.
+    disposition: maps
+    to: Pandoc
+    back: article
+    round-trip: maps
+  - id: article-front
+    from: article-front
+    frame: meta
+    example: |-
+      <author | Jane Goodall>
+    disposition: maps
+    to: Meta
+    back: article-front
+    round-trip: maps
+    note: "The front matter is the tree's metadata."
+  - id: article-body
+    from: article-body
+    example: |-
+      Alpha bravo.
+    disposition: maps
+    to: Pandoc
+    back: article-body
+    round-trip: maps
+    note: "The body is the tree's blocks."
+  - id: article-back
+    from: article-back
+    example: |-
+      Alpha<note | A note.> bravo.
+    disposition: maps
+    to: Pandoc
+    back: article-back
+    round-trip: maps
+    note: "The notes and the list of references stand where each writer places them."
+  - id: meta
+    from: meta
+    example: |-
+      Alpha bravo.
+    disposition: maps
+    to: Meta
+    back: meta
+    round-trip: maps
+  - id: title
+    from: title
+    example: |-
+      Alpha bravo.
+    disposition: maps
+    to: Meta[key=title]
+    back: title
+    round-trip: maps
+  - id: title-in-box
+    from: title
+    variant: "outside `<meta>`: the title of a box"
+    example: |-
+      <aside title="Heads up" | The body of the box.>
+    disposition: degrades
+    to: Para
+    message: "A box's title is written as a paragraph at its head."
+    limit: format
+    back: p
+    round-trip: degrades
+  - id: article-title
+    from: article-title
+    example: |-
+      Alpha bravo.
+    disposition: maps
+    to: Meta[key=title]
+    back: article-title
+    round-trip: maps
+  - id: subtitle
+    from: subtitle
+    frame: meta
+    example: |-
+      <subtitle | A Multi-Year Field Study>
+    disposition: maps
+    to: Meta[key=subtitle]
+    back: subtitle
+    round-trip: maps
+  - id: article-subtitle
+    from: article-subtitle
+    frame: meta
+    example: |-
+      <subtitle | A Multi-Year Field Study>
+    disposition: maps
+    to: Meta[key=subtitle]
+    back: article-subtitle
+    round-trip: maps
+  - id: author
+    from: author
+    frame: meta
+    example: |-
+      <author | Jane Goodall>
+    disposition: maps
+    to: Meta[key=author]
+    back: author
+    round-trip: maps
+    note: "One item of the list of authors for each `<author>`."
+  - id: name
+    from: name
+    frame: meta
+    example: |-
+      <author>
+      <name | Jane Goodall>
+      </author>
+    disposition: maps
+    to: Meta[key=author]
+    back: author
+    round-trip: degrades
+    note: "The author's name is the item; `<author | …>` comes back."
+  - id: affiliation
+    from: affiliation
+    frame: meta
+    example: |-
+      <author>
+      <name | Jane Goodall>
+      <affiliation | Gombe Stream Research Centre>
+      </author>
+    disposition: none
+    message: "An author's affiliation is not written: Pandoc's tree gives it no field."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: email
+    from: email
+    frame: meta
+    example: |-
+      <author>
+      <name | Jane Goodall>
+      <email | jane@example.org>
+      </author>
+    disposition: none
+    message: "An author's email is not written: Pandoc's tree gives it no field."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: orcid
+    from: orcid
+    frame: meta
+    example: |-
+      <author>
+      <name | Jane Goodall>
+      <orcid | 0000-0002-1825-0097>
+      </author>
+    disposition: none
+    message: "An author's ORCID is not written: Pandoc's tree gives it no field."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: editor
+    from: editor
+    frame: meta
+    example: |-
+      <editor | The Editor>
+    disposition: none
+    message: "An editor is not written: Pandoc's tree gives editors no field."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: date
+    from: date
+    frame: meta
+    example: |-
+      <date | 2024-03-15>
+    disposition: maps
+    to: Meta[key=date]
+    back: date
+    round-trip: maps
+  - id: date-type
+    from: date[type=submission]
+    frame: meta
+    example: |-
+      <date type=submission | 2023-11-01>
+    disposition: degrades
+    to: Meta[key=date]
+    message: "A date's type is not written: Pandoc's tree has one date."
+    limit: format
+    back: date
+    round-trip: degrades
+  - id: publication-date
+    from: publication-date
+    frame: meta
+    example: |-
+      <publication-date | 2024-03-15>
+    disposition: maps
+    to: Meta[key=date]
+    back: date
+    round-trip: degrades
+  - id: doi
+    from: doi
+    frame: meta
+    example: |-
+      <doi | 10.1234/example.2024>
+    disposition: none
+    message: "A DOI is not written: Pandoc's tree gives it no field."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: keywords
+    from: keywords
+    frame: meta
+    example: |-
+      <keywords | elephants, conservation, climate>
+    disposition: maps
+    to: Meta[key=keywords]
+    back: keywords
+    round-trip: maps
+    note: "One item of the list for each keyword."
+  - id: lang
+    from: lang
+    frame: meta
+    example: |-
+      <lang | fr-CA>
+    disposition: maps
+    to: Meta[key=lang]
+    back: lang
+    round-trip: maps
+  - id: license
+    from: license
+    frame: meta
+    example: |-
+      <license href="https://creativecommons.org/licenses/by/4.0/" | CC BY 4.0>
+    disposition: none
+    message: "A licence is not written: Pandoc's tree gives it no field."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: subject
+    from: subject
+    frame: meta
+    example: |-
+      <subject | Ecology of large mammals>
+    disposition: maps
+    to: Meta[key=subject]
+    round-trip: none
+    note: "Pandoc's LaTeX writer gives it to the PDF's subject; no import row reads it back."
+  - id: version
+    from: version
+    frame: meta
+    example: |-
+      <version | 1.0.0>
+    disposition: none
+    message: "A version is not written: Pandoc's tree gives it no field."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: abstract-type
+    from: abstract[type]
+    frame: meta
+    example: |-
+      <abstract type=structured | Background and methods.>
+    disposition: degrades
+    to: Meta[key=abstract]
+    message: "An abstract's type is not written."
+    limit: format
+    back: abstract
+    round-trip: degrades
+  - id: abstract
+    from: abstract
+    frame: meta
+    example: |-
+      <abstract | This paper presents new evidence about elephants.>
+    disposition: maps
+    to: Meta[key=abstract]
+    back: abstract
+    round-trip: degrades
+    note: "The import writes an abstract at the head of the body, not in `<meta>`."
+  - id: config
+    from: config
+    example: |-
+      <config number-sections />
+
+      <section | One>
+
+      Text of one.
+    disposition: none
+    message: "A setting is not written: Pandoc's tree has none of Enscribe's settings."
+    report: summary
+    limit: format
+    round-trip: none
+
+  # ── Sections ─────────────────────────────────────────────────────────────────────────────────────
+  - id: section
+    from: section
+    example: |-
+      <section | Introduction>
+
+      The paper begins here.
+    disposition: maps
+    to: Header[level=1]
+    back: section
+    round-trip: maps
+    note: "Its id is kept."
+  - id: section-unnumbered
+    from: section[numbered=false]
+    example: |-
+      <section -numbered | Acknowledgments>
+
+      Thanks.
+    disposition: maps
+    to: Header[level=1].unnumbered
+    back: section
+    round-trip: maps
+  - id: section-unlisted
+    from: section[listed=false]
+    example: |-
+      <section -listed | Acknowledgments>
+
+      Thanks.
+    disposition: maps
+    to: Header[level=1].unlisted
+    back: section
+    round-trip: maps
+  - id: section-type
+    from: section[sec-type]
+    example: |-
+      <section sec-type=methods | Methods>
+
+      Text.
+    disposition: degrades
+    to: Header[level=1]
+    message: "A section's type is not written."
+    limit: format
+    back: section
+    round-trip: degrades
+  - id: section-numbering
+    from: section[numbering-style]
+    example: |-
+      <section numbering-style=roman | Introduction>
+
+      Text.
+    disposition: degrades
+    to: Header[level=1]
+    message: "A section's numbering style is not written."
+    limit: format
+    back: section
+    round-trip: degrades
+  - id: section-title
+    from: section-title
+    example: |-
+      <section | Introduction>
+
+      The paper begins here.
+    disposition: maps
+    to: Header
+    back: section-title
+    round-trip: maps
+  - id: section-subtitle
+    from: section-subtitle
+    example: |-
+      <section | Methods>
+      <section-subtitle | How we did it>
+
+      Text.
+    disposition: degrades
+    to: Para
+    message: "A section's subtitle is written as a paragraph under its heading."
+    limit: format
+    back: p
+    round-trip: degrades
+  - id: sub-section
+    from: sub-section
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Quantitative analysis>
+
+      Sub-section content.
+    disposition: maps
+    to: Header[level=2]
+    back: sub-section
+    round-trip: maps
+  - id: sub-section-unnumbered
+    from: sub-section[numbered=false]
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section -numbered | Aside>
+
+      More.
+    disposition: maps
+    to: Header[level=2].unnumbered
+    back: sub-section
+    round-trip: maps
+  - id: sub-section-unlisted
+    from: sub-section[listed=false]
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section -listed | Aside>
+
+      More.
+    disposition: maps
+    to: Header[level=2].unlisted
+    back: sub-section
+    round-trip: maps
+  - id: sub-section-type
+    from: sub-section[sec-type]
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section sec-type=results | Counts>
+
+      More.
+    disposition: degrades
+    to: Header[level=2]
+    message: "A section's type is not written."
+    limit: format
+    back: sub-section
+    round-trip: degrades
+  - id: sub-section-numbering
+    from: sub-section[numbering-style]
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section numbering-style=alpha | Counts>
+
+      More.
+    disposition: degrades
+    to: Header[level=2]
+    message: "A section's numbering style is not written."
+    limit: format
+    back: sub-section
+    round-trip: degrades
+  - id: sub-section-title
+    from: sub-section-title
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Quantitative analysis>
+
+      Sub-section content.
+    disposition: maps
+    to: Header
+    back: sub-section-title
+    round-trip: maps
+  - id: sub-section-subtitle
+    from: sub-section-subtitle
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Quantitative analysis>
+      <sub-section-subtitle | By count>
+
+      More.
+    disposition: degrades
+    to: Para
+    message: "A section's subtitle is written as a paragraph under its heading."
+    limit: format
+    back: p
+    round-trip: degrades
+  - id: sub-sub-section
+    from: sub-sub-section
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section | Regression>
+
+      Detail.
+    disposition: maps
+    to: Header[level=3]
+    back: sub-sub-section
+    round-trip: maps
+  - id: sub-sub-section-unnumbered
+    from: sub-sub-section[numbered=false]
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section -numbered | Regression>
+
+      Detail.
+    disposition: maps
+    to: Header[level=3].unnumbered
+    back: sub-sub-section
+    round-trip: maps
+  - id: sub-sub-section-unlisted
+    from: sub-sub-section[listed=false]
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section -listed | Regression>
+
+      Detail.
+    disposition: maps
+    to: Header[level=3].unlisted
+    back: sub-sub-section
+    round-trip: maps
+  - id: sub-sub-section-type
+    from: sub-sub-section[sec-type]
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section sec-type=results | Regression>
+
+      Detail.
+    disposition: degrades
+    to: Header[level=3]
+    message: "A section's type is not written."
+    limit: format
+    back: sub-sub-section
+    round-trip: degrades
+  - id: sub-sub-section-numbering
+    from: sub-sub-section[numbering-style]
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section numbering-style=alpha | Regression>
+
+      Detail.
+    disposition: degrades
+    to: Header[level=3]
+    message: "A section's numbering style is not written."
+    limit: format
+    back: sub-sub-section
+    round-trip: degrades
+  - id: sub-sub-section-title
+    from: sub-sub-section-title
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section | Regression>
+
+      Detail.
+    disposition: maps
+    to: Header
+    back: sub-sub-section-title
+    round-trip: maps
+  - id: sub-sub-section-subtitle
+    from: sub-sub-section-subtitle
+    example: |-
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section | Regression>
+      <sub-sub-section-subtitle | Least squares>
+
+      Detail.
+    disposition: degrades
+    to: Para
+    message: "A section's subtitle is written as a paragraph under its heading."
+    limit: format
+    back: p
+    round-trip: degrades
+
+  # ── Prose blocks ─────────────────────────────────────────────────────────────────────────────────
+  - id: p
+    from: p
+    example: |-
+      A simple paragraph.
+    disposition: maps
+    to: Para
+    back: p
+    round-trip: maps
+  - id: blockquote
+    from: blockquote
+    example: |-
+      <blockquote | A short quotation.>
+    disposition: maps
+    to: BlockQuote
+    back: blockquote
+    round-trip: maps
+  - id: blockquote-cite
+    from: blockquote[cite]
+    example: |-
+      <blockquote cite=https://example.com/source | A short quotation.>
+    disposition: degrades
+    to: BlockQuote
+    message: "A quotation's source address is not written."
+    limit: format
+    back: blockquote
+    round-trip: degrades
+  - id: blockquote-type
+    from: blockquote[type]
+    example: |-
+      <blockquote type=epigraph | Not all those who wander are lost.>
+    disposition: degrades
+    to: BlockQuote
+    message: "A quotation's type is not written."
+    limit: format
+    back: blockquote
+    round-trip: degrades
+  - id: quote
+    from: quote
+    example: |-
+      <quote | A short quotation.>
+    disposition: maps
+    to: BlockQuote
+    back: blockquote
+    round-trip: maps
+  - id: list
+    from: list
+    example: |-
+      <list>
+      <li> alpha
+      <li> bravo
+      </list>
+    disposition: maps
+    to: BulletList
+    back: list
+    round-trip: maps
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: list-ordered
+    from: list[ordered=true]
+    example: |-
+      3. alpha
+      4. bravo
+    disposition: maps
+    to: OrderedList[start][style]
+    back: list
+    round-trip: maps
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+    note: "Its start and its number style are kept."
+  - id: list-marker
+    from: list
+    variant: "a bullet list with a `marker=`"
+    example: |-
+      <list marker=square>
+      <li> alpha
+      <li> bravo
+      </list>
+    disposition: degrades
+    to: BulletList
+    message: "A bullet list's marker is not written: Pandoc's tree has one bullet."
+    limit: format
+    back: list
+    round-trip: degrades
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+  - id: dl
+    from: dl
+    example: |-
+      <dl>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </dl>
+    disposition: maps
+    to: DefinitionList
+    back: dl
+    round-trip: maps
+  - id: dt
+    from: dt
+    example: |-
+      <dl>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </dl>
+    disposition: maps
+    to: DefinitionList
+    back: dt
+    round-trip: maps
+    note: "A term of its list."
+  - id: dd
+    from: dd
+    example: |-
+      <dl>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </dl>
+    disposition: maps
+    to: DefinitionList
+    back: dd
+    round-trip: maps
+    note: "A definition of its list."
+  - id: glossary
+    from: glossary
+    example: |-
+      <glossary>
+      <glossary-entry #term:enscribe>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </glossary-entry>
+      </glossary>
+    disposition: degrades
+    to: Div.glossary
+    message: "Pandoc's tree has no glossary: it is written as a block marked `glossary`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: dl
+    round-trip: degrades
+  - id: glossary-entry
+    from: glossary-entry
+    example: |-
+      <glossary>
+      <glossary-entry #term:enscribe>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </glossary-entry>
+      </glossary>
+    disposition: maps
+    to: DefinitionList
+    back: dl
+    round-trip: degrades
+    note: "A term and its definition, its id kept as an anchor round them; a definition list comes back."
+  - id: hr
+    from: hr
+    example: |-
+      Alpha.
+
+      <hr />
+
+      Bravo.
+    disposition: maps
+    to: HorizontalRule
+    back: hr
+    round-trip: maps
+  - id: hr-type
+    from: hr[type=scene-break]
+    example: |-
+      Alpha.
+
+      <hr type=scene-break />
+
+      Bravo.
+    disposition: degrades
+    to: HorizontalRule
+    message: "A break's type is not written."
+    limit: format
+    back: hr
+    round-trip: degrades
+  - id: br
+    from: br
+    example: |-
+      Line one  
+      line two.
+    disposition: maps
+    to: LineBreak
+    round-trip: none
+    vocabulary: "#481: a hard break has no vocabulary file; `<br />` becomes one"
+    note: "The importer joins the two lines (`line-break`)."
+  - id: comment
+    from: comment
+    example: |-
+      Alpha.
+
+      <!-- a comment -->
+
+      Bravo.
+    disposition: maps
+    to: RawBlock[format=html]
+    back: comment
+    round-trip: maps
+    vocabulary: "not an element: an HTML comment, kept in the source and hidden on render"
+  - id: comment-inline
+    from: comment
+    variant: "inside a line"
+    example: |-
+      Alpha <!-- a comment --> bravo.
+    disposition: maps
+    to: RawInline[format=html]
+    back: comment
+    round-trip: maps
+    vocabulary: "not an element: an HTML comment, kept in the source and hidden on render"
+  - id: details
+    from: details
+    example: |-
+      <details>
+      <summary | More background>
+      Additional context for the curious reader.
+      </details>
+    disposition: degrades
+    to: Div.details
+    message: "Pandoc's tree has no disclosure: it is written as a block marked `details`, always open."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: summary
+    from: summary
+    example: |-
+      <details>
+      <summary | More background>
+      Additional context for the curious reader.
+      </details>
+    disposition: degrades
+    to: Para
+    message: "A disclosure's summary is written as a paragraph."
+    limit: format
+    back: p
+    round-trip: degrades
+
+  # ── Notes ────────────────────────────────────────────────────────────────────────────────────────
+  - id: note
+    from: note
+    example: |-
+      Some text<note | A substantive note about the text.> and more.
+    disposition: maps
+    to: Note
+    back: note
+    round-trip: maps
+  - id: note-margin
+    from: note[position=margin]
+    example: |-
+      A definition<note position=margin | A margin note.> and more.
+    disposition: degrades
+    to: Note
+    message: "A margin note is written as a footnote."
+    limit: format
+    back: note
+    round-trip: degrades
+  - id: note-margin-placement
+    from: note[placement=margin]
+    example: |-
+      A definition<note placement=margin | A margin note.> and more.
+    disposition: degrades
+    to: Note
+    message: "A margin note is written as a footnote."
+    limit: format
+    back: note
+    round-trip: degrades
+  - id: note-end
+    from: note[placement=end]
+    example: |-
+      A claim<note placement=end | An endnote.> and more.
+    disposition: maps
+    to: Note
+    back: note
+    round-trip: maps
+    note: "Pandoc's tree has one kind of note, and each writer places it; `placement` does not come back."
+  - id: note-end-position
+    from: note[position=end]
+    example: |-
+      A claim<note position=end | An endnote.> and more.
+    disposition: maps
+    to: Note
+    back: note
+    round-trip: maps
+    note: "Pandoc's tree has one kind of note, and each writer places it; `position` does not come back."
+  - id: note-type
+    from: note[type]
+    example: |-
+      A claim<note type=editorial | An editor's note.> and more.
+    disposition: degrades
+    to: Note
+    message: "A note's type is not written."
+    limit: format
+    back: note
+    round-trip: degrades
+  - id: note-list
+    from: note-list
+    example: |-
+      Some text<note | A substantive note about the text.> and more.
+    disposition: maps
+    to: Note
+    back: note-list
+    round-trip: maps
+    note: "Each writer collects the notes."
+  - id: endnotes
+    from: endnotes
+    example: |-
+      Some text<note | A note.> and more.
+
+      <endnotes />
+
+      After the notes.
+    disposition: none
+    message: "The place of the notes is not written: each format places them itself."
+    report: summary
+    limit: format
+    round-trip: none
+
+  # ── Boxes and theorems ───────────────────────────────────────────────────────────────────────────
+  - id: aside
+    from: aside
+    example: |-
+      <aside | A side note about the elephant.>
+    disposition: degrades
+    to: Div.aside
+    message: "Pandoc's tree has no aside: it is written as a block marked `aside`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: aside-type
+    from: aside[type]
+    example: |-
+      <aside type=note | Remember this.>
+    disposition: maps
+    to: Div.aside[type]
+    back: text
+    round-trip: degrades
+    note: "Its `type` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+  - id: frame
+    from: frame
+    example: |-
+      <frame | A short callout.>
+    disposition: degrades
+    to: Div.frame
+    message: "Pandoc's tree has no frame: it is written as a block marked `frame`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: frame-type
+    from: frame[type]
+    example: |-
+      <frame type=note | Make sure to read this carefully.>
+    disposition: maps
+    to: Div.frame[type]
+    back: text
+    round-trip: degrades
+    note: "Its `type` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+  - id: minipage
+    from: minipage
+    example: |-
+      <minipage | Two panels side by side.>
+    disposition: degrades
+    to: Div.minipage
+    message: "Pandoc's tree has no minipage: it is written as a block marked `minipage`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: theorem
+    from: theorem
+    example: |-
+      <theorem | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.theorem
+    message: "Pandoc's tree has no theorem, label or number: it is written as a block marked `theorem`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: theorem-name
+    from: theorem[name]
+    example: |-
+      <theorem name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div.theorem[name]
+    back: text
+    round-trip: degrades
+    note: "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+  - id: lemma
+    from: lemma
+    example: |-
+      <lemma | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.lemma
+    message: "Pandoc's tree has no lemma, label or number: it is written as a block marked `lemma`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: lemma-name
+    from: lemma[name]
+    example: |-
+      <lemma name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div.lemma[name]
+    back: text
+    round-trip: degrades
+    note: "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+  - id: corollary
+    from: corollary
+    example: |-
+      <corollary | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.corollary
+    message: "Pandoc's tree has no corollary, label or number: it is written as a block marked `corollary`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: corollary-name
+    from: corollary[name]
+    example: |-
+      <corollary name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div.corollary[name]
+    back: text
+    round-trip: degrades
+    note: "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+  - id: proposition
+    from: proposition
+    example: |-
+      <proposition | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.proposition
+    message: "Pandoc's tree has no proposition, label or number: it is written as a block marked `proposition`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: proposition-name
+    from: proposition[name]
+    example: |-
+      <proposition name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div.proposition[name]
+    back: text
+    round-trip: degrades
+    note: "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+  - id: definition
+    from: definition
+    example: |-
+      <definition | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.definition
+    message: "Pandoc's tree has no definition, label or number: it is written as a block marked `definition`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: definition-name
+    from: definition[name]
+    example: |-
+      <definition name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div.definition[name]
+    back: text
+    round-trip: degrades
+    note: "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+  - id: example
+    from: example
+    example: |-
+      <example | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.example
+    message: "Pandoc's tree has no example, label or number: it is written as a block marked `example`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: example-name
+    from: example[name]
+    example: |-
+      <example name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div.example[name]
+    back: text
+    round-trip: degrades
+    note: "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+  - id: remark
+    from: remark
+    example: |-
+      <remark | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.remark
+    message: "Pandoc's tree has no remark, label or number: it is written as a block marked `remark`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: remark-name
+    from: remark[name]
+    example: |-
+      <remark name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div.remark[name]
+    back: text
+    round-trip: degrades
+    note: "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+  - id: proof
+    from: proof
+    example: |-
+      <theorem | The sum of two even integers is even.>
+
+      <proof>
+      Let a and b be even. Then a + b is even.
+      </proof>
+    disposition: degrades
+    to: Div.proof
+    message: "Pandoc's tree has no proof or label: it is written as a block marked `proof`, with its id, and the formats Pandoc writes show only what it holds."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: proof-name
+    from: proof[name]
+    example: |-
+      <proof name="of parity">
+      Let a and b be even.
+      </proof>
+    disposition: maps
+    to: Div.proof[name]
+    back: text
+    round-trip: degrades
+    note: "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not."
+
+  # ── Mathematics ──────────────────────────────────────────────────────────────────────────────────
+  - id: inline-math
+    from: inline-math
+    example: |-
+      The identity <$ a^2 + b^2 = c^2 $> holds.
+    disposition: maps
+    to: Math[type=InlineMath]
+    back: inline-math
+    round-trip: maps
+  - id: display-math
+    from: display-math
+    example: |-
+      Alpha.
+
+      <$$ \sum_{i=1}^{n} x_i = X $$>
+
+      Bravo.
+    disposition: degrades
+    to: Math[type=DisplayMath]
+    message: "An equation's number is not written: Pandoc's tree has no numbered equation."
+    limit: format
+    back: display-math
+    round-trip: degrades
+  - id: display-math-unnumbered
+    from: display-math[numbered=false]
+    example: |-
+      Alpha.
+
+      <$$ -numbered | a = b $$>
+
+      Bravo.
+    disposition: maps
+    to: Math[type=DisplayMath]
+    back: display-math
+    round-trip: degrades
+    note: "Pandoc's tree has no unnumbered equation either: a numbered one comes back."
+  - id: display-math-environment
+    from: display-math[environment]
+    example: |-
+      <$$ align |
+      x^2 + y^2 &= z^2 \\
+      a + b &= c
+      $$>
+    disposition: degrades
+    to: Math[type=DisplayMath]
+    message: "An equation's environment is not written: Pandoc's display math holds one equation, without its environment."
+    limit: format
+    back: display-math
+    round-trip: degrades
+  - id: math
+    from: math
+    example: |-
+      Alpha.
+
+      <math>
+      a = b
+      </math>
+
+      Bravo.
+    disposition: degrades
+    to: Math[type=DisplayMath]
+    message: "An equation's number is not written: Pandoc's tree has no numbered equation."
+    limit: format
+    back: display-math
+    round-trip: degrades
+
+  # ── References and citations ─────────────────────────────────────────────────────────────────────
+  - id: ref
+    from: ref
+    example: |-
+      <section #sec:intro | Introduction>
+
+      Text.
+
+      <section | Next>
+
+      As said in <ref @sec:intro>.
+    disposition: degrades
+    to: Link[target]
+    message: "A cross-reference is written as a link holding the words Enscribe prints for it; the format does not keep it up to date."
+    limit: format
+    back: a
+    round-trip: degrades
+  - id: ref-unresolved
+    from: ref
+    variant: "to an id that does not exist"
+    example: |-
+      See <ref @eqn:missing> for details.
+    disposition: degrades
+    to: Strong
+    message: "A cross-reference to an id that does not exist is written as the mark the page shows, in bold."
+    limit: format
+    back: b
+    round-trip: degrades
+  - id: cite
+    from: cite
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Cite
+    back: cite
+    round-trip: maps
+  - id: bibliography
+    from: bibliography
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography />
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Div[id=refs]
+    back: bibliography
+    round-trip: maps
+    note: "Pandoc places the list of references in the block whose id is `refs`."
+  - id: bib-entry
+    from: bib-entry
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <bibliography />
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Meta[key=bibliography]
+    back: library
+    round-trip: degrades
+    note: "An entry is in the library the metadata names; the list of references is printed from it."
+
+  # ── The data store ───────────────────────────────────────────────────────────────────────────────
+  - id: data
+    from: data
+    example: |-
+      Alpha bravo.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Meta
+    back: data
+    round-trip: maps
+    note: "What the store holds is metadata."
+  - id: library
+    from: library
+    example: |-
+      Alpha bravo.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Meta[key=bibliography]
+    back: library
+    round-trip: maps
+  - id: dataset
+    from: dataset
+    example: |-
+      <data>
+      <dataset #sales csv>
+      quarter,revenue
+      Q1,100
+      Q2,120
+      </dataset>
+      </data>
+
+      Alpha bravo.
+    disposition: none
+    message: "A dataset is not written: Pandoc's tree has no data store."
+    limit: format
+    round-trip: none
+
+  # ── Floats ───────────────────────────────────────────────────────────────────────────────────────
+  - id: fig
+    from: fig
+    example: |-
+      <fig src=elephant.png | An adult African elephant.>
+    disposition: maps
+    to: Figure
+    back: fig
+    round-trip: maps
+  - id: figure
+    from: figure
+    example: |-
+      <figure src=elephant.png | An adult African elephant.>
+    disposition: maps
+    to: Figure
+    back: fig
+    round-trip: maps
+  - id: caption
+    from: caption
+    example: |-
+      <aside caption="A boxed remark" | The body of the box.>
+    disposition: degrades
+    to: text
+    message: "A box's caption is written as a paragraph; a figure's or a table's is its own."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: table
+    from: table
+    example: |-
+      <table #tbl:prices csv caption="Prices">
+      name,price
+      foo,1
+      bar,2
+      </table>
+    disposition: maps
+    to: Table
+    back: table
+    round-trip: maps
+  - id: svg
+    from: svg
+    example: |-
+      <svg #fig:circle viewBox="0 0 100 100" caption="A simple circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: maps
+    to: RawBlock[format=html]
+    round-trip: none
+    note: "Raw HTML: a writer of another format leaves it out (the format's own table says so)."
+  - id: diagram
+    from: diagram
+    example: |-
+      <diagram mermaid>
+      graph LR
+        A[Start] --> B{Decision}
+      </diagram>
+    disposition: degrades
+    to: CodeBlock
+    message: "A diagram is written as its source, in a code block marked with its engine."
+    limit: format
+    back: code-block
+    round-trip: degrades
+
+  # ── Books and websites ───────────────────────────────────────────────────────────────────────────
+  - id: book
+    from: book
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: Pandoc
+    back: book
+    round-trip: degrades
+  - id: book-title
+    from: book-title
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: Meta[key=title]
+    back: title
+    round-trip: degrades
+  - id: book-subtitle
+    from: book-subtitle
+    frame: whole
+    example: |-
+      <meta type=book>
+      <title | Probe Book>
+      <subtitle | A Second Line>
+      </meta>
+
+      <chapter | Origins>
+
+      Content.
+    disposition: maps
+    to: Meta[key=subtitle]
+    back: subtitle
+    round-trip: degrades
+  - id: book-front
+    from: book-front
+    frame: book
+    example: |-
+      <preface | Preface>
+
+      Before the book.
+
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: Pandoc
+    back: article-body
+    round-trip: degrades
+  - id: book-body
+    from: book-body
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: Pandoc
+    back: article-body
+    round-trip: degrades
+  - id: book-back
+    from: book-back
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+
+      <appendix | Notation>
+
+      After the book.
+    disposition: maps
+    to: Pandoc
+    back: article-body
+    round-trip: degrades
+  - id: book-part
+    from: book-part
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: Header[level=1]
+    back: section
+    round-trip: degrades
+  - id: book-part-title
+    from: book-part-title
+    frame: book
+    example: |-
+      <chapter | Origins>
+
+      Content of the chapter.
+    disposition: maps
+    to: Header
+    back: section-title
+    round-trip: degrades
+  - id: book-part-subtitle
+    from: book-part-subtitle
+    frame: book
+    example: |-
+      <chapter | Origins>
+      <book-part-subtitle | Where it began>
+
+      Content of the chapter.
+    disposition: degrades
+    to: Para
+    message: "A chapter's subtitle is written as a paragraph under its heading."
+    limit: format
+    back: p
+    round-trip: degrades
+  - id: nav
+    from: nav
+    frame: whole
+    example: |-
+      <meta type=website>
+      <title | Probe Site>
+      </meta>
+
+      <nav>
+      <item | Welcome>
+      Welcome text.
+      </nav>
+    disposition: none
+    message: "A website's navigation is not written."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: nav-group
+    from: nav-group
+    frame: whole
+    example: |-
+      <meta type=website>
+      <title | Probe Site>
+      </meta>
+
+      <nav>
+      <nav-group title="Start">
+      <item | Welcome>
+      Welcome text.
+      </nav-group>
+      </nav>
+    disposition: none
+    message: "A website's navigation is not written."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: item
+    from: item
+    frame: whole
+    example: |-
+      <meta type=website>
+      <title | Probe Site>
+      </meta>
+
+      <nav>
+      <item | Welcome>
+      Welcome text.
+      </nav>
+    disposition: none
+    message: "A website's navigation is not written."
+    report: summary
+    limit: format
+    round-trip: none
