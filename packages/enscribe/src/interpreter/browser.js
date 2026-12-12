@@ -929,7 +929,12 @@ function mountEditLoop({ root, proc, masterSource, childSrcs, loadedFile, editor
   const sources = new Map();
   for (const src of childSrcs) sources.set(src, readPreloadedChild(loaded, src));
 
-  const rebuilder = createIncrementalRebuilder({ masterSource, sources, proc, loadedSources: loaded, pageSlug, masterName });
+  // #620: a file the book names below a chapter (a section file, an include, at any depth) is read as
+  // read mode reads it — from the fetched sources — so the preview shows its text (or the same box).
+  const rebuilder = createIncrementalRebuilder({
+    masterSource, sources, proc, loadedSources: loaded, pageSlug, masterName,
+    readFallback: (src) => readPreloadedChild(loaded, src),
+  });
   let { model, file } = rebuilder.rebuild();   // the initial (full) build
   let ctx = { proc, file };
 
