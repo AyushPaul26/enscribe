@@ -642,7 +642,7 @@ choices: a choice is a format's, in its own table.
 
 `quarto.yaml` extends the table of Pandoc's tree and reads with
 `markdown-smart` (`reader`). It holds Quarto's conventions, each as
-Quarto's own filters find it in Pandoc's tree (Quarto 1.8.27); a `.qmd` and an `.Rmd`
+Quarto's own filters find it in Pandoc's tree (Quarto 1.11.9); a `.qmd` and an `.Rmd`
 are read by it.
 
 - **The document.** Quarto numbers an equation, a figure or a table only when it
@@ -663,9 +663,12 @@ are read by it.
   word, and the row says so (#502). A citation that mixes labels and works stays a
   citation.
 - **A label written as words.** `{#eq-x}` after display mathematics, with only space
-  between (Quarto reads only an id that starts `eq-` there), and `{#tbl-x}` at the end
-  of a table's caption are the equation's and the table's ids, taken in ("How rows
-  combine on one node").
+  between (Quarto reads only an id that starts `eq-` there), is the equation's id, taken
+  in ("How rows combine on one node"). A table's label is not written as words: Pandoc's
+  reader reads `{#tbl-x}` at the end of a table's caption as the table's own id (its
+  `table_attributes` extension), and the table of Pandoc's tree keeps a table's id. Any
+  other attribute written there (Quarto's `tbl-colwidths`) is the table's too, and
+  `table-attributes` reports it as not kept.
 - **Front matter.** `number-sections` and `toc` are the settings of the same name, in
   the document's `<config>`. A key with no row of its own is reported as the table of
   Pandoc's tree reports one.
