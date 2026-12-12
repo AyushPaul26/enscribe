@@ -78,6 +78,26 @@ by rows, and hands the tree to Pandoc's writer for the format, through the one c
 ("The call to Pandoc"). How the file spells a construct is Pandoc's writer's business
 (#602).
 
+**The rule for what an export writes** (Ariel, 2026-12-12: "Enscribe should export
+proper latex that will render the document as the author intended. And also proper
+latex that would be most likely to import back to the original."), for every format:
+
+1. The exported file is what an author of that format would write, so that it renders
+   the document as the author intended. Where the format has a standard form for a
+   construct, the export writes that form: a numbered equation is LaTeX's equation
+   environment with its `\label`, a reference LaTeX's `\ref`, a theorem LaTeX's
+   theorem environment; in Quarto, Quarto's ids, references, callouts and theorem
+   blocks.
+2. Among the proper forms, the export writes the one most likely to import back as
+   the original: the forms the import reads, with the same ids. A format's export rows
+   and its import rows state one fact each, so that an exported file imports back.
+
+"Left out and named" is for a construct the format has no standard form for (an aside
+or a box with its frame, in LaTeX), and for what Pandoc's writer cannot be made to
+write without a workaround, which is reported upstream. It is not for a construct that
+is only more work. The rows of the table of Pandoc's tree are what every writer shares;
+a format's standard forms are rows of its own table.
+
 ```
 paper.emd
   1. the canonical tree   what `lift` reads: the gate's steps      (canonicalizeTree)
