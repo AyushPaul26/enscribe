@@ -161,6 +161,60 @@ const WORD_RULE_FAILING = new Set(); // failing the rule: so every one is a regi
 const CHOICES_HELD = new Set(); // "format choice" pairs that reached the choice check on some row
 let countingPairs = true; // false while the false rows run: they are not rows of the table
 
+// THE ATTRIBUTES THE EXPORT ROWS READ (#536; notes/specs/interchange.md, "The guard"): every attribute
+// the vocabulary declares for an element is tested by an export row of the table of Pandoc's tree (its
+// `from`), read by one (a presence test of its `to`), or named here with the reason it is neither. So an
+// attribute no row says anything about fails, and nothing an author writes is left out of the rows in
+// silence. The list only shrinks: a name a row now covers, or one the vocabulary no longer declares, fails.
+const ATTRIBUTE_REASONS = {
+  A1: 'read by the exporter itself: what the element is built from (a link\'s address, a code\'s language), or the document\'s class',
+  A2: 'lifted by the gate into a child element, which takes rows of its own',
+  A3: 'named in the message of its element\'s main row',
+  A4: 'its element is left out whole, by a `none` row that reports it',
+  A5: 'on an element the pipeline makes, which no canonical tree holds',
+  A6: 'its element is built by part 2 of pandoc-export (#536); until then the export stops on it',
+  A7: 'no effect on the page (reserved), or a behaviour of the page that no file the export writes has',
+  A8: 'decided by the render\'s own run, which a case reads (whether it numbered the node)',
+};
+const ATTRIBUTES_WITHOUT_ROW = {
+  'a.href': 'A1', 'code.language': 'A1', 'diagram.engine': 'A1', 'ref.format': 'A1', 'meta.type': 'A1',
+  'aside.title': 'A2', 'aside.caption': 'A2', 'frame.title': 'A2', 'frame.caption': 'A2', 'minipage.title': 'A2', 'minipage.caption': 'A2', 'author.name': 'A2', 'author.affiliation': 'A2', 'author.orcid': 'A2', 'author.email': 'A2',
+  'abbr.title': 'A3', 'aside.numbered': 'A3', 'aside.border': 'A3', 'frame.numbered': 'A3', 'frame.border': 'A3', 'theorem.numbered': 'A3', 'lemma.numbered': 'A3', 'corollary.numbered': 'A3', 'proposition.numbered': 'A3', 'definition.numbered': 'A3', 'example.numbered': 'A3', 'remark.numbered': 'A3', 'proof.numbered': 'A3', 'details.open': 'A3', 'diagram.caption': 'A3',
+  'config.notes': 'A4', 'editor.name': 'A4', 'editor.affiliation': 'A4', 'editor.orcid': 'A4', 'editor.email': 'A4', 'editor.role': 'A4', 'item.src': 'A4', 'nav-group.title': 'A4', 'license.href': 'A4', 'dataset.format': 'A4',
+  'bib-entry.type': 'A5', 'note-list.type': 'A5',
+  'bibliography.style': 'A6', 'bibliography.sort': 'A6', 'bibliography.type': 'A6', 'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'cite.keys': 'A6', 'cite.page': 'A6', 'cite.chapter': 'A6', 'cite.section': 'A6', 'cite.prefix': 'A6', 'cite.suffix': 'A6', 'cite.style': 'A6', 'fig.src': 'A6', 'fig.alt': 'A6', 'fig.align': 'A6', 'fig.width': 'A6', 'fig.type': 'A6', 'fig.caption': 'A6', 'fig.numbered': 'A6', 'fig.border': 'A6', 'library.format': 'A6', 'library.src': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 'svg.width': 'A6', 'svg.height': 'A6', 'svg.viewBox': 'A6', 'svg.caption': 'A6', 'svg.numbered': 'A6', 'svg.border': 'A6', 'table.parse-columns': 'A6', 'table.caption': 'A6', 'table.src': 'A6', 'table.type': 'A6', 'table.headers': 'A6', 'table.numbered': 'A6', 'table.parse-text': 'A6', 'table.format': 'A6',
+  'ref.preview': 'A7', 'ref.title': 'A7',
+  'display-math.numbered': 'A8',
+};
+
+/** The attribute check over the export rows of the table of Pandoc's tree: what fails, as messages. */
+function checkExportAttributes(table) {
+  const problems = [];
+  const key = (n) => Object.keys(VOCABULARY).find((k) => VOCABULARY[k] === VOCABULARY[n]) ?? n;
+  const declared = new Set();
+  const seen = new Set();
+  for (const [name, entry] of Object.entries(VOCABULARY)) {
+    if (seen.has(entry)) continue;
+    seen.add(entry);
+    const a = entry.enscribe_attributes ?? {};
+    const rows = (table.export ?? []).filter((r) => key(r.selectors.from.name) === name);
+    const covered = new Set([...rows.flatMap((r) => r.selectors.from.attrs.map((x) => x.name)), ...rows.flatMap((r) => r.selectors.to?.attrs?.map((x) => x.name) ?? [])]);
+    for (const attr of new Set([...Object.keys(a.kwargs ?? {}), ...Object.keys(a.booleans ?? {}), ...(a.positional ?? []).map((p) => p.name)])) {
+      if (attr === 'id') continue;
+      const pair = `${name}.${attr}`;
+      declared.add(pair);
+      const listed = ATTRIBUTES_WITHOUT_ROW[pair];
+      if (covered.has(attr) && listed) problems.push(`${pair} is read by an export row now: delete it from the list of attributes without one`);
+      if (!covered.has(attr) && !listed) problems.push(`${pair}: no export row tests or reads it, and it is not on the list of attributes without one`);
+    }
+  }
+  for (const [pair, reason] of Object.entries(ATTRIBUTES_WITHOUT_ROW)) {
+    if (!declared.has(pair)) problems.push(`${pair}: the vocabulary declares no such attribute: delete it from the list`);
+    if (!ATTRIBUTE_REASONS[reason]) problems.push(`${pair}: the reason ${reason} is not one of the list's`);
+  }
+  return problems;
+}
+
 // THE IMPORTER'S OWN LISTS, HELD TO THE IMPORT ROWS (notes/specs/interchange.md, "The guard"): each
 // name a list of the importer gives is the element of an import row's `from`, or stands here with
 // its reason. N2 names the row whose example holds the element, and the guard checks that it does.
@@ -1212,6 +1266,10 @@ export function run_tests() {
       };
 
       if (format === 'pandoc') {
+        const unread = checkExportAttributes(table);
+        for (const line of unread) console.error(`  EXPORT ATTRIBUTES: ${line}`);
+        assert.equal(unread.length, 0, `interchange rows: ${unread.length} attribute(s) of the vocabulary that no export row of Pandoc's tree says anything about`);
+        console.log(`export attributes (pandoc): ${Object.keys(ATTRIBUTES_WITHOUT_ROW).length} on the list of attributes without a row, each with its reason`);
         const problems = checkPandocTrees(table);
         for (const line of problems) console.error(`  PANDOC TREES: ${line}`);
         assert.equal(problems.length, 0, `interchange rows: ${problems.length} problem(s) with the stored trees of the table of Pandoc's tree, or its kinds: remake the trees with node packages/cli/test/make-pandoc-trees.mjs --rows, or write the row`);
