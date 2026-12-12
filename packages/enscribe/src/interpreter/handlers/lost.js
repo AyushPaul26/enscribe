@@ -14,7 +14,8 @@ export function lostHandler(_state, node) {
   const words = Array.isArray(node.content) ? extractPlainText(node.content) : String(node.content ?? '').trim();
   const line = node.kwargs?.line;
   const text = `??import: ${what}${words ? ` — ${words}` : ''}${line ? ` (source line ${line})` : ''}??`;
-  const properties = { className: ['import-error'] };
+  // `what` and `line` as the vocabulary maps them (elements/lost.md): data-what, data-source-line.
+  const properties = { className: ['import-error'], dataWhat: what };
   if (line) properties.dataSourceLine = line;
   const el = {
     type: 'element',

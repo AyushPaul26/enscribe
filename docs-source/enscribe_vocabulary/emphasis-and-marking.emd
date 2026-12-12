@@ -211,7 +211,7 @@ and the italic goes on after it.*
 
 | attribute | kind | values / default | notes |
 |---|---|---|---|
-| `what` | kwarg |  | What was lost, as the importer names it: |
+| `what` | kwarg |  | What was lost, as the importer names it. |
 | `line` | kwarg |  | The line of the source the lost thing stood on, where the importer's reader gives one (the JATS importer's XML parser does; Pandoc's tree has no positions). |
 
 <section #sh-output | `<output>`>

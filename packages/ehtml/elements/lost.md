@@ -23,9 +23,9 @@ enscribe_attributes:
       maps_to: data-what
       required: true
       notes: |
-        What was lost, as the importer names it: the kind of node (a Pandoc
-        node's kind, with a raw node's format, `RawInline(html)`), or the
-        XML element.
+        What was lost, as the importer names it. For Pandoc's tree it is the
+        kind of node, with a raw node's format (`RawInline(html)`); for JATS,
+        the XML element.
     line:
       maps_to: data-source-line
       required: false
@@ -43,7 +43,7 @@ content:
     node took). An author may edit or delete them.
 shorthand_examples:
   - source: 'Alpha <i | bravo <lost what=RawInline(html) | Raw content written for one output format is not imported.> delta> echo.'
-    ehtml: '<p>Alpha <i>bravo <span class="import-error">??import: RawInline(html) — Raw content written for one output format is not imported.??</span> delta</i> echo.</p>'
+    ehtml: '<p>Alpha <i>bravo <span class="import-error" data-what="RawInline(html)">??import: RawInline(html) — Raw content written for one output format is not imported.??</span> delta</i> echo.</p>'
     notes: |
       A loss mark inside italic text: a real tag, so it reads back as itself
       and the italic goes on after it.

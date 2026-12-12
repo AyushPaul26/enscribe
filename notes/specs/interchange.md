@@ -95,9 +95,11 @@ drop is never console-only:
   itself, and it does not end a tag it stands inside; at block position it is a
   line holding only the mark, so a paragraph, as for any tag that sits in a line.
   The author sees it on opening the file and deletes it once the loss is dealt
-  with. It stands for an
+  with. It stands for raw content written for another format (a raw block or a
+  raw inline), a node of a kind no row names (a block or an inline), and, from
+  the JATS importer, an
   unresolvable or circular footnote body, an empty `table-wrap`, an unknown JATS
-  block, an unmapped pandoc block or raw block. Degrades that keep the content
+  block. Degrades that keep the content
   visible warn WITHOUT a placeholder: math falling back to literal code text, an
   unknown statement rendering as a `<theorem>`, an unknown xref keeping its link
   text, a graphic-less `fig` keeping its caption — the reader already sees the

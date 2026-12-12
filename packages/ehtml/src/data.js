@@ -4248,7 +4248,7 @@ const _lost = Object.freeze({
             "html": "data-what",
           },
           "required": true,
-          "notes": "What was lost, as the importer names it: the kind of node (a Pandoc\nnode's kind, with a raw node's format, `RawInline(html)`), or the\nXML element.\n",
+          "notes": "What was lost, as the importer names it. For Pandoc's tree it is the\nkind of node, with a raw node's format (`RawInline(html)`); for JATS,\nthe XML element.\n",
         },
         "line": {
           "maps_to": {
@@ -4271,7 +4271,7 @@ const _lost = Object.freeze({
     "shorthand_examples": [
       {
         "source": "Alpha <i | bravo <lost what=RawInline(html) | Raw content written for one output format is not imported.> delta> echo.",
-        "ehtml": "<p>Alpha <i>bravo <span class=\"import-error\">??import: RawInline(html) — Raw content written for one output format is not imported.??</span> delta</i> echo.</p>",
+        "ehtml": "<p>Alpha <i>bravo <span class=\"import-error\" data-what=\"RawInline(html)\">??import: RawInline(html) — Raw content written for one output format is not imported.??</span> delta</i> echo.</p>",
         "notes": "A loss mark inside italic text: a real tag, so it reads back as itself\nand the italic goes on after it.\n",
       },
     ],
