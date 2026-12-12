@@ -694,6 +694,8 @@ const CASES = {
   'ref-bracketed': allLabels,
   'ref-number': allLabels,
   'math-display-label': (n, at) => equationLabel(n, at) !== null,
+  // Pandoc's `cite-markup`, for a citation that is not a reference (a reference keeps its words' markup).
+  'cite-markup-of-works': (n) => !allLabels(n) && CASES['cite-markup'](n),
   'code-block-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
   'raw-block-comment': (n) => onlyComment(n.c[0], n.c[1]),
   'raw-block-math-latex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
@@ -1202,14 +1204,17 @@ const BUILDERS = {
   // A reference: built from a citation each of whose keys is a label, one `<ref>` for each key, its target
   // the key as Quarto looks it up, renamed by the table's labels; several are separated by commas, as Quarto
   // prints them. Its `format` is what its rows give it. A reference holds no content: its words are made.
-  // The words an author wrote beside a key (its prefix and suffix) stand beside its reference, mapped as
-  // inlines, so nothing of them is lost ("The Quarto table", notes/specs/interchange.md).
+  // Each is built from its key as Quarto builds it ("The Quarto table", notes/specs/interchange.md): words
+  // written before the key are the reference's word, so they stand before it, markup and all, and it prints
+  // its number alone (`[Fig. @x]` is "Fig. 1"); words written after the key, which Quarto does not print,
+  // stand after it, so nothing of them is lost.
   ref(n, at, taken, attrs) {
-    const kwargs = attrs.format ? { format: attrs.format } : {};
     const inLine = { ...at, wrappers: at.wrappers + 1 };
     return n.c[0].flatMap((it, i) => {
       const target = renameLabel(keyAsLookedUp(it.citationId));
-      const ref = { ...makeTag('ref', [], { kwargs }), atRefs: [target], rawArgs: ` @${target}${attrs.format ? ` format=${attrs.format}` : ''}`, content: null };
+      const format = it.citationPrefix.length ? 'number' : attrs.format;
+      const kwargs = format ? { format } : {};
+      const ref = { ...makeTag('ref', [], { kwargs }), atRefs: [target], rawArgs: ` @${target}${format ? ` format=${format}` : ''}`, content: null };
       const before = it.citationPrefix.length ? [...mapInlines(it.citationPrefix, inLine), text(' ')] : [];
       const after = mapInlines(it.citationSuffix, inLine);
       // A suffix that starts with a word stands apart from the reference; one that starts with a comma does not.

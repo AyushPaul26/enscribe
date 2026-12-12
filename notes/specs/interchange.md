@@ -674,13 +674,14 @@ are read by it.
 - **References.** A citation each of whose keys is a label (its prefix is one of the
   map's; a key written with a capital, `@Fig-x`, is read with a small letter, as Quarto
   looks it up) is a reference: one `<ref>` for each key, separated by commas, as Quarto
-  prints several. Written `[-@x]`, it prints the number alone (`format=number`). Words
-  of the author's beside a key (`[see @x]`, `[Fig. @x]`, `[@x, p. 3]`) stand beside its
-  reference, so nothing is lost: the reference prints its own word as well ("Fig.
-  Figure 1"), where Quarto prints the author's word in its place ("Fig. 1"). A row that
-  printed the number alone after the author's words would be a second case of a
-  citation of labels, which the rule for telling cases apart refuses today ("How rows
-  combine on one node"). A citation that mixes labels and works stays a citation.
+  prints several. Written `[-@x]`, it prints the number alone (`format=number`). Each
+  reference is built from its key as Quarto builds it (its filter `resolveRefs`): words
+  written before the key are the reference's word, so they stand before it and it prints
+  its number alone (`[Fig. @x]` prints "Fig. 1", `[see @x]` "see 1", and
+  `[Figs. @a; @b]` "Figs. 1, Figure 2", one key at a time); their markup is kept. Words
+  written after a key (`[@x, p. 3]`), which Quarto does not print, stand after the
+  reference, so nothing is lost. A citation that mixes labels and works stays a
+  citation.
 - **A label written as words.** `{#eq-x}` after display mathematics, with only space
   between (Quarto reads only an id that starts `eq-` there), and `{#tbl-x}` at the end
   of a table's caption are the equation's and the table's ids, taken in ("How rows

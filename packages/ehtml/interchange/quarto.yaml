@@ -37,6 +37,16 @@ frames:
       {example}
 
       Charlie delta.
+    cited: |
+      ---
+      bibliography: probe.bib
+      ---
+
+      Alpha bravo.
+
+      {example}
+
+      Charlie delta.
 
 import:
 
@@ -79,3 +89,15 @@ import:
     disposition: maps
     to: ref[format=number]
     note: Quarto prints the number alone; so does `format=number`.
+  # Pandoc's `cite-markup`, said of a citation of works only: a citation of labels is a reference, built from
+  # its keys, and the words before a key keep their markup (notes/specs/interchange.md, "The Quarto table").
+  - id: cite-markup-of-works
+    from: Cite
+    frame: cited
+    variant: with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma
+    example: As shown [*see* @probe2024].
+    disposition: degrades
+    to: cite
+    message: The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.
+    limit: language
+    note: It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps the markup of the words before its key.

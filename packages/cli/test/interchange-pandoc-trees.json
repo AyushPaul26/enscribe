@@ -9986,6 +9986,63 @@
    ]
   }
  },
+ "quarto frame cited": {
+  "pandoc": "3.6.3",
+  "from": "markdown-smart",
+  "source-sha256": "745b55c914e147c8eda35b341cd0bd68342171d336f2216c881401c06af93edf",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "quarto row math-display-label": {
   "pandoc": "3.6.3",
   "from": "markdown-smart",
@@ -10323,6 +10380,126 @@
       {
        "t": "Str",
        "c": "here."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row cite-markup-of-works": {
+  "pandoc": "3.6.3",
+  "from": "markdown-smart",
+  "source-sha256": "21cbc19c06715512ff75605902bd9bdb8dedee978b94a451e7ea424cd9aed457",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "As"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "shown"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "probe2024",
+          "citationPrefix": [
+           {
+            "t": "Emph",
+            "c": [
+             {
+              "t": "Str",
+              "c": "see"
+             }
+            ]
+           }
+          ],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[*see*"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "@probe2024]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
       }
      ]
     },

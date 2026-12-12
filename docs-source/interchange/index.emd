@@ -631,3 +631,4 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `Cite[mode=AuthorInText]` | each of whose keys is a label | `ref` | maps |  |  |
 | `Cite[mode=NormalCitation]` | each of whose keys is a label | `ref` | maps |  |  |
 | `Cite[mode=SuppressAuthor]` | each of whose keys is a label | `ref[format=number]` | maps |  |  |
+| `Cite` | with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma | `cite` | degrades | The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are. (a limit of Enscribe) | each time |

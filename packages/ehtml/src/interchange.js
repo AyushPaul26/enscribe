@@ -12495,6 +12495,7 @@ export const INTERCHANGE = deepFreeze({
       "frames": {
         "import": {
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",
+          "cited": "---\nbibliography: probe.bib\n---\n\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n",
         },
       },
       "choices": {},
@@ -14816,30 +14817,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "cite-markup",
-          "from": "Cite",
-          "frame": "cited",
-          "variant": "with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma",
-          "example": "As shown [*see* @probe2024].",
-          "disposition": "degrades",
-          "to": "cite",
-          "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.",
-          "limit": "language",
-          "selectors": {
-            "from": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "cite",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "cite-narrative",
           "from": "Cite[mode=AuthorInText]",
           "frame": "cited",
@@ -15302,6 +15279,30 @@ export const INTERCHANGE = deepFreeze({
                   "value": "number",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "cite-markup-of-works",
+          "from": "Cite",
+          "frame": "cited",
+          "variant": "with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma",
+          "example": "As shown [*see* @probe2024].",
+          "disposition": "degrades",
+          "to": "cite",
+          "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.",
+          "limit": "language",
+          "note": "It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps the markup of the words before its key.",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
