@@ -1873,6 +1873,9 @@ const _code_block = Object.freeze({
         "notes": "Added to <code> alongside any language class.\n",
       },
       "kwargs": {
+        "options": {
+          "notes": "A code cell's label and options, as its header wrote them. An imported Quarto or R\nMarkdown cell (```{r setup, echo=FALSE}) is a code block with the class `cell`, and\nkeeps `setup, echo=FALSE` here, so that an export writes the cell back as it was\n(notes/specs/interchange.md, \"The Quarto table\"). Enscribe does not read the value,\nand the page does not show it.\n",
+        },
         "src": {
           "notes": "An @id reference (Option A / #313) that pulls a stored <dataset> declared in\n<data> and renders its opaque bytes as the code block's verbatim body —\ne.g. <code-block src=\"@snippet\"> renders <dataset #snippet python>…</dataset>.\nThis is the WHITESPACE-SAFE home for multi-line code: because the body renders\nas <pre><code>, the pretty-printer preserves the author's indentation\nbyte-for-byte (a bare <code src=\"@id\"> renders inline and collapses it — a lint\nnudges authors here). The dataset's format hint, when the <code-block> names no\nlanguage, seeds the language positional (language-X highlight class). An\nunresolved id — or a wrong-kind id (an image or external asset, not a <dataset>)\n— is a visible asset-error. Inline body (the sigil / <code-block …>…</code-block>)\nis unaffected. A file-path src is not read here (the handler reads no files);\nsource a <dataset> instead.\n",
         },
@@ -1886,6 +1889,11 @@ const _code_block = Object.freeze({
         "source": "<``` python | print(\"hello, world\") ```>",
         "ehtml": "<pre><code class=\"language-python\"> print(\"hello, world\") </code></pre>",
         "notes": "The triple-backtick sigil. The first positional token is the\nlanguage (emitted as a `language-X` class on the <code>); the pipe\nseparates it from the verbatim, whitespace-preserving content — the\npipe-form padding (the spaces around the content) is KEPT, since\nwhitespace in code is significant and visible to the reader. (#327)\n",
+      },
+      {
+        "source": "<``` r .cell options=\"setup, echo=FALSE\" | x <- 1 ```>",
+        "ehtml": "<pre><code class=\"language-r cell\"> x &#x3C;- 1 </code></pre>",
+        "notes": "A code cell imported from Quarto or R Markdown: its language, the class `cell`, and\nits header's label and options in `options`, kept for export and not shown. Nothing\nruns.\n",
       },
       {
         "source": "<``` this is all content ```>",

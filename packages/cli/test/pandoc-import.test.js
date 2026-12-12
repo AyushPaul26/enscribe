@@ -153,6 +153,22 @@ export function run_tests() {
     console.log('PASS: pandoc-import — a code block keeps the attributes `<code-block>` has, and reports the others');
   }
 
+  // ── `options`: a code cell's label and options, as its header wrote them, kept on `<code-block>`
+  //    (code-block.md) so that an export can write the cell back. The gate keeps it; the page does not
+  //    show it; nothing is reported for it.
+  {
+    const reports = [];
+    const ast = { meta: {}, blocks: [{ t: 'CodeBlock', c: [['', ['r', 'cell'], [['options', 'setup, echo=FALSE']]], 'x <- 1'] }] };
+    const tree = convertPandoc(structuredClone(ast), { onDropped: (m) => reports.push(String(m)) });
+    const [tag] = tagged(tree, 'code-block');
+    assert.equal(tag?.kwargs?.options, 'setup, echo=FALSE', 'the header\'s options are kept on the tag');
+    assert.deepEqual(reports, [], 'nothing is reported for them');
+    const file = renderArticleTreeFile(convertPandoc(structuredClone(ast)));
+    assert.deepEqual(file.messages.map((m) => m.ruleId).filter((r) => /unknown|dropped/.test(String(r))), [], 'the gate keeps them');
+    assert.ok(!String(file).includes('echo=FALSE') && String(file).includes('class="language-r cell"'), 'the page shows the code, not the options');
+    console.log('PASS: pandoc-import — a code cell\'s `options` are kept on `<code-block>`, and not shown');
+  }
+
   // ── checklist item 7 on #187: a .qmd keeps its quotation marks as typed. Read from the stored tree
   //    of the read-back input, which is made with the reader `enscribe import` uses for a .qmd.
   {
