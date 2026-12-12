@@ -847,10 +847,13 @@ const VALUE_OF = {
   width: (n) => imageKv(n.t === 'Figure' ? figureImages(n)[0] : n.t === 'Image' ? n : null, 'width'),
 };
 
-/** The attributes the rows a node takes give the element it becomes: value tests set, presence tests read. */
+/** The attributes the rows a node takes give the element it becomes: classes and value tests set, presence tests read. */
 function attributesFor(n, taken, element) {
   const tests = [taken.deciding.selectors.to, ...taken.adding.filter((r) => _rows.takesTests(element, r)).map((r) => r.selectors.to)];
   const out = {};
+  // A class a row's `to` names is set (interchange.md, "Selectors"), as a value test sets its value.
+  const classes = [...new Set(tests.flatMap((sel) => sel.classes))];
+  if (classes.length) out.classes = classes;
   for (const sel of tests) {
     for (const a of sel.attrs) {
       const v = a.op === '=' ? a.value : VALUE_OF[a.name]?.(n) ?? null;
@@ -864,16 +867,16 @@ function attributesFor(n, taken, element) {
 }
 
 /**
- * An element's attributes placed as the vocabulary declares them: the id, its flags, its named
+ * An element's attributes placed as the vocabulary declares them: the id, its classes, its flags, its named
  * attributes, and a positional word only where the vocabulary declares the attribute as nothing else
  * (`display-math`'s environment; `a`'s address is also positional, and the gate makes it `href`).
  */
 function placed(element, attrs) {
   const declared = VOCABULARY[element]?.enscribe_attributes ?? {};
   const words = (declared.positional ?? []).map((p) => p.name);
-  const opts = { id: attrs.id ?? null, kwargs: {}, booleans: {}, positional: [] };
+  const opts = { id: attrs.id ?? null, classes: attrs.classes ?? [], kwargs: {}, booleans: {}, positional: [] };
   for (const [name, value] of Object.entries(attrs)) {
-    if (name === 'id') continue;
+    if (name === 'id' || name === 'classes') continue;
     if (declared.booleans?.[name] !== undefined) opts.booleans[name] = value === 'true';
     else if (declared.kwargs?.[name] === undefined && words.includes(name)) opts.positional[words.indexOf(name)] = value;
     else opts.kwargs[name] = value;
@@ -1292,7 +1295,8 @@ export function convertPandoc(ast, opts = {}) {
   _onDropped = opts.onDropped ?? null; // #412: complete drop account via the CLI's file.message
   _onTaken = opts.onTaken ?? null;
   _paths = opts.paths ?? null;
-  _rows = PANDOC_TABLES[opts.table ?? 'pandoc'];
+  // `table`: a table's name, or a table loaded by loadPandocTables (a test runs a table changed in memory).
+  _rows = typeof opts.table === 'object' && opts.table !== null ? opts.table : PANDOC_TABLES[opts.table ?? 'pandoc'];
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   try {
     const { head, tail } = mapMeta(ast.meta);

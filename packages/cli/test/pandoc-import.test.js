@@ -80,6 +80,24 @@ export function run_tests() {
     console.log('PASS: pandoc-import — every table that reads Pandoc\'s tree is loaded, with its cases');
   }
 
+  // ── what a row's `to` says is written (notes/specs/interchange.md, "Selectors"): a class it names is
+  //    set on the element. Run on a table changed in memory (a loaded table may be given as `table`),
+  //    since no row of a committed table names a class in its `to` yet.
+  {
+    const altered = structuredClone(INTERCHANGE);
+    const row = altered.pandoc.import.find((r) => r.id === 'code-language');
+    row.to = 'code.probe[language]';
+    row.selectors.to.classes = ['probe'];
+    const tables = loadPandocTables(altered, PANDOC_CASES);
+    const code = { t: 'Code', c: [['', ['python'], []], 'x = 1'] };
+    const [tag] = tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [code] }] }, { table: tables.pandoc }), 'code');
+    assert.deepEqual(tag?.classes, ['probe'], 'a class a row\'s `to` names is set on the element it makes');
+    assert.equal(tag?.positional?.[0] ?? tag?.kwargs?.language, 'python', 'and the row\'s other tests still give their values');
+    const [plain] = tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [code] }] }), 'code');
+    assert.deepEqual(plain?.classes, [], 'the committed table names no class, and sets none');
+    console.log('PASS: pandoc-import — a class a row\'s `to` names is set on the element');
+  }
+
   // ── checklist item 7 on #187: a .qmd keeps its quotation marks as typed. Read from the stored tree
   //    of the read-back input, which is made with the reader `enscribe import` uses for a .qmd.
   {
