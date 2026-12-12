@@ -56,13 +56,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SaxesParser } from 'saxes';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE, meetsSelector } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, meetsSelector, excludeEachOther } from '@enscribejs/ehtml/interchange';
 import { DEFAULT_PREFIXES } from '@enscribejs/enscribe/core/ref-prefixes';
 // meetsSelector: the one statement of what each form of a selector tests; the importer tests with it too.
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, isMainRow, fieldsLine, sayingOf } from '../src/pandoc-import.js';
+import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, loadPandocTables, PANDOC_CASES, IMPORTER_CASES, isMainRow, rowDecides, fieldsLine, sayingOf } from '../src/pandoc-import.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -781,8 +781,9 @@ function checkPandocRow(table, row, dir, bare) {
     const out = [];
     convertPandoc(structuredClone(tree), { table: table.format, onDropped: () => {},
       onTaken: (node, t) => {
-        if (example) for (const r of [t.deciding, ...t.adding]) if (r.message) takenMessages.add(r.message);
-        if (!(t.deciding.id === row.id || t.adding.some((r) => r.id === row.id))) return;
+        const all = [t.deciding, ...(t.also ?? []), ...t.adding];
+        if (example) for (const r of all) if (r.message) takenMessages.add(r.message);
+        if (!all.some((r) => r.id === row.id)) return;
         if (family ? !kinds.has(node.t) : meetsSelector(fromSel, pandocView(node))) out.push({ node });
       } });
     return out;
@@ -797,7 +798,7 @@ function checkPandocRow(table, row, dir, bare) {
     const cased = new Set();
     convertPandoc(structuredClone(ast), { table: table.format, onDropped: () => {}, onTaken: (node, t) => {
       if (node.t !== fromSel.name) return;
-      for (const r of [t.deciding, ...t.adding]) if (r.variant !== undefined) cased.add(r.id);
+      for (const r of [t.deciding, ...(t.also ?? []), ...t.adding]) if (r.variant !== undefined) cased.add(r.id);
     } });
     if (cased.size) broken.from.push(`the main row's example meets ${[...cased].join(', ')}, a row with a case of its kind`);
   }
@@ -991,7 +992,7 @@ function checkCombination() {
     const reports = [];
     const taken = [];
     const tree = convertPandoc({ meta: {}, blocks }, { onDropped: (m) => reports.push(m),
-      onTaken: (node, t) => { if (node.t === 'Header') taken.push([t.deciding.id, ...t.adding.map((r) => r.id).sort()]); } });
+      onTaken: (node, t) => { if (node.t === 'Header') taken.push([t.deciding.id, ...(t.also ?? []).map((r) => r.id), ...t.adding.map((r) => r.id).sort()]); } });
     return { tree, reports, taken };
   };
   const flow = run([heading]);
@@ -1013,9 +1014,45 @@ function checkCombination() {
   console.log('PASS: how rows combine, run: the worked example takes three of the four rows it meets; inside a quotation, a paragraph');
 }
 
+/**
+ * Which rows a node takes never depends on the order of the rows (notes/specs/interchange.md, "How rows
+ * combine on one node"; #645). For every table the importer loads and every two rows of one kind: the
+ * rows taken by a node that meets both are the same whichever is listed first; and two deciding rows of
+ * one rank whose selectors do not exclude each other agree (else the loader refuses them as a tie), so a
+ * node that meets both takes both. A future row cannot bring the order back in.
+ */
+function checkOrder() {
+  const rank = (r) => (r.variant !== undefined ? 1000 : 0) + r.selectors.from.classes.length + r.selectors.from.attrs.length;
+  const ids = ({ deciding, also, adding }) => JSON.stringify([[deciding, ...(also ?? [])].filter(Boolean).map((r) => r.id).sort(), adding.map((r) => r.id).sort()]);
+  let pairs = 0;
+  for (const [name, loaded] of Object.entries(loadPandocTables(INTERCHANGE, IMPORTER_CASES))) {
+    const rows = INTERCHANGE[name].import;
+    const kinds = new Map();
+    for (const r of rows) kinds.set(r.selectors.from.name, [...(kinds.get(r.selectors.from.name) ?? []), r]);
+    for (const [kind, list] of kinds) {
+      const main = list.find(isMainRow);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const [a, b] = [list[i], list[j]];
+          pairs++;
+          assert.equal(ids(loaded.choose([a, b])), ids(loaded.choose([b, a])),
+            `interchange rows: ${name}: a node that meets ${a.id} and ${b.id} takes other rows when they are listed the other way`);
+          if (rowDecides(a, main) && rowDecides(b, main) && rank(a) === rank(b) && !excludeEachOther(a.selectors.from, b.selectors.from)) {
+            const taken = loaded.choose([a, b]);
+            assert.deepEqual([taken.deciding, ...taken.also].map((r) => r.id).sort(), [a.id, b.id].sort(),
+              `interchange rows: ${name} ${kind}: ${a.id} and ${b.id} are of one rank and can be met together, so a node that meets both takes both`);
+          }
+        }
+      }
+    }
+  }
+  console.log(`PASS: which rows a node takes never depends on their order (${pairs} pairs of rows of one kind, in every table the importer loads)`);
+}
+
 export function run_tests() {
   checkImporterLoad();
   checkCombination();
+  checkOrder();
   // A table must exist to be read: deleting the JATS table fails here.
   assert.ok(INTERCHANGE.jats?.export?.length > 0 && INTERCHANGE.jats?.import?.length > 0,
     'interchange rows: the JATS table, with an export list and an import list, is not in @enscribejs/ehtml/interchange');

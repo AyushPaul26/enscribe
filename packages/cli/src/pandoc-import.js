@@ -532,22 +532,35 @@ export function loadPandocRows(rows, cases, name = "the table of Pandoc's tree")
     if (!variants.some((r) => r.id === id)) throw new Error(`the importer has a case named ${id}, and ${name} has no row with a case of that id`);
   }
 
+  /**
+   * The rows a node takes, of the rows it meets ("How rows combine on one node"): every deciding row of the
+   * highest rank, and every adding row. Deciding rows of one rank that a node can meet together agree (the
+   * checks above refuse any two that would decide differently), so all of them are taken: `deciding` is the
+   * first in the table's order, whose element they all make, and `also` the others. Which rows are taken is
+   * a set, read from the rows alone: it never depends on their order (#645).
+   */
+  const choose = (met) => {
+    let top = -Infinity;
+    for (const r of met) if (deciding.get(r.id)) top = Math.max(top, rankOf(r));
+    const decide = rows.filter((r) => met.includes(r) && deciding.get(r.id) && rankOf(r) === top);
+    return { deciding: decide[0] ?? null, also: decide.slice(1), adding: rows.filter((r) => met.includes(r) && !deciding.get(r.id)) };
+  };
+
   return {
     /** The rows of a kind, or undefined for a kind the table has no row for. */
     rowsOf: (kind) => byKind.get(kind),
     /**
-     * The rows a node takes: `{ deciding, adding }`, or null for a kind with no row of its own. `at` is
-     * where the node stands, for the cases.
+     * The rows a node takes: `{ deciding, also, adding }`, or null for a kind with no row of its own. `at`
+     * is where the node stands, for the cases.
      */
     take(node, at) {
       const list = byKind.get(node.t);
       if (!list) return null;
       const view = pandocView(node);
-      const met = list.filter((r) => meetsSelector(r.selectors.from, view) && (r.variant === undefined || cases[r.id](node, at)));
-      let top = null;
-      for (const r of met) if (deciding.get(r.id) && (top === null || rankOf(r) > rankOf(top))) top = r;
-      return { deciding: top, adding: met.filter((r) => !deciding.get(r.id)) };
+      return choose(list.filter((r) => meetsSelector(r.selectors.from, view) && (r.variant === undefined || cases[r.id](node, at))));
     },
+    /** The rows taken of the rows given as met, by the rule alone (the guard holds it to order). */
+    choose,
     /** The tests an adding row gives the element a node becomes, if the element takes them. */
     takesTests,
   };
@@ -906,7 +919,8 @@ const VALUE_OF = {
 
 /** The attributes the rows a node takes give the element it becomes: value tests set, presence tests read. */
 function attributesFor(n, taken, element) {
-  const tests = [taken.deciding.selectors.to, ...taken.adding.filter((r) => _rows.takesTests(element, r)).map((r) => r.selectors.to)];
+  // Every deciding row taken (they agree), and every adding row whose tests the element takes.
+  const tests = [...decidingRows(taken).map((r) => r.selectors.to), ...taken.adding.filter((r) => _rows.takesTests(element, r)).map((r) => r.selectors.to)];
   const out = {};
   for (const sel of tests) {
     for (const a of sel.attrs) {
@@ -938,6 +952,9 @@ function placed(element, attrs) {
   }
   return opts;
 }
+
+/** The deciding rows a node takes: they agree, and all of them apply ("How rows combine on one node"). */
+const decidingRows = (taken) => [taken.deciding, ...(taken.also ?? [])];
 
 /** The rows a node takes: its kind's, or, for a kind with no row of its own, its family's. */
 const takeRows = (n, at, family) => _rows.take(n, at) ?? _rows.take({ ...n, t: family }, at);
@@ -1035,7 +1052,7 @@ const BUILDERS = {
   'display-math'(n, at, taken, attrs) {
     const body = n.t === 'Math' ? n.c[1] : mathEnvironment(n.c[0], n.c[1]).body;
     const node = makeOpaqueTag('display-math', body, { contentHandler: 'math-display', ...placed('display-math', attrs) });
-    if (TAKES_IN_PARAGRAPH.has(taken.deciding.id)) node[STANDS_ALONE] = true;
+    if (decidingRows(taken).some((r) => TAKES_IN_PARAGRAPH.has(r.id))) node[STANDS_ALONE] = true;
     return node;
   },
   // A comment: built from the raw HTML, which holds only the comment.
@@ -1266,7 +1283,7 @@ function byRows(n, at, family) {
 }
 
 function buildByRows(n, at, taken, family) {
-  for (const row of [taken.deciding, ...taken.adding]) reportRow(row, n);
+  for (const row of [...decidingRows(taken), ...taken.adding]) reportRow(row, n);
   const row = taken.deciding;
   if (row.disposition === 'none') {
     // A node a `none` row takes leaves a marker; a line break, which holds nothing, its space; an

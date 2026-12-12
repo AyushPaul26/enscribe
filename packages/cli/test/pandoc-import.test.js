@@ -119,6 +119,21 @@ export function run_tests() {
     console.log('PASS: pandoc-import — Quarto: labels renamed, citations of labels are references (#187 items 13, GAP-I1, I7, I9, I12)');
   }
 
+  // ── #645: an entry of the metadata that meets two rows that agree takes both, and both report. Two
+  //    authors, one given as a map of fields, one as paragraphs: each loss is said.
+  {
+    const meta = { author: { t: 'MetaList', c: [
+      { t: 'MetaMap', c: { name: { t: 'MetaInlines', c: [S('Ada')] }, email: { t: 'MetaInlines', c: [S('ada@example.org')] } } },
+      { t: 'MetaBlocks', c: [{ t: 'Para', c: [S('Bea')] }, { t: 'Para', c: [S('of'), SP, S('the'), SP, S('lab')] }] },
+    ] } };
+    const said = [];
+    convertPandoc({ meta, blocks: [] }, { onDropped: (m) => said.push(m) });
+    const message = (id) => INTERCHANGE.pandoc.import.find((r) => r.id === id).message;
+    assert.deepEqual([...said].sort(), [message('meta-author-blocks'), message('meta-author-map')].sort(),
+      `both authors' losses are reported, whichever row is listed first (#645): ${JSON.stringify(said)}`);
+    console.log('PASS: pandoc-import — two rows that agree are both taken: an author\'s map and another\'s paragraphs both report (#645)');
+  }
+
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
   //    happened"; notes/specs/interchange.md, "Import loss accounting"). The main row of the metadata
   //    takes every entry with no row of its own, and its one line names those entries, in order.

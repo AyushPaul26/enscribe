@@ -354,12 +354,22 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   value is the node's, where the node has one. Every other row *decides*: it names
   another element, or another value, or `text`, or nothing (a `none` row). The main
   row decides.
-- **The node takes** the deciding row of highest rank it meets, and every adding row
-  it meets. A deciding row it meets but that is outranked is not taken: neither its
-  element nor its report applies. So a main row is taken only when no more specific
-  deciding row is met, as "The main row" says; and the `Block`, `Inline` and `Meta`
-  defaults of Pandoc's tree only for a node no row of its own takes.
-- **The element** is the one the deciding row it takes decides. Each adding row it
+- **The node takes** the deciding rows of highest rank it meets, and every adding row
+  it meets. When it meets several deciding rows of that rank, it takes all of them: the
+  loader lets two such rows stand together only when they *agree*, that is, when they do
+  not decide differently (the tie check below: the same element, the same values, both
+  `text` or both nothing, and the same disposition). A deciding row it meets but that is
+  outranked is not taken: neither its element nor its report applies, nor what it takes
+  in. So a main row is taken only when no more specific deciding row is met, as "The main
+  row" says; and the `Block`, `Inline` and `Meta` defaults of Pandoc's tree only for a
+  node no row of its own takes. Which rows a node takes is a set, read from the rows
+  alone: it never depends on their order (#645 was a warning lost to the order).
+- **The deciding rows it takes all apply.** They agree, so the element is the one any of
+  them decides. Its attributes are read from every one of their `to` selectors (a
+  presence test in one of them is read from the node as in any other), with those of the
+  adding rows below. Every one of them that `degrades` or does not translate is reported,
+  and every one that takes something in takes it in ("What a row takes in").
+- **The element** is the one the deciding rows it takes decide. Each adding row it
   takes adds its tests to that element when the element takes them: when it is the
   element the adding row names, or when the vocabulary gives it every attribute the
   adding row tests. A test with a value sets that value; a presence test takes the value
@@ -382,8 +392,9 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
   case cannot be shown to exclude another, so two variants of one kind that decide
   differently must have `from` selectors that exclude each other, whatever their ranks.
-  Classes never exclude each other: a node can carry both. So which row a node takes
-  never depends on the order of the rows.
+  Classes never exclude each other: a node can carry both. So which rows a node takes
+  never depends on the order of the rows: two deciding rows of one rank that it can meet
+  together either agree, and are taken together, or are refused here.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image, a table's cells and
@@ -774,11 +785,15 @@ would be rows nothing runs. It fails, naming the row, when:
   counts as reported. The bare frame's own reports are set aside first. This is the
   `report` check.
 
-Two checks of the Pandoc importer stand apart from the rows. The importer must refuse
+Three checks of the Pandoc importer stand apart from the rows. The importer must refuse
 a table with a tie, a row with a case it has no case for, or a case that names no row
 ("How rows combine on one node"), each shown it by a table changed to something false.
-And the spec's worked example of how rows combine, run through the importer, must take
+The spec's worked example of how rows combine, run through the importer, must take
 the rows the spec says it takes, become the element it says, and report what it says.
+And for every table the importer loads, for every two rows of one kind, the rows a node
+takes when it meets both are the same whichever of the two is listed first; and two
+deciding rows of one rank whose selectors do not exclude each other agree, so a node
+that meets both takes both. A future row cannot bring the order back in.
 
 **The word rule.** A construct's words are the runs of letters and digits in its
 text, case ignored. Its own words are those every occurrence of which, in the framed
