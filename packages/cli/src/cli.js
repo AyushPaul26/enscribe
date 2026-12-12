@@ -32,7 +32,7 @@ import { buildStaticWebsite } from './static-website.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
-import { detectFormat, runPandoc, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
+import { detectFormat, tableFor, runPandoc, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -686,7 +686,7 @@ function doImport(opts, diag) {
   const target = opts.emd ? (opts.output ? dirname(resolve(opts.output)) : process.cwd()) : source;
   return withQuiet(opts.quiet, () => {
     const losses = lossAccount();
-    const tree = convertPandoc(ast, { onDropped: losses.onDropped, paths: { source, target } });
+    const tree = convertPandoc(ast, { table: tableFor(opts.input, opts.from), onDropped: losses.onDropped, paths: { source, target } });
     losses.report(file);
     if (opts.emd) {
       // Nothing is rendered: a library the .emd names that cannot be read is said here, once, in the

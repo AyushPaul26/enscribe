@@ -33,14 +33,13 @@ import { dirname, extname, join, relative, sep } from 'node:path';
 import { existsSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { SaxesParser } from 'saxes';
-import { convertPandoc, detectFormat } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor } from '../src/pandoc-import.js';
 import { importJats } from '../src/jats-import/index.js';
 import { VFile } from 'vfile';
 import { writeImported } from '../src/cli.js';
 import { THREW, brokenLaws, judgeRegistry } from './round-trip-law.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
-import { FIXTURES_DIR, TREE_SUFFIX, filesUnder, storedTrees, sourceSha256, pandocVersion, makeTree, treeText, readRowTrees, readerOfFrame, framedPandocExample, writeRowProbeFiles } from './make-pandoc-trees.mjs';
-import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
+import { FIXTURES_DIR, TREE_SUFFIX, filesUnder, storedTrees, sourceSha256, pandocVersion, makeTree, treeText, readRowTrees, readerOfFrame, framedPandocExample, writeRowProbeFiles, pandocTables, ownRows, rowTreeKey } from './make-pandoc-trees.mjs';
 import { CLASSES as REGISTER_CLASSES } from './register-roundtrip.known-failures.js';
 import { CLASSES as READBACK_CLASSES, KNOWN_FAILURES } from './import-readback.known-failures.js';
 
@@ -141,20 +140,23 @@ export function runLaw() {
     const source = treePath.slice(0, -TREE_SUFFIX.length);
     records.push(readBack(source, PANDOC, () => {
       const ast = JSON.parse(readFileSync(treePath, 'utf8')).tree;
-      return convertPandoc(ast, { onDropped });
+      return convertPandoc(ast, { table: tableFor(source), onDropped });
     }));
   }
-  // The rows of the table of Pandoc's tree, each its example's tree in its frame, run beside the files
-  // the rows name (lift-lower-round-trip.md, "Imported trees: the read-back law"): named "pandoc row <id>".
+  // The rows of each table that reads Pandoc's tree, each its example's tree in its frame, run beside the
+  // files the rows name (lift-lower-round-trip.md, "Imported trees: the read-back law"): named "<table>
+  // row <id>". An extending table's own rows only: those it inherits are run in the table they come from.
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-readback-rows-'));
   try {
     writeRowProbeFiles(dir);
     const trees = readRowTrees();
-    const table = INTERCHANGE.pandoc;
-    for (const row of table.import) {
-      const ast = readerOfFrame(row.frame) === null ? JSON.parse(framedPandocExample(table, row.frame, row.example)) : trees[`row ${row.id}`]?.tree;
-      if (!ast) { records.push({ doc: `pandoc row ${row.id}`, results: { [PANDOC]: [`${THREW}: no stored tree for the row`] } }); continue; }
-      records.push(readBack(join(dir, `${row.id}.md`), PANDOC, () => convertPandoc(structuredClone(ast), { onDropped }), `pandoc row ${row.id}`));
+    for (const table of pandocTables()) {
+      for (const row of ownRows(table)) {
+        const doc = `${table.format} row ${row.id}`;
+        const ast = readerOfFrame(row.frame, table) === null ? JSON.parse(framedPandocExample(table, row.frame, row.example)) : trees[rowTreeKey(table, 'row', row.id)]?.tree;
+        if (!ast) { records.push({ doc, results: { [PANDOC]: [`${THREW}: no stored tree for the row`] } }); continue; }
+        records.push(readBack(join(dir, `${row.id}.md`), PANDOC, () => convertPandoc(structuredClone(ast), { table: table.format, onDropped }), doc));
+      }
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
