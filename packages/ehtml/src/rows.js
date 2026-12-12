@@ -84,9 +84,11 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
   }
   const deciding = new Map();
   for (const [kind, list] of byKind) {
-    const main = list.find(isMainRow);
+    // An element and its aliases are one kind, each name with a main row of its own: every main row
+    // decides, and a node takes the one of the name it is written under (`take`, below).
+    const main = list.find((r) => isMainRow(r) && from.key(r.selectors.from.name) === r.selectors.from.name) ?? list.find(isMainRow);
     if (!main) throw new Error(`${table}: the kind ${kind} has no main row (one with no test and no case)`);
-    for (const row of list) deciding.set(row.id, rowDecides(row, main, to));
+    for (const row of list) deciding.set(row.id, isMainRow(row) || rowDecides(row, main, to));
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
         const [a, b] = [list[i], list[j]];
@@ -134,7 +136,13 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
       const v = view(node);
       const list = v ? byKind.get(from.key(v.name)) : undefined;
       if (!list) return null;
-      const met = list.filter((r) => meetsSelector(r.selectors.from, v) && (r.variant === undefined || cases[r.id](node, at)));
+      let met = list.filter((r) => meetsSelector(r.selectors.from, v) && (r.variant === undefined || cases[r.id](node, at)));
+      // Of the main rows of an element and its aliases, the node takes the one of its own name.
+      const mains = met.filter(isMainRow);
+      if (mains.length > 1) {
+        const own = mains.find((r) => r.selectors.from.name === v.name) ?? mains.find((r) => from.key(r.selectors.from.name) === r.selectors.from.name) ?? mains[0];
+        met = met.filter((r) => !isMainRow(r) || r === own);
+      }
       let top = null;
       for (const r of met) if (deciding.get(r.id) && (top === null || rankOf(r) > rankOf(top))) top = r;
       return { deciding: top, adding: met.filter((r) => !deciding.get(r.id)) };
