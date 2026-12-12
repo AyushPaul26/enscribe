@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
 import { dirname, resolve, join, basename, extname } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -32,7 +32,7 @@ import { buildStaticWebsite } from './static-website.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
-import { detectFormat, runPandoc, findBibtex, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
+import { detectFormat, runPandoc, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -144,7 +144,7 @@ Options:
                        Stop Pandoc after this many seconds (default ${PANDOC_LIMITS.seconds})
   --pandoc-memory <size>
                        Pandoc's memory limit, e.g. 512m or 4g (default ${PANDOC_LIMITS.memory})
-  --quiet              Suppress warnings (Pandoc's own, and unmapped pandoc nodes)
+  --quiet              Suppress warnings (Pandoc's own, and what the import loses)
   -h, --help           Show this help
 
 Format is detected from the extension (.tex .qmd .md .docx .rst .adoc .org …).
@@ -516,6 +516,17 @@ function doRender(opts, diag) {
 // #133: a src string is a URL (async-only) when it carries a scheme.
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
+/** The `src` of each `<library>` in an imported tree, in document order. */
+function librarySources(tree) {
+  const out = [];
+  (function walk(n) {
+    if (!n || typeof n !== 'object') return;
+    if (n.type === 'enscribeTag' && n.tagname === 'library' && typeof n.kwargs?.src === 'string') out.push(n.kwargs.src);
+    for (const k of ['children', 'content']) if (Array.isArray(n[k])) n[k].forEach(walk);
+  })(tree);
+  return out;
+}
+
 /** Fetch a library source URL's text; throws (→ a visible error) on a non-OK response. */
 async function fetchSourceText(url) {
   const res = await fetch(url);
@@ -668,14 +679,28 @@ function doImport(opts, diag) {
     diag?.report(file);
     throw new CliError(e.message);
   }
-  const bibtex = findBibtex(opts.input, ast.meta, (miss) => file.message(`pandoc-import: ${miss}`, undefined, 'pandoc-import:bibliography'));
+  // Paths an import writes (notes/specs/interchange.md): relative to the folder of the `.emd`, which
+  // is -o's, or the current folder for standard output; the HTML path reads them from the source's.
+  const source = dirname(resolve(opts.input));
+  const target = opts.emd ? (opts.output ? dirname(resolve(opts.output)) : process.cwd()) : source;
   return withQuiet(opts.quiet, () => {
     const losses = lossAccount();
-    const tree = convertPandoc(ast, { bibtex, onDropped: losses.onDropped });
+    const tree = convertPandoc(ast, { onDropped: losses.onDropped, paths: { source, target } });
     losses.report(file);
-    if (opts.emd) return writeImported(tree, file, diag);
+    if (opts.emd) {
+      // Nothing is rendered: a library the .emd names that cannot be read is said here, once, in the
+      // engine's own words, as rendering the .emd would say it (reply 21-6). The HTML path renders,
+      // and the engine says it there.
+      for (const src of librarySources(tree)) {
+        if (URL_SCHEME.test(src)) continue; // fetched, and reported, when the .emd is rendered
+        try { readFileSync(resolve(target, src)); } catch (err) {
+          file.message(`library-load: ${libraryErrorText(src, err.message)}`, undefined, 'library:load-failed');
+        }
+      }
+      return writeImported(tree, file, diag);
+    }
     const embedResources = opts.embed ?? true;
-    const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources) });
+    const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources), assetsDir: source });
     // #414: same standalone-by-default + --fragment/--css/--title surface as render
     // (#395 D2). The title comes from the imported tree's <title> (pandoc metadata
     // post-conversion); fallback: the input filename. Derived BEFORE runSync —

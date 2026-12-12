@@ -69,6 +69,16 @@ export function parseSelector(text) {
   return { name, classes, attrs };
 }
 
+/**
+ * A selector that says what is written (`to`, `back`, an option's `writes`): a class and `[attr=value]`
+ * set a value, a presence test takes the node's own, and `[attr^=value]` says how the value written
+ * begins. `[attr>=number]` says nothing a written value needs. Throws, naming the test, on one.
+ */
+function checkWrites(sel) {
+  const bad = sel.attrs.find((a) => a.op === '>=');
+  if (bad) throw new Error(`[${bad.name}>=${bad.value}] says nothing a written value needs: what is written tests with a class, "[attr]", "[attr=value]" or "[attr^=value]"`);
+}
+
 /** One spelling per selector, to compare two rows' keys. */
 function canonicalSelector(s) {
   return s.name + s.classes.map((c) => `.${c}`).join('')
@@ -185,7 +195,7 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
           err(1, `the option "${name}" of the choice "${key}" must have a "description" (a sentence) and "writes" (a selector), and nothing else`);
           continue;
         }
-        try { parseSelector(o.writes); } catch (e) { err(1, `the option "${name}" of the choice "${key}": writes: ${e.message}`); }
+        try { checkWrites(parseSelector(o.writes)); } catch (e) { err(1, `the option "${name}" of the choice "${key}": writes: ${e.message}`); }
       }
     }
   }
@@ -204,7 +214,10 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
       }
       for (const k of ['from', 'to', 'back']) {
         if (typeof r[k] !== 'string' || (k !== 'from' && r[k] === 'text')) continue;
-        try { parseSelector(r[k]); } catch (e) { err(1, `${k}: ${e.message}`, name); }
+        try {
+          const sel = parseSelector(r[k]);
+          if (k !== 'from') checkWrites(sel);
+        } catch (e) { err(1, `${k}: ${e.message}`, name); }
       }
     });
   }

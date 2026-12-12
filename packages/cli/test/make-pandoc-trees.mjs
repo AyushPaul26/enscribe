@@ -84,6 +84,19 @@ export function storedTrees(dir = FIXTURES_DIR) {
 /** The stored trees of the table's rows, beside the guard that runs them. */
 export const ROW_TREES_PATH = join(dirname(fileURLToPath(import.meta.url)), 'interchange-pandoc-trees.json');
 
+/** A picture of one pixel, which an example names (the rows' `probe.png`, the JATS rows' `elephant.png`). */
+export const PROBE_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+/** The probe's bibliography, which the frame `cited` names. */
+const PROBE_BIB = '@article{probe2024, title={A Probe}, author={Probe, Ada}, journal={Probes}, year={2024}}\n@article{other2023, title={Another Probe}, author={Other, Bea}, journal={Probes}, year={2023}}\n';
+/**
+ * The files the rows of the table of Pandoc's tree name beside their example, written into `dir`: the
+ * guards run an example's tree there, as `enscribe import` runs beside its source.
+ */
+export function writeRowProbeFiles(dir) {
+  writeFileSync(join(dir, 'probe.bib'), PROBE_BIB);
+  writeFileSync(join(dir, 'probe.png'), PROBE_PNG);
+}
+
 /**
  * The Pandoc reader that reads a frame of the table of Pandoc's tree (notes/specs/interchange.md,
  * "The table of Pandoc's tree"): `html` is read by Pandoc's HTML reader; `tree` by none, since it is

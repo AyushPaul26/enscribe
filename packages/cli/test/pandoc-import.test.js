@@ -5,12 +5,13 @@
 // pandoc is only the invocation, exercised by a skippable integration check in
 // cli.test.js. The synthetic ASTs follow the pandoc-types schema (pandoc 2.10+).
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, findBibtex } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, bibliographyPaths } from '../src/pandoc-import.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
@@ -65,6 +66,7 @@ export function run_tests() {
         title: { t: 'MetaInlines', c: [S('A'), SP, S('Paper')] },
         author: { t: 'MetaList', c: [{ t: 'MetaInlines', c: [S('Ada'), SP, S('Lovelace')] }] },
         date: { t: 'MetaString', c: '2024-03-01' },
+        bibliography: { t: 'MetaInlines', c: [S('refs.bib')] },
       },
       blocks: [
         { t: 'Header', c: [1, A('intro'), [S('Introduction')]] },
@@ -83,7 +85,7 @@ export function run_tests() {
         { t: 'HorizontalRule' },
       ],
     };
-    const tree = convertPandoc(ast, { bibtex: '@article{smith2020, title={On X}, year={2020}}' });
+    const tree = convertPandoc(ast);
 
     assert.equal(tagged(tree, 'title')[0] && 1, 1, 'title from meta');
     assert.equal(tagged(tree, 'author').length, 1, 'author from meta');
@@ -101,8 +103,10 @@ export function run_tests() {
     assert.equal(tagged(tree, 'note').length, 1, 'Note → note');
     assert.equal(tagged(tree, 'a')[0].kwargs.href, 'http://x.com', 'Link → a href');
     assert.equal(tagged(tree, 'fig')[0].kwargs.src, 'img.png', 'standalone Image → fig src');
-    assert.equal(tagged(tree, 'library').length, 1, '.bib → library');
-    assert.equal(tagged(tree, 'bibliography').length, 1, 'bibliography placement');
+    // Part 3b of pandoc-mapper: the document's bibliography is named, not copied (Q1), and the
+    // pipeline places the list of references, so no <bibliography> is written.
+    assert.equal(tagged(tree, 'library')[0]?.kwargs.src, 'refs.bib', 'bibliography: refs.bib → <library src=refs.bib>');
+    assert.equal(tagged(tree, 'bibliography').length, 0, 'no <bibliography> is written: the pipeline places the list');
     assert.ok(tree.children.some((n) => n.type === 'thematicBreak'), 'HorizontalRule → thematic break');
     assert.ok(tree.children.some((n) => n.type === 'list'), 'BulletList → list');
     assert.ok(tree.children.some((n) => n.type === 'code' && n.lang === 'python'), 'CodeBlock → code (lang)');
@@ -162,9 +166,9 @@ export function run_tests() {
       { t: 'RawBlock', c: ['html', '<marquee>hi</marquee>'] },
     ] };
     const tree = convertPandoc(ast, { onDropped: (name) => drops.push(name) });
-    // LIFESPAN: a kind with no row of its own is reported by its name until part 3b of pandoc-mapper
-    // maps it by the row `block`.
-    assert.ok(drops.includes('dropped SomeExoticBlock'), 'unmapped block kind reported');
+    // A kind with no row of its own takes its family's row, `block`, in its words.
+    const blockRow = INTERCHANGE.pandoc.import.find((r) => r.id === 'block');
+    assert.ok(drops.includes(blockRow.message), 'a block of a kind with no row is reported, in the words of the row block');
     const rawBlock = INTERCHANGE.pandoc.import.find((r) => r.id === 'raw-block');
     assert.ok(drops.includes(rawBlock.message), 'raw block reported, in its row\'s words');
     const markers = [];
@@ -176,12 +180,11 @@ export function run_tests() {
     assert.equal(markers.length, 2, 'placeholders for both lost blocks');
     assert.equal(markers[0].kwargs.what, 'SomeExoticBlock', 'placeholder names the node kind');
 
-    // findBibtex: an EXPLICITLY named, unreadable bibliography is a warned miss.
-    const misses = [];
-    findBibtex('/nonexistent-dir/doc.md', { bibliography: { t: 'MetaString', c: 'gone.bib' } }, (m) => misses.push(m));
-    assert.equal(misses.length, 1, 'one miss for the explicit bibliography');
-    assert.ok(misses[0].includes('gone.bib') && misses[0].includes('not found'), 'names the file');
-    console.log('PASS: pandoc-import (#412) — sink + placeholders + explicit-bibliography miss');
+    // The paths a `bibliography` entry names, as the document wrote them (the CLI says each missing one).
+    assert.deepEqual(bibliographyPaths({ bibliography: { t: 'MetaString', c: 'gone.bib' } }), ['gone.bib'], 'a string names one file');
+    assert.deepEqual(bibliographyPaths({ bibliography: { t: 'MetaList', c: [{ t: 'MetaInlines', c: [S('a.bib')] }, { t: 'MetaString', c: 'sub/b.bib' }] } }),
+      ['a.bib', 'sub/b.bib'], 'a list names each file');
+    console.log('PASS: pandoc-import (#412) — sink + placeholders; the bibliography files named');
   }
 
   // A heading below the third level, at any depth, is a third-level section: the one row header-deep,
@@ -224,5 +227,36 @@ export function run_tests() {
     }
     assert.ok(book.emd.includes('<sub-sub-section #foxtrot-detail | Foxtrot Detail>'), `--emd writes it as a sub-sub-section: ${book.emd}`);
     console.log('PASS: pandoc-import — a heading at level 4, 7, 9 or 12 (and LaTeX\'s \\subparagraph at level 7) is a third-level section, reported once, on the HTML path and with --emd');
+  }
+
+  // Paths an import writes (notes/specs/interchange.md): a file the document names for Enscribe to read
+  // (a bibliography, a figure's image) is written relative to the folder of the .emd; an absolute path,
+  // an address with a scheme, and a link's address as they stand; a named bibliography is written as
+  // named, whether it is there or not (reply 21-6).
+  {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-import-paths-'));
+    try {
+      mkdirSync(join(root, 'doc'));
+      writeFileSync(join(root, 'doc', 'refs.bib'), '');
+      writeFileSync(join(root, 'more.bib'), '');
+      const more = join(root, 'more.bib');
+      const img = (src) => ({ t: 'Para', c: [{ t: 'Image', c: [A(), [], [src, '']] }] });
+      const ast = {
+        meta: { bibliography: { t: 'MetaList', c: [{ t: 'MetaString', c: 'refs.bib' }, { t: 'MetaString', c: more }, { t: 'MetaString', c: 'gone.bib' }] } },
+        blocks: [img('figs/a.png'), img('https://example.org/b.png'),
+          { t: 'Para', c: [S('See'), SP, { t: 'Link', c: [A(), [S('the data')], ['data/x.csv', '']] }, SP, S('here.')] }],
+      };
+      const srcs = (tree) => ({ libs: tagged(tree, 'library').map((n) => n.kwargs.src), figs: tagged(tree, 'fig').map((n) => n.kwargs.src), href: tagged(tree, 'a')[0].kwargs.href });
+      assert.deepEqual(srcs(convertPandoc(ast)), { libs: ['refs.bib', more, 'gone.bib'], figs: ['figs/a.png', 'https://example.org/b.png'], href: 'data/x.csv' },
+        'with no folders, every path as the document wrote it');
+      const source = join(root, 'doc');
+      assert.deepEqual(srcs(convertPandoc(ast, { paths: { source, target: source } })), { libs: ['refs.bib', more, 'gone.bib'], figs: ['figs/a.png', 'https://example.org/b.png'], href: 'data/x.csv' },
+        'written beside the source: as the document wrote it, the file that does not exist too');
+      assert.deepEqual(srcs(convertPandoc(ast, { paths: { source, target: join(root, 'out', 'site') } })), { libs: ['../../doc/refs.bib', more, '../../doc/gone.bib'], figs: ['../../doc/figs/a.png', 'https://example.org/b.png'], href: 'data/x.csv' },
+        'written to another folder: rebased, an absolute path and an address as they stand, a link as written');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    console.log('PASS: pandoc-import — paths an import writes (beside the source, another folder; absolute, address, link; a missing bibliography written as named)');
   }
 }

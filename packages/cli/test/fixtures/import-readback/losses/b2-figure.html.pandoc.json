@@ -1,0 +1,193 @@
+{
+ "pandoc": "3.6.3",
+ "from": "html",
+ "source-sha256": "1298f350bcff24c00c51c5805547a97919f7652a01f0c1927e50c59dd5433b89",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Before"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "figure."
+     }
+    ]
+   },
+   {
+    "t": "Figure",
+    "c": [
+     [
+      "fig-tango",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Victor"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "caption"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "one."
+         }
+        ]
+       },
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Whiskey"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "caption"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two."
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           []
+          ],
+          [
+           {
+            "t": "Str",
+            "c": "tango"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "image"
+           }
+          ],
+          [
+           "probe.png",
+           ""
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Uniform"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "words"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "in"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "figure."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "After"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "figure."
+     }
+    ]
+   }
+  ]
+ }
+}

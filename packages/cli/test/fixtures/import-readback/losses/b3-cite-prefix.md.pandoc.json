@@ -1,0 +1,256 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "04775940f7abc871bb3f0c92deb0e896e737d8e8529ca7b5223ed93f39284e0b",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "bibliography": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "probe.bib"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "As"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "shown"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "probe2024",
+         "citationPrefix": [
+          {
+           "t": "Str",
+           "c": "see"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Link",
+           "c": [
+            [
+             "",
+             [],
+             []
+            ],
+            [
+             {
+              "t": "Str",
+              "c": "romeo"
+             }
+            ],
+            [
+             "https://example.org",
+             ""
+            ]
+           ]
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "RawInline",
+           "c": [
+            "html",
+            "<b>sierra</b>"
+           ]
+          }
+         ],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "p. 4"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[see"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "[romeo](https://example.org)"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "`<b>sierra</b>`{=html}"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@probe2024,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "p."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "4]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "As"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "noted"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "other2023",
+         "citationPrefix": [
+          {
+           "t": "Str",
+           "c": "cf."
+          },
+          {
+           "t": "Note",
+           "c": [
+            {
+             "t": "Para",
+             "c": [
+              {
+               "t": "Str",
+               "c": "A"
+              },
+              {
+               "t": "Space"
+              },
+              {
+               "t": "Str",
+               "c": "yankee"
+              },
+              {
+               "t": "Space"
+              },
+              {
+               "t": "Str",
+               "c": "note."
+              }
+             ]
+            }
+           ]
+          }
+         ],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 3,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[cf.^[A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "yankee"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "note.]"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@other2023]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   }
+  ]
+ }
+}

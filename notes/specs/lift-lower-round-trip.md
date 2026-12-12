@@ -125,7 +125,7 @@ Three checks go with it: the register laws' two, and one of its own:
 - The author's source text back (law 5).
 - That another version of Pandoc reads a source the same way. The guard pins the tree Pandoc printed for each source, so it tests Enscribe's code, not Pandoc's.
 
-The guard is `packages/cli/test/import-readback.test.js`. It shares the comparison and the registry rules with the register guard.
+The guard is `packages/cli/test/import-readback.test.js`. It shares the comparison and the registry rules with the register guard. Its corpus is every input with a stored tree (and every JATS input), and also the stored tree of each row of the table of Pandoc's tree (its example in its frame, `packages/cli/test/interchange-pandoc-trees.json`; `interchange.md`, "The table of Pandoc's tree"): so what each row makes reads back, and holds only the vocabulary's tags. A row's tree is named in the registry by the row, as an input is by its path.
 
 ## Scope
 

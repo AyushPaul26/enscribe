@@ -61,8 +61,8 @@ import { INTERCHANGE, meetsSelector } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, findBibtex, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, PANDOC_KINDS_BY_ROWS } from '../src/pandoc-import.js';
-import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX } from './make-pandoc-trees.mjs';
+import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, isMainRow } from '../src/pandoc-import.js';
+import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
 import { HANDLED_META, HANDLED_BACK, DROPPED_METADATA } from '../src/jats-import/index.js';
@@ -262,7 +262,7 @@ const FALSE_ROWS = [
     change: withRow({ treeOf: 'header-attributes' }) },
 ];
 
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const PNG = PROBE_PNG;
 
 // ─── the command line ─────────────────────────────────────────────────────────
 
@@ -437,7 +437,12 @@ function treeElements(tree) {
     if (!n || typeof n !== 'object') return;
     const view = enscribeView(n);
     let here = parent;
-    if (view) { here = { name: view.name, view, parent, words: new Set(wordsIn(wordsOf(n))) }; out.push(here); }
+    if (view) {
+      // An element holds the words of its text and of its attributes' values: a path or an address the
+      // construct gives reaches the output there (a bibliography's file, as its <library>'s src).
+      const attrWords = [...Object.values(n.kwargs ?? {}), ...(n.positional ?? [])].filter((v) => typeof v === 'string').join(' ');
+      here = { name: view.name, view, parent, words: new Set(wordsIn(`${wordsOf(n)} ${attrWords}`)) }; out.push(here);
+    }
     for (const key of ['children', 'content']) if (Array.isArray(n[key])) for (const c of n[key]) visit(c, here);
   };
   visit(tree, null);
@@ -699,8 +704,6 @@ function checkImportRow(table, conv, row, dir, bare) {
 const TEXT_KINDS_REASONS = { T1: "Pandoc's text: the words themselves, as character data is in XML" };
 const TEXT_KINDS = { Str: 'T1', Space: 'T1', SoftBreak: 'T1' };
 
-// The probe's bibliography, written beside each example with the image (as elephant.png is for JATS).
-const PROBE_BIB = '@article{probe2024, title={A Probe}, author={Probe, Ada}, journal={Probes}, year={2024}}\n@article{other2023, title={Another Probe}, author={Other, Bea}, journal={Probes}, year={2023}}\n';
 
 let ROW_TREES = null;
 const rowTrees = () => (ROW_TREES ??= readRowTrees());
@@ -715,40 +718,6 @@ function pandocTreeOf(table, row, example) {
   const rec = rowTrees()[key];
   if (!rec) throw new Error(`no stored tree for ${key}: make them with node packages/cli/test/make-pandoc-trees.mjs --rows`);
   return rec.tree;
-}
-
-/** The tests of a selector that set a value (`.class`, `[attr=value]`); a presence test is not one. */
-const valueTests = (sel) => [...sel.classes.map((c) => `.${c}`), ...sel.attrs.filter((a) => a.op === '=').map((a) => `[${a.name}=${a.value}]`)];
-const isMainRow = (r) => r.selectors.from.classes.length === 0 && r.selectors.from.attrs.length === 0 && r.variant === undefined;
-
-/**
- * Whether a row decides the element of a node of its kind, or adds to the main row's
- * (notes/specs/interchange.md, "How rows combine on one node").
- */
-function decides(row, main) {
-  if (row === main) return true;
-  if (!row.to || !main.to || row.to === 'text' || main.to === 'text') return true;
-  const a = row.selectors.to;
-  const b = main.selectors.to;
-  if (!sameName(a.name, b.name)) return true;
-  const mine = new Set(valueTests(a));
-  return !valueTests(b).every((t) => mine.has(t));
-}
-
-/**
- * A node of a Pandoc tree meets a row's `from` selector, by its view. A main row is met only by a node no
- * more specific deciding row of its kind meets (a variant's case is decided by the importer, so here
- * only rows without one: part 3a counts the cases); `Block` / `Inline` meet a node of that family
- * whose kind has no row and is not Pandoc's text.
- */
-function meetsPandoc(row, { node, family }, kinds, table) {
-  const sel = row.selectors.from;
-  if (sel.name === 'Block' || sel.name === 'Inline') return family === sel.name && !kinds.has(node.t) && !TEXT_KINDS[node.t];
-  const view = pandocView(node);
-  if (!meetsSelector(sel, view)) return false;
-  if (!isMainRow(row)) return true;
-  const rows = (table.import ?? []).filter((r) => r.selectors.from.name === sel.name);
-  return !rows.some((r) => r.id !== row.id && r.variant === undefined && decides(r, row) && meetsSelector(r.selectors.from, view));
 }
 
 /** The words of a Pandoc node, or of a whole tree. */
@@ -771,17 +740,16 @@ function pandocText(x) {
 }
 
 /**
- * A tree through the command line's own path after Pandoc: the importer (with the bibliography the
- * command finds), then writeImported, what `import --emd` writes. The reports are what the importer
- * hands the diagnostics seam.
+ * A tree through the command line's own path after Pandoc: the importer, then writeImported, what
+ * `import --emd` writes, beside the input (so a path the document names is written as it named it).
+ * The reports are what the importer hands the diagnostics seam.
  */
 function pandocRun(table, row, example, dir) {
-  writeFileSync(join(dir, 'probe.bib'), PROBE_BIB);
-  writeFileSync(join(dir, 'probe.png'), PNG);
+  writeRowProbeFiles(dir);
   const ast = pandocTreeOf(table, row, example);
   const input = join(dir, 'probe.md');
   const reports = [];
-  const tree = convertPandoc(structuredClone(ast), { bibtex: findBibtex(input, ast.meta), onDropped: (what) => reports.push(String(what)) });
+  const tree = convertPandoc(structuredClone(ast), { onDropped: (what) => reports.push(String(what)) });
   const out = join(dir, 'back.emd');
   const file = new VFile({ path: input });
   writeFileSync(out, writeImported(tree, file, null));
@@ -793,32 +761,34 @@ function pandocRun(table, row, example, dir) {
 
 function checkPandocRow(table, row, dir, bare) {
   const broken = Object.fromEntries(CHECKS.map((c) => [c, []]));
-  const kinds = rowKinds(table);
   const frame = bare(row);
 
-  // from: the nodes that take the row. Where the rows map the kind, the importer says which rows each
-  // node takes, its cases decided (convertPandoc's onTaken); LIFESPAN: for the kinds part 3b moves,
-  // the nodes whose view meets the row, its case not decided.
+  // from: the nodes that take the row. The importer says which rows each node takes, its cases decided
+  // (convertPandoc's onTaken), and the row's `from`, as given, must also see the node: by its view, or,
+  // for a family's row (`Block`, `Inline`), by its kind having no row of its own.
   const fromSel = row.selectors.from;
   const ast = pandocTreeOf(table, row, row.example);
-  const byRows = PANDOC_KINDS_BY_ROWS.has(fromSel.name);
-  const taking = (tree) => {
-    if (!byRows) return [...pandocNodes(tree)].filter((x) => meetsPandoc(row, x, kinds, table));
+  const family = fromSel.name === 'Block' || fromSel.name === 'Inline';
+  const kinds = rowKinds(table);
+  // The messages of the rows the example's nodes take: a report one of them says is that row's.
+  const takenMessages = new Set();
+  const taking = (tree, example = false) => {
     const out = [];
     convertPandoc(structuredClone(tree), { onDropped: () => {},
       onTaken: (node, t) => {
-        // The importer says which rows the node takes; the row's `from`, as given, must also see it.
-        if ((t.deciding.id === row.id || t.adding.some((r) => r.id === row.id)) && meetsSelector(fromSel, pandocView(node))) out.push({ node });
+        if (example) for (const r of [t.deciding, ...t.adding]) if (r.message) takenMessages.add(r.message);
+        if (!(t.deciding.id === row.id || t.adding.some((r) => r.id === row.id))) return;
+        if (family ? !kinds.has(node.t) : meetsSelector(fromSel, pandocView(node))) out.push({ node });
       } });
     return out;
   };
-  const nodes = taking(ast);
+  const nodes = taking(ast, true);
   if (nodes.length === 0) { broken.from.push(`the example holds no ${row.from}${row.variant ? ` whose case holds ("${row.variant}")` : ' that takes the row'}`); return broken; }
   const inFrameN = taking(frame.ast).length;
   const inFrame = inFrameN > 0;
   // A main row's example meets no row with a case of its kind, so every case has an example on which
   // it does not hold (notes/specs/interchange.md, "The table of Pandoc's tree").
-  if (byRows && isMainRow(row)) {
+  if (isMainRow(row)) {
     const cased = new Set();
     convertPandoc(structuredClone(ast), { onDropped: () => {}, onTaken: (node, t) => {
       if (node.t !== fromSel.name) return;
@@ -873,12 +843,13 @@ function checkPandocRow(table, row, dir, bare) {
   const stray = own.filter((r) => !messages.has(r));
   if (stray.length && row.disposition !== 'maps') broken.report.push(`the run reports what is no row's message: ${JSON.stringify(stray.slice(0, 2)).slice(0, 140)}`);
   if (row.disposition === 'maps') {
-    if (own.length) broken.report.push(`a maps row, and the run reports ${JSON.stringify(own.slice(0, 2)).slice(0, 140)}`);
+    // Reported for a node that takes only `maps` rows: no row a node of the example takes says it.
+    const unsaid = own.filter((r) => !takenMessages.has(r));
+    if (unsaid.length) broken.report.push(`a maps row, and the run reports ${JSON.stringify(unsaid.slice(0, 2)).slice(0, 140)}`);
   } else {
     const n = own.filter((r) => r === row.message).length;
-    // Each node that takes the row says it once; a `summary` row once a run. LIFESPAN: for the kinds
-    // part 3b moves, a variant row's case is not decided yet, and its example holds it once.
-    const want = row.report === 'summary' ? 1 : !byRows && row.variant !== undefined ? 1 : nodes.length - inFrameN;
+    // Each node that takes the row says it once; a `summary` row once a run.
+    const want = row.report === 'summary' ? 1 : nodes.length - inFrameN;
     if (n !== want) broken.report.push(`its message is reported ${n} time${n === 1 ? '' : 's'}, not ${want}${own.length ? `; the run reports ${JSON.stringify(own.slice(0, 2)).slice(0, 140)}` : ''}`);
   }
   return broken;
@@ -943,11 +914,10 @@ function checkPandocTrees(table) {
  */
 function checkImporterLoad() {
   const rows = INTERCHANGE.pandoc.import;
-  const kinds = new Set(rows.filter((r) => r.variant !== undefined && PANDOC_CASES[r.id]).map((r) => r.selectors.from.name));
   const row = (id) => rows.find((r) => r.id === id);
   const refuses = (label, table, cases, names) => {
     let message = null;
-    try { loadPandocRows(table, cases, kinds); } catch (e) { message = e.message; }
+    try { loadPandocRows(table, cases); } catch (e) { message = e.message; }
     assert.ok(message !== null, `interchange rows: the importer loads a table with ${label}`);
     for (const n of names) assert.ok(message.includes(n), `interchange rows: the importer refuses ${label}, but does not name ${n}: ${message}`);
   };
@@ -987,7 +957,7 @@ function checkImporterLoad() {
   const decisionOf = (r) => `${r.to} ${r.disposition}`;
   assert.ok(new Set([row('header-2'), row('header-3'), deep].map(decisionOf)).size === 3,
     'interchange rows: header-2, header-3 and header-deep decide three different things, so only their selectors keep them from tying');
-  loadPandocRows(rows, PANDOC_CASES, kinds);
+  loadPandocRows(rows, PANDOC_CASES);
   console.log('PASS: the importer refuses a table of Pandoc\'s tree with a tie (of one rank, between cases, of dispositions, or of `>=` beside `=` at or above it and beside another `>=`), a missing case or a stray case, naming the rows; `>=4` excludes `=2` and `=3`');
 }
 

@@ -354,10 +354,12 @@ function jatsTarget(name) {
 
 // "What translates" (notes/specs/documentation.md): every row of every table, both directions,
 // generated so that it cannot say more than the table, which the guard holds to the converters.
-// The legend promises no warning: no converter prints from the table yet (#496, #513).
+// The legend says which converters print a loss from the table: the Pandoc importer does (#187);
+// the JATS converters do not yet (#496, #513). notes/specs/interchange.md, "What running does not check".
+const PRINTS_FROM_TABLE = new Set(['pandoc']);
 const IMPORT_REGIONS = [
   ['Front matter', ['journal', 'pre', 'title', 'meta']],
-  ['Body', ['body', 'html']],
+  ['Body', ['body', 'html', 'cited']],
   ['Back matter', ['back', 'floats']],
   ['Whole documents', ['whole']],
   // The table of Pandoc's tree: the defaults for a kind of node it has no row for.
@@ -431,7 +433,9 @@ function buildInterchangeEmd() {
     if (t.import?.length) {
       out += `<sub-section | From ${formatLabel(format)} to Enscribe>\n\n`;
       // Before the groups: after the last group's heading it would read as part of that group.
-      out += '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
+      out += PRINTS_FROM_TABLE.has(format)
+        ? '"Reported" is how the table says a loss is reported: the importer prints each loss in its row\'s own words, once for each node, or once in the run.\n\n'
+        : '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
       for (const [title, frames] of importRegions(format, t)) {
         const rows = t.import.filter((r) => frames.includes(r.frame));
         if (!rows.length) continue;

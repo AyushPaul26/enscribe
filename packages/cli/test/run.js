@@ -10,6 +10,7 @@ import { run_tests as runInterchangeRowsTests } from './interchange-rows.test.js
 import { run_tests as runSerializeCanonicalTests } from './serialize-canonical.test.js';
 import { run_tests as runTableIdentityTests } from './table-identity.test.js';
 import { run_tests as runPandocTests } from './pandoc-import.test.js';
+import { run_tests as runImportLossesTests } from './import-losses.test.js';
 import { run_tests as runPandocCallTests } from './pandoc-call.test.js';
 import { run_tests as runJatsImportTests } from './import.test.js';
 import { run_tests as runRoundtripComplexTests } from './roundtrip-complex.test.js';
@@ -41,6 +42,7 @@ try {
   runSerializeCanonicalTests(); // #477: the serializer's mechanisms, each bound to its single source
   runTableIdentityTests(); // #478: a Markdown table is one node in two spellings (node, eHTML, JATS, lift)
   runPandocTests();
+  runImportLossesTests(); // #187 slice 3: nothing an imported document holds vanishes without a report
   runPandocCallTests(); // #538: the call to Pandoc — one place, two limits, the input's folder, its warnings on the seam
   runJatsImportTests();
   runRoundtripComplexTests();

@@ -2,9 +2,10 @@
 //   - `enscribe render`: the good entries resolve; the stream (stderr, through the diagnostics
 //     seam) names the bad entry by file and line, and the end-of-run summary counts it;
 //   - `enscribe export-jats`: the <ref-list> holds the entries that loaded;
-//   - `enscribe import`: the importer copies the .bib as found (findBibtex → an inline
-//     <library>, unchanged); rendering keeps the good entries — directly, and through the
-//     `--emd` source it writes.
+//   - `enscribe import`: the document names its .bib, and the import names the file
+//     (`<library src>`, no entry copied: notes/specs/interchange.md, "Paths an import writes");
+//     rendering keeps the good entries and names the bad one at the .bib's own line —
+//     directly, and through the `--emd` source it writes.
 // The inputs are written here; no Pandoc runs (the Pandoc tree is built by hand).
 
 import assert from 'node:assert';
@@ -14,7 +15,7 @@ import { join } from 'node:path';
 import { VFile } from 'vfile';
 import { buildEnscribePipeline } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
-import { convertPandoc, findBibtex } from '../src/pandoc-import.js';
+import { convertPandoc } from '../src/pandoc-import.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 
 // knuth1984 is lines 1-5, a blank line 6, the bad entry (no key) starts on LINE 7, then lamport1986.
@@ -80,38 +81,34 @@ export function run_tests() {
       console.log('PASS: #539 — export-jats: the <ref-list> holds the entries that loaded');
     }
 
-    // ── import: findBibtex copies the .bib as found; the render keeps the good entries ──
+    // ── import: the import names the .bib the document names; the render keeps the good entries ──
     {
       const S = (s) => ({ t: 'Str', c: s });
-      const cite = (key) => ({ t: 'Cite', c: [[{ citationId: key, citationMode: { t: 'NormalCitation' } }], [S(`[@${key}]`)]] });
+      const cite = (key) => ({ t: 'Cite', c: [[{ citationId: key, citationMode: { t: 'NormalCitation' }, citationPrefix: [], citationSuffix: [] }], [S(`[@${key}]`)]] });
       const ast = {
         'pandoc-api-version': [1, 23, 1],
-        meta: {},
+        meta: { bibliography: { t: 'MetaInlines', c: [S('paper.bib')] } },
         blocks: [{ t: 'Para', c: [S('A'), { t: 'Space' }, cite('knuth1984'), { t: 'Space' }, cite('lamport1986')] }],
       };
-      // the .bib is found the way `enscribe import` finds it: basename.bib beside the input
       writeFileSync(join(dir, 'paper.bib'), BIB);
-      const bibtex = findBibtex(join(dir, 'paper.qmd'), ast.meta);
-      assert.equal(bibtex, BIB, 'import: findBibtex returns the .bib unchanged (the importer does not clean it)');
-      const tree = convertPandoc(ast, { bibtex });
-      const emd = serializeCanonical(tree); // what `import --emd` writes (read before runSync mutates the tree)
-      const proc = buildEnscribePipeline({});
+      const tree = convertPandoc(ast);
+      const emd = serializeCanonical(tree); // what `import --emd` writes beside the source (read before runSync mutates the tree)
+      assert.ok(emd.includes('<library src=paper.bib />') && !emd.includes('@Manual'), `import --emd: names the file, and copies no entry — got ${emd}`);
+      // The HTML path reads the file from the source's folder, as `enscribe import` does.
+      const proc = buildEnscribePipeline({ assetsDir: dir });
       const file = new VFile({ path: join(dir, 'paper.qmd') });
       const html = String(proc.stringify(proc.runSync(tree, file), file));
       assert.ok(html.includes('data-keys="knuth1984">(Knuth, 1984)') && html.includes('data-keys="lamport1986">(Lamport, 1986)'),
         'import: both good entries resolve');
-      // The importer writes the .bib inline, so the line counts from the <library> tag it writes
-      // (`--emd` shows that tag): paper.bib's line 7 is line 8 here. The importer is outside #539;
-      // naming paper.bib itself is reported on #188.
+      // The library names paper.bib, so the bad entry is named at paper.bib's own line 7 (#188's
+      // comment from #539: an inline copy counted from its own tag).
       assert.ok(file.messages.some((m) => String(m.reason) ===
-        'library-load: the inline <library>, line 8 (counting its tag as line 1): an entry could not be read and was skipped (expected "label", got "comma")'),
-        `import: the bad entry is named on the stream — got ${JSON.stringify(file.messages.map((m) => String(m.reason)))}`);
-      // the --emd source keeps the .bib text as found, and renders the same way
-      assert.ok(emd.includes('@Manual{,'), 'import --emd: the bad entry is kept in the source, as found');
-      const again = String(buildEnscribePipeline({}).processSync(emd));
+        'library-load: "paper.bib" line 7: an entry could not be read and was skipped (expected "label", got "comma")'),
+        `import: the bad entry is named on the stream, at paper.bib's line — got ${JSON.stringify(file.messages.map((m) => String(m.reason)))}`);
+      const again = String(buildEnscribePipeline({ assetsDir: dir }).processSync(emd));
       assert.ok(again.includes('data-keys="knuth1984">(Knuth, 1984)') && again.includes('data-keys="lamport1986">(Lamport, 1986)'),
         'import --emd: rendering the written source keeps the good entries');
-      console.log('PASS: #539 — import: the .bib is copied as found; the render (direct and via --emd) keeps the good entries and names the bad one');
+      console.log('PASS: #539 — import: the .bib is named, not copied; the render (direct and via --emd) keeps the good entries and names the bad one at its own line');
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -484,24 +484,30 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 <sub-section | From Pandoc's tree to Enscribe>
 
-"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.
+"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run.
 
 <sub-sub-section | Front matter>
 
 | Pandoc's tree | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
-| `Meta` |  | — | does not translate; **not working yet (#187)** | A metadata field with no row of its own is not imported. (a limit of Enscribe) | once per run, in one line |
+| `Meta` |  | — | does not translate | A metadata field with no row of its own is not imported. (a limit of Enscribe) | once per run, in one line |
 | `Meta[key=title]` |  | `title` | maps |  |  |
+| `Meta[key=title]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `title` | degrades | A title given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=subtitle]` |  | `subtitle` | maps |  |  |
+| `Meta[key=subtitle]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `subtitle` | degrades | A subtitle given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=author]` |  | `author` | maps |  |  |
-| `Meta[key=author]` | an author given as a map of fields | `author` | degrades; **not working yet (#187)** | An author given as a map of fields is imported by its name alone; Pandoc's tree gives its other fields no meaning. (a limit of Pandoc's tree) | each time |
+| `Meta[key=author]` | given as several paragraphs, or as a block that is not a paragraph | `author` | degrades | An author's name given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words. (a limit of Enscribe) | each time |
+| `Meta[key=author]` | an author given as a map of fields | `author` | degrades | An author given as a map of fields is imported by its name alone; Pandoc's tree gives its other fields no meaning. (a limit of Pandoc's tree) | each time |
 | `Meta[key=date]` |  | `date` | maps |  |  |
+| `Meta[key=date]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `date` | degrades | A date given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=abstract]` |  | `abstract` | maps |  |  |
-| `Meta[key=keywords]` |  | `keywords` | maps; **not working yet (#187)** |  |  |
-| `Meta[key=lang]` |  | `lang` | maps; **not working yet (#187)** |  |  |
-| `Meta[key=bibliography]` |  | `library[src]` | maps; **not working yet (#187)** |  |  |
-| `Meta[key=csl]` |  | — | does not translate; **not working yet (#187)** | A citation style given as a CSL file is not imported; Enscribe's `citation-style` takes a style's name. (a limit of Enscribe) | once per run, in one line |
-| `Meta[key=nocite]` |  | — | does not translate; **not working yet (#187)** | `nocite` is not imported: Enscribe has no way to list a work that is not cited. (a limit of Enscribe) | once per run, in one line |
+| `Meta[key=keywords]` |  | `keywords` | maps |  |  |
+| `Meta[key=keywords]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `keywords` | degrades | A keyword given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
+| `Meta[key=lang]` |  | `lang` | maps |  |  |
+| `Meta[key=lang]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `lang` | degrades | A language given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
+| `Meta[key=bibliography]` |  | `library[src]` | maps |  |  |
+| `Meta[key=csl]` |  | — | does not translate | A citation style given as a CSL file is not imported; Enscribe's `citation-style` takes a style's name. (a limit of Enscribe) | once per run, in one line |
+| `Meta[key=nocite]` |  | — | does not translate | `nocite` is not imported: Enscribe has no way to list a work that is not cited. (a limit of Enscribe) | once per run, in one line |
 
 <sub-sub-section | Body>
 
@@ -531,26 +537,26 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Header[level=2]` |  | `sub-section` | maps |  |  |
 | `Header[level=3]` |  | `sub-sub-section` | maps |  |  |
 | `Header[level>=4]` |  | `sub-sub-section` | degrades | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
-| `Header` | inside a block quote, a list item, a definition, a table cell or a note | `p` | degrades | A heading inside a block quote, a list, a table or a note is imported as a paragraph; Enscribe has sections only in the flow of the document. (a limit of Enscribe) | each time |
+| `Header` | inside a block quote, a list item, a definition, a note or an abstract | `p` | degrades | A heading inside a block quote, a list, a note or an abstract is imported as a paragraph; an imported document has sections only in the flow of the document. (a limit of Enscribe) | each time |
 | `Header.unnumbered` |  | `section[numbered=false]` | maps |  |  |
 | `Header.unlisted` |  | `section[listed=false]` | maps |  |  |
 | `Header` | with classes other than `unnumbered` and `unlisted`, or key-value attributes | `section` | degrades | A heading's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
 | `HorizontalRule` |  | `hr` | maps |  |  |
-| `Table` |  | `table[parse-columns][caption]` | maps; **not working yet (#187)** |  |  |
-| `Table` | with a cell spanning rows or columns, or more than one head row | `table` | maps |  |  |
-| `Table` | of more than one cell, a cell of which holds a list, a table, an image or more than one paragraph | `table` | degrades; **not working yet (#187)** | A table cell's lists, tables, images and second paragraphs are imported as their words. (a limit of Enscribe) | each time |
-| `Table` | of one cell, whose content is not a single paragraph of text | its words only | degrades; **not working yet (#187)** | A table of one cell holding blocks is a layout; its blocks are imported as they stand, without the table. (a limit of Enscribe) | each time |
-| `Table` | with markup in its caption | `table` | degrades; **not working yet (#187)** | The markup in a table's caption is not kept; its words are. (a limit of Enscribe) | each time |
-| `Table` | with aligned columns or cells | `table` | degrades; **not working yet (#187)** | The alignment of a table's columns and cells is not kept. (a limit of Enscribe) | each time |
-| `Table` | with column widths | `table` | degrades; **not working yet (#187)** | A table's column widths are not kept. (a limit of Enscribe) | each time |
-| `Table` | with classes or key-value attributes on the table, a row or a cell | `table` | degrades; **not working yet (#187)** | The classes and key-value attributes of a table, its rows and its cells are not kept. (a limit of Enscribe) | each time |
-| `Table` | with cells that head their row | `table` | degrades; **not working yet (#187)** | A cell that heads its row is imported as an ordinary cell. (a limit of Enscribe) | each time |
-| `Table` | with more than one body, or head rows inside a body | `table` | degrades; **not working yet (#187)** | A table's bodies are imported as one, and head rows inside a body as its rows. (a limit of Enscribe) | each time |
-| `Table` | with foot rows | `table` | degrades; **not working yet (#187)** | A table's foot rows are imported as rows of its body. (a limit of Enscribe) | each time |
-| `Figure` |  | `fig[width][id]` | maps; **not working yet (#187)** |  |  |
-| `Figure` | whose figure or image has classes, or attributes other than an id and the image's `width` | `fig` | degrades; **not working yet (#187)** | A figure's classes, and its image's `height` and other attributes, are not kept. (a limit of Enscribe) | each time |
-| `Figure` | holding more than one image | `fig` | degrades; **not working yet (#187)** | Only the first image of a figure is kept; Enscribe has no figure of several panels. (a limit of Enscribe) | each time |
-| `Figure` | holding a block other than its images, or no image | `fig` | degrades; **not working yet (#187)** | A figure's blocks other than its image are imported as they stand, after it; its caption and its image, if it has one, are kept. (a limit of Enscribe) | each time |
+| `Table` |  | `table[parse-columns][caption]` | maps |  |  |
+| `Table` | with a cell spanning rows or columns, more than one head row, or markup in a head cell | `table` | maps |  |  |
+| `Table` | of more than one cell, a cell of which holds anything but one paragraph (a second block, or a block that is not a paragraph) | `table` | degrades | A table cell's blocks beyond one paragraph (a list, a heading, a second paragraph, a table) are imported as their words; raw content written for another format has none, and is not kept. (a limit of Enscribe) | each time |
+| `Table` | of one cell, whose content is not a single paragraph of text | its words only | degrades | A table of one cell holding blocks is a layout; its blocks are imported as they stand, without the table. (a limit of Enscribe) | each time |
+| `Table` | with markup in its caption | `table` | degrades | The markup in a table's caption is not kept, nor raw content written for another format; its words are. (a limit of Enscribe) | each time |
+| `Table` | with aligned columns or cells | `table` | degrades | The alignment of a table's columns and cells is not kept. (a limit of Enscribe) | each time |
+| `Table` | with column widths | `table` | degrades | A table's column widths are not kept. (a limit of Enscribe) | each time |
+| `Table` | with classes or key-value attributes on the table, or an id, classes or attributes on its head, a body, its foot, a row or a cell | `table` | degrades | The classes and key-value attributes of a table, and the ids, classes and attributes of its head, bodies, foot, rows and cells, are not kept. (a limit of Enscribe) | each time |
+| `Table` | with cells that head their row | `table` | degrades | A cell that heads its row is imported as an ordinary cell. (a limit of Enscribe) | each time |
+| `Table` | with more than one body, or head rows inside a body | `table` | degrades | A table's bodies are imported as one, and head rows inside a body as its rows. (a limit of Enscribe) | each time |
+| `Table` | with foot rows | `table` | degrades | A table's foot rows are imported as rows of its body. (a limit of Enscribe) | each time |
+| `Figure` |  | `fig[width][id]` | maps |  |  |
+| `Figure` | whose figure or image has classes, or attributes other than an id and the image's `width`, or whose image has a title | `fig` | degrades | A figure's classes, and its image's title, `height` and other attributes, are not kept. (a limit of Enscribe) | each time |
+| `Figure` | holding more than one image | `fig` | degrades | Only the first image of a figure is kept; Enscribe has no figure of several panels. (a limit of Enscribe) | each time |
+| `Figure` | holding a block other than its images, or no image | `fig` | degrades | A figure's blocks other than its image are imported as they stand, after it; its caption and its image, if it has one, are kept. (a limit of Enscribe) | each time |
 | `Div` |  | its words only | degrades | A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands. (a limit of Enscribe) | each time |
 | `Emph` |  | `i` | maps |  |  |
 | `Strong` |  | `b` | maps |  |  |
@@ -572,14 +578,14 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Link.uri` |  | `a` | maps |  |  |
 | `Link` | with classes (an autolink's own excepted) or key-value attributes | `a` | degrades | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
 | `Link` | holding an image | `a` | degrades | An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
-| `Image` |  | `a` | degrades; **not working yet (#187)** | An image in running text is imported as a link to the image; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
-| `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width]` | maps; **not working yet (#187)** |  |  |
-| `Image` | with a title, or attributes other than an id and `width` | `a` | degrades; **not working yet (#187)** | An image's title, and its attributes other than `width`, are not kept. (a limit of Enscribe) | each time |
-| `Cite` |  | `cite` | maps; **not working yet (#187)** |  |  |
-| `Cite` | with markup in a prefix or a suffix | `cite` | degrades; **not working yet (#187)** | The markup in a citation's prefix or suffix is not kept; its words are. (a limit of Enscribe) | each time |
-| `Cite[mode=AuthorInText]` |  | `cite[style=narrative]` | maps; **not working yet (#187)** |  |  |
-| `Cite[mode=SuppressAuthor]` |  | `cite[style=suppress-author]` | maps; **not working yet (#187)** |  |  |
-| `Cite` | whose items have different forms | `cite` | degrades; **not working yet (#187)** | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) | each time |
+| `Image` |  | `a` | degrades | An image in running text is imported as a link to the image; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
+| `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width]` | maps |  |  |
+| `Image` | with a title, or attributes other than an id and `width` | `a` | degrades | An image's title, and its attributes other than `width`, are not kept. (a limit of Enscribe) | each time |
+| `Cite` |  | `cite` | maps |  |  |
+| `Cite` | with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma | `cite` | degrades | The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are. (a limit of Enscribe) | each time |
+| `Cite[mode=AuthorInText]` |  | `cite[style=narrative]` | maps |  |  |
+| `Cite[mode=SuppressAuthor]` |  | `cite[style=suppress-author]` | maps |  |  |
+| `Cite` | whose items have different forms | `cite` | degrades | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) | each time |
 | `Note` |  | `note` | maps |  |  |
 | `Span` |  | its words only | degrades | An inline span is not kept, nor its id, classes and attributes; its words are. (a limit of Enscribe) | each time |
 | `RawInline` |  | — | does not translate | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
@@ -594,7 +600,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 | Pandoc's tree | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
-| `Table` | with a short caption | `table` | degrades; **not working yet (#187)** | A table's short caption, for a list of tables, is not kept. (a limit of Enscribe) | each time |
-| `Figure` | with a short caption | `fig` | degrades; **not working yet (#187)** | A figure's short caption, for a list of figures, is not kept. (a limit of Enscribe) | each time |
-| `Block` |  | — | does not translate; **not working yet (#187)** | A block of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |
-| `Inline` |  | — | does not translate; **not working yet (#187)** | An inline node of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |
+| `Table` | with a short caption | `table` | degrades | A table's short caption, for a list of tables, is not kept. (a limit of Enscribe) | each time |
+| `Figure` | with a short caption | `fig` | degrades | A figure's short caption, for a list of figures, is not kept. (a limit of Enscribe) | each time |
+| `Block` |  | — | does not translate | A block of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |
+| `Inline` |  | — | does not translate | An inline node of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |

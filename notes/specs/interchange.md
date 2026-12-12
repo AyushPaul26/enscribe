@@ -78,9 +78,9 @@ drop is never console-only:
   `degrades` or `none` row a node takes prints the row's `message`, for each node
   (`report: each`) or once in the run (`summary`), and the same message said again is
   printed once with its count, as Pandoc's own warnings are (Pandoc's tree gives no
-  position that would tell two apart). An explicitly named `bibliography:` file that
-  cannot be read is a warned miss (`pandoc-import:bibliography`), not a silent
-  fall-through.
+  position that would tell two apart). A `bibliography:` file the document names that
+  cannot be read is reported as any library that cannot be read is, once, in the
+  engine's words ("Paths an import writes").
   What Pandoc itself warns about (an include file it could not load, for one)
   reaches the seam too, in Pandoc's words (`pandoc-import:pandoc-warning`; see
   "The call to Pandoc"). Pandoc's tree carries no positions, so no placeholder
@@ -282,6 +282,12 @@ whatever depth a reader goes to. Its value is a whole number (`0`, `1`, `2`, …
 node whose value is not one does not match it. There is no other comparison: no `<=`,
 `>`, `<` and no range.
 
+A `to`, a `back` and an option's `writes` say what is written. A class and
+`[attr=value]` set a value; a presence test (`fig[width]`) takes the node's own; and
+`[attr^=value]` says how the value written begins, which the guard checks (an internal
+link's `#`, `a[href^=#]`). `[attr>=number]` says nothing a written value needs, and
+check 1 refuses it there.
+
 A selector does not test what a node holds or where it sits. Those cases are
 variants.
 
@@ -351,10 +357,11 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   never depends on the order of the rows.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
-  its own, and what it loses there is the row's: a figure's image and caption, a
-  table's cells, a citation's items, the content of a `none` row's node, an image a
-  link holds when the link takes `link-image`. What it holds as children (a paragraph's
-  inlines, a section's title, a list item's blocks) takes rows of its own. A node that
+  its own, and what it loses there is the row's: a figure's image, a table's cells and
+  caption, a citation's items, the content of a `none` row's node, an image a link holds
+  when the link takes `link-image`. What it holds as children (a paragraph's inlines, a
+  section's title, a list item's blocks, a figure's caption, the line a table's cell
+  holds: "The table of Pandoc's tree") takes rows of its own. A node that
   takes a row to `text` makes no element: its content stands in its place, and it wraps
   nothing. A row whose case is that its node stands alone in a paragraph or a tight block
   (`math-display-alone`, `image-alone`) takes in that paragraph, which takes no row, and
@@ -451,7 +458,9 @@ choices: a choice is a format's, in its own table.
   make (a table's foot rows, a figure of several images); `tree` is Pandoc's tree
   itself, as JSON, read as it stands, for the two family rows, whose kinds no reader
   makes, and for a shape only a reader of another format makes (a short caption, which
-  Pandoc's LaTeX reader gives); every other frame is read as Markdown. A `tree` frame is valid JSON with its
+  Pandoc's LaTeX reader gives); every other frame is read as Markdown. `cited` is the body
+  of a document that names its bibliography (`probe.bib`, which the guard writes beside
+  the example), for the citations' rows: a citation prints from its library. A `tree` frame is valid JSON with its
   example empty, so a `tree` example is a whole list of blocks.
 - **Pandoc makes each example's tree once,** through the one call to Pandoc, and the
   tree is stored beside the guard (`packages/cli/test/interchange-pandoc-trees.json`)
@@ -465,6 +474,74 @@ choices: a choice is a format's, in its own table.
   in the importer's code, named by the row's `id`, and each case names such a row; the
   importer refuses to load otherwise. A main row's example meets no variant row of its
   kind, so every case has an example on which it does not hold.
+- **What a table's cells take.** A cell takes no row: it is part of its table, which is
+  built from its rows by `table` and its variants. What a cell holds does take rows. A
+  cell that holds one paragraph, or nothing, is a line: that paragraph's inlines take rows
+  of their own, as a paragraph's do, except that nothing stands alone in a cell, which is
+  not a place a block can stand (an image there is `image-inline`'s link, and a display
+  equation stays in the line). The line is written into the cell as Enscribe source. A
+  column whose body cells hold markup is named in `parse-columns`, and each of its cells
+  is written as source, a plain one too, so that its text reads back as it is; a table
+  with no head row has no names for its columns, so it parses every cell
+  (`+parse-text`). Anything else a cell holds, a second block or a block that is not a
+  paragraph, is the table's to take in (`table-cell-blocks`): the cell holds its words.
+  A heading in a cell is such a block, so `header-nested` does not name a table cell. A
+  table's caption is its `caption`, its words; markup in it, or more than one block, is
+  `table-caption-markup`'s.
+- **What a figure takes in.** A figure is built from its first image, which gives it its
+  `src`, its `width` and its description (as `alt`) and takes no row, and from its
+  caption, which is the figure's
+  content: the caption's blocks take rows of their own. Its other images are lost
+  (`figure-panels`), and its other blocks are imported as they stand, after it
+  (`figure-other-blocks`).
+- **A citation** is built from its items, each written in Pandoc's own citation syntax
+  inside `<cite>`: its prefix, its key, and its suffix as Pandoc gives it, whose leading
+  comma and locator Enscribe reads as Pandoc does (`packages/ehtml/elements/cite.md`, the
+  citation item grammar). A prefix and a suffix are their words; markup in either is
+  `cite-markup`'s. A prefix that ends with a comma cannot stand before its key, where a
+  comma starts a new item: a citation of one item writes it as `prefix=`, which `<cite>`
+  reads onto its one item; in a citation of several, the comma is dropped, and
+  `cite-markup` says so. Where only words are kept (a table's caption), a citation's
+  words are itself as Pandoc's syntax writes it (`see @key, p. 4`). The citation's second part, the citation as the reader saw it written,
+  is not read: Enscribe prints the citation again from the library.
+- **The metadata.** Each entry of the metadata is a node, `Meta[key=…]`, and an entry
+  with no row of its own takes `meta`. The element an entry's row decides stands in the
+  document's `<meta>` when the language lets `<meta>` hold it (the gate's list of
+  `<meta>`'s children: title, subtitle, author, date, keywords, lang, and the rest).
+  `<abstract>` is not on that list: it stands at the head of the document's body, and
+  its blocks take rows of their own, as a container's do, so a heading in it is
+  `header-nested`'s paragraph. (An abstract may hold sections; sections an importer
+  builds in one are folded into a paragraph when the page is rendered, #635.)
+  `<library>` stands in `<data>`, the one element whose content the vocabulary lets hold
+  it, at the end of the document, one `<library>` for each file named. No
+  `<bibliography>` is written: the pipeline places the list of references itself.
+  `<meta>` is written only when it holds something, as `<meta type=article>`. An entry
+  whose element holds a line gives it its inlines, or a string's text; a list gives one
+  `<author>` for each item, and one `<keywords>` holding the items, separated by
+  commas, as the vocabulary writes keywords. Given as blocks, or as a map of fields, such
+  an entry is still one line: a paragraph gives its inlines and any other block its
+  words, joined by a space; a map gives its name (its `name`, or its `given` and
+  `family`), or else its values' words; and its row `meta-<key>-blocks` says so (an
+  author's map is `meta-author-map`'s). One paragraph given as blocks is no loss. An
+  abstract given as a map holds each of its values.
+- **Paths an import writes.** A file the document names for Enscribe to read (a
+  bibliography, a figure's image) is written relative to the folder of the `.emd` the
+  import writes, since the `.emd` reads it from there: as the document wrote it when the
+  `.emd` is written beside the source; rebased when `-o` names another folder; and,
+  when the `.emd` goes to standard output, relative to the current folder, where a
+  redirect puts it. An absolute path, and an address with a scheme, are written as
+  they stand. The HTML path renders with the source's folder as the base, so the same
+  paths resolve there, and the document's citations with them. A link's address (an
+  `<a>`, and an image in running text, which becomes a link) is the reader's to follow,
+  not a file Enscribe reads, and is written as the document wrote it. A bibliography
+  file the document names is written as named, whether it is there or not: the saved
+  file keeps which bibliography the document named. When it cannot be read, what happens
+  is what happens for any document whose library cannot be read: on the HTML path the
+  page shows the engine's box where the library stands and the run says it once; with
+  `--emd` nothing is rendered, so the import says it once, in the engine's own words
+  (`library-load: could not load library source "…": …`), and finishes. The import names
+  only the files the document names: it does not look for a `.bib` the document does
+  not name, as Pandoc does not.
 
 ### The checks, when the tables are compiled
 
@@ -472,7 +549,8 @@ The generator refuses to write the module, naming the file and the row, when:
 
 1. a top-level key or a row field is not one of those above, a value is not one of
    its listed values, a selector is not made of the six forms (a `>=` test whose value
-   is not a whole number is not), or a choice's option
+   is not a whole number is not), a `to`, `back` or option's `writes` tests with `>=`,
+   or a choice's option
    has anything but a `description` and a `writes`;
 2. two rows of one list have the same `id` (the two lists are keyed from opposite
    sides, and each reader reads one of them);
@@ -573,7 +651,9 @@ for `back`, on the canonical tree of what comes back, and for an import row's `t
 the canonical tree of the import; where either names an element only the pipeline
 makes, its render is read, for the first half only. When the
 example holds the construct more than once, the rule holds if it holds for one of
-them. It is not made for `to: text` or `back: text`, which have their own test, nor
+them. An element of the output holds the words of its text and of its attributes'
+values: a path or an address the construct gives reaches the output there (a
+bibliography's file, as its `<library>`'s `src`). It is not made for `to: text` or `back: text`, which have their own test, nor
 for a `none` row or round trip. On a row of Pandoc's tree whose target holds no words
 at all in the canonical tree (a citation, whose words the pipeline prints from the
 library with its items' prefixes and locators), the rule's first half is read in the

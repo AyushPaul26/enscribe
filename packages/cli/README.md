@@ -144,9 +144,10 @@ Enscribe — sections, inline formatting, math, figures, tables (CSV for simple,
 raw HTML for spanning), lists, and footnotes. **Requires pandoc on `PATH`**; if
 it's missing you get a pointer to <https://pandoc.org/installing.html>. The
 format is detected from the extension (`.tex .qmd .md .docx .rst .adoc .org …`),
-overridable with `--from`. Citations resolve when a `.bib` file is found (the
-document's `bibliography` field, or a single `.bib` beside the input), included
-as a `<library>`. Honest limitation: pandoc does not preserve LaTeX
+overridable with `--from`. Citations resolve from the files the document's
+`bibliography` field names: each is written as a `<library src>` naming the file
+(with `--emd`, at a path from the folder the `.emd` is written to), and a named
+file that does not exist is said once. Honest limitation: pandoc does not preserve LaTeX
 `\label`/`\ref` cross-references structurally, so those arrive as plain
 links/text rather than Enscribe `<ref>`s.
 

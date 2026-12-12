@@ -1,0 +1,171 @@
+{
+ "pandoc": "3.6.3",
+ "from": "markdown",
+ "source-sha256": "7fdded13462d772c266cb40e2c1ed117d5afb4367d4f10be84501bedc4935617",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "date": {
+    "t": "MetaBlocks",
+    "c": [
+     {
+      "t": "BulletList",
+      "c": [
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "alpha"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "date"
+          }
+         ]
+        }
+       ],
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "bravo"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "date"
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaBlocks",
+    "c": [
+     {
+      "t": "Para",
+      "c": [
+       {
+        "t": "Str",
+        "c": "First"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "paragraph"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "of"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "the"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "zulu"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "title"
+       }
+      ]
+     },
+     {
+      "t": "Para",
+      "c": [
+       {
+        "t": "Str",
+        "c": "Second"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "paragraph"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "of"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "the"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "zulu"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "title"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Body"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "words."
+     }
+    ]
+   }
+  ]
+ }
+}
