@@ -282,6 +282,12 @@ whatever depth a reader goes to. Its value is a whole number (`0`, `1`, `2`, …
 node whose value is not one does not match it. There is no other comparison: no `<=`,
 `>`, `<` and no range.
 
+A `to`, a `back` and an option's `writes` say what is written. A class and
+`[attr=value]` set a value; a presence test (`fig[width]`) takes the node's own; and
+`[attr^=value]` says how the value written begins, which the guard checks (an internal
+link's `#`, `a[href^=#]`). `[attr>=number]` says nothing a written value needs, and
+check 1 refuses it there.
+
 A selector does not test what a node holds or where it sits. Those cases are
 variants.
 
@@ -528,7 +534,8 @@ The generator refuses to write the module, naming the file and the row, when:
 
 1. a top-level key or a row field is not one of those above, a value is not one of
    its listed values, a selector is not made of the six forms (a `>=` test whose value
-   is not a whole number is not), or a choice's option
+   is not a whole number is not), a `to`, `back` or option's `writes` tests with `>=`,
+   or a choice's option
    has anything but a `description` and a `writes`;
 2. two rows of one list have the same `id` (the two lists are keyed from opposite
    sides, and each reader reads one of them);
