@@ -62,6 +62,7 @@ import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
 import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES } from '../src/pandoc-import.js';
+import { enscribeView, GATE_GAPS } from '../src/pandoc-export.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -214,21 +215,8 @@ const CONVERTERS = {
 
 // The checks, in the order they run (CHECKS, from the registry's module); every row reports each.
 
-// How the canonical tree writes four constructs as Markdown nodes, by design: a paragraph is a
-// <p> (elements/p.md), a list and its items are <list> and <li> (notes/specs/lists.md: <list>
-// lowers to a Markdown list at the gate), and a comment is an `html` node. Permanent.
-const CANONICAL_MDAST = { paragraph: 'p', list: 'list', listItem: 'li', html: 'comment' };
-
-// TEMPORARY: Markdown nodes the gate does not yet make into the element they stand for. Each
-// entry names the issue that removes it, and a probe; the guard fails when the gate rewrites the
-// probe's node, so the entry is deleted then (Ariel's ruling on the dispositions-table note).
-const GATE_GAPS = [
-  { type: 'code', element: 'code-block', issue: '#480', probe: 'Alpha.\n\n```python\nx = 1\n```\n\nBravo.\n' },
-  { type: 'blockquote', element: 'blockquote', issue: '#480', probe: '> A quotation.\n' },
-  { type: 'thematicBreak', element: 'hr', issue: '#480', probe: 'Alpha.\n\n---\n\nBravo.\n' },
-  { type: 'break', element: 'br', issue: '#481', probe: 'Alpha  \nbravo.\n' },
-];
-const MDAST_ELEMENT = { ...CANONICAL_MDAST, ...Object.fromEntries(GATE_GAPS.map((g) => [g.type, g.element])) };
+// What a selector sees of a canonical node (enscribeView), and the temporary list of Markdown nodes
+// the gate does not yet make into their element (GATE_GAPS): stated once, by the exporter.
 
 // THE GUARD'S PROMISE, TESTED: rows changed to something false must fail, each naming the row,
 // in the check given. F1-F5 are the first review's (2026-12-11), one per check; S1-S4 are the
@@ -311,26 +299,6 @@ function wordsOf(node) {
   return out;
 }
 
-/** What a selector sees of a canonical tree node: its name, classes and attributes. */
-function enscribeView(node) {
-  if (node?.type === 'enscribeTag') {
-    const attrs = new Map();
-    for (const [k, v] of Object.entries(node.kwargs ?? {})) attrs.set(k, String(v));
-    for (const [k, v] of Object.entries(node.booleans ?? {})) attrs.set(k, String(v));
-    const names = (VOCABULARY[node.tagname]?.enscribe_attributes?.positional ?? []).map((p) => p.name);
-    (node.positional ?? []).forEach((v, i) => { if (names[i]) attrs.set(names[i], String(v)); });
-    if (node.id) attrs.set('id', String(node.id));
-    return { name: node.tagname, classes: node.classes ?? [], attrs };
-  }
-  const name = MDAST_ELEMENT[node?.type];
-  if (!name) return null;
-  const attrs = new Map();
-  for (const [k, v] of Object.entries(node)) if (['string', 'number', 'boolean'].includes(typeof v) && k !== 'type' && k !== 'value') attrs.set(k, String(v));
-  // A list's `marker=` is kept as its style (notes/specs/lists.md): read it back as the attribute.
-  const marker = /list-style-type:\s*([\w-]+)/.exec(node.data?.hProperties?.style ?? '');
-  if (node.type === 'list' && marker) attrs.set('marker', marker[1]);
-  return { name, classes: [], attrs };
-}
 
 /** Names match, counting an alias as its target (they share one vocabulary entry). */
 function sameName(a, b) {
