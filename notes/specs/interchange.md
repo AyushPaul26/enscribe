@@ -15,10 +15,10 @@ fidelity demands full control. Interchange is a *feature* — a set
 of conveniences for moving between enscribe and the tools authors already use — not
 the mission. The mission is rich documents that render as HTML.
 
-## Two engines, and why the choice differs by format
+## Pandoc, for every format but JATS
 
-Interchange uses two distinct engines, picked per format by a single principle:
-**does enscribe already speak the format's substrate?**
+JATS is read and written natively (above). Every other format is read and written
+through Pandoc, Quarto included:
 
 - **Pandoc bridge** — for formats enscribe cannot parse natively. Pandoc is the
   universal document converter, with mature readers and writers for LaTeX and
@@ -206,7 +206,7 @@ the JATS exporter (#496), the JATS importer (#513), the Pandoc importer
 format: jats                 # the file's name, once; the prefix of its config keys (jats-<key>)
 name: JATS 1.3 and BITS 2.0  # how the page names it
 extends: pandoc              # optional; see "extends" below
-reader: markdown-smart-auto_identifiers   # optional, with extends; see "reader" below
+reader: markdown-smart                    # optional, with extends; see "reader" below
 labels: { 'fig-': 'fig:', … }             # optional, with extends; see "labels" below
 frames:                      # where an example sits, per direction; {example} occurs once
   export: { body: "<meta type=article>\n<title | Probe>\n</meta>\n\n{example}\n", … }
@@ -474,11 +474,16 @@ after the file it extends.
 takes it after `-f`. It reads the format's files, and the examples of the file's own
 rows in every frame that is read as Markdown ("The table of Pandoc's tree"). Without it,
 the format is read as the table it extends reads (Pandoc's Markdown for an example, the
-extension's reader for a file). The Quarto table reads with
-`markdown-smart-auto_identifiers` (ruled on #187, 2026-12-10): Pandoc does not turn
-quotation marks and dashes into its own nodes, which Enscribe's typography sets on the
-page as Quarto's does; and Pandoc gives a heading an id only where the author wrote one,
-since Enscribe makes its own.
+extension's reader for a file: `markdown` for a `.qmd`). The Quarto table reads with
+`markdown-smart` (ruled on #187, 2026-12-10): Pandoc does not turn quotation marks and
+dashes into its own nodes, which Enscribe's typography sets on the page as Quarto's
+does. It keeps the ids Pandoc gives headings the author wrote none for (the
+`auto_identifiers` extension, which Quarto's own reading keeps): an author links to
+them, by address (`[the methods](#methods)`) or by Pandoc's short form (`[Methods]`),
+whose address Pandoc fills from the id, so a reader without them would leave such a
+link pointing nowhere, and the short form with no address at all. (The 2026-12-10
+ruling also turned the extension off; the review of this slice's part 2 found the
+links it breaks, 2026-12-12.)
 
 ### `labels`
 
@@ -540,7 +545,7 @@ choices: a choice is a format's, in its own table.
   itself, as JSON, read as it stands, for the two family rows, whose kinds no reader
   makes, and for a shape only a reader of another format makes (a short caption, which
   Pandoc's LaTeX reader gives); every other frame is read as Markdown, with the
-  `reader` of the file the row is in, where it names one (`markdown-smart-auto_identifiers`
+  `reader` of the file the row is in, where it names one (`markdown-smart`
   for the Quarto table's rows). `cited` is the body
   of a document that names its bibliography (`probe.bib`, which the guard writes beside
   the example), for the citations' rows: a citation prints from its library. A `tree` frame is valid JSON with its
@@ -636,7 +641,7 @@ choices: a choice is a format's, in its own table.
 ### The Quarto table
 
 `quarto.yaml` extends the table of Pandoc's tree and reads with
-`markdown-smart-auto_identifiers` (`reader`). It holds Quarto's conventions, each as
+`markdown-smart` (`reader`). It holds Quarto's conventions, each as
 Quarto's own filters find it in Pandoc's tree (Quarto 1.8.27); a `.qmd` and an `.Rmd`
 are read by it.
 
@@ -932,7 +937,7 @@ new):
   (`--emd`). Every format through Pandoc's readers; Quarto and R Markdown with the
   Quarto table ("Which table reads a file").
 - `enscribe export <file> --to <quarto|latex|docx>` — `.emd` → the target format.
-  Quarto via the direct writer; LaTeX / DOCX via the pandoc bridge.
+  Every format through Pandoc's writers (#536).
 
 Both run on the same eHTML model as every other enscribe operation, so an
 imported document is indistinguishable from a hand-authored one once it lands.
