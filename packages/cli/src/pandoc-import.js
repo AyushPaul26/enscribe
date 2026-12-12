@@ -704,6 +704,8 @@ function wordsOf(nodes) {
     else if (x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak') words = ' ';
     else if (x.t === 'Code' || x.t === 'Math' || x.t === 'CodeBlock') words = x.c[1];
     else if (x.t === 'RawInline' || x.t === 'RawBlock') words = '';
+    // A citation's words are itself, as Pandoc's citation syntax writes it (`see @key, p. 4`).
+    else if (x.t === 'Cite') words = citeItems(x);
     else words = (PANDOC_CONTENT[x.t]?.(x.c) ?? []).map(([, list]) => wordsOf(list)).filter((w) => w !== '').join(' ');
     // A block stands apart from what is beside it.
     out += BLOCK_KINDS.has(x.t) ? ` ${words} ` : words;
@@ -1010,12 +1012,8 @@ const BUILDERS = {
   // (cite.md, the citation item grammar): its prefix, its key, and its suffix with the comma that
   // leads a locator. Its `style` is the form its rows give it.
   cite(n, at, taken, attrs) {
-    const items = n.c[0].map((it) => {
-      const prefix = line(wordsOf(it.citationPrefix));
-      return `${prefix ? `${prefix} ` : ''}@${it.citationId}${citeSuffix(wordsOf(it.citationSuffix).replace(/\s+/g, ' ').trimEnd())}`;
-    });
     const kwargs = attrs.style ? { style: attrs.style } : {};
-    const rawArgs = ` ${attrs.style ? `style=${attrs.style} ` : ''}${items.join('; ')}`;
+    const rawArgs = ` ${attrs.style ? `style=${attrs.style} ` : ''}${citeItems(n)}`;
     // A citation holds no content: its words are its items'.
     return { ...makeTag('cite', [], { kwargs }), atRefs: n.c[0].map((it) => it.citationId), rawArgs, content: null };
   },
@@ -1034,6 +1032,14 @@ const BUILDERS = {
   library: (n) => bibliographyPaths({ bibliography: n.value })
     .map((p) => ({ ...makeTag('library', [], { kwargs: { src: pathFor(p) } }), selfClosing: true, contentHandler: 'library' })),
 };
+
+/** A citation's items in Pandoc's citation syntax, which `<cite>` reads: each its prefix, key and suffix. */
+function citeItems(n) {
+  return n.c[0].map((it) => {
+    const prefix = line(wordsOf(it.citationPrefix));
+    return `${prefix ? `${prefix} ` : ''}@${it.citationId}${citeSuffix(wordsOf(it.citationSuffix).replace(/\s+/g, ' ').trimEnd())}`;
+  }).join('; ');
+}
 
 /** A citation item's suffix after its key: a locator follows the comma Enscribe reads it after. */
 function citeSuffix(suffix) {
