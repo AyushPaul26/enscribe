@@ -26,7 +26,7 @@ import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
 import { exportPandocTree } from '../src/pandoc-export.js';
-import { hasPandoc } from '../src/pandoc-import.js';
+import { hasPandoc, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..', '..');
@@ -91,6 +91,9 @@ function treeOfTheRegressionExample() {
   assert.deepEqual(links.map((l) => [l.c[2][0], textOf(l.c[1]).trim()]),
     [['#eqn:rss', 'Eq. 1'], ['#eqn:rss', 'Eq. 1'], ['#eqn:rss', 'Eq. 1'], ['#eqn:slope', 'Eq. 2'], ['#eqn:slope', 'Eq. 2']],
     'each reference is a link to its target\'s id, holding the words the render prints (the document sets "Eq.")');
+  // The reference points at its target: every link's `#id` is an id the tree holds.
+  const ids = new Set([...nodesOf(tree.blocks)].map((n) => (n.t === 'Header' ? n.c[1][0] : Array.isArray(n.c?.[0]) && typeof n.c[0][0] === 'string' ? n.c[0][0] : '')).filter(Boolean));
+  for (const l of links) assert.ok(ids.has(l.c[2][0].slice(1)), `the link ${l.c[2][0]} reaches an id of the tree`);
   const code = [...nodesOf(tree.blocks)].filter((n) => n.t === 'Code');
   assert.deepEqual(code.map((c) => c.c[1]), ['?edit'], 'the inline code');
   const inline = [...nodesOf(tree.blocks)].filter((n) => n.t === 'Math' && n.c[0].t === 'InlineMath');
@@ -144,20 +147,26 @@ function nothingVanishesInSilence() {
 
 function theCommand() {
   if (!hasPandoc()) { console.log('pandoc-export: the command\'s cases need Pandoc, and there is none on PATH: not run'); return; }
+  // What Enscribe decides is held on the tree (treeOfTheRegressionExample). Here: the command writes
+  // what Pandoc's writer writes for that tree, whatever Pandoc's spelling, to -o or standard output,
+  // and prints the losses in the rows' words. How Pandoc spells a construct is Pandoc's (#602): a
+  // test here names words and ids, which are Enscribe's, never Pandoc's markup.
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-'));
   try {
+    const { tree } = exportOf(readFileSync(REGRESSION, 'utf8'), REGRESSION);
+    const written = (to) => writePandoc(tree, PANDOC_WRITERS[to].writer, { options: PANDOC_WRITERS[to].options, cwd: dir, label: 'the probe' });
     const qmd = join(dir, 'article.qmd');
     const q = invoke(['export', REGRESSION, '--to', 'quarto', '-o', qmd]);
     assert.equal(q.code, 0, `export --to quarto exits 0: ${q.err}`);
     const text = readFileSync(qmd, 'utf8');
-    assert.ok(text.startsWith('---\n') && text.includes('title: Ordinary Least Squares in One Page'), 'the .qmd opens with its front matter');
-    assert.ok(text.includes('# The model') && text.includes('[Eq. 1](#eqn:rss)') && text.includes('$$S(m, b)'), `the .qmd holds the sections, the references and the equations:\n${text}`);
+    assert.equal(text.trimEnd(), written('quarto').trimEnd(), 'the .qmd is what Pandoc\'s Markdown writer writes for the tree');
+    for (const w of ['Ordinary Least Squares in One Page', 'The model', 'Eq. 1', 'eqn:rss']) assert.ok(text.includes(w), `the .qmd holds "${w}"`);
     assert.ok(q.err.includes(`pandoc-export: ${message('ref')} (5 times)`), `the losses are printed in the rows' words, each once with its count:\n${q.err}`);
     const t = invoke(['export', REGRESSION, '--to', 'latex']);
     assert.equal(t.code, 0, `export --to latex exits 0: ${t.err}`);
-    assert.ok(t.out.includes('\\begin{document}') && t.out.includes('\\section{The model}') && t.out.includes('\\hyperref[eqn:rss]{Eq. 1}') && t.out.includes('\\label{eqn:rss}'),
-      `with no -o, the LaTeX file goes to standard output:\n${t.out.slice(0, 400)}`);
-    console.log('PASS: pandoc-export — export --to quarto and --to latex write the file with Pandoc\'s writer, and print the losses in the rows\' words');
+    assert.equal(t.out.trimEnd(), written('latex').trimEnd(), 'with no -o, the LaTeX file goes to standard output: what Pandoc\'s LaTeX writer writes for the tree');
+    for (const w of ['The model', 'Eq. 1', 'eqn:rss', 'eqn:slope']) assert.ok(t.out.includes(w), `the .tex holds "${w}"`);
+    console.log('PASS: pandoc-export — export --to quarto and --to latex write what Pandoc\'s writer writes for the tree, and print the losses in the rows\' words');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
