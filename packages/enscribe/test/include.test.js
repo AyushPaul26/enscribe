@@ -103,6 +103,25 @@ export function run() {
     passed++;
   }
 
+  // #620: a section (or chapter) entry whose file closes a loop keeps its element — its heading and
+  // number — with the loop box as its body, exactly as a missing file does (master-document.md
+  // §Recursion and cycles: `<section src=f | T>` is `<section | T>` + the include, and only the
+  // include fails).
+  {
+    const warnings = [];
+    const html = render({
+      'book.emd': '<meta type=book title="B" />\n\n<chapter src=ch/one.emd />\n\n<chapter src=book.emd | Again>\n\nAfter again.\n',
+      'ch/one.emd': '<meta title="One" />\n\nOne words.\n\n<section src=one.emd | Self>\n\nAfter self.\n',
+    }, 'book.emd', warnings);
+    assert.match(html, /<h3>Self<\/h3>[\s\S]*?include cycle: ch\/one\.emd → ch\/one\.emd[\s\S]*?After self\./,
+      'the section that names its own file keeps its heading; the loop box is its body');
+    assert.match(html, /<h2>Again<\/h2>[\s\S]*?include cycle: book\.emd → book\.emd[\s\S]*?After again\./,
+      'a chapter that names the master keeps its heading too');
+    assert.equal(warnings.filter((w) => w.includes('cycle')).length, 2, 'one warning per loop');
+    console.log('PASS: #620 — a section or chapter whose file closes a loop keeps its heading, the loop box as its body');
+    passed++;
+  }
+
   // ── structure crosses the boundary: deepest-open-container ──────────────────
   {
     // chapter1.emd ends with an OPEN sub-section (the spec's own example): master

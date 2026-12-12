@@ -237,40 +237,46 @@ function loadFileBody(src, chain, ctx, { chapterScopeBibs = false } = {}) {
   return { body, metaTitle };
 }
 
-// A structural source is a title marker followed by the same file-relative splice as
-// an include. Both forms can occur in any loaded file and share one ancestor chain.
+// A source entry: an `<include>` is a splice of its file; a structural entry is its element's marker
+// followed by the same splice (`<section src=f | T>` is `<section | T>` + `<include src=f>`). Both
+// kinds occur in any loaded file and share one ancestor chain. Only the splice can fail: on a cycle or
+// an unreadable file it becomes the flagged box, and a structural entry's element still opens with
+// its title and number (master-document.md §Recursion and cycles).
 function spliceSource(node, baseSrc, chain, ctx) {
   const composed = composeRel(baseSrc, node.kwargs.src);
   const structural = isMasterSrcEntry(node);
 
+  let body;
+  let metaTitle = '';
   // Cycle detection (§Recursion and cycles): the chain of including files is
   // tracked; re-entering a file already being spliced is the one prohibited
-  // topology. The offending include renders a visible marker naming the cycle,
-  // that splice is skipped, and assembly continues. (The same file included at
-  // two DIFFERENT sites is not a cycle — the chain only holds ancestors.)
+  // topology. The offending splice renders a visible marker naming the cycle,
+  // is skipped, and assembly continues. (The same file included at two
+  // DIFFERENT sites is not a cycle — the chain only holds ancestors.)
   if (chain.includes(composed)) {
     const cycle = [...chain.slice(chain.indexOf(composed)), composed];
     const display = cycle.join(' → ');
     ctx.warn(`include: cycle detected — the splice is skipped: ${display}`);
-    return [includeErrorNode(node.kwargs.src, `include cycle: ${display}`)];
-  }
-
-  let body, metaTitle;
-  try {
-    ({ body, metaTitle } = loadFileBody(composed, [...chain, composed], ctx, { chapterScopeBibs: structural }));
-  } catch (err) {
-    if (!structural) {
-      ctx.warn(`include: could not load <include src="${node.kwargs.src}"> (resolved "${composed}"): ${err.message}`);
-      return [includeErrorNode(node.kwargs.src, `could not load "${composed}": ${err.message}`)];
+    body = [includeErrorNode(node.kwargs.src, `include cycle: ${display}`)];
+  } else {
+    try {
+      ({ body, metaTitle } = loadFileBody(composed, [...chain, composed], ctx, { chapterScopeBibs: structural }));
+    } catch (err) {
+      if (structural) {
+        // #413 S1: the structural marker (and hence its number/title) is still emitted below.
+        ctx.warn(`master: could not load <${node.tagname} src="${composed}">: ${err.message}`);
+        body = [masterSrcErrorNode(composed, `could not load ${node.tagname} source "${composed}": ${err.message}`)];
+      } else {
+        ctx.warn(`include: could not load <include src="${node.kwargs.src}"> (resolved "${composed}"): ${err.message}`);
+        body = [includeErrorNode(node.kwargs.src, `could not load "${composed}": ${err.message}`)];
+      }
     }
-    // #413 S1: keep the structural marker (and hence its number/title) even on a failed read.
-    ctx.warn(`master: could not load <${node.tagname} src="${composed}">: ${err.message}`);
-    body = [masterSrcErrorNode(composed, `could not load ${node.tagname} source "${composed}": ${err.message}`)];
   }
   if (!structural) return body;
 
   // #506: trim ASCII spacing only, never a no-break or ideographic space in a pipe title.
   const pipeTitle = typeof node.content === 'string' ? node.content.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
+  // Title precedence (spec): inline pipe override > the file's own title > "Title Missing".
   const title = pipeTitle || metaTitle || 'Title Missing';
   return [{ ...node, kwargs: stripSrc(node.kwargs), content: title }, ...body];
 }
