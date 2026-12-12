@@ -36,6 +36,16 @@ frames:
       {example}
 
       Charlie delta.
+    cited: |
+      ---
+      bibliography: probe.bib
+      ---
+
+      Alpha bravo.
+
+      {example}
+
+      Charlie delta.
     meta: |
       ---
       {example}
@@ -65,6 +75,19 @@ import:
     example: 'title: A Probe Title'
     disposition: maps
     to: title
+  - id: meta-title-blocks
+    from: Meta[key=title]
+    variant: given as several paragraphs, or as a block that is not a paragraph
+    frame: meta
+    example: |-
+      title: |
+        First paragraph of the probe title
+
+        Second paragraph of the probe title
+    disposition: degrades
+    to: title
+    message: A title given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.
+    limit: language
   - id: meta-subtitle
     from: Meta[key=subtitle]
     frame: meta
@@ -73,6 +96,20 @@ import:
       subtitle: A Second Line
     disposition: maps
     to: subtitle
+  - id: meta-subtitle-blocks
+    from: Meta[key=subtitle]
+    variant: given as several paragraphs, or as a block that is not a paragraph
+    frame: meta
+    example: |-
+      title: A Probe Title
+      subtitle: |
+        First line of the probe subtitle
+
+        Second line of the probe subtitle
+    disposition: degrades
+    to: subtitle
+    message: A subtitle given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.
+    limit: language
   - id: meta-author
     from: Meta[key=author]
     frame: meta
@@ -83,6 +120,20 @@ import:
     disposition: maps
     to: author
     note: One `<author>` for each name in the list.
+  - id: meta-author-blocks
+    from: Meta[key=author]
+    variant: given as several paragraphs, or as a block that is not a paragraph
+    frame: meta
+    example: |-
+      author:
+        - |
+          Ada Probe
+
+          of the probe laboratory
+    disposition: degrades
+    to: author
+    message: An author's name given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.
+    limit: language
   - id: meta-author-map
     from: Meta[key=author]
     variant: an author given as a map of fields
@@ -101,6 +152,18 @@ import:
     example: 'date: 2024-03-15'
     disposition: maps
     to: date
+  - id: meta-date-blocks
+    from: Meta[key=date]
+    variant: given as several paragraphs, or as a block that is not a paragraph
+    frame: meta
+    example: |-
+      date: |
+        - the first probe day
+        - the second probe day
+    disposition: degrades
+    to: date
+    message: A date given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.
+    limit: language
   - id: meta-abstract
     from: Meta[key=abstract]
     frame: meta
@@ -116,12 +179,40 @@ import:
         - savanna
     disposition: maps
     to: keywords
+  - id: meta-keywords-blocks
+    from: Meta[key=keywords]
+    variant: given as several paragraphs, or as a block that is not a paragraph
+    frame: meta
+    example: |-
+      keywords:
+        - elephants
+        - |
+          savanna
+
+          grassland
+    disposition: degrades
+    to: keywords
+    message: A keyword given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.
+    limit: language
   - id: meta-lang
     from: Meta[key=lang]
     frame: meta
     example: 'lang: fr-CA'
     disposition: maps
     to: lang
+  - id: meta-lang-blocks
+    from: Meta[key=lang]
+    variant: given as several paragraphs, or as a block that is not a paragraph
+    frame: meta
+    example: |-
+      lang: |
+        fr-CA
+
+        en-CA
+    disposition: degrades
+    to: lang
+    message: A language given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.
+    limit: language
   - id: meta-bibliography
     from: Meta[key=bibliography]
     frame: meta
@@ -395,7 +486,7 @@ import:
     note: Its caption and its header row are kept; a cell's markup is kept, and the columns that hold markup are named in `parse-columns`.
   - id: table-spans
     from: Table
-    variant: with a cell spanning rows or columns, or more than one head row
+    variant: with a cell spanning rows or columns, more than one head row, or markup in a head cell
     example: |-
       +-------+-------+
       | Wide heading  |
@@ -404,7 +495,7 @@ import:
       +-------+-------+
     disposition: maps
     to: table
-    note: Written as a table of HTML rows, which keep the spans and the head rows.
+    note: Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table reads its head row as words).
   - id: table-cell-blocks
     from: Table
     variant: of more than one cell, a cell of which holds anything but one paragraph (a second block, or a block that is not a paragraph)
@@ -417,7 +508,7 @@ import:
       +-----------+-------------+
     disposition: degrades
     to: table
-    message: A table cell's blocks beyond one paragraph (a list, a heading, a second paragraph, a table) are imported as their words.
+    message: A table cell's blocks beyond one paragraph (a list, a heading, a second paragraph, a table) are imported as their words; raw content written for another format has none, and is not kept.
     limit: language
   - id: table-layout
     from: Table
@@ -440,7 +531,7 @@ import:
       : A *probe* caption
     disposition: degrades
     to: table
-    message: The markup in a table's caption is not kept; its words are.
+    message: The markup in a table's caption is not kept, nor raw content written for another format; its words are.
     limit: language
     note: '#515.'
   - id: table-alignment
@@ -470,12 +561,12 @@ import:
     limit: language
   - id: table-attributes
     from: Table
-    variant: with classes or key-value attributes on the table, a row or a cell
+    variant: with classes or key-value attributes on the table, or an id, classes or attributes on its head, a body, its foot, a row or a cell
     frame: html
     example: <table class="probe"><tr><td>1</td></tr><tr><td>2</td></tr></table>
     disposition: degrades
     to: table
-    message: The classes and key-value attributes of a table, its rows and its cells are not kept.
+    message: The classes and key-value attributes of a table, and the ids, classes and attributes of its head, bodies, foot, rows and cells, are not kept.
     limit: language
   - id: table-row-heads
     from: Table
@@ -521,11 +612,11 @@ import:
     note: Its image, its caption, its id and the image's `width` are kept; the image takes no row of its own.
   - id: figure-image-attributes
     from: Figure
-    variant: whose figure or image has classes, or attributes other than an id and the image's `width`
+    variant: whose figure or image has classes, or attributes other than an id and the image's `width`, or whose image has a title
     example: '![A probe caption](probe.png){height=2cm}'
     disposition: degrades
     to: fig
-    message: A figure's classes, and its image's `height` and other attributes, are not kept.
+    message: A figure's classes, and its image's title, `height` and other attributes, are not kept.
     limit: language
   - id: figure-panels
     from: Figure
@@ -718,30 +809,35 @@ import:
     limit: language
   - id: cite
     from: Cite
+    frame: cited
     example: As shown [see @probe2024].
     disposition: maps
     to: cite
     note: Each item's prefix, locator and suffix are kept (the locator is held by the rows after this one, whose examples carry one).
   - id: cite-markup
     from: Cite
+    frame: cited
     variant: with markup in a prefix or a suffix
     example: As shown [*see* @probe2024].
     disposition: degrades
     to: cite
-    message: The markup in a citation's prefix or suffix is not kept; its words are.
+    message: The markup in a citation's prefix or suffix is not kept, nor raw content written for another format; its words are.
     limit: language
   - id: cite-narrative
     from: Cite[mode=AuthorInText]
+    frame: cited
     example: As @probe2024 [p. 33] shows.
     disposition: maps
     to: cite[style=narrative]
   - id: cite-suppress-author
     from: Cite[mode=SuppressAuthor]
+    frame: cited
     example: As shown [-@probe2024, p. 7].
     disposition: maps
     to: cite[style=suppress-author]
   - id: cite-mixed
     from: Cite
+    frame: cited
     variant: whose items have different forms
     example: As shown [-@probe2024, p. 7; @other2023].
     disposition: degrades

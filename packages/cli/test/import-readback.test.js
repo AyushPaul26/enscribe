@@ -30,15 +30,17 @@
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, extname, join, relative, sep } from 'node:path';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { SaxesParser } from 'saxes';
-import { convertPandoc, detectFormat, findBibtex } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat } from '../src/pandoc-import.js';
 import { importJats } from '../src/jats-import/index.js';
 import { VFile } from 'vfile';
 import { writeImported } from '../src/cli.js';
 import { THREW, brokenLaws, judgeRegistry } from './round-trip-law.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
-import { FIXTURES_DIR, TREE_SUFFIX, filesUnder, storedTrees, sourceSha256, pandocVersion, makeTree, treeText } from './make-pandoc-trees.mjs';
+import { FIXTURES_DIR, TREE_SUFFIX, filesUnder, storedTrees, sourceSha256, pandocVersion, makeTree, treeText, readRowTrees, readerOfFrame, framedPandocExample, writeRowProbeFiles } from './make-pandoc-trees.mjs';
+import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { CLASSES as REGISTER_CLASSES } from './register-roundtrip.known-failures.js';
 import { CLASSES as READBACK_CLASSES, KNOWN_FAILURES } from './import-readback.known-failures.js';
 
@@ -113,7 +115,7 @@ function vocabularyProblems(file) {
   return file.messages.filter((m) => VOCABULARY_RULES[m.ruleId]).map((m) => `${VOCABULARY_RULES[m.ruleId]}: ${m.reason}`);
 }
 
-function readBack(path, command, importTree) {
+function readBack(path, command, importTree, doc = docName(path)) {
   // The written source is rendered as the `.emd` beside the input, with the input's folder for
   // its assets: what `enscribe render` does with the file the import writes.
   const emdPath = path.slice(0, -extname(path).length) + '.emd';
@@ -126,10 +128,10 @@ function readBack(path, command, importTree) {
     // The oracle: the import's HTML path, the interpreter over the importer's own tree. The run changes
     // the tree it is given, so it is given a copy; its messages are the vocabulary check's.
     const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dirname(emdPath) });
-    return { doc: docName(path), vocabulary: vocabularyProblems(file),
+    return { doc, vocabulary: vocabularyProblems(file),
       results: { [command]: brokenLaws(tree, emdPath, undefined, String(file), written) } };
   } catch (err) {
-    return { doc: docName(path), results: { [command]: [`${THREW}: ${err?.message ?? err}`] } };
+    return { doc, results: { [command]: [`${THREW}: ${err?.message ?? err}`] } };
   }
 }
 
@@ -143,8 +145,23 @@ export function runLaw() {
     const source = treePath.slice(0, -TREE_SUFFIX.length);
     records.push(readBack(source, PANDOC, () => {
       const ast = JSON.parse(readFileSync(treePath, 'utf8')).tree;
-      return convertPandoc(ast, { bibtex: findBibtex(source, ast.meta), onDropped });
+      return convertPandoc(ast, { onDropped });
     }));
+  }
+  // The rows of the table of Pandoc's tree, each its example's tree in its frame, run beside the files
+  // the rows name (lift-lower-round-trip.md, "Imported trees: the read-back law"): named "pandoc row <id>".
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-readback-rows-'));
+  try {
+    writeRowProbeFiles(dir);
+    const trees = readRowTrees();
+    const table = INTERCHANGE.pandoc;
+    for (const row of table.import) {
+      const ast = readerOfFrame(row.frame) === null ? JSON.parse(framedPandocExample(table, row.frame, row.example)) : trees[`row ${row.id}`]?.tree;
+      if (!ast) { records.push({ doc: `pandoc row ${row.id}`, results: { [PANDOC]: [`${THREW}: no stored tree for the row`] } }); continue; }
+      records.push(readBack(join(dir, `${row.id}.md`), PANDOC, () => convertPandoc(structuredClone(ast), { onDropped }), `pandoc row ${row.id}`));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
   for (const path of filesUnder(FIXTURES_DIR, (name) => name.endsWith('.xml'))) {
     const xml = readFileSync(path, 'utf8');

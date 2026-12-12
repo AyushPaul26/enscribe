@@ -16,12 +16,15 @@
 // text (a documented limitation), not Enscribe `<ref>`s.
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, meetsSelector, excludeEachOther } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
+import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
+import { inlineToCanonicalSource } from './serialize-canonical.js';
 import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
 
 // ─── pandoc invocation ──────────────────────────────────────────────────────
@@ -283,49 +286,6 @@ export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMes
   return JSON.parse(run.stdout);
 }
 
-/**
- * Find the document's BibTeX file: the `bibliography` metadata field if present
- * (resolved against the input directory), else a single `.bib` beside the input.
- * Returns the raw .bib text, or null.
- */
-export function findBibtex(inputPath, meta, onMiss = null) {
-  const dir = dirname(resolve(inputPath));
-  const candidates = [];
-  const metaBib = meta && meta.bibliography;
-  const explicit = [];
-  if (metaBib) {
-    for (const p of metaListPaths(metaBib)) {
-      const abs = isAbsolute(p) ? p : join(dir, p);
-      candidates.push(abs);
-      explicit.push({ authored: p, abs });
-    }
-  }
-  // #412: an EXPLICITLY named bibliography that cannot be read is a warned miss —
-  // the import continues (heuristics may still find a sidecar .bib), but the author
-  // hears that the file they named did not load, instead of a silent no-bibliography.
-  for (const { authored, abs } of explicit) {
-    if (!existsSync(abs)) onMiss?.(`bibliography "${authored}" (from the document metadata) was not found — looked at ${abs}`);
-  }
-  // basename.bib, then any single .bib in the directory.
-  candidates.push(join(dir, basename(inputPath, extname(inputPath)) + '.bib'));
-  for (const c of candidates) {
-    if (existsSync(c)) { try { return readFileSync(c, 'utf8'); } catch { /* keep looking */ } }
-  }
-  try {
-    const bibs = readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.bib'));
-    if (bibs.length === 1) return readFileSync(join(dir, bibs[0]), 'utf8');
-  } catch { /* dir unreadable */ }
-  return null;
-}
-
-function metaListPaths(metaval) {
-  if (!metaval) return [];
-  if (metaval.t === 'MetaString') return [metaval.c];
-  if (metaval.t === 'MetaInlines') return [inlineText(metaval.c)];
-  if (metaval.t === 'MetaList') return metaval.c.flatMap(metaListPaths);
-  return [];
-}
-
 // ─── Pandoc's tree, as the table of Pandoc's tree reads it ──────────────────
 //
 // Pandoc's schema (pandoc-types 1.23): which part of each kind of node holds blocks, and which
@@ -507,14 +467,13 @@ function takesTests(element, row) {
 /**
  * The rows of the table of Pandoc's tree, indexed for the importer, with the checks the spec puts on
  * loading them ("How rows combine on one node"; "The table of Pandoc's tree"): a tie between two rows
- * of one kind is refused, naming both; every row with a case of a kind in `kinds` has one in `cases`,
+ * of one kind is refused, naming both; every row with a case has one in `cases`,
  * and every case names such a row.
  *
  * @param {object[]} rows - the table's import rows (INTERCHANGE.pandoc.import)
  * @param {Record<string, Function>} cases - row id → (node, at) => boolean
- * @param {Set<string>} kinds - the kinds whose cases are checked (every kind, once the importer is whole)
  */
-export function loadPandocRows(rows, cases, kinds) {
+export function loadPandocRows(rows, cases) {
   const byKind = new Map();
   for (const row of rows) {
     const kind = row.selectors.from.name;
@@ -548,7 +507,7 @@ export function loadPandocRows(rows, cases, kinds) {
       }
     }
   }
-  const variants = rows.filter((r) => r.variant !== undefined && kinds.has(r.selectors.from.name));
+  const variants = rows.filter((r) => r.variant !== undefined);
   for (const row of variants) {
     if (typeof cases[row.id] !== 'function') throw new Error(`the table of Pandoc's tree: the row ${row.id} has a case ("${row.variant}") and the importer has none for it`);
   }
@@ -580,9 +539,10 @@ export function loadPandocRows(rows, cases, kinds) {
 // ─── The cases: what a node holds or where it sits, by row id ───────────────
 //
 // One case for each row with a `variant`; each names its row. `at` is where the node stands:
-// `{ container, wrappers, paragraph }` — the nearest block quote, list item, definition, table cell or
-// note holding it (null in the flow of the document), how many inline wrappers hold it, and the inlines
-// of the paragraph it stands in.
+// `{ container, wrappers, paragraph }` — the nearest block quote, list item, definition, note, figure
+// caption or table cell holding it (null in the flow of the document), how many inline wrappers hold
+// it, and the inlines of the paragraph it stands in (none in a table's cell, where nothing stands
+// alone: "What a table's cells take", notes/specs/interchange.md).
 
 /** A LaTeX math environment the vocabulary's `display-math` names (a starred one too), and its body. */
 const MATH_ENVIRONMENTS = new Set((VOCABULARY['display-math'].enscribe_attributes.positional ?? [])
@@ -598,6 +558,9 @@ const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[
 const attrOf = (node) => (node.t === 'Header' ? node.c[1] : node.c[0]);
 const kvs = (node) => attrOf(node)[2] ?? [];
 const classesOf = (node) => attrOf(node)[1] ?? [];
+/** An attribute block holding classes or key-value attributes; with `id`, an id too. */
+const hasClassesOrKvs = (a) => (a?.[1]?.length ?? 0) > 0 || (a?.[2]?.length ?? 0) > 0;
+const hasAttributes = (a) => Boolean(a?.[0]) || hasClassesOrKvs(a);
 /** A list's items are loose: Pandoc gives a loose item's paragraphs as Para, a tight one's as Plain. */
 const looseItems = (items) => items.some((blocks) => blocks.some((b) => b.t === 'Para'));
 /** Whether an inline list holds an image, at any depth of inline wrappers. */
@@ -610,9 +573,43 @@ const onlyDisplays = (inlines) => (inlines ?? []).some(isDisplay)
   && (inlines ?? []).every((n) => isDisplay(n) || n.t === 'Space' || n.t === 'SoftBreak' || n.t === 'LineBreak');
 /** A node alone in its paragraph or tight block, with only display equations beside it. */
 const alone = (at) => at.wrappers === 0 && onlyDisplays(at.paragraph);
+/** An image alone in its paragraph or tight block: nothing but space beside it. */
+const imageAlone = (n, at) => at.wrappers === 0 && at.paragraph !== null
+  && (at.paragraph ?? []).filter((x) => x.t !== 'Space' && x.t !== 'SoftBreak').every((x) => x === n);
+/** Inlines that are words only: no node of another kind among them. */
+const plainWords = (inlines) => (inlines ?? []).every((x) => x.t === 'Str' || x.t === 'Space' || x.t === 'SoftBreak');
 
 /** The classes Pandoc gives an autolink of its own (`<https://…>`, `<name@host>`). */
 const AUTOLINK_CLASSES = ['uri', 'email'];
+
+/** A table's parts (pandoc-types 1.23): its attributes, caption, column specs, head, bodies and foot. */
+function tableParts(n) {
+  const [attr, caption, colspecs, head, bodies, foot] = n.c;
+  const headRows = head[1] ?? [];
+  // A body's own head rows, then its rows; the foot's rows after every body.
+  const bodyRows = (bodies ?? []).flatMap((b) => [...(b[2] ?? []), ...(b[3] ?? [])]);
+  const footRows = foot[1] ?? [];
+  return { attr, caption, colspecs, head, bodies: bodies ?? [], foot, headRows, bodyRows, footRows };
+}
+const tableRows = (t) => [...t.headRows, ...t.bodyRows, ...t.footRows];
+const tableCells = (t) => tableRows(t).flatMap((row) => row[1] ?? []);
+/** A cell's content is a line: one paragraph, or nothing. */
+const isLine = (blocks) => (blocks ?? []).length === 0 || (blocks.length === 1 && (blocks[0].t === 'Plain' || blocks[0].t === 'Para'));
+
+/** The images of a figure's body, at any depth, in order (its caption is not its body). */
+function figureImages(n) {
+  const out = [];
+  for (const { node } of pandocNodes({ meta: {}, blocks: n.c[2] ?? [] })) if (node.t === 'Image') out.push(node);
+  return out;
+}
+/** A block of a figure's body that holds only its images, with the space between them. */
+const onlyImages = (b) => (b.t === 'Plain' || b.t === 'Para') && b.c.some((x) => x.t === 'Image')
+  && b.c.every((x) => x.t === 'Image' || x.t === 'Space' || x.t === 'SoftBreak');
+
+/** An entry of the metadata's value, as a list of values (a list gives its items). */
+const metaItems = (value) => (value?.t === 'MetaList' ? value.c : value ? [value] : []);
+/** An entry of the metadata given as blocks: several paragraphs, or a block that is not one. */
+const givenAsBlocks = (n) => metaItems(n.value).some((v) => v.t === 'MetaBlocks');
 
 const CASES = {
   'code-block-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
@@ -636,40 +633,52 @@ const CASES = {
   'raw-inline-math-tex-alone': (n, at) => mathEnvironment(n.c[0], n.c[1]) !== null && alone(at),
   'raw-inline-math-latex': (n, at) => mathEnvironment(n.c[0], n.c[1]) !== null && !alone(at),
   'raw-inline-math-latex-alone': (n, at) => mathEnvironment(n.c[0], n.c[1]) !== null && alone(at),
+  // Tables.
+  'table-spans': (n) => {
+    const t = tableParts(n);
+    return t.headRows.length > 1 || tableCells(t).some((c) => c[2] > 1 || c[3] > 1) || t.headRows.some((row) => (row[1] ?? []).some(cellHasMarkup));
+  },
+  'table-cell-blocks': (n) => { const cells = tableCells(tableParts(n)); return cells.length > 1 && cells.some((c) => !isLine(c[4])); },
+  'table-layout': (n) => { const cells = tableCells(tableParts(n)); return cells.length === 1 && !isLine(cells[0][4]); },
+  'table-caption-markup': (n) => { const long = n.c[1][1] ?? []; return long.length > 1 || long.some((b) => !isLine([b]) || !plainWords(b.c)); },
+  'table-alignment': (n) => { const t = tableParts(n); return t.colspecs.some((cs) => cs[0].t !== 'AlignDefault') || tableCells(t).some((c) => c[1].t !== 'AlignDefault'); },
+  'table-widths': (n) => tableParts(n).colspecs.some((cs) => cs[1].t !== 'ColWidthDefault'),
+  'table-attributes': (n) => {
+    const t = tableParts(n);
+    return hasClassesOrKvs(t.attr) || [t.head[0], t.foot[0], ...t.bodies.map((b) => b[0]), ...tableRows(t).map((r) => r[0]), ...tableCells(t).map((c) => c[0])].some(hasAttributes);
+  },
+  'table-row-heads': (n) => tableParts(n).bodies.some((b) => b[1] > 0),
+  'table-bodies': (n) => { const t = tableParts(n); return t.bodies.length > 1 || t.bodies.some((b) => (b[2] ?? []).length > 0); },
+  'table-short-caption': (n) => n.c[1][0] != null,
+  'table-foot': (n) => tableParts(n).footRows.length > 0,
+  // Figures and images.
+  'figure-image-attributes': (n) => {
+    const img = figureImages(n)[0];
+    return hasClassesOrKvs(n.c[0]) || Boolean(img && (classesOf(img).length > 0 || kvs(img).some(([k]) => k !== 'width') || img.c[2][1]));
+  },
+  'figure-panels': (n) => figureImages(n).length > 1,
+  'figure-other-blocks': (n) => figureImages(n).length === 0 || (n.c[2] ?? []).some((b) => !onlyImages(b)),
+  'figure-short-caption': (n) => n.c[1][0] != null,
+  'image-alone': (n, at) => imageAlone(n, at),
+  'image-attributes': (n) => Boolean(n.c[2][1]) || classesOf(n).length > 0 || kvs(n).some(([k]) => k !== 'width'),
+  // Citations.
+  'cite-markup': (n) => n.c[0].some((it) => !plainWords(it.citationPrefix) || !plainWords(it.citationSuffix)),
+  'cite-mixed': (n) => new Set(n.c[0].map((it) => it.citationMode?.t)).size > 1,
+  // The metadata. An entry given as blocks, where its element holds a line ("The metadata").
+  'meta-author-map': (n) => metaItems(n.value).some((v) => v.t === 'MetaMap'),
+  ...Object.fromEntries(['title', 'subtitle', 'author', 'date', 'keywords', 'lang'].map((key) => [`meta-${key}-blocks`, givenAsBlocks])),
 };
 
-// LIFESPAN: until part 3b of pandoc-mapper, the kinds below are taken by the rows; tables, figures,
-// images, citations, the metadata and the Block / Inline defaults are still mapped by the code after
-// this section, and their cases are 3b's. 3b deletes this list: every kind is the rows'.
-const KINDS_BY_ROWS = new Set(['Para', 'Plain', 'LineBlock', 'CodeBlock', 'RawBlock', 'BlockQuote', 'BulletList',
-  'OrderedList', 'DefinitionList', 'Header', 'HorizontalRule', 'Div', 'Emph', 'Strong', 'Underline', 'Strikeout',
-  'Superscript', 'Subscript', 'SmallCaps', 'Quoted', 'Code', 'Math', 'Link', 'Note', 'Span', 'RawInline', 'LineBreak']);
-
-export { KINDS_BY_ROWS as PANDOC_KINDS_BY_ROWS };
-
 /** The table of Pandoc's tree, loaded: the importer refuses to load on a tie or on a case that names no row. */
-export const PANDOC_ROWS = loadPandocRows(INTERCHANGE.pandoc.import, CASES, KINDS_BY_ROWS);
+export const PANDOC_ROWS = loadPandocRows(INTERCHANGE.pandoc.import, CASES);
 export { CASES as PANDOC_CASES };
 
 // ─── AST → Enscribe mdast ───────────────────────────────────────────────────
 
-// Track dropped (unmapped) pandoc node kinds. With a #412 sink installed
-// (convertPandoc's onDropped — the CLI wires it to file.message), EVERY drop is
-// reported (a complete account; pandoc's AST carries no source positions, so the
-// provenance is the node kind — as much as the model allows). Without a sink, the
-// legacy warn-once console note remains.
-const _dropped = new Set();
+const _dropped = new Set(); // with no sink, each row's message is printed once to the console
 let _onDropped = null; // per-run (#412); convertPandoc is synchronous and non-reentrant
 let _onTaken = null; // per run: (node, { deciding, adding }) for each node the rows map (the guard reads it)
-// LIFESPAN: the kinds part 3b moves to the rows (images, citations, tables, figures, the metadata, the
-// defaults) report here by their kind's name, until their rows say it in their words.
-function noteDropped(name) {
-  if (_onDropped) { _onDropped(`dropped ${name}`, null); return; }
-  if (_dropped.has(name)) return;
-  _dropped.add(name);
-  // eslint-disable-next-line no-console
-  console.warn(`[pandoc-import] note: pandoc node '${name}' is not mapped (dropped)`);
-}
+let _paths = null; // per run: { source, target }, the folders of "Paths an import writes"
 
 /** #412: a visible loss-point placeholder (see jats-import's twin). */
 function makeImportError(what, detail) {
@@ -680,34 +689,51 @@ function makeImportError(what, detail) {
 
 const text = (value) => ({ type: 'text', value });
 
-/** Plain text of a pandoc *block* list (for table cells / captions). */
-function pandocText(blocks) {
-  return (blocks ?? []).map((b) => {
-    if (b.t === 'Para' || b.t === 'Plain') return inlineText(b.c);
-    if (Array.isArray(b.c)) return pandocText(b.c.filter((x) => x && x.t));
-    return '';
-  }).join(' ').replace(/\s+/g, ' ').trim();
+/**
+ * The words of Pandoc nodes, by Pandoc's schema, as written: a space for a space or a break, the text of
+ * code and of mathematics, a space between two blocks. Raw content is written for another format and
+ * holds no words.
+ */
+function wordsOf(nodes) {
+  let out = '';
+  for (const x of nodes ?? []) {
+    if (!x || typeof x !== 'object') continue;
+    let words;
+    if (x.t === 'Str') words = x.c;
+    else if (x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak') words = ' ';
+    else if (x.t === 'Code' || x.t === 'Math' || x.t === 'CodeBlock') words = x.c[1];
+    else if (x.t === 'RawInline' || x.t === 'RawBlock') words = '';
+    else words = (PANDOC_CONTENT[x.t]?.(x.c) ?? []).map(([, list]) => wordsOf(list)).filter((w) => w !== '').join(' ');
+    // A block stands apart from what is beside it.
+    out += BLOCK_KINDS.has(x.t) ? ` ${words} ` : words;
+  }
+  return out;
 }
+/** Pandoc's block kinds (pandoc-types 1.23). */
+const BLOCK_KINDS = new Set(['Plain', 'Para', 'LineBlock', 'CodeBlock', 'RawBlock', 'BlockQuote', 'OrderedList', 'BulletList',
+  'DefinitionList', 'Header', 'HorizontalRule', 'Table', 'Figure', 'Div']);
+/** Words as they read in a line: each run of space one space, none at the ends. */
+const line = (s) => s.replace(/\s+/g, ' ').trim();
 
-/** Plain text of an inline list (for metadata / titles flattened to strings). */
-function inlineText(inlines) {
-  return (inlines ?? []).map((n) => {
-    if (n.t === 'Str') return n.c;
-    if (n.t === 'Space' || n.t === 'SoftBreak' || n.t === 'LineBreak') return ' ';
-    if (n.t === 'Code' || n.t === 'Math') return n.c[1];
-    if (Array.isArray(n.c)) return inlineText(n.c.find(Array.isArray) || n.c);
-    return '';
-  }).join('').replace(/\s+/g, ' ').trim();
+/**
+ * A path the document names for Enscribe to read, as the import writes it: relative to the folder of the
+ * `.emd` ("Paths an import writes", notes/specs/interchange.md). An absolute path, and an address with
+ * a scheme, as they stand.
+ */
+function pathFor(p) {
+  if (!_paths || !p || isAbsolute(p) || /^[a-z][a-z0-9+.-]*:/i.test(p)) return p;
+  return relative(_paths.target, resolve(_paths.source, p)).split('\\').join('/') || '.';
 }
 
 // ─── The mapping: each node by the rows it takes ────────────────────────────
 //
-// A node of a kind the rows take (KINDS_BY_ROWS) is mapped by the rows it takes: the deciding row
-// names the element (or `text`, or nothing), the adding rows add their tests, and every row that
-// loses something is reported in its words. A builder makes an element in the shape the parser (or,
-// where the gate keeps a Markdown node, the gate) gives it; it knows how an element is built, not
-// that a kind becomes it. What a builder is built from takes no row of its own ("What a row takes
-// in", notes/specs/interchange.md); what it holds as children is mapped by its own rows.
+// Each node is mapped by the rows it takes: the deciding row names the element (or `text`, or nothing),
+// the adding rows add their tests, and every row that loses something is reported in its words. A node
+// of a kind with no row of its own takes its family's row (`block`, `inline`). A builder makes an
+// element in the shape the parser (or, where the gate keeps a Markdown node, the gate) gives it; it
+// knows how an element is built, not that a kind becomes it. What a builder is built from takes no row
+// of its own ("What a row takes in", notes/specs/interchange.md); what it holds as children is mapped
+// by its own rows.
 
 /** Where a node stands in the flow of the document: no container, no wrapper, no paragraph. */
 const FLOW = Object.freeze({ container: null, wrappers: 0, paragraph: null });
@@ -748,12 +774,19 @@ function merged(nodes) {
   return out;
 }
 
+/** An image's key-value attribute. */
+const imageKv = (img, key) => (img ? kvs(img).find(([k]) => k === key)?.[1] ?? null : null);
+
 /**
  * A presence test's value, read from the node as the converter reads its kind (an attribute the
  * node does not carry has no value, and is left off).
  */
 const VALUE_OF = {
-  id: (n) => (['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table', 'Figure'].includes(n.t) ? attrOf(n)[0] || null : null),
+  // A figure's id is its own, or else its image's.
+  id: (n) => {
+    if (n.t === 'Figure') return attrOf(n)[0] || figureImages(n)[0]?.c[0][0] || null;
+    return ['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table'].includes(n.t) ? attrOf(n)[0] || null : null;
+  },
   href: (n) => (n.t === 'Link' ? n.c[2][0] || null : null),
   title: (n) => (n.t === 'Link' ? n.c[2][1] || null : null),
   start: (n) => (n.t === 'OrderedList' ? String(n.c[0][0]) : null),
@@ -761,6 +794,8 @@ const VALUE_OF = {
   marker: (n) => (n.t === 'OrderedList' ? n.c[0][1].t.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase() : null),
   language: (n) => (n.t === 'Code' ? classesOf(n)[0] ?? null : null),
   environment: (n) => mathEnvironment(n.c?.[0], n.c?.[1])?.word ?? null,
+  // An image's `width`; a figure's is its first image's.
+  width: (n) => imageKv(n.t === 'Figure' ? figureImages(n)[0] : n.t === 'Image' ? n : null, 'width'),
 };
 
 /** The attributes the rows a node takes give the element it becomes: value tests set, presence tests read. */
@@ -797,14 +832,17 @@ function placed(element, attrs) {
   return opts;
 }
 
+/** The rows a node takes: its kind's, or, for a kind with no row of its own, its family's. */
+const takeRows = (n, at, family) => PANDOC_ROWS.take(n, at) ?? PANDOC_ROWS.take({ ...n, t: family }, at);
+
 /**
  * A paragraph's inlines as its nodes stand in it once mapped: a node that takes a row to `text` (a span,
  * small capitals) gives its content in its place. "Alone in a paragraph" is read on this list.
  */
 function standingInlines(inlines, at) {
   return (inlines ?? []).flatMap((x) => {
-    if (!KINDS_BY_ROWS.has(x.t)) return [x];
-    const taken = PANDOC_ROWS.take(x, at);
+    if (x.t === 'Str' || x.t === 'Space' || x.t === 'SoftBreak') return [x];
+    const taken = takeRows(x, at, INLINES);
     return taken.deciding.to === 'text' ? standingInlines(inlinesOf(x), at) : [x];
   });
 }
@@ -813,6 +851,21 @@ function standingInlines(inlines, at) {
 const TAKES_IN_PARAGRAPH = new Set(['math-display-alone', 'raw-inline-math-tex-alone', 'raw-inline-math-latex-alone', 'image-alone']);
 const STANDS_ALONE = Symbol('stands alone in its paragraph');
 const TAKEN_IN = Symbol('a paragraph taken in by the node standing alone in it');
+/** Where a table's cell stands: a line of its own, in which nothing stands alone. */
+const IN_CELL = Object.freeze({ container: 'cell', wrappers: 0, paragraph: null });
+
+/** A cell's line written as Enscribe source, or, in a column that is not parsed, as its words. */
+function cellText(cell, parsed) {
+  const blocks = cell[4] ?? [];
+  // What a cell holds beyond one paragraph is the table's (`table-cell-blocks`): the cell holds its words.
+  const nodes = isLine(blocks) ? mapInlines(blocks[0]?.c ?? [], IN_CELL) : [text(line(wordsOf(blocks)))];
+  if (!parsed) return line(isLine(blocks) ? wordsOf(blocks[0]?.c ?? []) : wordsOf(blocks));
+  return line(inlineToCanonicalSource(nodes));
+}
+/** A cell holds markup: its line holds a node that is not a word. */
+const cellHasMarkup = (cell) => { const blocks = cell[4] ?? []; return !isLine(blocks) || !plainWords(blocks[0]?.c ?? []); };
+/** Quote a CSV cell when it holds a comma, a quote or a line break (RFC 4180). */
+const csvCell = (s) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
 /**
  * Builders by the element a deciding row names. Each is given the node, where it stands, the rows it
@@ -837,6 +890,7 @@ const BUILDERS = {
   // A list: built from its items. An item wraps its paragraphs when it holds more than one block, as
   // list-structuring makes the `<list>` construct the writer writes (lists.md says a second paragraph:
   // #484 settles it, and the read-back guard holds the two together); a number style is its marker.
+  // LIFESPAN: the marker as a style, until #484 gives `<list>` its marker after the gate.
   list(n, at, taken, attrs) {
     const items = n.t === 'BulletList' ? n.c : n.c[1];
     const node = {
@@ -860,6 +914,7 @@ const BUILDERS = {
   hr: () => ({ type: 'thematicBreak' }),
   // A code block: built from its text and its language (its first class, a format word). It is the
   // Markdown fence the gate keeps (#480), or the tag when it carries an id, which a fence cannot.
+  // LIFESPAN: the fence, until #480 settles which form the gate keeps.
   'code-block'(n, at, taken, attrs) {
     const lang = classesOf(n)[0] ?? null;
     if (!attrs.id) return { type: 'code', lang, value: n.c[1] };
@@ -879,13 +934,103 @@ const BUILDERS = {
   // A comment: built from the raw HTML, which holds only the comment.
   comment: (n) => ({ type: 'html', value: n.c[1].trim() }),
   // A link: built from its inlines and its target. When it takes `link-image`, an image it holds is
-  // taken in: its description stands in its place, and the image takes no row.
+  // taken in: its description stands in its place, and the image takes no row. An image in running
+  // text is a link built from its description (its address, when it has none) and its address; an
+  // address is the reader's to follow, written as the document wrote it.
   a(n, at, taken, attrs) {
+    if (n.t === 'Image') {
+      const words = mapInlines(n.c[1], { ...at, wrappers: at.wrappers + 1 });
+      return makeTag('a', words.length ? words : [text(n.c[2][0])], placed('a', { ...attrs, href: n.c[2][0] }));
+    }
     const takesImages = taken.adding.some((r) => r.id === 'link-image');
     const inlines = takesImages ? withoutImages(n.c[1]) : n.c[1];
     return makeTag('a', mapInlines(inlines, { ...at, wrappers: at.wrappers + 1 }), placed('a', attrs));
   },
+  // A figure: built from its first image (its `src`, a path the document names for Enscribe to read,
+  // and its `width`) and its caption, the figure's content, whose blocks take rows of their own. Its
+  // other images are lost (`figure-panels`); its blocks other than its images stand after it
+  // (`figure-other-blocks`). An image alone in its paragraph is a figure built from the image: its
+  // description is its `alt` (the row's note), and it takes in the paragraph.
+  fig(n, at, taken, attrs) {
+    if (n.t === 'Image') {
+      const alt = line(wordsOf(n.c[1]));
+      const opts = placed('fig', { ...attrs, src: pathFor(n.c[2][0]), ...(alt ? { alt } : {}) });
+      return Object.assign({ ...makeTag('fig', [], opts), selfClosing: true }, { [STANDS_ALONE]: true });
+    }
+    const image = figureImages(n)[0];
+    const caption = mapBlocks(n.c[1][1] ?? [], { ...FLOW, container: 'figure' });
+    const opts = placed('fig', { ...attrs, ...(image ? { src: pathFor(image.c[2][0]) } : {}) });
+    const fig = caption.length ? { ...makeTag('fig', caption, opts), form: caption.length > 1 ? 'long' : 'short' } : { ...makeTag('fig', [], opts), selfClosing: true };
+    const after = mapBlocks((n.c[2] ?? []).filter((b) => !onlyImages(b)), at);
+    return [fig, ...after];
+  },
+  // A table: built from its rows, its caption and its cells ("What a table's cells take"). A table of
+  // HTML rows when it takes `table-spans`, which keeps the spans and the head rows; otherwise a CSV
+  // table whose first row is its head row. Its caption is its words.
+  table(n, at, taken, attrs) {
+    const t = tableParts(n);
+    const caption = line(wordsOf(t.caption[1] ?? []));
+    const kwargs = caption ? { caption } : {};
+    if (taken.adding.some((r) => r.id === 'table-spans')) {
+      // Every cell of an HTML row is read as Enscribe source.
+      const rows = (list, cellTag) => list.map((row) => `<tr>${(row[1] ?? []).map((cell) => {
+        const span = (cell[2] > 1 ? ` rowspan="${cell[2]}"` : '') + (cell[3] > 1 ? ` colspan="${cell[3]}"` : '');
+        return `<${cellTag}${span}>${escapeHtml(cellText(cell, true))}</${cellTag}>`;
+      }).join('')}</tr>`).join('');
+      const head = t.headRows.length ? `<thead>${rows(t.headRows, 'th')}</thead>` : '';
+      const html = head + `<tbody>${rows([...t.bodyRows, ...t.footRows], 'td')}</tbody>`;
+      return makeOpaqueTag('table', html, { contentHandler: 'table', id: attrs.id ?? null, kwargs });
+    }
+    const headRow = t.headRows[0] ?? null;
+    const body = [...t.bodyRows, ...t.footRows];
+    const width = Math.max(0, ...[headRow, ...body].filter(Boolean).map((row) => (row[1] ?? []).length));
+    // A column is parsed when a body cell of it holds markup; with no head row there are no names, so
+    // every cell is.
+    const parsedCols = new Set();
+    for (let c = 0; c < width; c++) if (body.some((row) => row[1]?.[c] && cellHasMarkup(row[1][c]))) parsedCols.add(c);
+    const parseAll = !headRow && parsedCols.size > 0;
+    const written = (row) => (row[1] ?? []).map((cell, c) => csvCell(cellText(cell, parseAll || parsedCols.has(c))));
+    const headWritten = headRow ? (headRow[1] ?? []).map((cell) => cellText(cell, false)) : null;
+    const csv = [...(headWritten ? [headWritten.map(csvCell)] : []), ...body.map(written)].map((cells) => cells.join(',')).join('\n');
+    if (headRow && parsedCols.size) kwargs['parse-columns'] = [...parsedCols].map((c) => headWritten[c]).filter(Boolean).join(', ');
+    const booleans = {};
+    if (!headRow) booleans.headers = false;
+    if (parseAll) booleans['parse-text'] = true;
+    return makeOpaqueTag('table', csv, { contentHandler: 'table', positional: ['csv'], id: attrs.id ?? null, kwargs, booleans });
+  },
+  // A citation: built from its items, each in Pandoc's own citation syntax, which `<cite>` reads
+  // (cite.md, the citation item grammar): its prefix, its key, and its suffix with the comma that
+  // leads a locator. Its `style` is the form its rows give it.
+  cite(n, at, taken, attrs) {
+    const items = n.c[0].map((it) => {
+      const prefix = line(wordsOf(it.citationPrefix));
+      return `${prefix ? `${prefix} ` : ''}@${it.citationId}${citeSuffix(wordsOf(it.citationSuffix).replace(/\s+/g, ' ').trimEnd())}`;
+    });
+    const kwargs = attrs.style ? { style: attrs.style } : {};
+    const rawArgs = ` ${attrs.style ? `style=${attrs.style} ` : ''}${items.join('; ')}`;
+    // A citation holds no content: its words are its items'.
+    return { ...makeTag('cite', [], { kwargs }), atRefs: n.c[0].map((it) => it.citationId), rawArgs, content: null };
+  },
+  // An abstract: built from the entry's blocks (or its line, as one paragraph), which take rows of
+  // their own, in the flow of the abstract (a heading in it is a section of it).
+  abstract(n) {
+    const blocks = metaItems(n.value).flatMap((v) => (v.t === 'MetaBlocks' ? mapBlocks(v.c, FLOW)
+      : [{ type: 'paragraph', children: mapInlines(metaLine(v), FLOW) }]));
+    return { ...makeTag('abstract', blocks), form: 'long' };
+  },
+  // A library: built from a path the document names, one for each file that exists, as a path the
+  // import writes (the CLI says each one that does not).
+  library: (n) => bibliographyPaths({ bibliography: n.value })
+    .filter((p) => !_paths || !missingFile(_paths.source, p))
+    .map((p) => ({ ...makeTag('library', [], { kwargs: { src: pathFor(p) } }), selfClosing: true, contentHandler: 'library' })),
 };
+
+/** A citation item's suffix after its key: a locator follows the comma Enscribe reads it after. */
+function citeSuffix(suffix) {
+  if (suffix === '' || /^[,;\s]/.test(suffix)) return suffix;
+  const first = suffix.split(/\s/)[0];
+  return LOCATOR_TERMS.has(first) || /^\d/.test(first) ? `, ${suffix}` : ` ${suffix}`;
+}
 
 /** An inline list with each image replaced by its description, at any depth of inline wrappers. */
 function withoutImages(inlines) {
@@ -913,8 +1058,37 @@ for (const name of SECTION_TAGNAMES) {
   });
 }
 
+/**
+ * A metadata value as a line of inlines: its inlines, a string's text, a map's name. Blocks give one
+ * line: a paragraph its inlines, any other block its words, joined by a space.
+ */
+function metaLine(v) {
+  if (!v) return [];
+  if (v.t === 'MetaInlines') return v.c;
+  if (v.t === 'MetaString') return [{ t: 'Str', c: v.c }];
+  if (v.t === 'MetaBool') return [{ t: 'Str', c: String(v.c) }];
+  if (v.t === 'MetaMap') return metaLine(v.c.name);
+  if (v.t === 'MetaList') return v.c.flatMap((x, i) => (i ? [{ t: 'Str', c: ',' }, { t: 'Space' }, ...metaLine(x)] : metaLine(x)));
+  if (v.t === 'MetaBlocks') {
+    return v.c.flatMap((b, i) => [...(i ? [{ t: 'Space' }] : []), ...(b.t === 'Para' || b.t === 'Plain' ? b.c : [{ t: 'Str', c: line(wordsOf([b])) }])]);
+  }
+  return [];
+}
+
+/**
+ * An entry of the metadata whose element holds a line: one element for each item of a list when the
+ * element may stand more than once in `<meta>` (an author, a date), else one holding the items,
+ * separated by commas (the keywords).
+ */
+function metaElements(element, n, attrs) {
+  const multiple = VOCABULARY.meta.content.shape.find((s) => s.element === element)?.multiple === true;
+  const values = multiple ? metaItems(n.value) : [n.value];
+  return values.map((v) => ({ ...makeTag(element, mapInlines(metaLine(v), FLOW), placed(element, attrs)), paragraphUnwrapped: true }));
+}
+
 /** Any other element of the vocabulary: a tag holding the node's content, mapped by its own rows. */
 function buildTag(name, n, at, attrs) {
+  if (n.t === 'Meta') return metaElements(name, n, attrs);
   const content = PANDOC_CONTENT[n.t]?.(n.c) ?? [];
   const holdsBlocks = content.some(([family]) => family === BLOCKS);
   const children = holdsBlocks
@@ -924,8 +1098,8 @@ function buildTag(name, n, at, attrs) {
 }
 
 /** A node mapped by the rows it takes: a node, a list of nodes, or nothing. */
-function byRows(n, at) {
-  const taken = PANDOC_ROWS.take(n, at);
+function byRows(n, at, family) {
+  const taken = takeRows(n, at, family);
   const built = buildByRows(n, at, taken);
   // A paragraph a node standing alone in it takes in takes no row of its own.
   if (!built?.[TAKEN_IN]) _onTaken?.(n, taken);
@@ -936,8 +1110,10 @@ function buildByRows(n, at, taken) {
   for (const row of [taken.deciding, ...taken.adding]) reportRow(row);
   const row = taken.deciding;
   if (row.disposition === 'none') {
-    // A node a `none` row takes leaves a marker; a line break, which holds nothing, its space.
+    // A node a `none` row takes leaves a marker; a line break, which holds nothing, its space; an
+    // entry of the metadata, which stands outside the reading flow, nothing.
     if (n.t === 'LineBreak') return text(' ');
+    if (n.t === 'Meta') return null;
     const what = n.t === 'RawBlock' || n.t === 'RawInline' ? `${n.t}(${n.c[0]})` : n.t;
     return makeImportError(what, row.message);
   }
@@ -960,8 +1136,7 @@ function mapInlines(inlines, at = FLOW) {
   for (const n of inlines ?? []) {
     if (n.t === 'Str') out.push(text(n.c));
     else if (n.t === 'Space' || n.t === 'SoftBreak') out.push(text(' '));
-    else if (KINDS_BY_ROWS.has(n.t)) { const r = byRows(n, at); if (r) out.push(...(Array.isArray(r) ? r : [r])); }
-    else out.push(...legacyInline(n, at));
+    else { const r = byRows(n, at, INLINES); if (r) out.push(...(Array.isArray(r) ? r : [r])); }
   }
   return merged(out);
 }
@@ -970,173 +1145,71 @@ function mapInlines(inlines, at = FLOW) {
 function mapBlocks(blocks, at = FLOW) {
   const out = [];
   for (const b of blocks ?? []) {
-    // LIFESPAN: a lone image is a figure (the row image-alone), part 3b's; until then, the old code.
-    const img = (b.t === 'Para' || b.t === 'Plain') ? loneImage(b.c) : null;
-    const r = img ? imageFigure(img) : KINDS_BY_ROWS.has(b.t) ? byRows(b, at) : legacyBlock(b);
+    const r = byRows(b, at, BLOCKS);
     if (r) out.push(...(Array.isArray(r) ? r : [r]));
   }
   return out;
 }
 
-// ─── LIFESPAN: the kinds part 3b moves to the rows ──────────────────────────
-// Images, citations, tables, figures, the metadata and the Block / Inline defaults, mapped by the old
-// code until part 3b of pandoc-mapper. Their content is mapped by the rows above.
-
-function legacyInline(n, at) {
-  switch (n.t) {
-    case 'Image': {
-      // Inline image → a link to the image (a standalone-figure image is lifted to <fig> at the block
-      // level; this is the in-prose fallback).
-      const url = n.c[2][0];
-      const alt = mapInlines(n.c[1], at);
-      return [makeTag('a', alt.length ? alt : [text(url)], { kwargs: { href: url } })];
+/**
+ * The metadata: each entry by the rows it takes. An element `<meta>` holds stands in it (the gate's list
+ * of its children, in that order); `<abstract>` stands at the head of the body; a `<library>` stands in
+ * `<data>`, the one element whose content the vocabulary lets hold it, at the end ("The metadata",
+ * notes/specs/interchange.md).
+ */
+function mapMeta(meta) {
+  const order = [...getStructuredSpec('meta').childAllowlist];
+  const host = (element) => Object.keys(VOCABULARY).filter((k) => VOCABULARY[k]?.content?.shape?.some?.((s) => s.element === element));
+  const inMeta = [];
+  const front = [];
+  const back = [];
+  for (const [key, value] of Object.entries(meta ?? {})) {
+    const built = byRows({ t: 'Meta', key, value }, FLOW, 'Meta');
+    for (const el of [built ?? []].flat()) {
+      if (order.includes(el.tagname)) inMeta.push(el);
+      else if (host(el.tagname).length === 1) back.push(el);
+      else front.push(el);
     }
-    case 'Cite': {
-      const keys = (n.c[0] ?? []).map((cit) => cit.citationId).filter(Boolean);
-      if (keys.length) return [{ ...makeTag('cite'), atRefs: keys, content: null }];
-      return mapInlines(n.c[1], at);
-    }
-    default:
-      noteDropped(n.t);
-      return Array.isArray(n.c) ? mapInlines(n.c.find(Array.isArray) || [], at) : [];
   }
-}
-
-function legacyBlock(b) {
-  switch (b.t) {
-    case 'Table': return convertTable(b.c);
-    case 'Figure': return convertFigureBlock(b.c);
-    case 'Null': return null;
-    default: noteDropped(b.t); return makeImportError(b.t, 'pandoc node is not mapped — its content was dropped');
+  inMeta.sort((a, b) => order.indexOf(a.tagname) - order.indexOf(b.tagname));
+  const head = inMeta.length ? [{ ...makeTag('meta', inMeta, { kwargs: { type: 'article' } }), form: 'long' }] : [];
+  // Each element kept apart in the back stands in its one host, one host holding them all.
+  const hosts = new Map();
+  for (const el of back) {
+    const name = host(el.tagname)[0];
+    if (!hosts.has(name)) hosts.set(name, []);
+    hosts.get(name).push(el);
   }
-}
-
-/** A single pandoc Image, possibly wrapped in spaces, from an inline list. */
-function loneImage(inlines) {
-  const sig = (inlines ?? []).filter((n) => n.t !== 'Space' && n.t !== 'SoftBreak');
-  return sig.length === 1 && sig[0].t === 'Image' ? sig[0] : null;
-}
-
-/** `Image` → `<fig src=url | caption>`; id from the image attr when present. */
-function imageFigure(img) {
-  const [[id], alt, [url]] = img.c;
-  return makeTag('fig', mapInlines(alt), { id: id || null, kwargs: url ? { src: url } : {} });
-}
-
-/** Depth-first search of a pandoc node (or list) for the first `Image`'s URL. */
-function firstImageUrl(node) {
-  if (Array.isArray(node)) {
-    for (const n of node) { const u = firstImageUrl(n); if (u) return u; }
-    return null;
-  }
-  if (!node || typeof node !== 'object') return null;
-  if (node.t === 'Image') return node.c[2][0] || null;
-  return Array.isArray(node.c) ? firstImageUrl(node.c) : null;
-}
-
-/** Pandoc 3.0 `Figure` block → `<fig>`: the graphic's src + the figure caption. */
-function convertFigureBlock(c) {
-  const [[id], caption, blocks] = c;
-  const captionInline = mapBlocks(caption[1] ?? []).flatMap((p) => p.children ?? []);
-  const src = firstImageUrl(blocks);
-  if (!src) noteDropped('Figure(no image)');
-  return makeTag('fig', captionInline, { id: id || null, kwargs: src ? { src } : {} });
-}
-
-// ─── tables ─────────────────────────────────────────────────────────────────
-
-/** Pandoc Table → `<table csv>` (simple) or a no-format raw-HTML `<table>` (spans). */
-function convertTable(c) {
-  const [[id], caption, , thead, tbodies, tfoot] = c;
-  const captionText = pandocText(caption[1] ?? []);
-  const tabId = id || null;
-  const headRows = thead[1] ?? [];
-  const bodyRows = (tbodies ?? []).flatMap((tb) => (tb[2] ?? []).concat(tb[3] ?? []));
-  const footRows = tfoot[1] ?? [];
-  const allRows = headRows.concat(bodyRows, footRows);
-
-  let complex = false;
-  const grid = allRows.map((row) => (row[1] ?? []).map((cell) => {
-    const [, , rowspan, colspan] = cell;
-    if ((rowspan && rowspan > 1) || (colspan && colspan > 1)) complex = true;
-    return pandocText(cell[4] ?? []);
-  }));
-
-  const kwargs = captionText ? { caption: captionText } : {};
-  if (complex) {
-    const rowsHtml = htmlRows(headRows, 'th') + htmlRows(bodyRows.concat(footRows), 'td');
-    const cap = captionText ? '<caption>' + escapeHtml(captionText) + '</caption>' : '';
-    return makeOpaqueTag('table', cap + rowsHtml, { contentHandler: 'table', id: tabId, kwargs });
-  }
-  const hasHeader = headRows.length > 0; // thead rows already lead `grid`
-  const csv = grid.map((r) => r.map(csvCell).join(',')).join('\n');
-  const booleans = hasHeader ? {} : { headers: false };
-  return makeOpaqueTag('table', csv, { contentHandler: 'table', positional: ['csv'], id: tabId, kwargs, booleans });
-}
-
-function htmlRows(rows, cellTag) {
-  return (rows ?? []).map((row) =>
-    '<tr>' + (row[1] ?? []).map((cell) => {
-      const [, , rowspan, colspan] = cell;
-      const span = (rowspan > 1 ? ' rowspan="' + rowspan + '"' : '') + (colspan > 1 ? ' colspan="' + colspan + '"' : '');
-      return '<' + cellTag + span + '>' + escapeHtml(pandocText(cell[4] ?? [])) + '</' + cellTag + '>';
-    }).join('') + '</tr>',
-  ).join('');
-}
-
-const csvCell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-
-// ─── metadata + assembly ────────────────────────────────────────────────────
-
-function metaInline(metaval) {
-  if (!metaval) return [];
-  if (metaval.t === 'MetaInlines') return mapInlines(metaval.c);
-  if (metaval.t === 'MetaString') return [text(metaval.c)];
-  if (metaval.t === 'MetaBlocks') return mapBlocks(metaval.c).flatMap((p) => p.children ?? []);
-  return [];
-}
-function metaAuthors(metaval) {
-  if (!metaval) return [];
-  if (metaval.t === 'MetaList') return metaval.c.map(metaInline).filter((a) => a.length);
-  const one = metaInline(metaval);
-  return one.length ? [one] : [];
-}
-
-function buildMeta(meta) {
-  if (!meta) return null;
-  const children = [];
-  if (meta.title) children.push(makeTag('title', metaInline(meta.title)));
-  if (meta.subtitle) children.push(makeTag('subtitle', metaInline(meta.subtitle)));
-  for (const a of metaAuthors(meta.author)) children.push(makeTag('author', a));
-  if (meta.date) children.push(makeTag('date', metaInline(meta.date)));
-  if (meta.abstract) {
-    const blocks = meta.abstract.t === 'MetaBlocks' ? mapBlocks(meta.abstract.c) : [{ type: 'paragraph', children: metaInline(meta.abstract) }];
-    children.push(makeTag('abstract', blocks));
-  }
-  if (!children.length) return null;
-  return { ...makeTag('meta', children, { kwargs: { type: 'article' } }), form: 'long' };
-}
-
-/** Does the converted tree contain any `<cite>`? */
-function hasCite(node) {
-  if (!node || typeof node !== 'object') return false;
-  if (node.type === 'enscribeTag' && node.tagname === 'cite') return true;
-  for (const k of ['children', 'content']) {
-    if (Array.isArray(node[k]) && node[k].some(hasCite)) return true;
-  }
-  return false;
+  const tail = [...hosts].map(([name, children]) => ({ ...makeTag(name, children), form: 'long' }));
+  return { head: [...head, ...front], tail };
 }
 
 /**
- * Convert a pandoc JSON AST to an Enscribe mdast tree. When `bibtex` (raw .bib
- * text) is supplied and the document cites anything, a `<bibliography>` + a
- * `<library>` (inside `<data>`) are appended so citations resolve.
+ * The paths a `bibliography` entry of the metadata names, as the document wrote them (a string, a line,
+ * or a list of them). The CLI says once each one that does not exist.
+ */
+export function bibliographyPaths(meta) {
+  return metaItems(meta?.bibliography).map((v) => line(wordsOf(metaLine(v)))).filter(Boolean);
+}
+
+/** A file the document names that does not exist, read from the source's folder (an address is not one). */
+const missingFile = (source, p) => !/^[a-z][a-z0-9+.-]*:/i.test(p) && !existsSync(resolve(source, p));
+
+/** The bibliography files the document names that do not exist, as it wrote them: the CLI says each once. */
+export function missingBibliographies(meta, source) {
+  return bibliographyPaths(meta).filter((p) => missingFile(source, p));
+}
+
+/**
+ * Convert a pandoc JSON AST to an Enscribe mdast tree, by the rows of the table of Pandoc's tree.
  *
  * `onDropped(message)` hears each loss, in its row's words; `onTaken(node, { deciding, adding })` hears
- * the rows each node the rows map takes (the guard of the disposition tables reads it).
+ * the rows each node takes (the guard of the disposition tables reads it). `paths: { source, target }`
+ * are the folders of the source and of the `.emd` written ("Paths an import writes",
+ * notes/specs/interchange.md); with none, a path is written as the document wrote it.
  *
  * @param {object} ast  parsed pandoc JSON AST
- * @param {{ bibtex?: string|null, onDropped?: Function, onTaken?: Function }} [opts]
+ * @param {{ onDropped?: Function, onTaken?: Function, paths?: { source: string, target: string } }} [opts]
  * @returns {import('mdast').Root}
  */
 export function convertPandoc(ast, opts = {}) {
@@ -1144,24 +1217,13 @@ export function convertPandoc(ast, opts = {}) {
   _summarized = new Set();
   _onDropped = opts.onDropped ?? null; // #412: complete drop account via the CLI's file.message
   _onTaken = opts.onTaken ?? null;
+  _paths = opts.paths ?? null;
   try {
-    return convertPandocInner(ast, opts);
+    const { head, tail } = mapMeta(ast.meta);
+    return { type: 'root', children: [...head, ...mapBlocks(ast.blocks ?? []), ...tail] };
   } finally {
     _onDropped = null;
     _onTaken = null;
+    _paths = null;
   }
-}
-
-function convertPandocInner(ast, opts) {
-  const out = [];
-  const meta = buildMeta(ast.meta);
-  if (meta) out.push(meta);
-  out.push(...mapBlocks(ast.blocks ?? []));
-
-  if (opts.bibtex && out.some(hasCite)) {
-    out.push({ ...makeTag('bibliography', []), form: 'long' });
-    const library = makeOpaqueTag('library', '\n' + opts.bibtex.trim() + '\n', { contentHandler: 'library' });
-    out.push({ ...makeTag('data', [library]), form: 'long' });
-  }
-  return { type: 'root', children: out };
 }

@@ -32,7 +32,7 @@ import { buildStaticWebsite } from './static-website.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
-import { detectFormat, runPandoc, findBibtex, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
+import { detectFormat, runPandoc, missingBibliographies, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -668,14 +668,22 @@ function doImport(opts, diag) {
     diag?.report(file);
     throw new CliError(e.message);
   }
-  const bibtex = findBibtex(opts.input, ast.meta, (miss) => file.message(`pandoc-import: ${miss}`, undefined, 'pandoc-import:bibliography'));
+  // Paths an import writes (notes/specs/interchange.md): relative to the folder of the `.emd`, which
+  // is -o's, or the current folder for standard output; the HTML path reads them from the source's.
+  const source = dirname(resolve(opts.input));
+  const target = opts.emd ? (opts.output ? dirname(resolve(opts.output)) : process.cwd()) : source;
+  // A bibliography file the document names that does not exist is said once, naming it; no <library>
+  // is written for it.
+  for (const p of missingBibliographies(ast.meta, source)) {
+    file.message(`pandoc-import: the bibliography "${p}" that the document names was not found beside it; no <library> is written for it`, undefined, 'pandoc-import:bibliography');
+  }
   return withQuiet(opts.quiet, () => {
     const losses = lossAccount();
-    const tree = convertPandoc(ast, { bibtex, onDropped: losses.onDropped });
+    const tree = convertPandoc(ast, { onDropped: losses.onDropped, paths: { source, target } });
     losses.report(file);
     if (opts.emd) return writeImported(tree, file, diag);
     const embedResources = opts.embed ?? true;
-    const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources) });
+    const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources), assetsDir: source });
     // #414: same standalone-by-default + --fragment/--css/--title surface as render
     // (#395 D2). The title comes from the imported tree's <title> (pandoc metadata
     // post-conversion); fallback: the input filename. Derived BEFORE runSync —

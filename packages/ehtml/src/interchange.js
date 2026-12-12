@@ -9873,6 +9873,7 @@ export const INTERCHANGE = deepFreeze({
       "frames": {
         "import": {
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",
+          "cited": "---\nbibliography: probe.bib\n---\n\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n",
           "meta": "---\n{example}\n---\n\nAlpha bravo.\n",
           "html": "<p>Alpha bravo.</p>\n{example}\n<p>Charlie delta.</p>\n",
           "tree": "{\"pandoc-api-version\":[1,23,1],\"meta\":{},\"blocks\":[{example}]}",
@@ -9925,12 +9926,70 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "meta-title-blocks",
+          "from": "Meta[key=title]",
+          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "frame": "meta",
+          "example": "title: |\n  First paragraph of the probe title\n\n  Second paragraph of the probe title",
+          "disposition": "degrades",
+          "to": "title",
+          "message": "A title given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "to": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "meta-subtitle",
           "from": "Meta[key=subtitle]",
           "frame": "meta",
           "example": "title: A Probe Title\nsubtitle: A Second Line",
           "disposition": "maps",
           "to": "subtitle",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "to": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "meta-subtitle-blocks",
+          "from": "Meta[key=subtitle]",
+          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "frame": "meta",
+          "example": "title: A Probe Title\nsubtitle: |\n  First line of the probe subtitle\n\n  Second line of the probe subtitle",
+          "disposition": "degrades",
+          "to": "subtitle",
+          "message": "A subtitle given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "limit": "language",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -9958,6 +10017,35 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "author",
           "note": "One `<author>` for each name in the list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "to": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "meta-author-blocks",
+          "from": "Meta[key=author]",
+          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "frame": "meta",
+          "example": "author:\n  - |\n    Ada Probe\n\n    of the probe laboratory",
+          "disposition": "degrades",
+          "to": "author",
+          "message": "An author's name given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "limit": "language",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -10033,6 +10121,35 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "meta-date-blocks",
+          "from": "Meta[key=date]",
+          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "frame": "meta",
+          "example": "date: |\n  - the first probe day\n  - the second probe day",
+          "disposition": "degrades",
+          "to": "date",
+          "message": "A date given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "to": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "meta-abstract",
           "from": "Meta[key=abstract]",
           "frame": "meta",
@@ -10085,12 +10202,70 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "meta-keywords-blocks",
+          "from": "Meta[key=keywords]",
+          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "frame": "meta",
+          "example": "keywords:\n  - elephants\n  - |\n    savanna\n\n    grassland",
+          "disposition": "degrades",
+          "to": "keywords",
+          "message": "A keyword given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "keywords",
+                },
+              ],
+            },
+            "to": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "meta-lang",
           "from": "Meta[key=lang]",
           "frame": "meta",
           "example": "lang: fr-CA",
           "disposition": "maps",
           "to": "lang",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "lang",
+                },
+              ],
+            },
+            "to": {
+              "name": "lang",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "meta-lang-blocks",
+          "from": "Meta[key=lang]",
+          "variant": "given as several paragraphs, or as a block that is not a paragraph",
+          "frame": "meta",
+          "example": "lang: |\n  fr-CA\n\n  en-CA",
+          "disposition": "degrades",
+          "to": "lang",
+          "message": "A language given as several paragraphs or other blocks is imported as one line; its paragraphs join, and its other blocks give their words.",
+          "limit": "language",
           "selectors": {
             "from": {
               "name": "Meta",
@@ -10976,11 +11151,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "table-spans",
           "from": "Table",
-          "variant": "with a cell spanning rows or columns, or more than one head row",
+          "variant": "with a cell spanning rows or columns, more than one head row, or markup in a head cell",
           "example": "+-------+-------+\n| Wide heading  |\n+=======+=======+\n| one   | two   |\n+-------+-------+",
           "disposition": "maps",
           "to": "table",
-          "note": "Written as a table of HTML rows, which keep the spans and the head rows.",
+          "note": "Written as a table of HTML rows, which keep the spans and the head rows, and read the markup of every cell (a CSV table reads its head row as words).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -11002,7 +11177,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "+-----------+-------------+\n| Name      | Items       |\n+===========+=============+\n| probe     | - one       |\n|           | - two       |\n+-----------+-------------+",
           "disposition": "degrades",
           "to": "table",
-          "message": "A table cell's blocks beyond one paragraph (a list, a heading, a second paragraph, a table) are imported as their words.",
+          "message": "A table cell's blocks beyond one paragraph (a list, a heading, a second paragraph, a table) are imported as their words; raw content written for another format has none, and is not kept.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -11044,7 +11219,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "| A | B |\n|---|---|\n| 1 | 2 |\n\n: A *probe* caption",
           "disposition": "degrades",
           "to": "table",
-          "message": "The markup in a table's caption is not kept; its words are.",
+          "message": "The markup in a table's caption is not kept, nor raw content written for another format; its words are.",
           "limit": "language",
           "note": "#515.",
           "frame": "body",
@@ -11111,12 +11286,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "table-attributes",
           "from": "Table",
-          "variant": "with classes or key-value attributes on the table, a row or a cell",
+          "variant": "with classes or key-value attributes on the table, or an id, classes or attributes on its head, a body, its foot, a row or a cell",
           "frame": "html",
           "example": "<table class=\"probe\"><tr><td>1</td></tr><tr><td>2</td></tr></table>",
           "disposition": "degrades",
           "to": "table",
-          "message": "The classes and key-value attributes of a table, its rows and its cells are not kept.",
+          "message": "The classes and key-value attributes of a table, and the ids, classes and attributes of its head, bodies, foot, rows and cells, are not kept.",
           "limit": "language",
           "selectors": {
             "from": {
@@ -11256,11 +11431,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "figure-image-attributes",
           "from": "Figure",
-          "variant": "whose figure or image has classes, or attributes other than an id and the image's `width`",
+          "variant": "whose figure or image has classes, or attributes other than an id and the image's `width`, or whose image has a title",
           "example": "![A probe caption](probe.png){height=2cm}",
           "disposition": "degrades",
           "to": "fig",
-          "message": "A figure's classes, and its image's `height` and other attributes, are not kept.",
+          "message": "A figure's classes, and its image's title, `height` and other attributes, are not kept.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -11914,11 +12089,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "cite",
           "from": "Cite",
+          "frame": "cited",
           "example": "As shown [see @probe2024].",
           "disposition": "maps",
           "to": "cite",
           "note": "Each item's prefix, locator and suffix are kept (the locator is held by the rows after this one, whose examples carry one).",
-          "frame": "body",
           "selectors": {
             "from": {
               "name": "Cite",
@@ -11935,13 +12110,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "cite-markup",
           "from": "Cite",
+          "frame": "cited",
           "variant": "with markup in a prefix or a suffix",
           "example": "As shown [*see* @probe2024].",
           "disposition": "degrades",
           "to": "cite",
-          "message": "The markup in a citation's prefix or suffix is not kept; its words are.",
+          "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format; its words are.",
           "limit": "language",
-          "frame": "body",
           "selectors": {
             "from": {
               "name": "Cite",
@@ -11958,10 +12133,10 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "cite-narrative",
           "from": "Cite[mode=AuthorInText]",
+          "frame": "cited",
           "example": "As @probe2024 [p. 33] shows.",
           "disposition": "maps",
           "to": "cite[style=narrative]",
-          "frame": "body",
           "selectors": {
             "from": {
               "name": "Cite",
@@ -11990,10 +12165,10 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "cite-suppress-author",
           "from": "Cite[mode=SuppressAuthor]",
+          "frame": "cited",
           "example": "As shown [-@probe2024, p. 7].",
           "disposition": "maps",
           "to": "cite[style=suppress-author]",
-          "frame": "body",
           "selectors": {
             "from": {
               "name": "Cite",
@@ -12022,13 +12197,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "cite-mixed",
           "from": "Cite",
+          "frame": "cited",
           "variant": "whose items have different forms",
           "example": "As shown [-@probe2024, p. 7; @other2023].",
           "disposition": "degrades",
           "to": "cite",
           "message": "A citation whose items have different forms takes one form for all of them.",
           "limit": "language",
-          "frame": "body",
           "selectors": {
             "from": {
               "name": "Cite",

@@ -357,7 +357,7 @@ function jatsTarget(name) {
 // The legend promises no warning: no converter prints from the table yet (#496, #513).
 const IMPORT_REGIONS = [
   ['Front matter', ['journal', 'pre', 'title', 'meta']],
-  ['Body', ['body', 'html']],
+  ['Body', ['body', 'html', 'cited']],
   ['Back matter', ['back', 'floats']],
   ['Whole documents', ['whole']],
   // The table of Pandoc's tree: the defaults for a kind of node it has no row for.

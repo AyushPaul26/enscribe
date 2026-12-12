@@ -458,7 +458,9 @@ choices: a choice is a format's, in its own table.
   make (a table's foot rows, a figure of several images); `tree` is Pandoc's tree
   itself, as JSON, read as it stands, for the two family rows, whose kinds no reader
   makes, and for a shape only a reader of another format makes (a short caption, which
-  Pandoc's LaTeX reader gives); every other frame is read as Markdown. A `tree` frame is valid JSON with its
+  Pandoc's LaTeX reader gives); every other frame is read as Markdown. `cited` is the body
+  of a document that names its bibliography (`probe.bib`, which the guard writes beside
+  the example), for the citations' rows: a citation prints from its library. A `tree` frame is valid JSON with its
   example empty, so a `tree` example is a whole list of blocks.
 - **Pandoc makes each example's tree once,** through the one call to Pandoc, and the
   tree is stored beside the guard (`packages/cli/test/interchange-pandoc-trees.json`)
@@ -510,7 +512,9 @@ choices: a choice is a format's, in its own table.
   `<meta>` is written only when it holds something, as `<meta type=article>`. An entry
   whose element holds a line gives it its inlines, or a string's text; a list gives one
   `<author>` for each item, and one `<keywords>` holding the items, separated by
-  commas, as the vocabulary writes keywords.
+  commas, as the vocabulary writes keywords. Given as blocks, such an entry is still one
+  line: a paragraph gives its inlines and any other block its words, joined by a space,
+  and its row `meta-<key>-blocks` says so.
 - **Paths an import writes.** A file the document names for Enscribe to read (a
   bibliography, a figure's image) is written relative to the folder of the `.emd` the
   import writes, since the `.emd` reads it from there: as the document wrote it when the
@@ -522,11 +526,10 @@ choices: a choice is a format's, in its own table.
   `<a>`, and an image in running text, which becomes a link) is the reader's to follow,
   not a file Enscribe reads, and is written as the document wrote it. A bibliography
   file the document names that does not exist (beside the source, or at its path) is
-  said once, naming it (`pandoc-import:bibliography`); its `<library>` is written as
-  named, so that it loads once the file is there, and the import finishes. On the HTML
-  path the page then shows the library's own load error, as it does for any document
-  whose library is missing. The import names only the files the document names: it
-  does not look for a `.bib` the document does not name, as Pandoc does not.
+  said once, naming it (`pandoc-import:bibliography`), and no `<library>` is written for
+  it, so neither path shows a load error for it; the import finishes. The import names
+  only the files the document names: it does not look for a `.bib` the document does
+  not name, as Pandoc does not.
 
 ### The checks, when the tables are compiled
 
@@ -636,7 +639,9 @@ for `back`, on the canonical tree of what comes back, and for an import row's `t
 the canonical tree of the import; where either names an element only the pipeline
 makes, its render is read, for the first half only. When the
 example holds the construct more than once, the rule holds if it holds for one of
-them. It is not made for `to: text` or `back: text`, which have their own test, nor
+them. An element of the output holds the words of its text and of its attributes'
+values: a path or an address the construct gives reaches the output there (a
+bibliography's file, as its `<library>`'s `src`). It is not made for `to: text` or `back: text`, which have their own test, nor
 for a `none` row or round trip. On a row of Pandoc's tree whose target holds no words
 at all in the canonical tree (a citation, whose words the pipeline prints from the
 library with its items' prefixes and locators), the rule's first half is read in the

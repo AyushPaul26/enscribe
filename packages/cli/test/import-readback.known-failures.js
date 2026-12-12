@@ -37,4 +37,12 @@ export const KNOWN_FAILURES = {
   'packages/cli/test/fixtures/import-readback/jats/layout-whitespace.xml': { 'import-jats --emd': ['R7'] },
   'packages/cli/test/fixtures/import-readback/jats/loss-marker.xml': { 'import-jats --emd': ['R2'] },
   'packages/cli/test/fixtures/pnas_sample.xml': { 'import-jats --emd': ['R7'] },
+  // The rows of the table of Pandoc's tree (lift-lower-round-trip.md, "Imported trees"): the five pairs
+  // reply 21 of pandoc-mapper allowed. A row whose node leaves a marker: the marker's written form (R2).
+  'pandoc row raw-block': { 'import --emd': ['R2'] },
+  'pandoc row raw-inline': { 'import --emd': ['R2'] },
+  'pandoc row block': { 'import --emd': ['R2'] },
+  'pandoc row inline': { 'import --emd': ['R2'] },
+  // The bare address (R13, U5).
+  'pandoc row link-uri': { 'import --emd': ['R13', 'U5'] },
 };
