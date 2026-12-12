@@ -163,7 +163,8 @@ is a **cycle**. A cycle is detected at assembly time (the chain of including fil
 degrades visibly per always-renders: the offending include renders as a flagged marker naming the
 cycle (`??include cycle: a.emd → b.emd → a.emd??`), that splice is skipped, and assembly continues.
 The chain begins with the master's own name on every surface (the command line, the live page, the
-editors, each page master of a website, each named by its file name in its own folder), so a file
+editors, each page master of a website, named as the static build names it: its file name, or
+`index.emd` for a page given as a folder), so a file
 that leads back to the master is caught at its first return, the same way live and built.
 
 A structural entry keeps its element whatever happens to its file: when the file closes a cycle or

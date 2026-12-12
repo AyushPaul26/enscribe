@@ -1355,8 +1355,15 @@ function swapLiveContent(region, html, { pageSrcDir = null } = {}) {
  * @returns {Promise<Element>} the mounted element.
  */
 // A live website deploys each page in its own folder, its page master at `<src>/index.emd` (#331,
-// build-live.js); a page's own name in that folder heads its include chain (#630).
+// build-live.js). What heads the page's include chain (#630) is the name the static build gives the
+// page master (static-website.js, `basename(resolvePageSource(…).sourcePath)`), the name its own
+// files use for it: its file name for a page given as a file (`<item src=home.emd>` → `home.emd`),
+// `index.emd` for a page given as a folder (`<item src=bk>`).
 const PAGE_MASTER_FILE = 'index.emd';
+function pageMasterName(pageSrc) {
+  const name = String(pageSrc).split('/').pop();
+  return name.endsWith('.emd') ? name : PAGE_MASTER_FILE;
+}
 
 /**
  * Mount a multi-file WEBSITE master as a LIVE, `?page=`-routed site (#246 S2a). A website is
@@ -1388,7 +1395,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
   // persistent chrome (only [data-enscribe-content] becomes the Write/Preview region). No editor →
   // read mode, byte-identical to S2b.
   // `masterName` (the site master's own name, from the shell) heads no include chain here: each page
-  // is assembled from its own page master, named PAGE_MASTER_FILE in its own folder (#630).
+  // is assembled from its own page master, named by pageMasterName (#630).
   const { editor = null, editDebounceMs, masterName: _siteMasterName, ...pipelineOptions } = options;
   const debounceMs = editDebounceMs ?? 250;
   const root = typeof target === 'string' ? document.querySelector(target) : target;
@@ -1465,7 +1472,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       // #630: the page master's own name in its own folder heads the include chain (its children
       // are named relative to that folder), as the static build's `basename(sourcePath)` does.
       const r = await loadAndAssembleMaster(proc, src, discoverChildSrcs(srcTree),
-        (childSrc) => fetchSourceText(childSrc, masterUrl), PAGE_MASTER_FILE);
+        (childSrc) => fetchSourceText(childSrc, masterUrl), pageMasterName(p.src));
       loaded = r.loadedFile.data[ENSCRIBE_LOADED_SOURCES];
       if (!isBook) assembled = r.tree;
     }
@@ -1476,10 +1483,10 @@ export async function mountLiveWebsite(target, source, options = {}) {
   })));
   // Assemble a book master to a FRESH pre-runSync tree from its cached (pre-fetched) children — re-parse
   // only, no re-fetch. resolve is identity (the loaded map is keyed by the raw child src).
-  const assembleBookTree = (src, loaded) => assembleMasterDocument({
+  const assembleBookTree = (src, loaded, pageSrc) => assembleMasterDocument({
     source: src, parse: (s) => proc.parse(s), resolve: (rel) => rel,
     readFile: (s) => readPreloadedChild(loaded, s), warn: () => {},
-    selfSrc: PAGE_MASTER_FILE,   // #630
+    selfSrc: pageMasterName(pageSrc),   // #630
   });
 
   // SLUG IDENTITY (#318): the live path now holds each page's source, so resolvePageSlug reads its
@@ -1554,7 +1561,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
     assembleAndNumber: ({ source, sourcePath, pipeOpts, trailingBody }) => {
       const loaded = loadedBySrc.get(sourcePath);
       const f = { data: { [ENSCRIBE_LOADED_SOURCES]: loaded } };       // carry the book's loaded library/table sources
-      const bt = assembleBookTree(source, loaded);
+      const bt = assembleBookTree(source, loaded, sourcePath);
       bt.children = spliceBookInterstitial(bt.children, trailingBody);  // #433: interstitial → last chapter (Phase 1 id-harvest)
       return { numbered: getPipeline({ ...pipelineOptions, ...pipeOpts }).runSync(bt, f), file: f };
     },
@@ -1739,7 +1746,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
       const f = { data: { [ENSCRIBE_LOADED_SOURCES]: loaded, ...seedRegistry(), [ENSCRIBE_PAGE_LINK_RESOLVER]: makePageLinkResolver(pd.slug) } };
       // pageSlug = pd.slug → the book sub-view's rail/route hrefs are fully-qualified `?page=<slug>&chapter=…`
       // (copyable section deep-links), and its cross-chapter refs route within the page.
-      const btree = assembleBookTree(pd.source, loaded);
+      const btree = assembleBookTree(pd.source, loaded, pd.resolved.sourcePath);
       btree.children = spliceBookInterstitial(btree.children, pd.bookTrailing);  // #433: interstitial → last chapter (same splice Phase 1 harvested)
       currentBook = { pd, model: buildLiveBook({ numbered: proc.runSync(btree, f), file: f, pageSlug: pd.slug }), ctx: { proc, file: f }, chapterCache: new Map(), currentKey: null };
       // #420: the website book view composes the same body as a standalone book (arrows,
@@ -1816,7 +1823,7 @@ export async function mountLiveWebsite(target, source, options = {}) {
         childSrcs: discoverChildSrcs(proc.parse(pd.source)),   // #426: structural discovery
         loadedFile: { data: { [ENSCRIBE_LOADED_SOURCES]: loaded } },
         editor, debounceMs, embedded: true, pageSlug: pd.slug, pageSrcDir: pd.resolved.sourcePath,
-        masterName: PAGE_MASTER_FILE,   // #630
+        masterName: pageMasterName(pd.resolved.sourcePath),   // #630
       });
       return;
     }

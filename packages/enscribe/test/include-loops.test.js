@@ -250,6 +250,29 @@ export async function run() {
     passed++;
   }
 
+  // ── … a live website page given as a FILE (`<item src=home.emd>`) ──────────────────
+  // The static build names that page master `home.emd` (its file name); the live page is deployed at
+  // `home.emd/index.emd`, and must still be named `home.emd` at the head of its chain, as the static
+  // build names it — otherwise a loop back to the page is caught one step later live.
+  {
+    const files = {
+      'site.emd': '<meta type=website title="S" />\n\n<nav>\n<item src=home.emd | Home>\n</nav>\n',
+      'home.emd/index.emd': '<meta title="Home" />\n\nHome lead.\n\n<include src=part.emd />\n\nHome end.\n',
+      'home.emd/part.emd': 'Part words.\n\n<include src=home.emd />\n\nPart end.\n',
+      'home.emd/home.emd': '<meta title="Home" />\n\nHome lead.\n\n<include src=part.emd />\n\nHome end.\n',
+    };
+    const { restore } = installDom(files, '?page=home');
+    try {
+      const root = await mountLiveShell('#root', 'site.emd', {});
+      await tick(30);
+      const html = root.innerHTML;
+      assert.match(html, /include cycle: home\.emd → part\.emd → home\.emd/, 'the file page is named by its file name, as the static build names it');
+      assert.equal((html.match(/Home lead\./g) || []).length, 1, 'the page\'s text appears once');
+    } finally { restore(); }
+    console.log('PASS: #630 — a loop through a website page given as a file, live: named and caught as the static build does');
+    passed++;
+  }
+
   // ── … the single file carries the master's name to its mount ────────────────────
   {
     const html = emitSingleFileShell({ source: LOOP_BOOK['book.emd'], title: 'B', master: 'book.emd' });
@@ -258,5 +281,5 @@ export async function run() {
     passed++;
   }
 
-  console.log(`include-loops (#630): ${passed}/10 passed`);
+  console.log(`include-loops (#630): ${passed}/11 passed`);
 }
