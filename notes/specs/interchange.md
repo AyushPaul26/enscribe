@@ -88,7 +88,12 @@ drop is never console-only:
   `degrades` or `none` row a node takes prints the row's `message`, for each node
   (`report: each`) or once in the run (`summary`), and the same message said again is
   printed once with its count, as Pandoc's own warnings are (Pandoc's tree gives no
-  position that would tell two apart). A `bibliography:` file the document names that
+  position that would tell two apart). The one line of the main row of the metadata,
+  which takes every entry with no row of its own, names those entries after its message,
+  in the order they stand (`… is not imported: `toc`, `crossref`.`): its words say what
+  kind of thing was left out, and only the names say which (Ariel, 2026-12-12: "just
+  report what actually happened"). Every other row of the metadata is about one entry,
+  which its selector names. A `bibliography:` file the document names that
   cannot be read is reported as any library that cannot be read is, once, in the
   engine's words ("Paths an import writes").
   What Pandoc itself warns about (an include file it could not load, for one)
@@ -140,7 +145,7 @@ For each format and each direction, every construct has one of four dispositions
 A degrade or a loss is reported to the user, on the stream and, where content is
 lost in the reading flow, by a marker in the document (the "Import loss accounting"
 section above). A setting or a piece of publishing metadata that is left out is
-listed once per run, in one line, not once per occurrence. Nothing is left out with
+listed once per run, in one line that names it, not once per occurrence. Nothing is left out with
 no report, so no row can say "never report".
 
 **A round trip** (export, then import, for a format that has both) **maps** when the

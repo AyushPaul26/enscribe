@@ -491,7 +491,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 | Pandoc's tree | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
-| `Meta` |  | — | does not translate | A metadata field with no row of its own is not imported. (a limit of Enscribe) | once per run, in one line |
+| `Meta` |  | — | does not translate | A metadata field with no row of its own is not imported. (a limit of Enscribe) | once per run, in one line that names the fields |
 | `Meta[key=title]` |  | `title` | maps |  |  |
 | `Meta[key=title]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `title` | degrades | A title given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=subtitle]` |  | `subtitle` | maps |  |  |

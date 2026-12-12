@@ -385,7 +385,9 @@ function importRegions(format, table) {
 function reportedOf(r) {
   if (r.disposition === 'degrades') return 'each time';
   if (r.disposition !== 'none') return '';
-  return r.report === 'summary' ? 'once per run, in one line' : 'where it stood';
+  if (r.report !== 'summary') return 'where it stood';
+  // The main row of the metadata names the fields it leaves out ("Import loss accounting").
+  return r.selectors.from.name === 'Meta' && isMainRow(r) ? 'once per run, in one line that names the fields' : 'once per run, in one line';
 }
 
 function buildInterchangeEmd() {

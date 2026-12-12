@@ -61,7 +61,7 @@ import { INTERCHANGE, meetsSelector } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, isMainRow } from '../src/pandoc-import.js';
+import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, isMainRow, fieldsLine, sayingOf } from '../src/pandoc-import.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -837,9 +837,16 @@ function checkPandocRow(table, row, dir, bare) {
     applyWordRule(`${table.format} import ${row.id}`, 'to', instances, evaluate, broken);
   }
 
-  // report: what the run reports, the bare frame's reports set aside
-  const own = [...run.reports];
-  for (const r of frame.reports) { const i = own.indexOf(r); if (i >= 0) own.splice(i, 1); }
+  // report: what the run reports, the bare frame's reports set aside. The main row of the metadata names
+  // the entries it takes after its message; such a line says the row's message (sayingOf), and must name
+  // exactly the example's entries that take the row.
+  const raw = [...run.reports];
+  for (const r of frame.reports) { const i = raw.indexOf(r); if (i >= 0) raw.splice(i, 1); }
+  const own = raw.map(sayingOf);
+  if (fromSel.name === 'Meta' && isMainRow(row)) {
+    const line = fieldsLine(row.message, nodes.map(({ node }) => node.key));
+    if (!raw.includes(line)) broken.report.push(`the run does not name the fields in one line, ${JSON.stringify(line)}; it reports ${JSON.stringify(raw.slice(0, 2)).slice(0, 140)}`);
+  }
   const messages = new Set((table.import ?? []).map((r) => r.message).filter(Boolean));
   const stray = own.filter((r) => !messages.has(r));
   if (stray.length && row.disposition !== 'maps') broken.report.push(`the run reports what is no row's message: ${JSON.stringify(stray.slice(0, 2)).slice(0, 140)}`);

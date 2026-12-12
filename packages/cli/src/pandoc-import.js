@@ -789,19 +789,49 @@ const FLOW = Object.freeze({ container: null, wrappers: 0, paragraph: null });
 
 /** The rows reported once in a run (`report: summary`). */
 let _summarized = new Set();
+/** Per run: the entries of the metadata the main `Meta` row takes, in order, and that row. */
+let _metaFields = [];
+let _metaFieldsRow = null;
+
+/**
+ * The one line of the main row of the metadata: its message, then the entries it was said for, in the
+ * order they stand (notes/specs/interchange.md, "Import loss accounting"). Stated once: the guard of the
+ * disposition tables reads a report through it.
+ */
+export function fieldsLine(message, keys) {
+  return `${message.replace(/\.$/, '')}: ${keys.map((k) => `\`${k}\``).join(', ')}.`;
+}
+/** The message a report says: a fields line says its row's message; any other report is its message. */
+export function sayingOf(report) {
+  const m = /^([\s\S]*): `[^`]+`(?:, `[^`]+`)*\.$/.exec(report);
+  return m ? `${m[1]}.` : report;
+}
+/** The main row of the metadata, which takes every entry with no row of its own. */
+const isMetaDefault = (row) => row.selectors.from.name === 'Meta' && isMainRow(row);
+
+/** Say a line: to the run's sink, or once to the console when there is none. */
+function say(id, line) {
+  if (_onDropped) { _onDropped(line, null); return; }
+  if (_dropped.has(id)) return;
+  _dropped.add(id);
+  // eslint-disable-next-line no-console
+  console.warn(`[pandoc-import] ${line}`);
+}
 
 /** A row a node takes, reported if it loses something: its message, for each node or once a run. */
-function reportRow(row) {
+function reportRow(row, n) {
   if (row.disposition === 'maps') return;
+  // The main row of the metadata says its one line after the metadata is read, naming its entries.
+  if (isMetaDefault(row) && n?.t === 'Meta') {
+    _metaFieldsRow = row;
+    if (!_metaFields.includes(n.key)) _metaFields.push(n.key);
+    return;
+  }
   if (row.report === 'summary') {
     if (_summarized.has(row.id)) return;
     _summarized.add(row.id);
   }
-  if (_onDropped) { _onDropped(row.message, null); return; }
-  if (_dropped.has(row.id)) return;
-  _dropped.add(row.id);
-  // eslint-disable-next-line no-console
-  console.warn(`[pandoc-import] ${row.message}`);
+  say(row.id, row.message);
 }
 
 /** The inlines a node holds, by Pandoc's schema; a line block's lines join with a space. */
@@ -1190,7 +1220,7 @@ function byRows(n, at, family) {
 }
 
 function buildByRows(n, at, taken, family) {
-  for (const row of [taken.deciding, ...taken.adding]) reportRow(row);
+  for (const row of [taken.deciding, ...taken.adding]) reportRow(row, n);
   const row = taken.deciding;
   if (row.disposition === 'none') {
     // A node a `none` row takes leaves a marker; a line break, which holds nothing, its space; an
@@ -1289,6 +1319,8 @@ export function bibliographyPaths(meta) {
 export function convertPandoc(ast, opts = {}) {
   _dropped.clear();
   _summarized = new Set();
+  _metaFields = [];
+  _metaFieldsRow = null;
   _onDropped = opts.onDropped ?? null; // #412: complete drop account via the CLI's file.message
   _onTaken = opts.onTaken ?? null;
   _paths = opts.paths ?? null;
@@ -1296,6 +1328,7 @@ export function convertPandoc(ast, opts = {}) {
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   try {
     const { head, tail } = mapMeta(ast.meta);
+    if (_metaFieldsRow) say(_metaFieldsRow.id, fieldsLine(_metaFieldsRow.message, _metaFields));
     return { type: 'root', children: [...head, ...mapBlocks(ast.blocks ?? []), ...tail] };
   } finally {
     _onDropped = null;

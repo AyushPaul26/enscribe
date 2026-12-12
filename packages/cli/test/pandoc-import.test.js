@@ -80,6 +80,23 @@ export function run_tests() {
     console.log('PASS: pandoc-import — every table that reads Pandoc\'s tree is loaded, with its cases');
   }
 
+  // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
+  //    happened"; notes/specs/interchange.md, "Import loss accounting"). The main row of the metadata
+  //    takes every entry with no row of its own, and its one line names those entries, in order.
+  {
+    const said = [];
+    const meta = {
+      title: { t: 'MetaInlines', c: [S('A'), SP, S('Title')] },
+      'custom-setting': { t: 'MetaString', c: 'x' },
+      'other-key': { t: 'MetaBool', c: true },
+    };
+    convertPandoc({ meta, blocks: [] }, { onDropped: (m) => said.push(m) });
+    const row = INTERCHANGE.pandoc.import.find((r) => r.id === 'meta');
+    const line = `${row.message.replace(/\.$/, '')}: \`custom-setting\`, \`other-key\`.`;
+    assert.deepEqual(said, [line], `one line names the fields not imported: ${JSON.stringify(said)}`);
+    console.log('PASS: pandoc-import — the warning for front-matter fields names them, in one line');
+  }
+
   // ── checklist item 7 on #187: a .qmd keeps its quotation marks as typed. Read from the stored tree
   //    of the read-back input, which is made with the reader `enscribe import` uses for a .qmd.
   {
