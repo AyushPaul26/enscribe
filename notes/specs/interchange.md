@@ -79,8 +79,8 @@ drop is never console-only:
   (`report: each`) or once in the run (`summary`), and the same message said again is
   printed once with its count, as Pandoc's own warnings are (Pandoc's tree gives no
   position that would tell two apart). A `bibliography:` file the document names that
-  does not exist is said once, naming it (`pandoc-import:bibliography`), not passed over
-  in silence ("Paths an import writes").
+  cannot be read is reported as any library that cannot be read is, once, in the
+  engine's words ("Paths an import writes").
   What Pandoc itself warns about (an include file it could not load, for one)
   reaches the seam too, in Pandoc's words (`pandoc-import:pandoc-warning`; see
   "The call to Pandoc"). Pandoc's tree carries no positions, so no placeholder
@@ -525,9 +525,12 @@ choices: a choice is a format's, in its own table.
   paths resolve there, and the document's citations with them. A link's address (an
   `<a>`, and an image in running text, which becomes a link) is the reader's to follow,
   not a file Enscribe reads, and is written as the document wrote it. A bibliography
-  file the document names that does not exist (beside the source, or at its path) is
-  said once, naming it (`pandoc-import:bibliography`), and no `<library>` is written for
-  it, so neither path shows a load error for it; the import finishes. The import names
+  file the document names is written as named, whether it is there or not: the saved
+  file keeps which bibliography the document named. When it cannot be read, what happens
+  is what happens for any document whose library cannot be read: on the HTML path the
+  page shows the engine's box where the library stands and the run says it once; with
+  `--emd` nothing is rendered, so the import says it once, in the engine's own words
+  (`library-load: could not load library source "…": …`), and finishes. The import names
   only the files the document names: it does not look for a `.bib` the document does
   not name, as Pandoc does not.
 

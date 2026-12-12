@@ -184,8 +184,10 @@ export function run_tests() {
 
       // #187 (pandoc-mapper, Q1): the import names the bibliography files the document names, at paths
       // relative to the folder of the .emd it writes (notes/specs/interchange.md, "Paths an import
-      // writes"); a file that does not exist is said once and written as no <library>; the HTML path
-      // resolves the citations. My own input, through Pandoc.
+      // writes"); a file that does not exist is written as named, and reported as the engine reports a
+      // library it cannot load (reply 21-6): on the HTML path by the page's own box and message, with
+      // --emd by the import, once, in the same words. The HTML path resolves the citations. My own
+      // input, through Pandoc.
       const bibDir = mkdtempSync(join(tmpdir(), 'enscribe-import-bib-'));
       try {
         writeFileSync(join(bibDir, 'paper.md'), '---\nbibliography: [refs.bib, more.bib, gone.bib]\n---\n\nAs shown [@probe2024] and [@other2023].\n\n![](probe.png)\n');
@@ -194,15 +196,17 @@ export function run_tests() {
         writeFileSync(join(bibDir, 'probe.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'));
         const paper = join(bibDir, 'paper.md');
         const said = (r) => r.err.split('\n').filter((l) => l.includes('gone.bib')).length;
-        // Another folder: rebased; the missing file said once, with no <library>; the run finishes.
+        const engineWords = (r, src) => r.err.includes(`library-load: could not load library source "${src}": ENOENT`);
+        // Another folder: rebased; the missing file written as named, and said once in the engine's words.
         mkdirSync(join(bibDir, 'out'));
         const other = invoke(['import', paper, '--emd', '-o', join(bibDir, 'out', 'paper.emd')]);
         const written = readFileSync(join(bibDir, 'out', 'paper.emd'), 'utf8');
         assert.equal(other.code, 0, 'import --emd -o another folder exits 0, a named file missing');
         assert.ok(written.includes('<library src=../refs.bib />') && written.includes('<library src=../more.bib />'), `each file named, rebased to the .emd's folder: ${written}`);
         assert.ok(written.includes('src=../probe.png'), `the figure's image rebased too: ${written}`);
-        assert.ok(!written.includes('gone.bib'), 'no <library> for the file that does not exist');
+        assert.ok(written.includes('<library src=../gone.bib />'), 'the file that does not exist is written as named');
         assert.equal(said(other), 1, `the missing file is said once: ${other.err}`);
+        assert.ok(engineWords(other, '../gone.bib'), `in the engine's words: ${other.err}`);
         // Standard output: relative to the current folder, where a redirect puts it.
         const out = invoke(['import', paper, '--emd']);
         const here = (f) => relative(process.cwd(), join(bibDir, f)).split('\\').join('/');
@@ -210,9 +214,10 @@ export function run_tests() {
         // The HTML path: the citations resolve, and the missing file is said once.
         const page = invoke(['import', paper, '--fragment']);
         assert.ok(page.out.includes('data-keys="probe2024">(Probe, 2024)') && page.out.includes('data-keys="other2023">(Other, 2023)'), 'the HTML path resolves the citations');
-        assert.ok(!page.out.includes('enscribe-library-error'), 'and shows no library error');
+        assert.ok(page.out.includes('enscribe-library-error') && page.out.includes('gone.bib'), 'the page shows the engine\'s box for the file it could not load');
         assert.equal(said(page), 1, `the missing file is said once on the HTML path too: ${page.err}`);
-        console.log('PASS: import names the bibliography files the document names (another folder, standard output, several files, one missing), and the HTML path resolves the citations');
+        assert.ok(engineWords(page, 'gone.bib'), `in the engine's words: ${page.err}`);
+        console.log('PASS: import names the bibliography files the document names (another folder, standard output, several files, one missing and reported as the engine reports it), and the HTML path resolves the citations');
       } finally {
         rmSync(bibDir, { recursive: true, force: true });
       }

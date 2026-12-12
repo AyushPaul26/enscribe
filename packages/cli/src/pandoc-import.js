@@ -1018,10 +1018,9 @@ const BUILDERS = {
       : [{ type: 'paragraph', children: mapInlines(metaLine(v), FLOW) }]));
     return { ...makeTag('abstract', blocks), form: 'long' };
   },
-  // A library: built from a path the document names, one for each file that exists, as a path the
-  // import writes (the CLI says each one that does not).
+  // A library: built from a path the document names, one for each file, as named and as a path the
+  // import writes, whether the file is there or not (reply 21-6).
   library: (n) => bibliographyPaths({ bibliography: n.value })
-    .filter((p) => !_paths || !missingFile(_paths.source, p))
     .map((p) => ({ ...makeTag('library', [], { kwargs: { src: pathFor(p) } }), selfClosing: true, contentHandler: 'library' })),
 };
 
@@ -1184,21 +1183,11 @@ function mapMeta(meta) {
   return { head: [...head, ...front], tail };
 }
 
-/**
- * The paths a `bibliography` entry of the metadata names, as the document wrote them (a string, a line,
- * or a list of them). The CLI says once each one that does not exist.
- */
+/** The paths a `bibliography` entry of the metadata names, as the document wrote them (a string, a line, or a list of them). */
 export function bibliographyPaths(meta) {
   return metaItems(meta?.bibliography).map((v) => line(wordsOf(metaLine(v)))).filter(Boolean);
 }
 
-/** A file the document names that does not exist, read from the source's folder (an address is not one). */
-const missingFile = (source, p) => !/^[a-z][a-z0-9+.-]*:/i.test(p) && !existsSync(resolve(source, p));
-
-/** The bibliography files the document names that do not exist, as it wrote them: the CLI says each once. */
-export function missingBibliographies(meta, source) {
-  return bibliographyPaths(meta).filter((p) => missingFile(source, p));
-}
 
 /**
  * Convert a pandoc JSON AST to an Enscribe mdast tree, by the rows of the table of Pandoc's tree.

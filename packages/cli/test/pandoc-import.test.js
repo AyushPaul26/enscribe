@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, bibliographyPaths, missingBibliographies } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, bibliographyPaths } from '../src/pandoc-import.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
@@ -231,8 +231,8 @@ export function run_tests() {
 
   // Paths an import writes (notes/specs/interchange.md): a file the document names for Enscribe to read
   // (a bibliography, a figure's image) is written relative to the folder of the .emd; an absolute path,
-  // an address with a scheme, and a link's address as they stand; a named bibliography that does not
-  // exist gets no <library>.
+  // an address with a scheme, and a link's address as they stand; a named bibliography is written as
+  // named, whether it is there or not (reply 21-6).
   {
     const root = mkdtempSync(join(tmpdir(), 'enscribe-import-paths-'));
     try {
@@ -250,14 +250,13 @@ export function run_tests() {
       assert.deepEqual(srcs(convertPandoc(ast)), { libs: ['refs.bib', more, 'gone.bib'], figs: ['figs/a.png', 'https://example.org/b.png'], href: 'data/x.csv' },
         'with no folders, every path as the document wrote it');
       const source = join(root, 'doc');
-      assert.deepEqual(srcs(convertPandoc(ast, { paths: { source, target: source } })), { libs: ['refs.bib', more], figs: ['figs/a.png', 'https://example.org/b.png'], href: 'data/x.csv' },
-        'written beside the source: as the document wrote it, and no <library> for the file that does not exist');
-      assert.deepEqual(srcs(convertPandoc(ast, { paths: { source, target: join(root, 'out', 'site') } })), { libs: ['../../doc/refs.bib', more], figs: ['../../doc/figs/a.png', 'https://example.org/b.png'], href: 'data/x.csv' },
+      assert.deepEqual(srcs(convertPandoc(ast, { paths: { source, target: source } })), { libs: ['refs.bib', more, 'gone.bib'], figs: ['figs/a.png', 'https://example.org/b.png'], href: 'data/x.csv' },
+        'written beside the source: as the document wrote it, the file that does not exist too');
+      assert.deepEqual(srcs(convertPandoc(ast, { paths: { source, target: join(root, 'out', 'site') } })), { libs: ['../../doc/refs.bib', more, '../../doc/gone.bib'], figs: ['../../doc/figs/a.png', 'https://example.org/b.png'], href: 'data/x.csv' },
         'written to another folder: rebased, an absolute path and an address as they stand, a link as written');
-      assert.deepEqual(missingBibliographies(ast.meta, source), ['gone.bib'], 'the missing file, as the document wrote it');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-    console.log('PASS: pandoc-import — paths an import writes (beside the source, another folder; absolute, address, link; a missing bibliography)');
+    console.log('PASS: pandoc-import — paths an import writes (beside the source, another folder; absolute, address, link; a missing bibliography written as named)');
   }
 }

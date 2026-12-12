@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
 import { dirname, resolve, join, basename, extname } from 'node:path';
 import { createRequire } from 'node:module';
-import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet } from '@enscribejs/enscribe';
+import { buildEnscribePipeline, liftToCanonicalMdast, canonicalizeTree, collectLibrarySources, collectTableSources, preloadSources, ENSCRIBE_LOADED_SOURCES, publishBookPages, extractDocumentTitle, extractTitleFromTree, suppressMessagesIfQuiet, libraryErrorText } from '@enscribejs/enscribe';
 import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
 import { emitDocumentShell } from '@enscribejs/enscribe/shell/document-shell.js';
 import { escapeHtmlAttr } from '@enscribejs/enscribe/core/escape-html';
@@ -32,7 +32,7 @@ import { buildStaticWebsite } from './static-website.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
-import { detectFormat, runPandoc, missingBibliographies, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
+import { detectFormat, runPandoc, convertPandoc, pandocSaid, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -516,6 +516,17 @@ function doRender(opts, diag) {
 // #133: a src string is a URL (async-only) when it carries a scheme.
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
+/** The `src` of each `<library>` in an imported tree, in document order. */
+function librarySources(tree) {
+  const out = [];
+  (function walk(n) {
+    if (!n || typeof n !== 'object') return;
+    if (n.type === 'enscribeTag' && n.tagname === 'library' && typeof n.kwargs?.src === 'string') out.push(n.kwargs.src);
+    for (const k of ['children', 'content']) if (Array.isArray(n[k])) n[k].forEach(walk);
+  })(tree);
+  return out;
+}
+
 /** Fetch a library source URL's text; throws (→ a visible error) on a non-OK response. */
 async function fetchSourceText(url) {
   const res = await fetch(url);
@@ -672,16 +683,22 @@ function doImport(opts, diag) {
   // is -o's, or the current folder for standard output; the HTML path reads them from the source's.
   const source = dirname(resolve(opts.input));
   const target = opts.emd ? (opts.output ? dirname(resolve(opts.output)) : process.cwd()) : source;
-  // A bibliography file the document names that does not exist is said once, naming it; no <library>
-  // is written for it.
-  for (const p of missingBibliographies(ast.meta, source)) {
-    file.message(`pandoc-import: the bibliography "${p}" that the document names was not found beside it; no <library> is written for it`, undefined, 'pandoc-import:bibliography');
-  }
   return withQuiet(opts.quiet, () => {
     const losses = lossAccount();
     const tree = convertPandoc(ast, { onDropped: losses.onDropped, paths: { source, target } });
     losses.report(file);
-    if (opts.emd) return writeImported(tree, file, diag);
+    if (opts.emd) {
+      // Nothing is rendered: a library the .emd names that cannot be read is said here, once, in the
+      // engine's own words, as rendering the .emd would say it (reply 21-6). The HTML path renders,
+      // and the engine says it there.
+      for (const src of librarySources(tree)) {
+        if (URL_SCHEME.test(src)) continue; // fetched, and reported, when the .emd is rendered
+        try { readFileSync(resolve(target, src)); } catch (err) {
+          file.message(`library-load: ${libraryErrorText(src, err.message)}`, undefined, 'library:load-failed');
+        }
+      }
+      return writeImported(tree, file, diag);
+    }
     const embedResources = opts.embed ?? true;
     const proc = buildEnscribePipeline({ embedResources, dslMode: standaloneDslMode(opts, embedResources), assetsDir: source });
     // #414: same standalone-by-default + --fragment/--css/--title surface as render
