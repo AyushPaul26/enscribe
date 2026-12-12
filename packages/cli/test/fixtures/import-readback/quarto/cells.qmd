@@ -1,0 +1,66 @@
+---
+title: Cells, Expressions and Shortcodes
+---
+
+Words before the first cell, with a word like enscribecell1e that the reader leaves alone.
+
+```{r}
+x <- c(1, 2, 3)
+mean(x)
+```
+
+```{python}
+#| label: fig-wave
+#| echo: false
+counts = [3, 1, 4]
+
+# Totals for each site
+*head, tail = counts
+note = """
+$a + b$ stays as typed
+"""
+```
+
+Prose between two cells stays prose.
+
+````{python}
+md = """
+```
+not a fence of the document
+```
+"""
+````
+
+1. A step:
+
+   ```{r}
+   z <- 3
+   ```
+
+2. Another step.
+
+The mean is `r mean(x)`, and `{python} len(counts)` counts.
+
+The title is {{< meta title >}}; press {{< kbd Ctrl-C >}} to stop. A literal {{{< meta title >}}} stays.
+
+<!--
+```{r}
+hidden <- TRUE
+```
+-->
+
+````markdown
+A cell, shown as an example:
+
+```{r}
+x <- 1
+```
+````
+
+```{mermaid}
+%%| label: fig-flow
+flowchart LR
+  A --> B
+```
+
+Words after the last cell.

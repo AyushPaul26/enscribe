@@ -1,0 +1,627 @@
+{
+ "pandoc": "3.6.3",
+ "from": "quarto.lua-smart",
+ "reader-sha256": "faccc13b8925ab6b289e91b85ad4af627ff4fc4f41dfc3370fcdabde1da7e4dc",
+ "source-sha256": "0ebef19f1928e4d090ab88785ef33cd6a4660f6aa4a9ce21ce8b3836c434ea75",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Cells,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Expressions"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Shortcodes"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Words"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "before"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "first"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cell,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "word"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "like"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "enscribecell1e"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "that"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "reader"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "leaves"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "alone."
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "r",
+       "cell"
+      ],
+      []
+     ],
+     "x <- c(1, 2, 3)\nmean(x)"
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "python",
+       "cell"
+      ],
+      []
+     ],
+     "#| label: fig-wave\n#| echo: false\ncounts = [3, 1, 4]\n\n# Totals for each site\n*head, tail = counts\nnote = \"\"\"\n$a + b$ stays as typed\n\"\"\""
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Prose"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "between"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "two"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cells"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "stays"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "prose."
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "python",
+       "cell"
+      ],
+      []
+     ],
+     "md = \"\"\"\n```\nnot a fence of the document\n```\n\"\"\""
+    ]
+   },
+   {
+    "t": "OrderedList",
+    "c": [
+     [
+      1,
+      {
+       "t": "Decimal"
+      },
+      {
+       "t": "Period"
+      }
+     ],
+     [
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "step:"
+         }
+        ]
+       },
+       {
+        "t": "CodeBlock",
+        "c": [
+         [
+          "",
+          [
+           "r",
+           "cell"
+          ],
+          []
+         ],
+         "z <- 3"
+        ]
+       }
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Another"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "step."
+         }
+        ]
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "mean"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "r mean(x)"
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "{python} len(counts)"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "counts."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "title"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "shortcode"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "{{<"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "meta"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "title"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": ">}}"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ";"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "press"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "shortcode"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "{{<"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "kbd"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "Ctrl-C"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": ">}}"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "to"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "stop."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "literal"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{{<"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "meta"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "title"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": ">}}"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "stays."
+     }
+    ]
+   },
+   {
+    "t": "RawBlock",
+    "c": [
+     "html",
+     "<!--\n```{r}\nhidden <- TRUE\n```\n-->"
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "markdown"
+      ],
+      []
+     ],
+     "A cell, shown as an example:\n\n```{r}\nx <- 1\n```"
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "mermaid",
+       "cell"
+      ],
+      []
+     ],
+     "%%| label: fig-flow\nflowchart LR\n  A --> B"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Words"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "after"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "last"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cell."
+     }
+    ]
+   }
+  ]
+ }
+}

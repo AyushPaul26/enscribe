@@ -1,0 +1,171 @@
+{
+ "pandoc": "3.6.3",
+ "from": "quarto.lua-smart",
+ "reader-sha256": "faccc13b8925ab6b289e91b85ad4af627ff4fc4f41dfc3370fcdabde1da7e4dc",
+ "source-sha256": "617b47c6a0a98c78951424336fa601b65903f976caa9cf4ffec7464b714c8faf",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "R"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Markdown"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Cells"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "r",
+       "cell"
+      ],
+      [
+       [
+        "options",
+        "setup, include=FALSE"
+       ]
+      ]
+     ],
+     "library(stats)"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Words"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "between."
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "r",
+       "cell"
+      ],
+      [
+       [
+        "options",
+        "cars, echo=FALSE, fig.cap=\"Speed and distance\""
+       ]
+      ]
+     ],
+     "plot(cars)"
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "r",
+       "cell"
+      ],
+      [
+       [
+        "options",
+        "eval=FALSE"
+       ]
+      ]
+     ],
+     "summary(cars)\n\n# A comment after a blank line"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "mean"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "r mean(cars$speed)"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "miles"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "per"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "hour."
+     }
+    ]
+   }
+  ]
+ }
+}

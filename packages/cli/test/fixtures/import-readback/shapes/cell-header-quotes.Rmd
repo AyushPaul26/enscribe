@@ -1,0 +1,7 @@
+Words before.
+
+```{r, fig.cap="It's a \"cap\""}
+plot(1)
+```
+
+Words after.
