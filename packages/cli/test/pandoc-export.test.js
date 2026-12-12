@@ -98,7 +98,7 @@ function treeOfTheRegressionExample() {
   // The run reports what the rows say, in their words: the setting once, each numbered equation, each reference.
   const count = (m) => reports.filter((r) => r === m).length;
   assert.equal(count(message('config')), 1, 'the setting, once in the run');
-  assert.equal(count(message('display-math')), 2, 'each numbered equation\'s number');
+  assert.equal(count(message('display-math-numbered')), 2, 'each numbered equation\'s number');
   assert.equal(count(message('ref')), 5, 'each reference');
   assert.equal(reports.length, 8, `nothing else is reported: ${JSON.stringify(reports)}`);
   console.log('PASS: pandoc-export — the regression example becomes the tree its rows say, and the run reports their messages');
@@ -193,9 +193,88 @@ function refusals() {
   }
 }
 
+/** A small article of the probe, its body after the frame. */
+const ARTICLE = (body, meta = '') => `<meta type=article>\n<title | Probe>\n${meta}</meta>\n\n${body}\n`;
+const nodesNamed = (tree, t) => [...nodesOf(tree.blocks)].filter((x) => x.t === t);
+
+/**
+ * The independent review of part 1 (2026-12-12): each case is a loss or a wrong report the review
+ * showed, with an input written for it. Each was seen to fail before its fix.
+ */
+function theReviewsCases() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+
+  check('the space between two inline elements is kept', () => {
+    const { tree } = exportOf(ARTICLE('Say <em | alpha> <strong | bravo> now.'), 'probe.emd');
+    const para = tree.blocks.find((b) => b.t === 'Para');
+    const i = para.c.findIndex((x) => x.t === 'Emph');
+    assert.deepEqual([para.c[i].t, para.c[i + 1]?.t, para.c[i + 2]?.t], ['Emph', 'Space', 'Strong'], JSON.stringify(para.c));
+  });
+  check('a date of another kind leaves the document\'s date, and is reported', () => {
+    const { tree, reports } = exportOf(ARTICLE('Alpha.', '<date | 2024-03-15>\n<date type=submission | 2023-11-01>\n'), 'probe.emd');
+    assert.equal(textOf(tree.meta.date).trim(), '2024-03-15');
+    assert.deepEqual(reports.filter((r) => r === message('date-type')).length, 1, JSON.stringify(reports));
+  });
+  check('a box inside the metadata keeps its title to itself', () => {
+    const { tree } = exportOf('<meta type=article>\n<title | Tango>\n<abstract>\nAn abstract.\n\n<aside title="Boxed" | Inside.>\n</abstract>\n</meta>\n\nAlpha.\n', 'probe.emd');
+    assert.equal(textOf(tree.meta.title).trim(), 'Tango', JSON.stringify(tree.meta.title));
+    assert.ok(textOf(tree.meta.abstract).includes('Boxed'), 'the box\'s title is in the abstract, where the box is');
+  });
+  check('a keyword keeps its markup', () => {
+    const { tree } = exportOf(ARTICLE('Alpha.', '<keywords | elephants, <em | Loxodonta africana>, climate>\n'), 'probe.emd');
+    const items = tree.meta.keywords.c;
+    assert.equal(items.length, 3, JSON.stringify(items));
+    assert.ok(items[1].c.some((x) => x.t === 'Emph'), 'the second keyword holds its emphasis');
+  });
+  check('an author\'s words beside its name are kept', () => {
+    const { tree, reports } = exportOf(ARTICLE('Alpha.', '<author>\n<name | Jane Goodall>\n<email | jane@example.org>\nZulu yankee <em | xray>.\n</author>\n'), 'probe.emd');
+    const words = textOf(tree.meta.author);
+    assert.ok(words.includes('Jane') && words.includes('Zulu') && words.includes('xray'), words);
+    assert.ok(reports.includes(message('email')), 'the email is reported');
+  });
+  check('a task list keeps its boxes', () => {
+    const { tree } = exportOf(ARTICLE('- [x] kilo done\n- [ ] lima open'), 'probe.emd');
+    const list = nodesNamed(tree, 'BulletList')[0];
+    assert.deepEqual(list.c.map((item) => item[0].c[0].c), ['☒', '☐'], JSON.stringify(list.c));
+  });
+  check('an id in the metadata is reported; a term\'s and a definition\'s id and classes are kept', () => {
+    const { reports } = exportOf('<meta type=article>\n<title #doc-title | Probe>\n</meta>\n\nAlpha.\n', 'probe.emd');
+    assert.ok(reports.includes(message('title-id')), JSON.stringify(reports));
+    const { tree } = exportOf(ARTICLE('<dl>\n<dt #t1 .x | enscribe>\n<dd #d1 | A system.>\n</dl>'), 'probe.emd');
+    const dl = nodesNamed(tree, 'DefinitionList')[0];
+    assert.deepEqual(dl.c[0][0][0].c[0], ['t1', ['x'], []], 'the term in a Span with its id and class');
+    assert.equal(dl.c[0][1][0][0].c[0][0], 'd1', 'the definition in a Div with its id');
+  });
+  check('a node\'s classes are kept', () => {
+    const { tree } = exportOf(ARTICLE('<section #intro .appendix | Introduction>\n\n<p .lead | Lead words.>'), 'probe.emd');
+    assert.deepEqual(nodesNamed(tree, 'Header')[0].c[1], ['intro', ['appendix'], []]);
+    const div = nodesNamed(tree, 'Div').find((d) => d.c[0][1].includes('lead'));
+    assert.ok(div && div.c[1][0].t === 'Para', 'a paragraph\'s class on a Div round it');
+  });
+  check('attributes the render shows are kept or reported', () => {
+    const { tree, reports } = exportOf(ARTICLE('<p type=lede | Golf <a href=https://example.org rel=nofollow | hotel> <s type=correction | india>.>'), 'probe.emd');
+    assert.deepEqual(nodesNamed(tree, 'Link')[0].c[0][2], [['rel', 'nofollow']], 'the link keeps rel');
+    assert.ok(reports.includes(message('p-type')) && reports.includes(message('s-type')), JSON.stringify(reports));
+  });
+  check('a diagram is a code block marked with its engine, its caption reported', () => {
+    const { tree, reports } = exportOf(ARTICLE('<diagram mermaid caption="India juliet">\ngraph TD\n  A --- B\n</diagram>'), 'probe.emd');
+    assert.deepEqual(nodesNamed(tree, 'CodeBlock')[0].c[0][1], ['mermaid']);
+    assert.ok(reports.includes(message('diagram')) && /caption/.test(message('diagram')), JSON.stringify(reports));
+  });
+  check('an equation the render does not number is not reported as losing a number', () => {
+    const plain = exportOf(ARTICLE('<$$ -numbered | a = b $$>'), 'probe.emd').reports;
+    const labeled = exportOf('<config number-equations=labeled />\n\n' + ARTICLE('<$$ a = b $$>\n\n<$$ #eqn:x | c = d $$>'), 'probe.emd').reports;
+    assert.deepEqual(plain, [], `-numbered: ${JSON.stringify(plain)}`);
+    assert.deepEqual(labeled.filter((r) => /equation's number/.test(r)).length, 1, `number-equations=labeled: ${JSON.stringify(labeled)}`);
+  });
+  assert.equal(failures.length, 0, `${failures.length} of the review's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — the review\'s cases: spaces, a second date, a box in the metadata, keywords, an author\'s words, task lists, ids, classes, attributes, a diagram, an unnumbered equation');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

@@ -140,6 +140,10 @@ const WORD_RULE_LIST = {
   'jats import ref-list': { to: 'W6' },
   // The table of Pandoc's tree (#187 slice 3; its export rows, #536).
   'pandoc export ref': { to: 'W1', back: 'W1' },
+  'pandoc export ref-type': { to: 'W1', back: 'W1' },
+  'pandoc export ref-unlinked': { to: 'W1' },
+  'pandoc export article-numbering': { to: 'W2' },
+  'pandoc export article-note-position': { to: 'W2' },
   'pandoc export hr': { to: 'W1', back: 'W1' },
   'pandoc export hr-type': { to: 'W1', back: 'W1' },
   'pandoc export br': { to: 'W1' },

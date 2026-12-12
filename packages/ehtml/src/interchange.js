@@ -9922,6 +9922,87 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "a-rel",
+          "from": "a[rel]",
+          "example": "See <a href=https://example.org/docs rel=nofollow | the documentation> now.",
+          "disposition": "maps",
+          "to": "Link[target][rel]",
+          "back": "a",
+          "round-trip": "degrades",
+          "note": "Its `rel` is kept as an attribute of the link; it does not come back.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "rel",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+                {
+                  "name": "rel",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "a-window",
+          "from": "a[target]",
+          "example": "See <a href=https://example.org/docs target=_blank | the documentation> now.",
+          "disposition": "degrades",
+          "to": "Link[target]",
+          "message": "A link's `target`, the window it opens in, is not written.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "a",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "a-title",
           "from": "a[title]",
           "example": "See <a href=https://example.org/docs title=\"The docs\" | the documentation> now.",
@@ -10199,6 +10280,40 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "q",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "s-type",
+          "from": "s[type]",
+          "example": "The price is <s type=correction | fifty> now forty.",
+          "disposition": "degrades",
+          "to": "Strikeout",
+          "message": "The `type` of `<s>` is not written.",
+          "limit": "format",
+          "back": "s",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "s",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Strikeout",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "s",
               "classes": [],
               "attrs": [],
             },
@@ -10548,6 +10663,72 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "code-src",
+          "from": "code[src]",
+          "example": "Alpha <code src=probe.py> bravo.",
+          "disposition": "maps",
+          "to": "Code",
+          "back": "code",
+          "round-trip": "maps",
+          "note": "The code is read from its file.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "src",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "code-block-src",
+          "from": "code-block[src]",
+          "example": "<code-block python src=probe.py />",
+          "disposition": "maps",
+          "to": "CodeBlock",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "The code is read from its file.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "src",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "code-block",
           "from": "code-block",
           "example": "Alpha.\n\n<code-block python>\nprint(\"hello, world\")\nprint(2)\n</code-block>\n\nBravo.",
@@ -10714,6 +10895,142 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "meta-icon",
+          "from": "meta[icon]",
+          "frame": "whole",
+          "example": "<meta type=article icon=leaf>\n<title | Probe>\n</meta>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Meta",
+          "message": "A page's icon is not written.",
+          "limit": "format",
+          "back": "meta",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "icon",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "meta-slug",
+          "from": "meta[slug]",
+          "frame": "whole",
+          "example": "<meta type=article slug=probe>\n<title | Probe>\n</meta>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Meta",
+          "message": "A page's slug is not written.",
+          "limit": "format",
+          "back": "meta",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "slug",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "meta",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article-numbering",
+          "from": "article[numbering-style]",
+          "frame": "whole",
+          "example": "<article numbering-style=roman | Probe>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Pandoc",
+          "message": "An article's numbering style is not written.",
+          "limit": "format",
+          "back": "article",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "article",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "article-note-position",
+          "from": "article[note-position]",
+          "frame": "whole",
+          "example": "<article note-position=end | Probe>\n\nAlpha bravo.<note | A note.>",
+          "disposition": "degrades",
+          "to": "Pandoc",
+          "message": "An article's place for its notes is not written: each format places them itself.",
+          "limit": "format",
+          "back": "article",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "article",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "note-position",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "article",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "title",
           "from": "title",
           "example": "Alpha bravo.",
@@ -10722,6 +11039,42 @@ export const INTERCHANGE = deepFreeze({
           "back": "title",
           "round-trip": "maps",
           "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "title",
+                },
+              ],
+            },
+            "back": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "title-id",
+          "from": "title",
+          "variant": "inside `<meta>`, with an id",
+          "frame": "whole",
+          "example": "<meta type=article>\n<title #doc-title | A Probe Title>\n</meta>\n\nAlpha bravo.",
+          "disposition": "degrades",
+          "to": "Meta[key=title]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "title",
+          "round-trip": "degrades",
           "selectors": {
             "from": {
               "name": "title",
@@ -10810,6 +11163,46 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "subtitle-id",
+          "from": "subtitle[id]",
+          "frame": "meta",
+          "example": "<subtitle #sub1 | A Multi-Year Field Study>",
+          "disposition": "degrades",
+          "to": "Meta[key=subtitle]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "subtitle",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subtitle",
+                },
+              ],
+            },
+            "back": {
+              "name": "subtitle",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "subtitle",
           "from": "subtitle",
           "frame": "meta",
@@ -10890,6 +11283,86 @@ export const INTERCHANGE = deepFreeze({
               "name": "author",
               "classes": [],
               "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "author-id",
+          "from": "author[id]",
+          "frame": "meta",
+          "example": "<author #a1 | Jane Goodall>",
+          "disposition": "degrades",
+          "to": "Meta[key=author]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "author",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "author",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "author",
+                },
+              ],
+            },
+            "back": {
+              "name": "author",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "author-corresponding",
+          "from": "author[corresponding]",
+          "frame": "meta",
+          "example": "<author +corresponding | Jane Goodall>",
+          "disposition": "degrades",
+          "to": "Meta[key=author]",
+          "message": "Which author is the corresponding one is not written: Pandoc's tree gives it no field.",
+          "limit": "format",
+          "back": "author",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "author",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "corresponding",
+                  "op": "present",
+                },
+              ],
             },
             "to": {
               "name": "Meta",
@@ -11050,12 +11523,34 @@ export const INTERCHANGE = deepFreeze({
         },
         {
           "id": "date-type",
-          "from": "date[type=submission]",
+          "from": "date[type]",
           "frame": "meta",
           "example": "<date type=submission | 2023-11-01>",
+          "disposition": "none",
+          "message": "A date of another kind (a submission, an acceptance) is not written: Pandoc's tree has one date, the document's.",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "date-format",
+          "from": "date[format]",
+          "frame": "meta",
+          "example": "<date format=long | 2024-03-15>",
           "disposition": "degrades",
           "to": "Meta[key=date]",
-          "message": "A date's type is not written: Pandoc's tree has one date.",
+          "message": "A date's display format is not written.",
           "limit": "format",
           "back": "date",
           "round-trip": "degrades",
@@ -11065,9 +11560,88 @@ export const INTERCHANGE = deepFreeze({
               "classes": [],
               "attrs": [
                 {
-                  "name": "type",
+                  "name": "format",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
                   "op": "=",
-                  "value": "submission",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "date-id",
+          "from": "date[id]",
+          "frame": "meta",
+          "example": "<date #d1 | 2024-03-15>",
+          "disposition": "degrades",
+          "to": "Meta[key=date]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "date",
+                },
+              ],
+            },
+            "back": {
+              "name": "date",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "publication-date-format",
+          "from": "publication-date[format]",
+          "frame": "meta",
+          "example": "<publication-date format=long | 2024-03-15>",
+          "disposition": "degrades",
+          "to": "Meta[key=date]",
+          "message": "A date's display format is not written.",
+          "limit": "format",
+          "back": "date",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "publication-date",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "present",
                 },
               ],
             },
@@ -11135,6 +11709,46 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "doi",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "keywords-id",
+          "from": "keywords[id]",
+          "frame": "meta",
+          "example": "<keywords #k1 | elephants, conservation>",
+          "disposition": "degrades",
+          "to": "Meta[key=keywords]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "keywords",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "keywords",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "keywords",
+                },
+              ],
+            },
+            "back": {
+              "name": "keywords",
               "classes": [],
               "attrs": [],
             },
@@ -11226,6 +11840,40 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "subject-scheme",
+          "from": "subject[scheme]",
+          "frame": "meta",
+          "example": "<subject scheme=MSC | 92D25>",
+          "disposition": "degrades",
+          "to": "Meta[key=subject]",
+          "message": "A subject's scheme is not written.",
+          "limit": "format",
+          "round-trip": "none",
+          "selectors": {
+            "from": {
+              "name": "subject",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "scheme",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "subject",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "subject",
           "from": "subject",
           "frame": "meta",
@@ -11266,6 +11914,86 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "version",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "abstract-id",
+          "from": "abstract[id]",
+          "frame": "meta",
+          "example": "<abstract #abs | This paper presents new evidence.>",
+          "disposition": "degrades",
+          "to": "Meta[key=abstract]",
+          "message": "An element of the metadata keeps no id: Pandoc's metadata holds none.",
+          "limit": "format",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "abstract-word-limit",
+          "from": "abstract[word-limit]",
+          "frame": "meta",
+          "example": "<abstract word-limit=250 | This paper presents new evidence.>",
+          "disposition": "degrades",
+          "to": "Meta[key=abstract]",
+          "message": "An abstract's word limit is not written.",
+          "limit": "format",
+          "back": "abstract",
+          "round-trip": "degrades",
+          "selectors": {
+            "from": {
+              "name": "abstract",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "word-limit",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "abstract",
+                },
+              ],
+            },
+            "back": {
+              "name": "abstract",
               "classes": [],
               "attrs": [],
             },
@@ -12145,6 +12873,40 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "p-type",
+          "from": "p[type]",
+          "example": "<p type=lede | A simple paragraph.>",
+          "disposition": "degrades",
+          "to": "Para",
+          "message": "A paragraph's type is not written.",
+          "limit": "format",
+          "back": "p",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "p",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Para",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "p",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "blockquote",
           "from": "blockquote",
           "example": "<blockquote | A short quotation.>",
@@ -12339,6 +13101,36 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "list-task",
+          "from": "list",
+          "variant": "a task list",
+          "example": "- [ ] alpha open\n- [x] bravo done",
+          "disposition": "maps",
+          "to": "BulletList",
+          "back": "list",
+          "round-trip": "degrades",
+          "vocabulary": "#484: `<list>` and `<li>` get a vocabulary page",
+          "note": "Each item's box is written as ☐ or ☒ at its head, as Pandoc's readers give a task list; it comes back as those characters.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "BulletList",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "list",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "list-marker",
           "from": "list",
           "variant": "a bullet list with a `marker=`",
@@ -12458,7 +13250,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<glossary>\n<glossary-entry #term:enscribe>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
           "disposition": "degrades",
           "to": "Div.glossary",
-          "message": "Pandoc's tree has no glossary: it is written as a block marked `glossary`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no glossary: it is written as a block marked `glossary`, holding its terms and their definitions.",
           "limit": "format",
           "back": "dl",
           "round-trip": "degrades",
@@ -12971,7 +13763,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<aside | A side note about the elephant.>",
           "disposition": "degrades",
           "to": "Div.aside",
-          "message": "Pandoc's tree has no aside: it is written as a block marked `aside`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no aside: it is written as a block marked `aside`, with its id; its frame, its border and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13032,7 +13824,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<frame | A short callout.>",
           "disposition": "degrades",
           "to": "Div.frame",
-          "message": "Pandoc's tree has no frame: it is written as a block marked `frame`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no frame: it is written as a block marked `frame`, with its id; its frame, its border and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13093,7 +13885,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<minipage | Two panels side by side.>",
           "disposition": "degrades",
           "to": "Div.minipage",
-          "message": "Pandoc's tree has no minipage: it is written as a block marked `minipage`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no minipage: it is written as a block marked `minipage`, with its id; its frame, its border and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13119,7 +13911,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<theorem | The sum of two even integers is even.>",
           "disposition": "degrades",
           "to": "Div.theorem",
-          "message": "Pandoc's tree has no theorem, label or number: it is written as a block marked `theorem`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no theorem: it is written as a block marked `theorem`, with its id; its label and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13180,7 +13972,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<lemma | The sum of two even integers is even.>",
           "disposition": "degrades",
           "to": "Div.lemma",
-          "message": "Pandoc's tree has no lemma, label or number: it is written as a block marked `lemma`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no lemma: it is written as a block marked `lemma`, with its id; its label and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13241,7 +14033,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<corollary | The sum of two even integers is even.>",
           "disposition": "degrades",
           "to": "Div.corollary",
-          "message": "Pandoc's tree has no corollary, label or number: it is written as a block marked `corollary`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no corollary: it is written as a block marked `corollary`, with its id; its label and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13302,7 +14094,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<proposition | The sum of two even integers is even.>",
           "disposition": "degrades",
           "to": "Div.proposition",
-          "message": "Pandoc's tree has no proposition, label or number: it is written as a block marked `proposition`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no proposition: it is written as a block marked `proposition`, with its id; its label and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13363,7 +14155,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<definition | The sum of two even integers is even.>",
           "disposition": "degrades",
           "to": "Div.definition",
-          "message": "Pandoc's tree has no definition, label or number: it is written as a block marked `definition`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no definition: it is written as a block marked `definition`, with its id; its label and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13424,7 +14216,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<example | The sum of two even integers is even.>",
           "disposition": "degrades",
           "to": "Div.example",
-          "message": "Pandoc's tree has no example, label or number: it is written as a block marked `example`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no example: it is written as a block marked `example`, with its id; its label and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13485,7 +14277,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<remark | The sum of two even integers is even.>",
           "disposition": "degrades",
           "to": "Div.remark",
-          "message": "Pandoc's tree has no remark, label or number: it is written as a block marked `remark`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no remark: it is written as a block marked `remark`, with its id; its label and its number are not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13546,7 +14338,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<theorem | The sum of two even integers is even.>\n\n<proof>\nLet a and b be even. Then a + b is even.\n</proof>",
           "disposition": "degrades",
           "to": "Div.proof",
-          "message": "Pandoc's tree has no proof or label: it is written as a block marked `proof`, with its id, and the formats Pandoc writes show only what it holds.",
+          "message": "Pandoc's tree has no proof: it is written as a block marked `proof`, with its id; its label is not written.",
           "limit": "format",
           "back": "text",
           "round-trip": "degrades",
@@ -13637,13 +14429,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "display-math",
           "from": "display-math",
-          "example": "Alpha.\n\n<$$ \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
-          "disposition": "degrades",
+          "example": "Alpha.\n\n<$$ -numbered | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "maps",
           "to": "Math[type=DisplayMath]",
-          "message": "An equation's number is not written: Pandoc's tree has no numbered equation.",
-          "limit": "format",
           "back": "display-math",
           "round-trip": "degrades",
+          "note": "Pandoc's tree holds no number for an equation, nor that it has none: an import numbers it as Enscribe numbers display math.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -13670,26 +14461,22 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "display-math-unnumbered",
-          "from": "display-math[numbered=false]",
-          "example": "Alpha.\n\n<$$ -numbered | a = b $$>\n\nBravo.",
-          "disposition": "maps",
+          "id": "display-math-numbered",
+          "from": "display-math",
+          "variant": "numbered by the render",
+          "example": "Alpha.\n\n<$$ \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "degrades",
           "to": "Math[type=DisplayMath]",
+          "message": "An equation's number is not written: Pandoc's tree has no numbered equation.",
+          "limit": "format",
           "back": "display-math",
           "round-trip": "degrades",
-          "note": "Pandoc's tree has no unnumbered equation either: a numbered one comes back.",
           "frame": "body",
           "selectors": {
             "from": {
               "name": "display-math",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "numbered",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
+              "attrs": [],
             },
             "to": {
               "name": "Math",
@@ -13752,11 +14539,9 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "math",
           "from": "math",
-          "example": "Alpha.\n\n<math>\na = b\n</math>\n\nBravo.",
-          "disposition": "degrades",
+          "example": "Alpha.\n\n<math -numbered>\na = b\n</math>\n\nBravo.",
+          "disposition": "maps",
           "to": "Math[type=DisplayMath]",
-          "message": "An equation's number is not written: Pandoc's tree has no numbered equation.",
-          "limit": "format",
           "back": "display-math",
           "round-trip": "degrades",
           "frame": "body",
@@ -13813,6 +14598,74 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-type",
+          "from": "ref[type]",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref type=see @sec:intro>.",
+          "disposition": "degrades",
+          "to": "Link[target]",
+          "message": "The `type` of a reference is not written.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "target",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-unlinked",
+          "from": "ref[link=false]",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro -link>.",
+          "disposition": "maps",
+          "to": "Span",
+          "back": "text",
+          "round-trip": "degrades",
+          "note": "Its words, with no link, as the page shows them.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "link",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Span",
               "classes": [],
               "attrs": [],
             },
@@ -14155,7 +15008,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<diagram mermaid>\ngraph LR\n  A[Start] --> B{Decision}\n</diagram>",
           "disposition": "degrades",
           "to": "CodeBlock",
-          "message": "A diagram is written as its source, in a code block marked with its engine.",
+          "message": "A diagram is written as its source, in a code block marked with its engine; its caption is not written.",
           "limit": "format",
           "back": "code-block",
           "round-trip": "degrades",
@@ -14165,6 +15018,40 @@ export const INTERCHANGE = deepFreeze({
               "name": "diagram",
               "classes": [],
               "attrs": [],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "diagram-src",
+          "from": "diagram[src]",
+          "example": "<diagram mermaid src=probe.mmd />",
+          "disposition": "degrades",
+          "to": "CodeBlock",
+          "message": "A diagram is written as its source, in a code block marked with its engine; its caption is not written.",
+          "limit": "format",
+          "back": "code-block",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "diagram",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "src",
+                  "op": "present",
+                },
+              ],
             },
             "to": {
               "name": "CodeBlock",

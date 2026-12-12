@@ -15,7 +15,7 @@ export const ROUND_TRIP_CHECKS = ['round trip', 'back'];
 // CLASSES: the root of each kind of failure, where it is, and the issue that removes it.
 export const CLASSES = {
   E1: {
-    root: 'packages/cli/src/pandoc-export.js — the exporter refuses, in one line, a construct whose builder comes with part 2 of pandoc-export (NOT_EXPORTED_YET: a table, a figure, a citation and its library, inline SVG, display math with an environment, a book; and a minipage, whose content it does not read yet), so the row is not run past the converter',
+    root: 'packages/cli/src/pandoc-export.js — the exporter refuses, in one line, a construct whose builder comes with part 2 of pandoc-export (NOT_EXPORTED_YET: a table, a figure, a citation and its library, inline SVG, display math with an environment, a book, code or a diagram read from a file; and a minipage, whose content it does not read yet), so the row is not run past the converter',
     owner: 'pandoc-export part 2 (#536)',
   },
   E2: {
@@ -59,8 +59,10 @@ export const KNOWN_FAILURES = {
   // The export rows of Pandoc's tree (#536).
   'pandoc export bib-entry': { from: ['B1'] },
   'pandoc export note-type': { 'round trip': ['E2'] },
-  'pandoc export display-math': { 'round trip': ['E2'] },
-  'pandoc export math': { 'round trip': ['E2'] },
+  'pandoc export display-math-numbered': { 'round trip': ['E2'] },
+  'pandoc export code-src': { converter: ['E1'] },
+  'pandoc export code-block-src': { converter: ['E1'] },
+  'pandoc export diagram-src': { converter: ['E1'] },
   'pandoc export minipage': { converter: ['E1'] },
   'pandoc export display-math-environment': { converter: ['E1'] },
   'pandoc export cite': { converter: ['E1'] },

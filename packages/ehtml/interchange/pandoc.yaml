@@ -953,6 +953,25 @@ export:
     to: Link[target]
     back: a
     round-trip: maps
+  - id: a-rel
+    from: a[rel]
+    example: |-
+      See <a href=https://example.org/docs rel=nofollow | the documentation> now.
+    disposition: maps
+    to: Link[target][rel]
+    back: a
+    round-trip: degrades
+    note: "Its `rel` is kept as an attribute of the link; it does not come back."
+  - id: a-window
+    from: a[target]
+    example: |-
+      See <a href=https://example.org/docs target=_blank | the documentation> now.
+    disposition: degrades
+    to: Link[target]
+    message: "A link's `target`, the window it opens in, is not written."
+    limit: format
+    back: a
+    round-trip: degrades
   - id: a-title
     from: a[title]
     example: |-
@@ -1044,6 +1063,16 @@ export:
     to: Quoted[type=DoubleQuote]
     back: q
     round-trip: maps
+  - id: s-type
+    from: s[type]
+    example: |-
+      The price is <s type=correction | fifty> now forty.
+    disposition: degrades
+    to: Strikeout
+    message: "The `type` of `<s>` is not written."
+    limit: format
+    back: s
+    round-trip: degrades
   - id: q-cite
     from: q[cite]
     example: |-
@@ -1165,6 +1194,24 @@ export:
     back: code
     round-trip: maps
     note: "Its language is the code's first class; `<code>` with no language comes back as `inline-code`."
+  - id: code-src
+    from: code[src]
+    example: |-
+      Alpha <code src=probe.py> bravo.
+    disposition: maps
+    to: Code
+    back: code
+    round-trip: maps
+    note: "The code is read from its file."
+  - id: code-block-src
+    from: code-block[src]
+    example: |-
+      <code-block python src=probe.py />
+    disposition: maps
+    to: CodeBlock
+    back: code-block
+    round-trip: maps
+    note: "The code is read from its file."
   - id: code-block
     from: code-block
     example: |-
@@ -1227,6 +1274,62 @@ export:
     to: Meta
     back: meta
     round-trip: maps
+  - id: meta-icon
+    from: meta[icon]
+    frame: whole
+    example: |-
+      <meta type=article icon=leaf>
+      <title | Probe>
+      </meta>
+
+      Alpha bravo.
+    disposition: degrades
+    to: Meta
+    message: "A page's icon is not written."
+    limit: format
+    back: meta
+    round-trip: degrades
+  - id: meta-slug
+    from: meta[slug]
+    frame: whole
+    example: |-
+      <meta type=article slug=probe>
+      <title | Probe>
+      </meta>
+
+      Alpha bravo.
+    disposition: degrades
+    to: Meta
+    message: "A page's slug is not written."
+    limit: format
+    back: meta
+    round-trip: degrades
+  - id: article-numbering
+    from: article[numbering-style]
+    frame: whole
+    example: |-
+      <article numbering-style=roman | Probe>
+
+      Alpha bravo.
+    disposition: degrades
+    to: Pandoc
+    message: "An article's numbering style is not written."
+    limit: format
+    back: article
+    round-trip: degrades
+  - id: article-note-position
+    from: article[note-position]
+    frame: whole
+    example: |-
+      <article note-position=end | Probe>
+
+      Alpha bravo.<note | A note.>
+    disposition: degrades
+    to: Pandoc
+    message: "An article's place for its notes is not written: each format places them itself."
+    limit: format
+    back: article
+    round-trip: degrades
   - id: title
     from: title
     example: |-
@@ -1235,6 +1338,22 @@ export:
     to: Meta[key=title]
     back: title
     round-trip: maps
+  - id: title-id
+    from: title
+    variant: "inside `<meta>`, with an id"
+    frame: whole
+    example: |-
+      <meta type=article>
+      <title #doc-title | A Probe Title>
+      </meta>
+
+      Alpha bravo.
+    disposition: degrades
+    to: Meta[key=title]
+    message: "An element of the metadata keeps no id: Pandoc's metadata holds none."
+    limit: format
+    back: title
+    round-trip: degrades
   - id: title-in-box
     from: title
     variant: "outside `<meta>`: the title of a box"
@@ -1254,6 +1373,17 @@ export:
     to: Meta[key=title]
     back: article-title
     round-trip: maps
+  - id: subtitle-id
+    from: subtitle[id]
+    frame: meta
+    example: |-
+      <subtitle #sub1 | A Multi-Year Field Study>
+    disposition: degrades
+    to: Meta[key=subtitle]
+    message: "An element of the metadata keeps no id: Pandoc's metadata holds none."
+    limit: format
+    back: subtitle
+    round-trip: degrades
   - id: subtitle
     from: subtitle
     frame: meta
@@ -1282,6 +1412,28 @@ export:
     back: author
     round-trip: maps
     note: "One item of the list of authors for each `<author>`."
+  - id: author-id
+    from: author[id]
+    frame: meta
+    example: |-
+      <author #a1 | Jane Goodall>
+    disposition: degrades
+    to: Meta[key=author]
+    message: "An element of the metadata keeps no id: Pandoc's metadata holds none."
+    limit: format
+    back: author
+    round-trip: degrades
+  - id: author-corresponding
+    from: author[corresponding]
+    frame: meta
+    example: |-
+      <author +corresponding | Jane Goodall>
+    disposition: degrades
+    to: Meta[key=author]
+    message: "Which author is the corresponding one is not written: Pandoc's tree gives it no field."
+    limit: format
+    back: author
+    round-trip: degrades
   - id: name
     from: name
     frame: meta
@@ -1353,13 +1505,44 @@ export:
     back: date
     round-trip: maps
   - id: date-type
-    from: date[type=submission]
+    from: date[type]
     frame: meta
     example: |-
       <date type=submission | 2023-11-01>
+    disposition: none
+    message: "A date of another kind (a submission, an acceptance) is not written: Pandoc's tree has one date, the document's."
+    limit: format
+    round-trip: none
+  - id: date-format
+    from: date[format]
+    frame: meta
+    example: |-
+      <date format=long | 2024-03-15>
     disposition: degrades
     to: Meta[key=date]
-    message: "A date's type is not written: Pandoc's tree has one date."
+    message: "A date's display format is not written."
+    limit: format
+    back: date
+    round-trip: degrades
+  - id: date-id
+    from: date[id]
+    frame: meta
+    example: |-
+      <date #d1 | 2024-03-15>
+    disposition: degrades
+    to: Meta[key=date]
+    message: "An element of the metadata keeps no id: Pandoc's metadata holds none."
+    limit: format
+    back: date
+    round-trip: degrades
+  - id: publication-date-format
+    from: publication-date[format]
+    frame: meta
+    example: |-
+      <publication-date format=long | 2024-03-15>
+    disposition: degrades
+    to: Meta[key=date]
+    message: "A date's display format is not written."
     limit: format
     back: date
     round-trip: degrades
@@ -1382,6 +1565,17 @@ export:
     report: summary
     limit: format
     round-trip: none
+  - id: keywords-id
+    from: keywords[id]
+    frame: meta
+    example: |-
+      <keywords #k1 | elephants, conservation>
+    disposition: degrades
+    to: Meta[key=keywords]
+    message: "An element of the metadata keeps no id: Pandoc's metadata holds none."
+    limit: format
+    back: keywords
+    round-trip: degrades
   - id: keywords
     from: keywords
     frame: meta
@@ -1411,6 +1605,16 @@ export:
     report: summary
     limit: format
     round-trip: none
+  - id: subject-scheme
+    from: subject[scheme]
+    frame: meta
+    example: |-
+      <subject scheme=MSC | 92D25>
+    disposition: degrades
+    to: Meta[key=subject]
+    message: "A subject's scheme is not written."
+    limit: format
+    round-trip: none
   - id: subject
     from: subject
     frame: meta
@@ -1430,6 +1634,28 @@ export:
     report: summary
     limit: format
     round-trip: none
+  - id: abstract-id
+    from: abstract[id]
+    frame: meta
+    example: |-
+      <abstract #abs | This paper presents new evidence.>
+    disposition: degrades
+    to: Meta[key=abstract]
+    message: "An element of the metadata keeps no id: Pandoc's metadata holds none."
+    limit: format
+    back: abstract
+    round-trip: degrades
+  - id: abstract-word-limit
+    from: abstract[word-limit]
+    frame: meta
+    example: |-
+      <abstract word-limit=250 | This paper presents new evidence.>
+    disposition: degrades
+    to: Meta[key=abstract]
+    message: "An abstract's word limit is not written."
+    limit: format
+    back: abstract
+    round-trip: degrades
   - id: abstract-type
     from: abstract[type]
     frame: meta
@@ -1792,6 +2018,16 @@ export:
     to: Para
     back: p
     round-trip: maps
+  - id: p-type
+    from: p[type]
+    example: |-
+      <p type=lede | A simple paragraph.>
+    disposition: degrades
+    to: Para
+    message: "A paragraph's type is not written."
+    limit: format
+    back: p
+    round-trip: degrades
   - id: blockquote
     from: blockquote
     example: |-
@@ -1851,6 +2087,18 @@ export:
     round-trip: maps
     vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
     note: "Its start and its number style are kept."
+  - id: list-task
+    from: list
+    variant: "a task list"
+    example: |-
+      - [ ] alpha open
+      - [x] bravo done
+    disposition: maps
+    to: BulletList
+    back: list
+    round-trip: degrades
+    vocabulary: "#484: `<list>` and `<li>` get a vocabulary page"
+    note: "Each item's box is written as ☐ or ☒ at its head, as Pandoc's readers give a task list; it comes back as those characters."
   - id: list-marker
     from: list
     variant: "a bullet list with a `marker=`"
@@ -1912,7 +2160,7 @@ export:
       </glossary>
     disposition: degrades
     to: Div.glossary
-    message: "Pandoc's tree has no glossary: it is written as a block marked `glossary`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no glossary: it is written as a block marked `glossary`, holding its terms and their definitions."
     limit: format
     back: dl
     round-trip: degrades
@@ -2103,7 +2351,7 @@ export:
       <aside | A side note about the elephant.>
     disposition: degrades
     to: Div.aside
-    message: "Pandoc's tree has no aside: it is written as a block marked `aside`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no aside: it is written as a block marked `aside`, with its id; its frame, its border and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2122,7 +2370,7 @@ export:
       <frame | A short callout.>
     disposition: degrades
     to: Div.frame
-    message: "Pandoc's tree has no frame: it is written as a block marked `frame`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no frame: it is written as a block marked `frame`, with its id; its frame, its border and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2141,7 +2389,7 @@ export:
       <minipage | Two panels side by side.>
     disposition: degrades
     to: Div.minipage
-    message: "Pandoc's tree has no minipage: it is written as a block marked `minipage`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no minipage: it is written as a block marked `minipage`, with its id; its frame, its border and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2151,7 +2399,7 @@ export:
       <theorem | The sum of two even integers is even.>
     disposition: degrades
     to: Div.theorem
-    message: "Pandoc's tree has no theorem, label or number: it is written as a block marked `theorem`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no theorem: it is written as a block marked `theorem`, with its id; its label and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2170,7 +2418,7 @@ export:
       <lemma | The sum of two even integers is even.>
     disposition: degrades
     to: Div.lemma
-    message: "Pandoc's tree has no lemma, label or number: it is written as a block marked `lemma`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no lemma: it is written as a block marked `lemma`, with its id; its label and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2189,7 +2437,7 @@ export:
       <corollary | The sum of two even integers is even.>
     disposition: degrades
     to: Div.corollary
-    message: "Pandoc's tree has no corollary, label or number: it is written as a block marked `corollary`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no corollary: it is written as a block marked `corollary`, with its id; its label and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2208,7 +2456,7 @@ export:
       <proposition | The sum of two even integers is even.>
     disposition: degrades
     to: Div.proposition
-    message: "Pandoc's tree has no proposition, label or number: it is written as a block marked `proposition`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no proposition: it is written as a block marked `proposition`, with its id; its label and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2227,7 +2475,7 @@ export:
       <definition | The sum of two even integers is even.>
     disposition: degrades
     to: Div.definition
-    message: "Pandoc's tree has no definition, label or number: it is written as a block marked `definition`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no definition: it is written as a block marked `definition`, with its id; its label and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2246,7 +2494,7 @@ export:
       <example | The sum of two even integers is even.>
     disposition: degrades
     to: Div.example
-    message: "Pandoc's tree has no example, label or number: it is written as a block marked `example`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no example: it is written as a block marked `example`, with its id; its label and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2265,7 +2513,7 @@ export:
       <remark | The sum of two even integers is even.>
     disposition: degrades
     to: Div.remark
-    message: "Pandoc's tree has no remark, label or number: it is written as a block marked `remark`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no remark: it is written as a block marked `remark`, with its id; its label and its number are not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2288,7 +2536,7 @@ export:
       </proof>
     disposition: degrades
     to: Div.proof
-    message: "Pandoc's tree has no proof or label: it is written as a block marked `proof`, with its id, and the formats Pandoc writes show only what it holds."
+    message: "Pandoc's tree has no proof: it is written as a block marked `proof`, with its id; its label is not written."
     limit: format
     back: text
     round-trip: degrades
@@ -2318,6 +2566,20 @@ export:
     example: |-
       Alpha.
 
+      <$$ -numbered | \sum_{i=1}^{n} x_i = X $$>
+
+      Bravo.
+    disposition: maps
+    to: Math[type=DisplayMath]
+    back: display-math
+    round-trip: degrades
+    note: "Pandoc's tree holds no number for an equation, nor that it has none: an import numbers it as Enscribe numbers display math."
+  - id: display-math-numbered
+    from: display-math
+    variant: "numbered by the render"
+    example: |-
+      Alpha.
+
       <$$ \sum_{i=1}^{n} x_i = X $$>
 
       Bravo.
@@ -2327,19 +2589,6 @@ export:
     limit: format
     back: display-math
     round-trip: degrades
-  - id: display-math-unnumbered
-    from: display-math[numbered=false]
-    example: |-
-      Alpha.
-
-      <$$ -numbered | a = b $$>
-
-      Bravo.
-    disposition: maps
-    to: Math[type=DisplayMath]
-    back: display-math
-    round-trip: degrades
-    note: "Pandoc's tree has no unnumbered equation either: a numbered one comes back."
   - id: display-math-environment
     from: display-math[environment]
     example: |-
@@ -2358,15 +2607,13 @@ export:
     example: |-
       Alpha.
 
-      <math>
+      <math -numbered>
       a = b
       </math>
 
       Bravo.
-    disposition: degrades
+    disposition: maps
     to: Math[type=DisplayMath]
-    message: "An equation's number is not written: Pandoc's tree has no numbered equation."
-    limit: format
     back: display-math
     round-trip: degrades
 
@@ -2387,6 +2634,37 @@ export:
     limit: format
     back: a
     round-trip: degrades
+  - id: ref-type
+    from: ref[type]
+    example: |-
+      <section #sec:intro | Introduction>
+
+      Text.
+
+      <section | Next>
+
+      As said in <ref type=see @sec:intro>.
+    disposition: degrades
+    to: Link[target]
+    message: "The `type` of a reference is not written."
+    limit: format
+    back: a
+    round-trip: degrades
+  - id: ref-unlinked
+    from: ref[link=false]
+    example: |-
+      <section #sec:intro | Introduction>
+
+      Text.
+
+      <section | Next>
+
+      As said in <ref @sec:intro -link>.
+    disposition: maps
+    to: Span
+    back: text
+    round-trip: degrades
+    note: "Its words, with no link, as the page shows them."
   - id: ref-unresolved
     from: ref
     variant: "to an id that does not exist"
@@ -2577,7 +2855,17 @@ export:
       </diagram>
     disposition: degrades
     to: CodeBlock
-    message: "A diagram is written as its source, in a code block marked with its engine."
+    message: "A diagram is written as its source, in a code block marked with its engine; its caption is not written."
+    limit: format
+    back: code-block
+    round-trip: degrades
+  - id: diagram-src
+    from: diagram[src]
+    example: |-
+      <diagram mermaid src=probe.mmd />
+    disposition: degrades
+    to: CodeBlock
+    message: "A diagram is written as its source, in a code block marked with its engine; its caption is not written."
     limit: format
     back: code-block
     round-trip: degrades
