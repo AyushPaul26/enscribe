@@ -117,6 +117,25 @@ function computeRefText(id, entry, config, format) {
   return FORMAT_TEXT.get(format ?? DEFAULT_FORMAT)(prefixWord, numberStr);
 }
 
+/** The `format` a <ref> asks for when it is an accepted value, else null (the default text applies). */
+function acceptedFormat(node) {
+  const raw = node.kwargs?.format;
+  return raw != null && FORMAT_TEXT.has(String(raw)) ? String(raw) : null;
+}
+
+/**
+ * The words a <ref> prints, as the render prints them: its target found in `registry` (the render
+ * run's), the word from `config` (its <config>), and its `format` when that is accepted. Null when it
+ * names no id, or an id the registry does not hold. The Pandoc export (#536) writes a reference as a
+ * link holding these words (notes/specs/interchange.md, "Export through Pandoc's tree"); the render
+ * makes them below, from the same computeRefText.
+ */
+export function referenceText(node, registry, config) {
+  const targetId = node.atRefs?.[0] ?? node.kwargs?.target ?? null;
+  const entry = targetId ? registry.findByLabel(targetId) : null;
+  return entry ? computeRefText(targetId, entry, config, acceptedFormat(node)) : null;
+}
+
 function makeRefMarker(targetId, entry, config, srcNode, format) {
   return makeInternalMarker('__ref-marker', {
     kwargs: {
@@ -165,9 +184,9 @@ export function enscribeRefResolution() {
     // accepted values, and null, so the default text applies — mirroring cite's style= check.
     function checkedFormat(node) {
       const raw = node.kwargs?.format;
-      if (raw == null) return null;
+      const format = acceptedFormat(node);
+      if (raw == null || format !== null) return format;
       const value = String(raw);
-      if (FORMAT_TEXT.has(value)) return value;
       file?.message?.(
         `ref-resolution: format="${value}" is not a reference format — expected ${FORMAT_VALUES.join(', ')}; the default applies`,
         node, 'ref:invalid-format');
