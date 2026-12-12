@@ -135,11 +135,15 @@ paper.emd
   (display math on its own line) is wrapped in a `Para`. Text becomes Pandoc's text
   (`Str`, `Space`, `SoftBreak`), as the importer reads it. An element of the metadata
   becomes an entry of the tree's metadata (`Meta[key=…]`), not a block.
-- **An anchor.** Where the kind a construct becomes holds no id in Pandoc's tree
-  (`Math`), a row whose `to` is `Span[id]` (in a line) or `Div[id]` (a block), with no
-  class, keeps the id as an anchor: it holds what the construct's main row makes. A
-  reference to the construct then reaches it in every writer (Pandoc's LaTeX writer
-  writes the id as a `\label`).
+- **A node's id is kept**, whatever row decides, as the importer keeps one: on the
+  node it becomes, where that kind holds an id (an `Attr`: `Header`, `Div`, `Span`,
+  `CodeBlock`, `Code`, `Link`, `Image`, `Table`, `Figure`); else by an anchor round it,
+  a `Span` with the id in a line or a `Div` with the id as a block, holding what the
+  node becomes (an equation, a paragraph, a note). No row names an anchor, so an id
+  never ties with another row of its kind. A reference to the construct then reaches
+  it in every writer (Pandoc's LaTeX writer writes the id as a `\label`). A node that
+  becomes its words (`text`) keeps its id the same way, round them; a node that becomes
+  nothing (a `none` row) keeps none, and its row reports it.
 - **A reference.** Pandoc's tree has no cross-reference. A `<ref>` becomes a link to
   its target's id, holding the words the render prints for it, and its row says that
   the format does not keep it up to date. A format with references of its own states
@@ -404,6 +408,10 @@ whose `from` matches the node, and, for a row with a `variant`, whose case holds
 case is decided in the converter's code, which names the row by its `id` there, and
 holds no case that names no row. From the rows a node meets, it *takes* some:
 
+- **An element and its aliases** (one vocabulary entry under several names: `fig` and
+  `figure`) are one kind. Each name has its main row, every main row decides, and a node
+  takes the main row of the name it is written under; the element's other rows meet it
+  under any of its names.
 - **Rank.** A row with a `variant` ranks above every row without one. Between two rows
   that both have a variant, or both have none, the one whose `from` tests more classes
   and attributes (each `.class` and each `[…]` counts one) ranks higher.
@@ -701,13 +709,17 @@ would be rows nothing runs. It fails, naming the row, when:
   a node holds it when the importer says the node takes the row (the importer reports
   the rows each node it maps takes, its cases decided) and the node's view meets the
   row's `from`. The frame counts, because some rows are about a construct of the frame
-  itself (the title of an article);
+  itself (the title of an article). For an export row of Pandoc's tree, a row with a
+  `variant` is held by a node the exporter says takes it, its case decided; a row with
+  none by its selector alone, since what a builder is built from (a term of a definition
+  list, an author's name) takes no row of its own;
 - on a main row of Pandoc's tree: its example meets a row with a case of its kind, so
   no example shows that case not holding;
 - the converter throws, or refuses a row that is not `none`;
 - `to` is not in the output more often than in the output of the bare frame (or at
   all, where the bare frame holds the construct itself, or the frame is only the
-  example: an empty document still exports a title), or
+  example: an empty document still exports a title, or `to` names the document itself,
+  `Pandoc`, which every tree holds once), or
   `to: text` leaves an element round exactly the construct's words, or a `none` row's
   words are in the output (an output that is not XML holds nothing);
 - on an export row: `round-trip: maps` and the two documents do not render the same;
@@ -728,7 +740,8 @@ would be rows nothing runs. It fails, naming the row, when:
   exporter):
   the run reports something for a node that takes only `maps` rows; or a `degrades`
   or `none` row's `message` is not reported as its `report` says: once for each node
-  of the example that takes the row (`each`), or once in the run (`summary`). What the
+  of the example that takes a row saying it (`each`; an element's row and its alias's
+  say the same words), or once in the run (`summary`). What the
   run puts on the imported document's file as it writes it (the serializer's account)
   counts as reported. The bare frame's own reports are set aside first. This is the
   `report` check.
