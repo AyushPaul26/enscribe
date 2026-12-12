@@ -623,10 +623,18 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 
 "Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run.
 
+<sub-sub-section | Front matter>
+
+| Quarto | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `Meta[key=number-sections]` |  | `config[number-sections]` | maps |  |  |
+| `Meta[key=toc]` |  | `config[toc]` | maps |  |  |
+
 <sub-sub-section | Body>
 
 | Quarto | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
+| `Pandoc` |  | `config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]` | maps |  |  |
 | `Math[type=DisplayMath]` | followed by a label, `{#eq-…}`, with only spaces between | `display-math[id]` | maps |  |  |
 | `Cite[mode=AuthorInText]` | each of whose keys is a label | `ref` | maps |  |  |
 | `Cite[mode=NormalCitation]` | each of whose keys is a label | `ref` | maps |  |  |

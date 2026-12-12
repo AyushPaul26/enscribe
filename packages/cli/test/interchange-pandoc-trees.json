@@ -9986,6 +9986,43 @@
    ]
   }
  },
+ "quarto frame meta": {
+  "pandoc": "3.6.3",
+  "from": "markdown-smart",
+  "source-sha256": "654a1d8218e1a9d8a6847e2de370e43b8ad9c9061a04f7775366333e3c508a63",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "HorizontalRule"
+    },
+    {
+     "t": "HorizontalRule"
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "quarto frame cited": {
   "pandoc": "3.6.3",
   "from": "markdown-smart",
@@ -10037,6 +10074,169 @@
       {
        "t": "Str",
        "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row document": {
+  "pandoc": "3.6.3",
+  "from": "markdown-smart",
+  "source-sha256": "485830b6782f1bfc9d4e5e3031e1bb8161e345de4cd2e3a06c3c9946d489a9c6",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "A"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "plain"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "paragraph"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "the"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "probe."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row meta-number-sections": {
+  "pandoc": "3.6.3",
+  "from": "markdown-smart",
+  "source-sha256": "b55690cbc4efd2885c3ec6ecd4b83d03ec5edc0e00a381f7f0551a967bc30d42",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {
+    "number-sections": {
+     "t": "MetaBool",
+     "c": true
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row meta-toc": {
+  "pandoc": "3.6.3",
+  "from": "markdown-smart",
+  "source-sha256": "3beba341f112407655f1ac787fba27ecd347ca27d794e22fb183ccd15657f699",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {
+    "toc": {
+     "t": "MetaBool",
+     "c": true
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
       }
      ]
     }

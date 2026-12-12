@@ -37,6 +37,12 @@ frames:
       {example}
 
       Charlie delta.
+    meta: |
+      ---
+      {example}
+      ---
+
+      Alpha bravo.
     cited: |
       ---
       bibliography: probe.bib
@@ -49,6 +55,31 @@ frames:
       Charlie delta.
 
 import:
+
+  # ── The document and its settings ──────────────────────────────────────────
+  # Quarto numbers an equation, a figure or a table only when it has a label, and a reference prints
+  # Quarto's word, with its capital (measured with `quarto render`, Quarto 1.8.27). Every setting the rows
+  # give is written in one <config>, right after <meta>.
+  - id: document
+    from: Pandoc
+    example: A plain paragraph of the probe.
+    disposition: maps
+    to: config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]
+    note: The words are the default of the choice of reference words (ruled on #187, 2026-12-10; `source`), which the slice `quarto-choices` makes a flag and a pin.
+  - id: meta-number-sections
+    from: Meta[key=number-sections]
+    frame: meta
+    example: 'number-sections: true'
+    disposition: maps
+    to: config[number-sections]
+    note: The author's value, `true` or `false`.
+  - id: meta-toc
+    from: Meta[key=toc]
+    frame: meta
+    example: 'toc: true'
+    disposition: maps
+    to: config[toc]
+    note: The author's value, `true` or `false`.
 
   # ── Labels written as words after their node ───────────────────────────────
   # Pandoc leaves an equation's label as text; Quarto reads it (its filter `process_equations`, Quarto

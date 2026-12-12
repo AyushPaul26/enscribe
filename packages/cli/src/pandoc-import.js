@@ -952,6 +952,13 @@ const VALUE_OF = {
   width: (n) => imageKv(n.t === 'Figure' ? figureImages(n)[0] : n.t === 'Image' ? n : null, 'width'),
 };
 
+/** A metadata entry's value as one word: a flag's `true` or `false`, a string, or a line's words. */
+function metaScalar(v) {
+  if (v?.t === 'MetaBool') return String(v.c);
+  if (v?.t === 'MetaString') return v.c;
+  return line(wordsOf(metaLine(v))) || null;
+}
+
 /** The attributes the rows a node takes give the element it becomes: value tests set, presence tests read. */
 function attributesFor(n, taken, element) {
   // Every deciding row taken (they agree), and every adding row whose tests the element takes.
@@ -959,7 +966,9 @@ function attributesFor(n, taken, element) {
   const out = {};
   for (const sel of tests) {
     for (const a of sel.attrs) {
-      const v = a.op === '=' ? a.value : VALUE_OF[a.name]?.(n) ?? null;
+      // A presence test reads the node: an entry of the metadata gives its value to the attribute of its
+      // own name (`number-sections: false` is `number-sections=false`).
+      const v = a.op === '=' ? a.value : VALUE_OF[a.name]?.(n) ?? (n.t === 'Meta' && n.key === a.name ? metaScalar(n.value) : null);
       if (v !== null && v !== '') out[a.name] = v;
     }
   }
@@ -1200,6 +1209,12 @@ const BUILDERS = {
     const rawArgs = ` ${attrs.style ? `style=${attrs.style} ` : ''}${prefix ? `prefix="${prefix}" ` : ''}${citeItems(n, { written: true, prefixAsAttribute: Boolean(prefix) })}`;
     // A citation holds no content: its words are its items'.
     return { ...makeTag('cite', [], { kwargs }), atRefs: n.c[0].map((it) => it.citationId), rawArgs, content: null };
+  },
+  // The document's settings: built from the values its rows give, as one self-closing <config>, which the
+  // document holds once, right after <meta> (convertPandoc gathers every row's settings into it).
+  config(n, at, taken, attrs) {
+    const { id: _, ...kwargs } = attrs;
+    return { ...makeTag('config', [], { kwargs }), selfClosing: true, content: null };
   },
   // A reference: built from a citation each of whose keys is a label, one `<ref>` for each key, its target
   // the key as Quarto looks it up, renamed by the table's labels; several are separated by commas, as Quarto
@@ -1456,7 +1471,21 @@ export function convertPandoc(ast, opts = {}) {
   try {
     const { head, tail } = mapMeta(ast.meta);
     if (_metaFieldsRow) say(_metaFieldsRow.id, fieldsLine(_metaFieldsRow.message, _metaFields));
-    return { type: 'root', children: [...head, ...mapBlocks(ast.blocks ?? []), ...tail] };
+    // The document itself is a node, `Pandoc` ("Selectors"): a table with a row for it sets what every
+    // document of its format sets. A table with none sets nothing (it is no block, inline or entry).
+    const doc = { t: 'Pandoc' };
+    const docTaken = _rows.take(doc, FLOW);
+    const docBuilt = docTaken ? [buildByRows(doc, FLOW, docTaken, 'Pandoc') ?? []].flat() : [];
+    if (docTaken) _onTaken?.(doc, docTaken);
+    const body = mapBlocks(ast.blocks ?? []);
+    // Every setting the rows give, in one <config> right after <meta> (first when there is none); an entry's
+    // setting wins over the document's for the same key ("The metadata").
+    const isConfig = (el) => el?.tagname === 'config';
+    const settings = [...docBuilt, ...head, ...tail].filter(isConfig).reduce((k, el) => ({ ...k, ...el.kwargs }), {});
+    const config = Object.keys(settings).length ? [{ ...makeTag('config', [], { kwargs: settings }), selfClosing: true, content: null }] : [];
+    const front = head.filter((el) => !isConfig(el));
+    const at = front[0]?.tagname === 'meta' ? 1 : 0;
+    return { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
   } finally {
     _onDropped = null;
     _onTaken = null;

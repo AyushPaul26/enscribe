@@ -686,8 +686,8 @@ are read by it.
   between (Quarto reads only an id that starts `eq-` there), and `{#tbl-x}` at the end
   of a table's caption are the equation's and the table's ids, taken in ("How rows
   combine on one node").
-- **Front matter.** `number-sections` and `toc` are the settings of the same name, in
-  the document's `<config>`. A key with no row of its own is reported as the table of
+- **Front matter.** `number-sections` and `toc` are the settings of the same name, with
+  the author's value (`toc: false` is `toc=false`), in the document's `<config>`. A key with no row of its own is reported as the table of
   Pandoc's tree reports one.
 
 ### The checks, when the tables are compiled

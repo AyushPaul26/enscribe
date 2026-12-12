@@ -155,12 +155,42 @@ export function run_tests() {
     assert.deepEqual(taken[0], ['math-display-alone', 'math-display-label'], `a labelled equation alone in its paragraph takes both rows that agree: ${JSON.stringify(taken)}`);
     const maths = tagged(tree, 'display-math');
     assert.deepEqual(maths.map((m) => m.id ?? null), ['eqn:one', 'eqn:mid', null, null], `an equation's label is its id, renamed; Quarto reads only {#eq-…} with only spaces before it: ${JSON.stringify(maths.map((m) => m.id))}`);
-    assert.equal(tree.children[0]?.tagname, 'display-math', 'a labelled equation alone in its paragraph stands as a block, the label taken in');
+    const blocks = tree.children.filter((c) => c.tagname !== 'config');
+    assert.equal(blocks[0]?.tagname, 'display-math', 'a labelled equation alone in its paragraph stands as a block, the label taken in');
     const words = JSON.stringify(tree);
     assert.ok(!words.includes('{#eq-one}') && !words.includes('{#eq-mid}'), 'a label taken in is not words on the page');
     assert.ok(words.includes('{#eq-dot}.') && words.includes('{#other-label}'), 'what Quarto does not read as a label stays as written');
     assert.deepEqual(said, [], `nothing is lost, so nothing is reported: ${JSON.stringify(said)}`);
     console.log('PASS: pandoc-import — Quarto: an equation\'s label written as words is its id (#187 item 1, GAP-I2)');
+  }
+
+  // ── the document's settings ("The Quarto table", notes/specs/interchange.md): every Quarto document
+  //    numbers only labelled equations, figures and tables and prints Quarto's reference words; its
+  //    `number-sections` and `toc` are the settings of the same name, with the author's value. One
+  //    <config>, right after <meta>.
+  {
+    const configOf = (tree) => tagged(tree, 'config');
+    const meta = { title: { t: 'MetaInlines', c: [S('T')] }, 'number-sections': { t: 'MetaBool', c: true }, toc: { t: 'MetaBool', c: false } };
+    const said = [];
+    const tree = convertPandoc({ meta, blocks: [{ t: 'Para', c: [S('Text.')] }] }, { table: 'quarto', onDropped: (m) => said.push(m) });
+    const configs = configOf(tree);
+    assert.equal(configs.length, 1, 'one <config>');
+    assert.deepEqual(tree.children.slice(0, 2).map((n) => n.tagname), ['meta', 'config'], 'the <config> stands right after <meta>');
+    assert.deepEqual(configs[0].kwargs, {
+      'number-equations': 'labeled', 'number-figures': 'labeled', 'number-tables': 'labeled',
+      'ref-prefix-fig': 'Figure', 'ref-prefix-tab': 'Table', 'ref-prefix-eqn': 'Equation', 'ref-prefix-sec': 'Section',
+      'number-sections': 'true', toc: 'false',
+    }, `the document's settings, and the author's own values: ${JSON.stringify(configs[0].kwargs)}`);
+    assert.deepEqual(said, [], `nothing is lost: ${JSON.stringify(said)}`);
+    // With no front matter, the document's settings stand first.
+    const bare = convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [S('Text.')] }] }, { table: 'quarto' });
+    assert.equal(bare.children[0]?.tagname, 'config', 'with no <meta>, the <config> stands first');
+    // The table of Pandoc's tree sets nothing for the document, and names the keys it does not import.
+    const plainSaid = [];
+    const plain = convertPandoc({ meta, blocks: [] }, { onDropped: (m) => plainSaid.push(m) });
+    assert.equal(configOf(plain).length, 0, 'a document read by the table of Pandoc\'s tree has no <config>');
+    assert.ok(plainSaid.some((m) => m.includes('`number-sections`, `toc`')), `Pandoc's table names the keys it leaves out: ${JSON.stringify(plainSaid)}`);
+    console.log('PASS: pandoc-import — Quarto: the document\'s settings, and number-sections and toc, in one <config> after <meta> (GAP-I3, I13)');
   }
 
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually

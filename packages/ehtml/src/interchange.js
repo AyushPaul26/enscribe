@@ -12495,6 +12495,7 @@ export const INTERCHANGE = deepFreeze({
       "frames": {
         "import": {
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",
+          "meta": "---\n{example}\n---\n\nAlpha bravo.\n",
           "cited": "---\nbibliography: probe.bib\n---\n\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n",
         },
       },
@@ -15158,6 +15159,127 @@ export const INTERCHANGE = deepFreeze({
             },
           },
           "inherited": "pandoc",
+        },
+        {
+          "id": "document",
+          "from": "Pandoc",
+          "example": "A plain paragraph of the probe.",
+          "disposition": "maps",
+          "to": "config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]",
+          "note": "The words are the default of the choice of reference words (ruled on",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-equations",
+                  "op": "=",
+                  "value": "labeled",
+                },
+                {
+                  "name": "number-figures",
+                  "op": "=",
+                  "value": "labeled",
+                },
+                {
+                  "name": "number-tables",
+                  "op": "=",
+                  "value": "labeled",
+                },
+                {
+                  "name": "ref-prefix-fig",
+                  "op": "=",
+                  "value": "Figure",
+                },
+                {
+                  "name": "ref-prefix-tab",
+                  "op": "=",
+                  "value": "Table",
+                },
+                {
+                  "name": "ref-prefix-eqn",
+                  "op": "=",
+                  "value": "Equation",
+                },
+                {
+                  "name": "ref-prefix-sec",
+                  "op": "=",
+                  "value": "Section",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "meta-number-sections",
+          "from": "Meta[key=number-sections]",
+          "frame": "meta",
+          "example": "number-sections: true",
+          "disposition": "maps",
+          "to": "config[number-sections]",
+          "note": "The author's value, `true` or `false`.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "number-sections",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-sections",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "meta-toc",
+          "from": "Meta[key=toc]",
+          "frame": "meta",
+          "example": "toc: true",
+          "disposition": "maps",
+          "to": "config[toc]",
+          "note": "The author's value, `true` or `false`.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "toc",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "toc",
+                  "op": "present",
+                },
+              ],
+            },
+          },
         },
         {
           "id": "math-display-label",
