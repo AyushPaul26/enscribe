@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, PANDOC_CASES, bibliographyPaths } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, IMPORTER_CASES, bibliographyPaths } from '../src/pandoc-import.js';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
@@ -69,15 +69,54 @@ export function run_tests() {
 
   // ── the tables that read Pandoc's tree (notes/specs/interchange.md, "`extends`") ──
   {
-    const tables = loadPandocTables(INTERCHANGE, PANDOC_CASES);
+    const tables = loadPandocTables(INTERCHANGE, IMPORTER_CASES);
     assert.deepEqual(Object.keys(tables).sort(), ['pandoc', 'quarto'], 'every table that reads Pandoc\'s tree is loaded: Pandoc\'s, and each that extends it');
-    assert.throws(() => loadPandocTables(INTERCHANGE, { ...PANDOC_CASES, 'case-of-no-row': () => true }),
+    assert.throws(() => loadPandocTables(INTERCHANGE, { ...IMPORTER_CASES, 'case-of-no-row': () => true }),
       /case-of-no-row/, 'a case that names a row of no table the importer loads is refused');
     // A .qmd read by the Quarto table takes the rows it inherits (a heading is a section).
     const tree = convertPandoc({ meta: {}, blocks: [{ t: 'Header', c: [1, A(), [S('Intro')]] }] }, { table: 'quarto' });
     assert.equal(tagged(tree, 'section').length, 1, 'the Quarto table takes the rows it inherits');
     assert.throws(() => convertPandoc({ meta: {}, blocks: [] }, { table: 'nowhere' }), /nowhere/, 'a table no file declares is refused');
     console.log('PASS: pandoc-import — every table that reads Pandoc\'s tree is loaded, with its cases');
+  }
+
+  // ── Quarto's labels and references (notes/specs/interchange.md, "`labels`", "The Quarto table") ──
+  {
+    const cit = (id, mode = 'AuthorInText', prefix = []) => ({ citationId: id, citationPrefix: prefix, citationSuffix: [], citationMode: { t: mode }, citationNoteNum: 1, citationHash: 0 });
+    const cite = (...items) => ({ t: 'Cite', c: [items, [S('@x')]] });
+    const ast = { meta: {}, blocks: [
+      { t: 'Header', c: [1, ['sec-methods', [], []], [S('Methods')]] },
+      { t: 'Figure', c: [['fig-river', [], []], [null, [{ t: 'Plain', c: [S('A'), SP, S('river.')] }]], [{ t: 'Plain', c: [{ t: 'Image', c: [A(), [S('A'), SP, S('river.')], ['river.png', '']] }] }]] },
+      { t: 'Para', c: [
+        cite(cit('sec-methods')), SP, cite(cit('fig-river', 'NormalCitation')), SP, cite(cit('fig-river', 'SuppressAuthor')), SP,
+        cite(cit('Fig-river')), SP, cite(cit('fig-river', 'NormalCitation'), cit('sec-methods', 'NormalCitation')), SP,
+        cite(cit('fig-river', 'NormalCitation', [S('Fig.')])), SP,
+        cite(cit('fig-river', 'NormalCitation'), cit('knuth1984', 'NormalCitation')), SP, cite(cit('thm-main')), SP,
+        { t: 'Link', c: [A(), [S('the'), SP, S('methods')], ['#sec-methods', '']] },
+      ] },
+    ] };
+    const said = [];
+    const tree = convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: (m) => said.push(m) });
+    assert.equal(tagged(tree, 'section')[0].id, 'sec:methods', 'a heading\'s label is renamed by the table\'s labels');
+    assert.equal(tagged(tree, 'fig')[0].id, 'fig:river', 'a figure\'s label is renamed');
+    const refs = tagged(tree, 'ref');
+    assert.deepEqual(refs.map((r) => r.atRefs[0]), ['sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods', 'fig:river'],
+      `each citation of labels is a reference, one for each key, its target renamed: ${JSON.stringify(refs.map((r) => r.atRefs))}`);
+    assert.deepEqual(refs.map((r) => r.kwargs.format ?? null), [null, null, 'number', null, null, null, null], '[-@x] prints the number alone');
+    const para = tree.children.find((n) => n.type === 'paragraph');
+    const two = para.children.findIndex((n) => n.tagname === 'ref' && n.atRefs[0] === 'sec:methods' && para.children.indexOf(n) > 0);
+    assert.equal(para.children[two - 1]?.value?.endsWith(', '), true, 'two keys in one bracket are two references, separated by a comma');
+    const cites = tagged(tree, 'cite');
+    assert.deepEqual(cites.map((c) => c.atRefs), [['fig-river', 'knuth1984'], ['thm-main']], 'a bracket that mixes a label and a work, and a key that is no label of the table, stay citations');
+    assert.equal(tagged(tree, 'a')[0].kwargs.href, '#sec:methods', 'a link to a label follows its renaming');
+    const fig = para.children.findIndex((n) => n.type === 'text' && n.value.endsWith('Fig. '));
+    assert.ok(fig >= 0 && para.children[fig + 1]?.tagname === 'ref', `the author's words beside a reference stand before it: ${JSON.stringify(para.children.map((n) => n.value ?? n.tagname))}`);
+    assert.deepEqual(said, [], `nothing is lost, so nothing is reported: ${JSON.stringify(said)}`);
+    // The table of Pandoc's tree renames nothing, and a citation stays a citation.
+    const plain = convertPandoc(structuredClone(ast), { onDropped: () => {} });
+    assert.equal(tagged(plain, 'section')[0].id, 'sec-methods');
+    assert.equal(tagged(plain, 'ref').length, 0);
+    console.log('PASS: pandoc-import — Quarto: labels renamed, citations of labels are references (#187 items 13, GAP-I1, I7, I9, I12)');
   }
 
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually

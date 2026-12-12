@@ -12486,6 +12486,12 @@ export const INTERCHANGE = deepFreeze({
       "name": "Quarto",
       "extends": "pandoc",
       "reader": "markdown-smart",
+      "labels": {
+        "fig-": "fig:",
+        "tbl-": "tab:",
+        "eq-": "eqn:",
+        "sec-": "sec:",
+      },
       "frames": {
         "import": {
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",
@@ -15175,6 +15181,96 @@ export const INTERCHANGE = deepFreeze({
             },
           },
           "inherited": "pandoc",
+        },
+        {
+          "id": "ref-in-text",
+          "from": "Cite[mode=AuthorInText]",
+          "variant": "each of whose keys is a label",
+          "example": "See @fig-probe here.",
+          "disposition": "maps",
+          "to": "ref",
+          "note": "One `<ref>` for each key, its target renamed by `labels`. Quarto prints \"Figure 1\", as the document's settings make Enscribe print it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "mode",
+                  "op": "=",
+                  "value": "AuthorInText",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-bracketed",
+          "from": "Cite[mode=NormalCitation]",
+          "variant": "each of whose keys is a label",
+          "example": "See [@fig-probe; @tbl-probe] here.",
+          "disposition": "maps",
+          "to": "ref",
+          "note": "One `<ref>` for each key, separated by commas, as Quarto prints several. Words of the author's beside a key stand beside its reference, which prints its own word as well (\"Fig. Figure 1\"; Quarto prints \"Fig. 1\").",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "mode",
+                  "op": "=",
+                  "value": "NormalCitation",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-number",
+          "from": "Cite[mode=SuppressAuthor]",
+          "variant": "each of whose keys is a label",
+          "example": "See figure [-@fig-probe] here.",
+          "disposition": "maps",
+          "to": "ref[format=number]",
+          "note": "Quarto prints the number alone; so does `format=number`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "mode",
+                  "op": "=",
+                  "value": "SuppressAuthor",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "number",
+                },
+              ],
+            },
+          },
         },
       ],
     },

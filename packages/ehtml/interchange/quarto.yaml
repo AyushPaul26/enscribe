@@ -19,6 +19,16 @@ extends: pandoc
 # author's links point at them (notes/specs/interchange.md, "`reader`").
 reader: markdown-smart
 
+# Quarto's label prefixes, and Enscribe's: `fig-river` is written `fig:river`. Every id the import writes,
+# every reference's target and every link to an id is renamed by it; the export reads it the other way
+# ("`labels`"). A kind Quarto names that Enscribe gives no target here yet (thm-, nte-, lst-, …) joins with
+# the rows that make its target.
+labels:
+  'fig-': 'fig:'
+  'tbl-': 'tab:'
+  'eq-': 'eqn:'
+  'sec-': 'sec:'
+
 frames:
   import:
     body: |
@@ -28,4 +38,29 @@ frames:
 
       Charlie delta.
 
-import: []
+import:
+
+  # ── References ─────────────────────────────────────────────────────────────
+  # Quarto reads a citation whose key's prefix is a label as a cross-reference (its filter `resolveRefs`,
+  # Quarto 1.8.27), and looks the key up with its first letter small (`@Fig-x` is `@fig-x`).
+  - id: ref-in-text
+    from: Cite[mode=AuthorInText]
+    variant: each of whose keys is a label
+    example: See @fig-probe here.
+    disposition: maps
+    to: ref
+    note: One `<ref>` for each key, its target renamed by `labels`. Quarto prints "Figure 1", as the document's settings make Enscribe print it.
+  - id: ref-bracketed
+    from: Cite[mode=NormalCitation]
+    variant: each of whose keys is a label
+    example: See [@fig-probe; @tbl-probe] here.
+    disposition: maps
+    to: ref
+    note: One `<ref>` for each key, separated by commas, as Quarto prints several. Words of the author's beside a key stand beside its reference, which prints its own word as well ("Fig. Figure 1"; Quarto prints "Fig. 1").
+  - id: ref-number
+    from: Cite[mode=SuppressAuthor]
+    variant: each of whose keys is a label
+    example: See figure [-@fig-probe] here.
+    disposition: maps
+    to: ref[format=number]
+    note: Quarto prints the number alone; so does `format=number`.

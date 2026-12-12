@@ -57,6 +57,7 @@ import { join } from 'node:path';
 import { SaxesParser } from 'saxes';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, meetsSelector } from '@enscribejs/ehtml/interchange';
+import { DEFAULT_PREFIXES } from '@enscribejs/enscribe/core/ref-prefixes';
 // meetsSelector: the one statement of what each form of a selector tests; the importer tests with it too.
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
@@ -106,6 +107,9 @@ const WORD_RULE_LIST = {
   'jats export hr-type': { to: 'W1', back: 'W1' },
   'jats export hr-md': { to: 'W1', back: 'W1' },
   'jats import xref-bibr': { to: 'W1' },
+  'quarto import ref-in-text': { to: 'W1' },
+  'quarto import ref-bracketed': { to: 'W1' },
+  'quarto import ref-number': { to: 'W1' },
   'jats import xref-fn': { to: 'W1' },
   'jats export meta': { to: 'W2' },
   'jats export article-tag-form': { to: 'W2' },
@@ -912,6 +916,12 @@ function checkPandocTrees(tables) {
   return problems;
 }
 
+/** A table's labels whose Enscribe prefix is not one a <ref> knows (DEFAULT_PREFIXES), as messages. */
+function labelProblems(table) {
+  return Object.entries(table.labels ?? {}).filter(([, ours]) => !Object.hasOwn(DEFAULT_PREFIXES, ours.replace(/:$/, '')))
+    .map(([theirs, ours]) => `${table.format}: the label prefix "${theirs}" is renamed "${ours}", which no <ref> knows`);
+}
+
 // ─── the guard ────────────────────────────────────────────────────────────────
 
 /**
@@ -1141,6 +1151,14 @@ export function run_tests() {
     },
   });
   assert.ok(listProblems.length === 0, `interchange rows: the importer's lists and the import rows disagree: ${listProblems.join('; ')}`);
+
+  // A table's labels name Enscribe prefixes a <ref> knows ("`labels`", notes/specs/interchange.md): the
+  // compiler does not read the engine, so the guard holds them. Shown failing on a false table first.
+  assert.deepEqual(labelProblems({ format: 'probe', labels: { 'fig-': 'fig:', 'zz-': 'zz:' } }), ['probe: the label prefix "zz-" is renamed "zz:", which no <ref> knows'],
+    'interchange rows: the check of labels catches a prefix no <ref> knows');
+  const labelled = Object.values(INTERCHANGE).flatMap(labelProblems);
+  assert.equal(labelled.length, 0, `interchange rows: ${labelled.join('; ')}`);
+  console.log(`interchange rows: the labels of ${Object.values(INTERCHANGE).filter((t) => t.labels).length} table(s) name prefixes a <ref> knows`);
   const unheld = Object.entries(INTERCHANGE).flatMap(([format, t]) => Object.keys(t.choices ?? {}).filter((k) => !CHOICES_HELD.has(`${format} ${k}`)).map((k) => `${format} ${k}`));
   assert.ok(unheld.length === 0, `interchange rows: a declared choice reaches the choice check on no row, so nothing holds its default: ${unheld.join(', ')}`);
   const listedPairs = Object.values(WORD_RULE_LIST).reduce((n, checks) => n + Object.keys(checks).length, 0);

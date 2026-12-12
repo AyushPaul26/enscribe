@@ -628,7 +628,28 @@ const metaItems = (value) => (value?.t === 'MetaList' ? value.c : value ? [value
 /** An entry of the metadata given as blocks (several paragraphs, or a block that is not one), or, where `maps` says, as a map of fields. */
 const givenAsBlocks = (maps) => (n) => metaItems(n.value).some((v) => (v.t === 'MetaBlocks' && (v.c.length > 1 || !isLine(v.c))) || (maps && v.t === 'MetaMap'));
 
+// ─── labels: a format's id prefixes renamed to Enscribe's ("`labels`", notes/specs/interchange.md) ──
+//
+// The table's `labels` are the one statement of the renaming; the code knows no prefix. Only the prefix
+// is renamed, whatever element carries the id, so that a reference and a link reach their target.
+
+let _labels = null; // per run: the labels of the table the input is read by
+/** An id with its format's prefix renamed to Enscribe's; an id with no prefix of the labels as it stands. */
+function renameLabel(id) {
+  for (const [theirs, ours] of Object.entries(_labels ?? {})) if (id.startsWith(theirs)) return ours + id.slice(theirs.length);
+  return id;
+}
+/** A citation key as Quarto looks it up: its first letter small (`@Fig-x` is `@fig-x`). */
+const keyAsLookedUp = (key) => key.charAt(0).toLowerCase() + key.slice(1);
+/** A citation each of whose keys is a label of the table: a reference. */
+const allLabels = (n) => n.c[0].length > 0
+  && n.c[0].every((it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(it.citationId).startsWith(p)));
+
 const CASES = {
+  // The Quarto table (quarto.yaml): a citation of labels is a reference.
+  'ref-in-text': allLabels,
+  'ref-bracketed': allLabels,
+  'ref-number': allLabels,
   'code-block-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
   'raw-block-comment': (n) => onlyComment(n.c[0], n.c[1]),
   'raw-block-math-latex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
@@ -714,7 +735,12 @@ export function loadPandocTables(interchange, cases) {
 const PANDOC_TABLES = loadPandocTables(INTERCHANGE, CASES);
 /** The table of Pandoc's tree, loaded. */
 export const PANDOC_ROWS = PANDOC_TABLES.pandoc;
-export { CASES as PANDOC_CASES };
+/** The cases of the rows given: those of their rows with a `variant`. */
+export const casesFor = (rows) => Object.fromEntries(Object.entries(CASES).filter(([id]) => rows.some((r) => r.id === id && r.variant !== undefined)));
+/** The cases of the table of Pandoc's tree's rows. */
+export const PANDOC_CASES = casesFor(INTERCHANGE.pandoc.import);
+/** Every case the importer has, for every table it loads. */
+export { CASES as IMPORTER_CASES };
 
 // ─── AST → Enscribe mdast ───────────────────────────────────────────────────
 
@@ -866,7 +892,8 @@ const VALUE_OF = {
     if (n.t === 'Figure') return attrOf(n)[0] || figureImages(n)[0]?.c[0][0] || null;
     return ['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table'].includes(n.t) ? attrOf(n)[0] || null : null;
   },
-  href: (n) => (n.t === 'Link' ? n.c[2][0] || null : null),
+  // A link's address; one to an id follows its renaming by the table's labels.
+  href: (n) => (n.t === 'Link' ? (n.c[2][0].startsWith('#') ? `#${renameLabel(n.c[2][0].slice(1))}` : n.c[2][0]) || null : null),
   title: (n) => (n.t === 'Link' ? n.c[2][1] || null : null),
   start: (n) => (n.t === 'OrderedList' ? String(n.c[0][0]) : null),
   // Pandoc's number style, as the list-style word the vocabulary's lists take (LowerRoman → lower-roman).
@@ -887,9 +914,10 @@ function attributesFor(n, taken, element) {
       if (v !== null && v !== '') out[a.name] = v;
     }
   }
-  // A node's id is the id of the element it becomes, whatever row decides.
+  // A node's id is the id of the element it becomes, whatever row decides, renamed by the table's labels.
   const id = VALUE_OF.id(n);
   if (id) out.id = id;
+  if (out.id) out.id = renameLabel(out.id);
   return out;
 }
 
@@ -1098,6 +1126,24 @@ const BUILDERS = {
     const rawArgs = ` ${attrs.style ? `style=${attrs.style} ` : ''}${prefix ? `prefix="${prefix}" ` : ''}${citeItems(n, { written: true, prefixAsAttribute: Boolean(prefix) })}`;
     // A citation holds no content: its words are its items'.
     return { ...makeTag('cite', [], { kwargs }), atRefs: n.c[0].map((it) => it.citationId), rawArgs, content: null };
+  },
+  // A reference: built from a citation each of whose keys is a label, one `<ref>` for each key, its target
+  // the key as Quarto looks it up, renamed by the table's labels; several are separated by commas, as Quarto
+  // prints them. Its `format` is what its rows give it. A reference holds no content: its words are made.
+  // The words an author wrote beside a key (its prefix and suffix) stand beside its reference, mapped as
+  // inlines, so nothing of them is lost ("The Quarto table", notes/specs/interchange.md).
+  ref(n, at, taken, attrs) {
+    const kwargs = attrs.format ? { format: attrs.format } : {};
+    const inLine = { ...at, wrappers: at.wrappers + 1 };
+    return n.c[0].flatMap((it, i) => {
+      const target = renameLabel(keyAsLookedUp(it.citationId));
+      const ref = { ...makeTag('ref', [], { kwargs }), atRefs: [target], rawArgs: ` @${target}${attrs.format ? ` format=${attrs.format}` : ''}`, content: null };
+      const before = it.citationPrefix.length ? [...mapInlines(it.citationPrefix, inLine), text(' ')] : [];
+      const after = mapInlines(it.citationSuffix, inLine);
+      // A suffix that starts with a word stands apart from the reference; one that starts with a comma does not.
+      if (after[0]?.type === 'text' && /^[\p{L}\p{N}]/u.test(after[0].value)) after.unshift(text(' '));
+      return [...(i ? [text(', ')] : []), ...before, ref, ...after];
+    });
   },
   // An abstract: built from the entry's blocks (or its line, as one paragraph), which take rows of
   // their own, as a container's do: a heading in it is a paragraph (`header-nested`).
@@ -1326,6 +1372,7 @@ export function convertPandoc(ast, opts = {}) {
   _paths = opts.paths ?? null;
   _rows = PANDOC_TABLES[opts.table ?? 'pandoc'];
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
+  _labels = INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null;
   try {
     const { head, tail } = mapMeta(ast.meta);
     if (_metaFieldsRow) say(_metaFieldsRow.id, fieldsLine(_metaFieldsRow.message, _metaFields));
@@ -1335,5 +1382,6 @@ export function convertPandoc(ast, opts = {}) {
     _onTaken = null;
     _paths = null;
     _rows = PANDOC_ROWS;
+    _labels = null;
   }
 }
