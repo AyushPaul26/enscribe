@@ -241,12 +241,19 @@ listed once per run, in one line, not once per occurrence. Nothing is left out w
 no report, so no row can say "never report".
 
 **A round trip** (export, then import, for a format that has both) **maps** when the
-same construct comes back and the two documents render byte for byte the same. It is
-judged by the element that comes back and by the render. For a row whose `from` tests
-an attribute or a class, "the same construct" is the same element, rendering the
-same. An attribute the render does not show may stay behind: a `<table md>` comes
-back as a `<table>` written in another form, and renders the same. Then the round
-trip still maps, and the row's `note` says that the attribute does not come back. The
+same construct comes back and the two documents render byte for byte the same. **A
+round trip is judged by the construct that comes back, with what the author typed on
+it, and by the page.** For a row whose `from` tests an attribute or a class, "the same
+construct" is the same element, with that attribute or class, rendering the same: a
+`<note type=editorial>` that comes back as a `<note>` is poorer, though the page never
+showed the type, so its round trip degrades. An attribute that says only how the source
+is written, not what the construct is, may stay behind: a `<table md>` comes back as a
+`<table>` written in another form, and renders the same. Then the round trip still
+maps, and the row's `note` says that the attribute does not come back. What the author
+never typed, and the import computes again as the render does, is not lost by the
+round trip: an equation's number is not in the exported file (the export degrades),
+and the import numbers the equation again (the round trip maps). Both are said where
+the guard, running the row, sees the same construct and the same page come back. The
 round trip is promised only where the mapping is one to one. A many-to-one mapping
 maps on export and degrades on the round trip: `<em>` and `<i>` both export as JATS
 `<italic>`, and `<i>` comes back, a different element. Export reports nothing for it.
@@ -810,9 +817,10 @@ The generator refuses to write the module, naming the file and the row, when:
    `none`; `limit` is on a row that is not `degrades` or `none`; or `limit: reader` is
    in a file with no outside reader;
 9. on an export row: `round-trip` is missing where the format has an import list, or
-   present where it has none; a `none` export does not round-trip `none`; a `degrades`
-   export round-trips `maps`; something comes back and there is no `back`, or nothing
-   does and there is one;
+   present where it has none; a `none` export does not round-trip `none`; something
+   comes back and there is no `back`, or nothing does and there is one (a `degrades`
+   export may round-trip `maps`, where what it loses the import computes again: the
+   guard holds that by running the row, "The four dispositions");
 10. a row with `round-trip: maps` has a `back` that is not its own `from` element;
 11. a row's `frame` is not a frame of its direction, or a frame holds `{example}`
     other than once;
@@ -864,8 +872,9 @@ would be rows nothing runs. It fails, naming the row, when:
   `to: text` leaves an element round exactly the construct's words, or a `none` row's
   words are in the output (an output that is not XML holds nothing);
 - on an export row: `round-trip: maps` and the two documents do not render the same;
-  a `degrades` round trip gives back the row's own element and the two documents
-  render the same; `back` is not in what the import gives back (more often than for
+  a `degrades` round trip gives back the row's own element, with every attribute and
+  class its `from` tests, and the two documents render the same (where an attribute
+  the author typed does not come back, the guard sees the loss); `back` is not in what the import gives back (more often than for
   the bare frame); or a `none` round trip gives the words back;
 - the word rule does not hold for `to` or `back` (below);
 - on an export row whose `from` tests an attribute or a class and whose round trip

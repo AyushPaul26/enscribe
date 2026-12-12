@@ -189,7 +189,15 @@ provoke('`limit: reader` in a file with no outside reader', 8, (f) => { row(f, '
 
 // 9 — export against round trip.
 provoke('a `none` export that round-trips', 9, (f) => { Object.assign(row(f, 'export', 'table'), { 'round-trip': 'degrades', back: 'text' }); }, { row: 'table' });
-provoke('`round-trip: maps` after a `degrades` export', 9, (f) => { row(f, 'export', 'b-keyword')['round-trip'] = 'maps'; }, { row: 'b-keyword' });
+// A `degrades` export may round-trip `maps`: what it loses the import computes again (an equation's
+// number), and the guard holds the claim by running the row (reply 28-4; interchange.md, "The four
+// dispositions"). The compiler admits it.
+{
+  const files = valid();
+  row(files, 'export', 'b-keyword')['round-trip'] = 'maps';
+  const nine = errorsOf(files, VOCAB).filter((e) => e.check === 9 && e.row === 'b-keyword');
+  check('check 9 admits `round-trip: maps` after a `degrades` export', nine.length === 0, nine.map((e) => e.message).join(' | '));
+}
 provoke('`back` on a row that does not come back', 9, (f) => { row(f, 'export', 'table').back = 'table'; }, { row: 'table' });
 provoke('no `round-trip` where the format has an import list', 9, (f) => { delete row(f, 'export', 'b')['round-trip']; }, { row: 'b' });
 
