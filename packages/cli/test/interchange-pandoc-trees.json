@@ -9986,5 +9986,277 @@
     }
    ]
   }
+ },
+ "quarto row cell": {
+  "pandoc": "3.6.3",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "faccc13b8925ab6b289e91b85ad4af627ff4fc4f41dfc3370fcdabde1da7e4dc",
+  "source-sha256": "a36e543b80f67c9e5ca4347cc2a92b563b34145691965f991983709a07e3c0a4",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "CodeBlock",
+     "c": [
+      [
+       "",
+       [
+        "r",
+        "cell"
+       ],
+       [
+        [
+         "options",
+         "setup, echo=FALSE"
+        ]
+       ]
+      ],
+      "x <- 1"
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row code-expression": {
+  "pandoc": "3.6.3",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "faccc13b8925ab6b289e91b85ad4af627ff4fc4f41dfc3370fcdabde1da7e4dc",
+  "source-sha256": "75b6e4fcf3950f7c9e99de19825dce3d820ac83756f098b70c28f8f709899dba",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "mean"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Code",
+       "c": [
+        [
+         "",
+         [],
+         []
+        ],
+        "r mean(x)"
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "here."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row shortcode": {
+  "pandoc": "3.6.3",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "faccc13b8925ab6b289e91b85ad4af627ff4fc4f41dfc3370fcdabde1da7e4dc",
+  "source-sha256": "afd4ea216da75c31214fb4ef4d0150d135784477cbf59bef49460a5e11c2a2bf",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Press"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Span",
+       "c": [
+        [
+         "",
+         [
+          "shortcode"
+         ],
+         []
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "{{<"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "kbd"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Ctrl-C"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": ">}}"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "to"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "stop."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
  }
 }

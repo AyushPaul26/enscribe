@@ -15178,6 +15178,81 @@ export const INTERCHANGE = deepFreeze({
           },
           "inherited": "pandoc",
         },
+        {
+          "id": "cell",
+          "from": "CodeBlock.cell",
+          "example": "```{r setup, echo=FALSE}\nx <- 1\n```",
+          "disposition": "degrades",
+          "to": "code-block.cell[options]",
+          "message": "A code cell is kept as a listing of its code and not run, so what it would print is not on the page.",
+          "limit": "language",
+          "note": "Its `#|` lines and its code are the listing's text, and `options` keeps its header's label and options as written, so that an export writes the cell back. The page shows the code, not `options`. A cell its author hid (`echo: false`) is shown, until running code is designed (#642).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "CodeBlock",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "code-block",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "code-expression",
+          "from": "Code",
+          "variant": "an inline expression, whose text starts with `r` and a space or `#` (knitr's form), or with a language in braces and a space (Quarto's)",
+          "example": "The mean is `r mean(x)` here.",
+          "disposition": "degrades",
+          "to": "inline-code",
+          "message": "An inline expression is kept as code, as typed, and not run, so its value is not on the page.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "inline-code",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "shortcode",
+          "from": "Span.shortcode",
+          "example": "Press {{< kbd Ctrl-C >}} to stop.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A Quarto shortcode is not expanded; it is kept as written.",
+          "limit": "language",
+          "note": "The reader gives a shortcode in running text as a span with the class `shortcode`, holding it as written. Those with an Enscribe form (`include`, `meta`, `var`, `kbd`) are for rows of their own; a shortcode in an address or an attribute is kept as typed, and not reported yet (#642).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [
+                "shortcode",
+              ],
+              "attrs": [],
+            },
+          },
+        },
       ],
     },
   });

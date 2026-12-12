@@ -324,7 +324,7 @@ function shorthandSection(name) {
 
 const DISPOSITION_WORDS = { maps: 'maps', choice: 'maps with a choice', degrades: 'degrades', none: 'does not translate' };
 // How the page names a format in its headings and columns: a format's own word, else its name in capitals.
-const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree" };
+const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree", quarto: 'Quarto' };
 const formatLabel = (format) => FORMAT_LABEL[format] ?? format.toUpperCase();
 const LIMIT_WORDS = { format: (t) => `a limit of ${formatLabel(t.format)}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };
 const isMainRow = (r) => !r.variant && r.selectors.from.classes.length === 0 && r.selectors.from.attrs.length === 0;
@@ -354,9 +354,11 @@ function jatsTarget(name) {
 
 // "What translates" (notes/specs/documentation.md): every row of every table, both directions,
 // generated so that it cannot say more than the table, which the guard holds to the converters.
-// The legend says which converters print a loss from the table: the Pandoc importer does (#187);
+// The legend says which converters print a loss from the table: the Pandoc importer does (#187), for
+// the table of Pandoc's tree and every table that extends it, whose rows it reads (the Quarto table);
 // the JATS converters do not yet (#496, #513). notes/specs/interchange.md, "What running does not check".
 const PRINTS_FROM_TABLE = new Set(['pandoc']);
+const printsFromTable = (format, t) => PRINTS_FROM_TABLE.has(format) || PRINTS_FROM_TABLE.has(t.extends);
 const IMPORT_REGIONS = [
   ['Front matter', ['journal', 'pre', 'title', 'meta']],
   ['Body', ['body', 'html', 'cited']],
@@ -437,7 +439,7 @@ function buildInterchangeEmd() {
     if (t.import?.length) {
       out += `<sub-section | From ${formatLabel(format)} to Enscribe>\n\n`;
       // Before the groups: after the last group's heading it would read as part of that group.
-      out += PRINTS_FROM_TABLE.has(format)
+      out += printsFromTable(format, t)
         ? '"Reported" is how the table says a loss is reported: the importer prints each loss in its row\'s own words, once for each node, or once in the run.\n\n'
         : '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
       for (const [title, frames] of importRegions(format, t)) {

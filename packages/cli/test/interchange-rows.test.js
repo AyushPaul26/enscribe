@@ -61,7 +61,7 @@ import { INTERCHANGE, meetsSelector } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES, isMainRow } from '../src/pandoc-import.js';
+import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES as ALL_CASES, isMainRow } from '../src/pandoc-import.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -917,6 +917,9 @@ function checkPandocTrees(tables) {
 function checkImporterLoad() {
   const rows = INTERCHANGE.pandoc.import;
   const row = (id) => rows.find((r) => r.id === id);
+  // The cases of this table's own rows, as the importer gives each table (loadPandocTables): a case of a
+  // table that extends it (Quarto's) names no row of this one.
+  const PANDOC_CASES = Object.fromEntries(Object.entries(ALL_CASES).filter(([id]) => rows.some((r) => r.id === id)));
   const refuses = (label, table, cases, names) => {
     let message = null;
     try { loadPandocRows(table, cases); } catch (e) { message = e.message; }

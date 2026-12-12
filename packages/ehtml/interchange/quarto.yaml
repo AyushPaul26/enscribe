@@ -31,4 +31,35 @@ frames:
 
       Charlie delta.
 
-import: []
+import:
+  # A code cell (IX-Q2; ruled on #187, 2026-12-10 and 2026-12-12). The reader gives it its language as
+  # its first class, the class `cell`, and its header's label and options in `options`.
+  - id: cell
+    from: CodeBlock.cell
+    example: |-
+      ```{r setup, echo=FALSE}
+      x <- 1
+      ```
+    disposition: degrades
+    to: code-block.cell[options]
+    message: A code cell is kept as a listing of its code and not run, so what it would print is not on the page.
+    limit: language
+    note: >-
+      Its `#|` lines and its code are the listing's text, and `options` keeps its header's label and options as written, so that an export writes the cell back. The page shows the code, not `options`. A cell its author hid (`echo: false`) is shown, until running code is designed (#642).
+  - id: code-expression
+    from: Code
+    variant: >-
+      an inline expression, whose text starts with `r` and a space or `#` (knitr's form), or with a language in braces and a space (Quarto's)
+    example: The mean is `r mean(x)` here.
+    disposition: degrades
+    to: inline-code
+    message: An inline expression is kept as code, as typed, and not run, so its value is not on the page.
+    limit: language
+  - id: shortcode
+    from: Span.shortcode
+    example: Press {{< kbd Ctrl-C >}} to stop.
+    disposition: degrades
+    to: text
+    message: A Quarto shortcode is not expanded; it is kept as written.
+    limit: language
+    note: The reader gives a shortcode in running text as a span with the class `shortcode`, holding it as written. Those with an Enscribe form (`include`, `meta`, `var`, `kbd`) are for rows of their own; a shortcode in an address or an attribute is kept as typed, and not reported yet (#642).

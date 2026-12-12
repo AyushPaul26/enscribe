@@ -655,6 +655,9 @@ const givenAsBlocks = (maps) => (n) => metaItems(n.value).some((v) => (v.t === '
 
 const CASES = {
   'code-block-attributes': (n) => kvs(n).some(([k]) => !vocabularyHas('code-block', k)),
+  // Quarto's (quarto.yaml): inline code a knitr or Jupyter run would replace with its value. Pandoc
+  // reads it as ordinary inline code, so the case reads its text (interchange.md, "The Quarto table").
+  'code-expression': (n) => /^(?:r[ #]|\{[A-Za-z]+\} )/.test(n.c[1]),
   'raw-block-comment': (n) => onlyComment(n.c[0], n.c[1]),
   'raw-block-math-latex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
   'raw-block-math-tex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
