@@ -871,7 +871,15 @@ export function run_tests() {
     assert.deepEqual(alone.said, [], 'and nothing is said');
     const atEnd = emdOf([{ t: 'Para', c: [S('Ends'), SP, S('here.'), { t: 'SoftBreak' }, mark] }, H(1, 'sec:extra', 'Extra'), { t: 'Para', c: [S('More.')] }]);
     assert.equal(atEnd.emd, 'Ends here.\n\n<book-part #app:extra type=appendix | Extra>\n\nMore.\n', `at a paragraph's end, the paragraph keeps its words:\n${atEnd.emd}`);
-    console.log('PASS: pandoc-import — LaTeX: \\appendix by the macro file\'s mark; the headings after it are appendices');
+    // A \subsection after the first \section that follows \appendix is a section of that appendix (the
+    // headings under an appendix, read one level up: the table of Pandoc's tree, #187 part 5b), and the
+    // next \section is the next appendix (reply 32-10; measured on a file of my own with Pandoc 3.10).
+    const sub = emdOf([H(1, 'sec:main', 'Main'), { t: 'Para', c: [S('Text.')] }, { t: 'Para', c: [mark] },
+      H(1, 'sec:proofs', 'Proofs'), { t: 'Para', c: [S('Intro.')] }, H(2, 'sec:first', 'First proof'), { t: 'Para', c: [S('Detail.')] },
+      H(1, '', 'Data'), { t: 'Para', c: [S('More.')] }]);
+    assert.equal(sub.emd, '<section #sec:main | Main>\n\nText.\n\n<book-part #app:proofs type=appendix | Proofs>\n\nIntro.\n\n<section #sec:first | First proof>\n\nDetail.\n\n'
+      + '<book-part type=appendix | Data>\n\nMore.\n', `a \\subsection under an appendix is a section of it:\n${sub.emd}`);
+    console.log('PASS: pandoc-import — LaTeX: \\appendix by the macro file\'s mark; the headings after it are appendices, a \\subsection a section of its appendix');
   }
 
   // ── `link-attributes` does not count the two attributes Pandoc gives a cross-reference of its own
