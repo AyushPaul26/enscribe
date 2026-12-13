@@ -195,6 +195,34 @@ export function run_tests() {
     console.log('PASS: pandoc-import — Quarto: the document\'s settings, and number-sections and toc, in one <config> after <meta> (GAP-I3, I13)');
   }
 
+  // ── The acceptance file (#187, ruling Q6): an invented paper of my own, with one of each construct an
+  //    ordinary Quarto paper uses (`import-readback/quarto/acceptance/paper.qmd`; the read-back guard holds
+  //    its law). Imported by the Quarto table and rendered: every reference resolves, no label shows as
+  //    text, only the labelled equation is numbered, and what is lost is exactly this list, each item with
+  //    the work that removes it. The list only shrinks.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'quarto', 'acceptance');
+    const stored = JSON.parse(readFileSync(join(dir, 'paper.qmd.pandoc.json'), 'utf8'));
+    assert.equal(stored.from, detectFormat('paper.qmd'), 'the acceptance paper is read with the reader for a .qmd');
+    const said = [];
+    const tree = convertPandoc(stored.tree, { table: 'quarto', onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
+    const html = String(file);
+    const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id).message;
+    const STILL_LOST = [
+      [message('pandoc', 'div'), 'the `::: {#refs}` block: where the list of references stands (slice 6, #521)'],
+      [message('pandoc', 'raw-block'), 'the raw `\\appendix`: the sections after it as appendices (part 4)'],
+    ];
+    assert.deepEqual([...said].sort(), STILL_LOST.map(([m]) => m).sort(), `the run reports exactly the losses still owned: ${JSON.stringify(said)}`);
+    const marks = html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [];
+    assert.deepEqual(marks.map((m) => m.split(':')[0]), ['??import'], `one mark on the page, the raw \\appendix's (part 4): ${JSON.stringify(marks)}`);
+    assert.equal(file.messages.length, 0, `rendering it says nothing: ${file.messages.map((m) => m.reason).join(' | ')}`);
+    assert.equal((html.match(/class="ref"/g) ?? []).length, 10, 'all ten references resolve');
+    assert.ok(!/\{#[a-z]+-/.test(html), 'no label shows as text');
+    assert.deepEqual(html.match(/<equation-number>[^<]*/g), ['<equation-number>(1)'], 'only the labelled equation is numbered, as in Quarto');
+    console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, and two losses still owned (slice 6, part 4)');
+  }
+
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
   //    happened"; notes/specs/interchange.md, "Import loss accounting"). The main row of the metadata
   //    takes every entry with no row of its own, and its one line names those entries, in order.
