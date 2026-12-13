@@ -546,7 +546,7 @@ The project is organized as an npm workspace of three packages: **`enscribe`** (
 
 ## Design tensions and accepted tradeoffs
 
-**`enscribe import` via pandoc does not preserve LaTeX cross-references.** Pandoc does not carry LaTeX label/reference commands through structurally, so cross-references in LaTeX or Quarto sources imported through the pandoc bridge arrive as plain text rather than resolvable `<ref>` links. This is a pandoc limitation, not an enscribe one, and is accepted as a known limitation of the import path.
+**What an imported LaTeX reference cannot keep.** Pandoc hands over each LaTeX reference's command and label, and the LaTeX table makes it a `<ref>` that resolves (`notes/specs/interchange.md`, "The LaTeX table"). What stays out is what Enscribe's `<ref>` has no form for, or what Pandoc does not hand over: `\pageref` (an HTML page has no page numbers) and `\nameref`, which Pandoc skips (#647); the capital of `\Cref` (#558); a reference with the author's own words (#502); and the number of one row of an aligned display, which has one number (#541). Each is reported, not lost in silence.
 
 **Shorthand is less readable than plain markdown.** Acknowledged. The shorthand is more readable than HTML and more readable than markdown plus the trailing-attribute extensions that academic markdown flavors require. Where plain markdown suffices, enscribe uses it. The shorthand is reached for only when needed.
 

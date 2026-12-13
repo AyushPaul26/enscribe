@@ -11,9 +11,9 @@
 // handled). It runs WITHOUT --citeproc so `Cite` nodes keep their keys, which we
 // map to `<cite @key>` and back with the document's .bib file as `<library>`.
 //
-// Deliberately lossy where pandoc is: vanilla pandoc does not preserve LaTeX
-// \label/\ref cross-references structurally, so those arrive as plain links or
-// text (a documented limitation), not Enscribe `<ref>`s.
+// A file of a format with conventions of its own is read by that format's table, which extends the table
+// of Pandoc's tree (notes/specs/interchange.md, "Which table reads a file"): Quarto's labels and
+// cross-references; LaTeX's \label and \ref, its numbering by environment, its theorems and proofs.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';

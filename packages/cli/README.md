@@ -169,9 +169,14 @@ id, only labelled equations, figures and tables are numbered, and references pri
 Quarto's words ("Figure 1"). Citations resolve from the files the document's
 `bibliography` field names: each is written as a `<library src>` naming the file
 (with `--emd`, at a path from the folder the `.emd` is written to), and a named
-file that does not exist is said once. Honest limitation: pandoc does not preserve LaTeX
-`\label`/`\ref` cross-references structurally, so those arrive as plain
-links/text rather than Enscribe `<ref>`s.
+file that does not exist is said once. A `.tex` is read with LaTeX's own conventions,
+from the LaTeX table: each `\label` is renamed by the element it names (`eq:newton`
+on an equation is `eqn:newton`); `\ref`, `\eqref`, `\autoref` and `\cref` become
+references, `\ref` printing the number after the word the author typed; displays are
+numbered as LaTeX numbers them, by environment; theorems and proofs keep their kind,
+label and title; and an article's sections are numbered. LaTeX's typesetting commands
+are not carried, and each loss is reported; the page "What translates" lists every
+row.
 
 ### Help and version
 

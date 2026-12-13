@@ -153,8 +153,9 @@ Format is detected from the extension (.tex .qmd .md .docx .rst .adoc .org …).
 A .qmd or .Rmd is read with Quarto's conventions: cross-references (@fig-x),
 labels, and numbering only what carries a label.
 Citations resolve from the bibliography files the document's bibliography field
-names (a file it does not name is not read). LaTeX \\label/\\ref cross-references are not
-preserved by pandoc and arrive as plain links/text.
+names (a file it does not name is not read). A .tex is read with LaTeX's conventions:
+\\label and \\ref, \\eqref, \\autoref and \\cref as references, displays numbered
+by environment, theorems and proofs; what is lost is reported in plain words.
 `;
 
 const LOWER_HELP = `enscribe lower — rewrite a document to a shorter authoring form
