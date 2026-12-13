@@ -1636,6 +1636,10 @@
     {
       "bare": "\\",
       "tagname": "table"
+    },
+    {
+      "bare": "https://x, www.x, name@host, in text",
+      "tagname": "a"
     }
   ]
 }

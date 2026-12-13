@@ -100,7 +100,9 @@ Anchor — a hyperlink to another resource (external URL, internal fragment, fil
 See <a https://example.com/docs | the documentation>.
 ```
 
-The first argument is the URL; the pipe content is the link text. Bare markdown `[text](url)` is **not** an enscribe idiom — it renders as literal text. (A bare URL or email on its own still autolinks to `<a>` via remark-gfm.)
+The first argument is the URL; the pipe content is the link text. Bare markdown `[text](url)` is **not** an enscribe idiom — it renders as literal text.
+
+**An address typed in text is a link.** A web address (`https://…`, `www.…`) or an email address standing in a sentence is an `<a>` that shows the address as typed; a backslash before its `:`, its `.` after `www` or its `@` keeps it as words (`notes/specs/idioms.md`, "An address in text is a link"). A link's words hold no link: an address typed inside an `<a>`'s words is words, so `<a https://example.com | https://example.com>` is one link.
 
 **Explicit form.**
 
