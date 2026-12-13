@@ -527,7 +527,7 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   whose `from` selectors do not exclude each other, tie. Where the two cases cannot both
   hold, the converter may name the rows together in one *decider* instead: a function
   in its code, named by the ids of the rows it decides between
-  (`raw-block-math-latex raw-block-appendix`), that says for a node which one of them
+  (`raw-block-math-tex raw-block-appendix-tex`), that says for a node which one of them
   holds, or none. It is those rows' case: a row a decider names has no case of its own
   (its test was moved into the decider, not copied), and a node meets at most one of
   them, the one the decider names, where that row's `from` matches the node. So rows
@@ -542,9 +542,9 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   decider's rows, its other rows map it (its kind's main row, where no other deciding
   row is met), and a loss mark at its place and a line in the run name the decider,
   its answer and its rows. It never takes one of them quietly. The table of Pandoc's
-  tree has two deciders, for `\appendix` ("The table of Pandoc's tree"):
-  `raw-block-math-latex` with `raw-block-appendix`, and `header-nested` with
-  `header-appendix`.
+  tree has three deciders, for `\appendix` ("The table of Pandoc's tree"):
+  `raw-block-math-tex` with `raw-block-appendix-tex`, `raw-block-math-latex` with
+  `raw-block-appendix-latex`, and `header-nested` with `header-appendix`.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image, a table's cells and
@@ -789,11 +789,13 @@ are kept.
   A heading in a cell is such a block, so `header-nested` does not name a table cell. A
   table's caption is its `caption`, its words; markup in it, or more than one block, is
   `table-caption-markup`'s.
-- **`\appendix`.** LaTeX's `\appendix`, written on a line of its own in Markdown, is a
-  raw LaTeX block (`RawBlock[format=latex]`), which Pandoc hands over as it stands.
-  Standing in the flow of the document, it makes each first-level heading after it an
-  appendix, as LaTeX does. `raw-block-appendix` maps the command to the appendices; the
-  command itself stands nowhere, since the headings after it build them.
+- **`\appendix`.** LaTeX's `\appendix` in Markdown is a raw TeX block, which Pandoc
+  hands over as it stands: written on a line of its own or in a `{=tex}` block, of
+  format `tex`; in a `{=latex}` block, of format `latex`. Each format has its row,
+  `raw-block-appendix-tex` and `raw-block-appendix-latex` (ruled 2026-12-12). Standing
+  in the flow of the document, the command makes each first-level heading after it an
+  appendix, as LaTeX does. Its row maps it to the appendices; the command itself stands
+  nowhere, since the headings after it build them.
   `header-appendix` makes such a heading an `<appendix>` (a `book-part` of type
   `appendix`) with the heading's id, and what follows it, its sub-sections included, is
   the appendix's, up to the next first-level heading. With section numbers, the
@@ -803,13 +805,13 @@ are kept.
   blocks, in the order of the document, sets it on every block it walks after the
   command, including the blocks inside a fenced block (`::: …`), which stays in the flow;
   a command inside one counts for every block after it, as in LaTeX. Each new row is decided together
-  with the row its case would otherwise tie with ("Cases decided together"): a raw LaTeX
-  block holds one equation environment (`raw-block-math-latex`) or only `\appendix`; and
+  with the row its case would otherwise tie with ("Cases decided together"): a raw TeX
+  block of either format holds one equation environment (`raw-block-math-tex`,
+  `raw-block-math-latex`) or only `\appendix`; and
   a heading inside a block quote, a list item, a definition, a note or an abstract is
   `header-nested`'s paragraph even after `\appendix`, since an appendix is made only from
   a heading in the flow of the document. For the same reason, a `\appendix` inside such a
-  container is not the command but raw content (`raw-block`), and so is one written as a
-  `{=tex}` block (#187, ruled 2026-12-12).
+  container is not the command but raw content (`raw-block`) (#187, ruled 2026-12-12).
 - **What a figure takes in.** A figure is built from its first image, which gives it its
   `src`, its `width` and its description (as `alt`) and takes no row, and from its
   caption, which is the figure's
