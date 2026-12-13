@@ -15,6 +15,7 @@ import { keepAddressAsTyped } from '@enscribejs/enscribe/interpreter/handlers/a'
 import { MATH_ENVIRONMENTS, DEFAULT_MATH_ENVIRONMENT, displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theorem';
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
+import { KNOWN_CITATION_STYLES, DEFAULT_CITATION_STYLE } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
@@ -89,8 +90,9 @@ const CASES = {
   'ref-unresolved': (n, at) => at.doc.refWords(n) === null,
   // A reference whose target's form in LaTeX carries no number of LaTeX's, the render's (latexNumbers).
   'ref-words': (n, at) => {
-    const target = at.doc.refWords(n) === null ? null : at.doc.targetOf(String(n.atRefs?.[0] ?? n.kwargs?.target ?? ''));
-    return target !== null && !latexNumbers(target, at);
+    if (at.doc.refWords(n) === null) return false;
+    const target = at.doc.targetOf(String(n.atRefs?.[0] ?? n.kwargs?.target ?? ''));
+    return target === null || !latexNumbers(target, at);
   },
   // Whether the render numbered it: the one decision (numbering.js), read from the render's own run.
   'display-math-numbered': (n, at) => at.doc.numbered(n),
@@ -382,7 +384,7 @@ const FORM_OF = {
   latex: { 'display-math': latexDisplay, ref: latexReference, ...Object.fromEntries([...THEOREM_PREFIXES.keys()].map((kind) => [kind, latexTheorem])) },
 };
 /** What the forms of a format need in the file's preamble, from what they used (`doc.preamble`). */
-const PREAMBLE_OF = { latex: (environments) => theoremPreamble(environments) };
+const PREAMBLE_OF = { latex: (needs) => latexPreamble(needs) };
 /** What a raw node of a format holds: a construct in the format's own form; a comment in its spelling; any other node's text as typed. */
 function rawForm(n, format, inline, at) {
   if (n.type === 'enscribeTag' && FORM_OF[format]?.[n.tagname]) return FORM_OF[format][n.tagname](n, at);
@@ -428,18 +430,37 @@ function latexDisplay(n, at) {
   const label = numbered && n.id ? String(n.id) : null;
   const mark = label ? `\\label{${latexLabel(label)}}` : null;
   const env = MATH_ENVIRONMENTS.get(word);
+  if (ENVIRONMENT_PACKAGE[word]) at.doc.preamble.add(`package:${ENVIRONMENT_PACKAGE[word]}`);
   if (!env?.latexNumbers) {
     // A word the table does not hold renders an error block, which the render's run has said.
     const inner = env ? `\\begin{${word}}\n${body}\n\\end{${word}}` : body;
     return numbered ? { text: `\\begin{equation}\n${markRow({ text: inner, sep: '' }, mark, true)}\n\\end{equation}`, label } : { text: `\\[\n${inner}\n\\]` };
   }
   if (!numbered) return { text: word === DEFAULT_MATH_ENVIRONMENT ? `\\[\n${body}\n\\]` : `\\begin{${word}*}\n${body}\n\\end{${word}*}` };
-  // `equation` numbers its one row; every other environment LaTeX numbers numbers each row.
+  // `equation` numbers its one row; every other environment LaTeX numbers numbers each row. The row
+  // that carries the number (and the label) is the last one with words that its author left numbered;
+  // where the author marked every one (`\\notag`), LaTeX would print no number, where the page prints
+  // one, so the mark leaves the last row with words.
   const rows = word === DEFAULT_MATH_ENVIRONMENT ? [{ text: body, sep: '' }] : rowsOf(body);
-  const last = rows.findLastIndex((r) => r.text.trim() !== '');
-  const marked = rows.map((r, i) => markRow(r, i === last ? mark : /\\(nonumber|notag)(?![A-Za-z])/.test(r.text) ? null : '\\nonumber', i === 0)).join('');
+  const hasWords = (r) => withoutComments(r.text).trim() !== '';
+  const unnumbered = (r) => UNNUMBERED_ROW.test(withoutComments(r.text));
+  let last = rows.findLastIndex((r) => hasWords(r) && !unnumbered(r));
+  if (last < 0) {
+    last = rows.findLastIndex(hasWords);
+    if (last >= 0) rows[last] = { ...rows[last], text: rows[last].text.replace(new RegExp(`\\s*${UNNUMBERED_ROW.source}`, 'g'), '') };
+  }
+  const marked = rows.map((r, i) => markRow(r, i === last ? mark : unnumbered(r) ? null : '\\nonumber', i === 0)).join('');
   return { text: `\\begin{${word}}\n${marked}\n\\end{${word}}`, label };
 }
+
+/** An author's mark that a row of an environment LaTeX numbers row by row takes no number. */
+const UNNUMBERED_ROW = /\\(?:nonumber|notag)(?![A-Za-z])/;
+/** A body of TeX with its comments taken out (a `%` that is not escaped, to the line's end). */
+const withoutComments = (tex) => tex.replace(/(^|[^\\])%.*$/gm, '$1');
+/** The package of LaTeX's that holds an environment the template's amsmath does not (mathtools'). */
+const ENVIRONMENT_PACKAGE = { dcases: 'mathtools', rcases: 'mathtools' };
+/** The packages a preamble loads, in the order it loads them. */
+const PACKAGE_ORDER = ['mathtools', 'amsthm'];
 
 /**
  * A theorem, lemma, corollary, proposition, definition, example or remark in LaTeX (interchange.md, "A
@@ -452,6 +473,7 @@ function latexTheorem(n, at) {
   const kind = n.tagname;
   const numbered = kind !== 'proof' && at.doc.numbered(n);
   const env = kind === 'proof' ? 'proof' : numbered ? kind : `${kind}*`;
+  at.doc.preamble.add('package:amsthm');
   if (AMSTHM_STYLE[kind]) at.doc.preamble.add(env);
   const label = numbered && n.id ? String(n.id) : null;
   const given = n.kwargs?.name != null && String(n.kwargs.name) !== '' ? String(n.kwargs.name) : null;
@@ -499,7 +521,18 @@ function latexNumbers(target, at) {
   if (target.type !== 'enscribeTag' || !at.doc.numbered(target)) return false;
   if (target.tagname === 'display-math' || AMSTHM_STYLE[target.tagname]) return true;
   const kind = at.doc.rows.take(target, { ...at, inline: false, inMeta: false })?.deciding?.selectors.to?.name;
-  return (kind === 'Figure' || kind === 'Table') && frameParts(target).hasCaption;
+  return (kind === 'Figure' || (kind === 'Table' && !tableUnread(target, at))) && frameParts(target).hasCaption;
+}
+
+/**
+ * Whether the render could not read a table, and shows the reason in place of its rows (an error of
+ * its own, or a dataset its loader cannot read): the table builder then writes its caption alone.
+ */
+function tableUnread(n, at) {
+  if (at.doc.renderedError(n)) return true;
+  const rendered = at.doc.rendered(n) ?? n;
+  const cells = tableCells(n, rendered, at);
+  return !cells.grid && !cells.carried && readTableData(rendered, { assetsDir: at.doc.folder }).error !== undefined;
 }
 
 /**
@@ -513,15 +546,31 @@ function writeChoices(tree, table, doc) {
   for (const key of doc.choices) {
     const choice = table.choices[key];
     let option = choice.default;
-    const value = choice.follows === undefined ? undefined : doc.config?.get(choice.follows);
-    if (value !== undefined && value !== null && String(value) !== '') {
-      option = Object.entries(choice.options).find(([, o]) => o.for.includes(String(value)))?.[0];
+    if (choice.follows !== undefined) {
+      // The render's value: the document's, where the render accepts it (it says a value it does not,
+      // and takes its default), else its default.
+      const setting = RENDER_SETTINGS[choice.follows];
+      const given = doc.config?.get(choice.follows);
+      const value = given !== undefined && given !== null && setting.accepts.has(String(given)) ? String(given) : setting.default;
+      option = Object.entries(choice.options).find(([, o]) => o.for.includes(value))?.[0];
       if (!option) {
         doc.onDropped?.(choice.message);
         option = choice.unmatched;
       }
     }
     writeOption(tree, choice.options[option]);
+  }
+}
+
+/** The settings of the render a choice can follow: the values it accepts, and its default. */
+const RENDER_SETTINGS = { 'citation-style': { accepts: KNOWN_CITATION_STYLES, default: DEFAULT_CITATION_STYLE } };
+// A choice follows a setting the render has, and its default is the option for the render's default.
+for (const table of Object.values(INTERCHANGE)) {
+  for (const [key, choice] of Object.entries(table.choices ?? {})) {
+    if (choice.follows === undefined) continue;
+    const setting = RENDER_SETTINGS[choice.follows];
+    if (!setting) throw new Error(`pandoc-export: the ${table.name} table's choice ${key} follows ${choice.follows}, a setting the exporter does not know (RENDER_SETTINGS)`);
+    if (!choice.options[choice.default].for.includes(setting.default)) throw new Error(`pandoc-export: the ${table.name} table's choice ${key} has the default ${choice.default}, which is not for the render's default ${choice.follows}, ${setting.default}`);
   }
 }
 
@@ -548,13 +597,15 @@ for (const [kind, style] of Object.entries(AMSTHM_STYLE)) {
 }
 
 /**
- * The preamble of a LaTeX file that uses these environments (`theorem`, `theorem*`, …): amsthm, then
- * each environment in its style, on the counter the render numbers its kind on (numbering.js: theorem,
- * lemma, corollary and proposition share one), with the word the page prints (theorem.js). A counter's
- * own environment is declared where another that shares it is used.
+ * The preamble of a LaTeX file, from what its forms used (`package:<name>`, an environment's name):
+ * the packages, then each theorem environment in its style, on the counter the render numbers its kind
+ * on (numbering.js: theorem, lemma, corollary and proposition share one), with the word the page prints
+ * (theorem.js). A counter's own environment is declared where another that shares it is used.
  */
-function theoremPreamble(environments) {
-  const lines = ['\\usepackage{amsthm}'];
+function latexPreamble(environments) {
+  const packages = PACKAGE_ORDER.filter((p) => environments.has(`package:${p}`));
+  for (const need of environments) if (need.startsWith('package:') && !PACKAGE_ORDER.includes(need.slice(8))) throw new Error(`pandoc-export: the package ${need.slice(8)} has no place in PACKAGE_ORDER`);
+  const lines = packages.map((p) => `\\usepackage{${p}}`);
   for (const style of AMSTHM_STYLES) {
     const declared = [];
     for (const kind of KINDS_OF_STYLE[style]) {
@@ -1336,10 +1387,18 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     targetOf(id) {
       if (!this.ids) {
         this.ids = new Map();
+        // A node's children and content, and the cells of a table as the gate read them (`_parsedCells`).
         const walk = (x) => {
           if (!x || typeof x !== 'object') return;
+          if (Array.isArray(x)) { for (const y of x) walk(y); return; }
           if (x.type === 'enscribeTag' && x.id && !this.ids.has(String(x.id))) this.ids.set(String(x.id), x);
-          for (const k of ['children', 'content']) if (Array.isArray(x[k])) for (const c of x[k]) walk(c);
+          for (const k of ['children', 'content']) if (Array.isArray(x[k])) walk(x[k]);
+          if (x._parsedCells) walkCells(x._parsedCells);
+        };
+        const walkCells = (x) => {
+          if (!x || typeof x !== 'object') return;
+          if (x.type) { walk(x); return; }
+          for (const v of Object.values(x)) walkCells(v);
         };
         walk(canonical);
       }

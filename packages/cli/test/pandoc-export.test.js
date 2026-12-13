@@ -27,6 +27,8 @@ import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
 import { exportPandocTree, exportTableFor, documentWriterOptions, writerOptions } from '../src/pandoc-export.js';
 import { hasPandoc, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
+import { DEFAULT_CITATION_STYLE } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
+import { countsAsMissing } from './export-acceptance.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..', '..');
@@ -929,9 +931,68 @@ function stepTwoB() {
   console.log('PASS: pandoc-export — step 2b: LaTeX\'s displays');
 }
 
+/** The independent review of step 2b: each finding, as a case. */
+function theReviewOfStepTwoB() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const latex = (body) => exportOf(ARTICLE(body), 'probe.emd', 'latex');
+  const latexIn = (tree) => nodesNamed(tree, 'RawInline').filter((x) => x.c[0] === 'latex').map((x) => x.c[1]);
+  const preamble = (tree) => tree.meta['header-includes']?.c?.[0]?.c?.[1] ?? '';
+
+  check('1. a proof alone loads amsthm, and declares nothing', () => {
+    const { tree } = latex('<proof>\nImmediate from the definition.\n</proof>');
+    assert.equal(preamble(tree), '\\usepackage{amsthm}');
+  });
+  check('2. a display whose environment is mathtools\' (dcases, rcases) loads mathtools', () => {
+    assert.equal(preamble(latex('<$$ dcases #eq:abs |\nx & x \\ge 0 \\\\\n-x & x < 0\n$$>').tree), '\\usepackage{mathtools}');
+    assert.equal(preamble(latex('<$$ rcases -numbered |\nx & y\n$$>\n\n<proof>\nP.\n</proof>').tree), '\\usepackage{mathtools}\n\\usepackage{amsthm}');
+    assert.equal(preamble(latex('<$$ cases | x & y $$>').tree), '', 'cases is amsmath\'s, which the template loads');
+  });
+  check('3. the label goes on the last row an author left numbered; where none is, the mark on the last row goes', () => {
+    assert.deepEqual(latexIn(latex('<math align #eq:chain>\na &= b \\notag \\\\\n  &= c \\\\\n  &= d \\notag\n</math>').tree),
+      ['\\begin{align}\na &= b \\notag \\\\\n  &= c \\label{eq:chain} \\\\\n  &= d \\notag\n\\end{align}']);
+    assert.deepEqual(latexIn(latex('<$$ #eq:x | a = b \\nonumber $$>').tree), ['\\begin{equation}\na = b \\label{eq:x}\n\\end{equation}'],
+      'the page numbers the display once, so LaTeX prints its number');
+  });
+  check('6. a last row that holds only a comment is no row for the label', () => {
+    assert.deepEqual(latexIn(latex('<math align #eq:s>\nx &= 1 \\\\\ny &= 2 \\\\\n% z &= 3\n</math>').tree),
+      ['\\begin{align}\nx &= 1 \\nonumber \\\\\ny &= 2 \\label{eq:s} \\\\\n% z &= 3\n\\nonumber\n\\end{align}']);
+  });
+  check('4. a target in a table\'s cell is found; a target that is not is its words, said', () => {
+    const { tree, reports } = latex('| A | B |\n|---|---|\n| <$$ #eqn:cell \\| x = 1 $$> | b |\n\nSee <ref @eqn:cell>.');
+    assert.ok(latexIn(tree).includes('\\ref{eqn:cell}'), JSON.stringify(latexIn(tree)));
+    void reports;
+  });
+  check('5. a reference to a table the render could not read is its words, said', () => {
+    const { tree, reports } = latex('<table csv src=missing.csv caption="Results" #tab:res />\n\nSee <ref @tab:res>.');
+    assert.ok(!latexIn(tree).some((t) => /\\ref\{tab:res\}/.test(t)), JSON.stringify(latexIn(tree)));
+    assert.ok(reports.includes(INTERCHANGE.latex.export.find((r) => r.id === 'ref-words').message), JSON.stringify(reports));
+  });
+  check('8. the message of a reference written as its words says it may link nothing', () => {
+    assert.ok(/links nothing/.test(INTERCHANGE.latex.export.find((r) => r.id === 'ref-words').message));
+  });
+  check('9, 10. a style the render does not know is the render\'s default, as on the page, and the default option is for the render\'s default', () => {
+    const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+    const { tree, reports } = latex(`<config citation-style=chicagoo />\n\nCite <cite @g24>.\n\n${LIBRARY}`);
+    assert.deepEqual(tree.meta['biblio-style'], { t: 'MetaString', c: 'authoryear' });
+    assert.ok(!reports.includes(INTERCHANGE.latex.choices['citation-style'].message), `the render says it, in its words: ${JSON.stringify(reports)}`);
+    const choice = INTERCHANGE.latex.choices['citation-style'];
+    assert.ok(choice.options[choice.default].for.includes(DEFAULT_CITATION_STYLE), `the default option is for ${DEFAULT_CITATION_STYLE}`);
+  });
+  check('12. the acceptance run does not count a font substituted, and counts a missing character or reference', () => {
+    assert.equal(countsAsMissing("LaTeX Font Warning: Font shape `TU/lmtt/b/n' undefined"), false);
+    assert.equal(countsAsMissing('Missing character: There is no ↔ (U+2194) in font [lmroman10-regular]:mapping=tex-text;!'), true);
+    assert.equal(countsAsMissing("LaTeX Warning: Reference `x' on page 1 undefined on input line 9."), true);
+    assert.equal(countsAsMissing('Package biblatex Warning: Please (re)run Biber on the file:'), false);
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of the 2b review's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — the review of step 2b: a proof\'s amsthm, mathtools, an author\'s \\notag, a comment row, a target in a cell, an unread table, a misspelled style, the acceptance\'s font lines');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

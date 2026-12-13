@@ -16384,7 +16384,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro>.",
           "disposition": "degrades",
           "to": "RawInline[format=latex]",
-          "message": "A cross-reference to a target LaTeX does not number as the page does is written as a link holding the words Enscribe prints for it (`\\hyperref`): LaTeX does not keep it up to date.",
+          "message": "A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\\hyperref`) unless it links nothing: LaTeX does not keep them up to date.",
           "limit": "format",
           "back": "a",
           "round-trip": "degrades",
@@ -16576,7 +16576,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "RawInline[format=latex]",
           "back": "display-math",
           "round-trip": "degrades",
-          "note": "Written inside `equation`, or inside `\\[ … \\]` where the render does not number it: LaTeX has no display of that name. It comes back as display math that holds the environment, without its word.",
+          "note": "Written inside `equation`, or inside `\\[ … \\]` where the render does not number it: LaTeX has no display of that name (`dcases` and `rcases` load mathtools). It comes back as display math that holds the environment, without its word. A word Enscribe does not hold, which the render says it does not accept, is written as the body alone.",
           "frame": "body",
           "selectors": {
             "from": {

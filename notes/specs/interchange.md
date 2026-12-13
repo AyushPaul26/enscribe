@@ -258,7 +258,9 @@ paper.emd
   after the first is one the page leaves empty, and it is written as nothing.
 - **LaTeX's own forms** (step 2b). Where LaTeX has a form for what a construct is and
   Pandoc's tree has no node for it, LaTeX's table writes the form as raw LaTeX, which
-  Pandoc's writer writes as it stands. They are the forms LaTeX's import rows read
+  Pandoc's writer writes as it stands: the row names the raw node (`RawInline[format=latex]`),
+  and how LaTeX spells the construct is the exporter's, keyed by the format and the
+  element (`FORM_OF`), as how a kind of node is built is a builder's. They are the forms LaTeX's import rows read
   ("The LaTeX table"), so what goes out comes back. The export writes what a thing is,
   never commands that imitate the page's look ("LaTeX mixes semantics and typesetting.
   Enscribe does not.", Ariel, 2026-12-12).
@@ -267,9 +269,12 @@ paper.emd
     the end of its last row; one the render does not number is Pandoc's `\[ … \]`, or
     its environment starred (`align*`), and its id, if it has one, is an anchor before
     it, as for any node whose form holds no id. An environment LaTeX numbers row by
-    row, which the page numbers once (#541), has `\nonumber` on each row but the last:
-    LaTeX prints the page's one number, and LaTeX's import reads one numbered display
-    back ("The LaTeX table"). A word that is no display of LaTeX's (`cases`, a matrix)
+    row, which the page numbers once (#541), has `\nonumber` on each row but the one that
+    carries the number and the label: the last row with words (a comment is none) that
+    its author left numbered; where the author marked every row (`\notag`), the mark
+    leaves the last, since the page prints a number. LaTeX prints the page's one number,
+    and LaTeX's import reads one numbered display back ("The LaTeX table"). A word whose
+    environment is mathtools' (`dcases`, `rcases`) loads mathtools in the preamble. A word that is no display of LaTeX's (`cases`, a matrix)
     is written inside `equation`, or inside `\[ … \]`, and comes back as display math
     that holds it, without its word. In the table of Pandoc's tree, a display's
     environment is handed over as the render hands it to KaTeX, in the form that
@@ -278,8 +283,10 @@ paper.emd
   - **A theorem, lemma, corollary, proposition, definition, example or remark** is
     amsthm's environment of its name, its `name` the environment's title and its id its
     `\label`; a proof is amsthm's `proof`, whose title replaces the word "Proof", so its
-    title is the head the render composes, "Proof (name)" (the vocabulary's suffix), which
-    LaTeX's import reads back as the name. The environments the
+    title is the head the vocabulary gives a named proof, "Proof (name)" (the render shows
+    the name on a numbered proof only, #637), which LaTeX's import reads back as the name.
+    The preamble loads amsthm where the document has one of them, a proof alone
+    included. The environments the
     document uses are declared in its preamble (`header-includes`, which loads amsthm)
     as the render counts them (its counters and its words, read from the engine):
     theorem, lemma, corollary and proposition on one counter, definition, example and
@@ -297,8 +304,9 @@ paper.emd
     composer (`FORMAT_TEXT`, through `referenceAroundNumber`), and LaTeX's `\ref{id}`
     for the number, so LaTeX keeps it right. A reference to any other target (one the
     render does not number; a section, whose numbering is a setting, which is not
-    written; a figure with no caption; a box) is its words linked to the id
-    (`\hyperref`), which its row says LaTeX does not keep up to date. A reference that
+    written; a figure with no caption; a table the render could not read; a box; a
+    target the export cannot find) is its words linked to the id (`\hyperref`), which its
+    row says LaTeX does not keep up to date. A reference that
     links nothing (`-link`) is `\ref*`, which prints the number and links nothing, or
     its words alone. An id is written
     as the `\label` of the form that takes one, spelled as Pandoc's LaTeX writer
@@ -771,7 +779,8 @@ The value used comes from three places, in this order:
    table declares is rejected;
 3. for a choice that follows a setting of the document (`follows`, the setting's
    name), the option whose `for` lists the setting's value in the document, or, where
-   the document sets none, the render's value;
+   the document sets none or the render does not accept the one it sets (the render
+   says so, and takes its default), the render's value;
 4. the table's default.
 
 A choice that follows a setting holds what the format makes of the author's own
