@@ -1223,6 +1223,25 @@ export:
     back: code-block
     round-trip: maps
     note: "The code is read from its file."
+  - id: code-block-options
+    from: code-block.cell[options]
+    example: |-
+      Alpha.
+
+      <code-block r .cell options="setup, echo=FALSE">
+      x <- 1
+      </code-block>
+
+      Bravo.
+    disposition: maps
+    to: CodeBlock.cell[options]
+    back: code-block
+    round-trip: maps
+    note: >-
+      A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the
+      attribute `options`. Read back through this table, `options` does not come back: only the Quarto
+      table's `cell` keeps it, and the page does not show it. Writing the cell back as a Quarto cell
+      (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).
   - id: code-block
     from: code-block
     example: |-

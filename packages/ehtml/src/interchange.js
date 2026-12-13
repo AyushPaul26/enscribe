@@ -10767,6 +10767,48 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "code-block-options",
+          "from": "code-block.cell[options]",
+          "example": "Alpha.\n\n<code-block r .cell options=\"setup, echo=FALSE\">\nx <- 1\n</code-block>\n\nBravo.",
+          "disposition": "maps",
+          "to": "CodeBlock.cell[options]",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it, and the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "code-block",
           "from": "code-block",
           "example": "Alpha.\n\n<code-block python>\nprint(\"hello, world\")\nprint(2)\n</code-block>\n\nBravo.",
@@ -18895,6 +18937,49 @@ export const INTERCHANGE = deepFreeze({
               "name": "CodeBlock",
               "classes": [],
               "attrs": [],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "code-block-options",
+          "from": "code-block.cell[options]",
+          "example": "Alpha.\n\n<code-block r .cell options=\"setup, echo=FALSE\">\nx <- 1\n</code-block>\n\nBravo.",
+          "disposition": "maps",
+          "to": "CodeBlock.cell[options]",
+          "back": "code-block",
+          "round-trip": "maps",
+          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it, and the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
             },
             "back": {
               "name": "code-block",
