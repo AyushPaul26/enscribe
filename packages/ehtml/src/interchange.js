@@ -16353,7 +16353,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "example",
           "from": "example",
-          "example": "<example #exm:even | The sum of two even integers is even.>",
+          "example": "<example #ex:even | The sum of two even integers is even.>",
           "disposition": "maps",
           "to": "RawBlock[format=latex]",
           "back": "example",
@@ -16627,8 +16627,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "RawInline[format=latex]",
           "back": "ref",
-          "round-trip": "maps",
-          "note": "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<ref format=number>`, which prints the same.",
+          "round-trip": "degrades",
+          "note": "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<ref format=number>`: the page reads the same, but the link holds only the number. The import does not take the word back into the reference (ruled 2026-12-13).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16774,12 +16774,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "display-math-numbered",
           "from": "display-math",
           "variant": "numbered by the render",
-          "example": "Alpha.\n\n<$$ #eq:sum | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "example": "Alpha.\n\n<$$ #eqn:sum | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
           "disposition": "maps",
           "to": "RawInline[format=latex]",
           "back": "display-math",
           "round-trip": "maps",
-          "note": "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541).",
+          "note": "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541); they come back in the display's text, and the page is the same. An id with another prefix than the display's own (`#eq:sum`) is written as it stands and comes back renamed by its target (`eqn:sum`, `labels: target`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16848,7 +16848,7 @@ export const INTERCHANGE = deepFreeze({
           "id": "display-math-inner",
           "from": "display-math[environment]",
           "variant": "whose word is no display of LaTeX's (cases, a matrix)",
-          "example": "<$$ cases #eq:sign |\n1 & x > 0 \\\\\n0 & x \\le 0\n$$>",
+          "example": "<$$ cases #eqn:sign |\n1 & x > 0 \\\\\n0 & x \\le 0\n$$>",
           "disposition": "maps",
           "to": "RawInline[format=latex]",
           "back": "display-math",
@@ -20721,6 +20721,464 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "latex-corollary",
+          "from": "Div.corollary",
+          "example": "\\newtheorem{corollary}[theorem]{Corollary}\n\\begin{corollary}[Even]\\label{cor:e}\n$a = a$.\n\\end{corollary}",
+          "disposition": "maps",
+          "to": "corollary[id][name]",
+          "note": "The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proposition",
+          "from": "Div.proposition",
+          "example": "\\newtheorem{proposition}[theorem]{Proposition}\n\\begin{proposition}[Even]\\label{prop:e}\n$a = a$.\n\\end{proposition}",
+          "disposition": "maps",
+          "to": "proposition[id][name]",
+          "note": "The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-example",
+          "from": "Div.example",
+          "example": "\\theoremstyle{definition}\n\\newtheorem{example}{Example}\n\\begin{example}[Even]\\label{exm:e}\nA word.\n\\end{example}",
+          "disposition": "maps",
+          "to": "example[id][name]",
+          "note": "The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-remark",
+          "from": "Div.remark",
+          "example": "\\theoremstyle{remark}\n\\newtheorem{remark}{Remark}\n\\begin{remark}[Even]\\label{rem:e}\nA word.\n\\end{remark}",
+          "disposition": "maps",
+          "to": "remark[id][name]",
+          "note": "The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-corollary-title",
+          "from": "Div.corollary",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\newtheorem{corollary}[theorem]{Corollary}\n\\begin{corollary}[Bound on $x$]\\label{cor:eb}\n$a = a$.\n\\end{corollary}",
+          "disposition": "degrades",
+          "to": "corollary[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proposition-title",
+          "from": "Div.proposition",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\newtheorem{proposition}[theorem]{Proposition}\n\\begin{proposition}[Bound on $x$]\\label{prop:eb}\n$a = a$.\n\\end{proposition}",
+          "disposition": "degrades",
+          "to": "proposition[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-example-title",
+          "from": "Div.example",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\theoremstyle{definition}\n\\newtheorem{example}{Example}\n\\begin{example}[Bound on $x$]\\label{exm:eb}\nA word.\n\\end{example}",
+          "disposition": "degrades",
+          "to": "example[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-remark-title",
+          "from": "Div.remark",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\theoremstyle{remark}\n\\newtheorem{remark}{Remark}\n\\begin{remark}[Bound on $x$]\\label{rem:eb}\nA word.\n\\end{remark}",
+          "disposition": "degrades",
+          "to": "remark[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-theorem-starred",
+          "from": "Div.theorem",
+          "variant": "starred, which LaTeX does not number (`\\begin{theorem*}`)",
+          "example": "\\newtheorem*{theorem*}{Theorem}\n\\begin{theorem*}\nA word.\n\\end{theorem*}",
+          "disposition": "maps",
+          "to": "theorem[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-lemma-starred",
+          "from": "Div.lemma",
+          "variant": "starred, which LaTeX does not number (`\\begin{lemma*}`)",
+          "example": "\\newtheorem*{lemma*}{Lemma}\n\\begin{lemma*}\nA word.\n\\end{lemma*}",
+          "disposition": "maps",
+          "to": "lemma[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-corollary-starred",
+          "from": "Div.corollary",
+          "variant": "starred, which LaTeX does not number (`\\begin{corollary*}`)",
+          "example": "\\newtheorem*{corollary*}{Corollary}\n\\begin{corollary*}\nA word.\n\\end{corollary*}",
+          "disposition": "maps",
+          "to": "corollary[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proposition-starred",
+          "from": "Div.proposition",
+          "variant": "starred, which LaTeX does not number (`\\begin{proposition*}`)",
+          "example": "\\newtheorem*{proposition*}{Proposition}\n\\begin{proposition*}\nA word.\n\\end{proposition*}",
+          "disposition": "maps",
+          "to": "proposition[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-definition-starred",
+          "from": "Div.definition",
+          "variant": "starred, which LaTeX does not number (`\\begin{definition*}`)",
+          "example": "\\theoremstyle{definition}\n\\newtheorem*{definition*}{Definition}\n\\begin{definition*}\nA word.\n\\end{definition*}",
+          "disposition": "maps",
+          "to": "definition[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-example-starred",
+          "from": "Div.example",
+          "variant": "starred, which LaTeX does not number (`\\begin{example*}`)",
+          "example": "\\theoremstyle{definition}\n\\newtheorem*{example*}{Example}\n\\begin{example*}\nA word.\n\\end{example*}",
+          "disposition": "maps",
+          "to": "example[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-remark-starred",
+          "from": "Div.remark",
+          "variant": "starred, which LaTeX does not number (`\\begin{remark*}`)",
+          "example": "\\theoremstyle{remark}\n\\newtheorem*{remark*}{Remark}\n\\begin{remark*}\nA word.\n\\end{remark*}",
+          "disposition": "maps",
+          "to": "remark[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "latex-proof",
           "from": "Div.proof",
           "example": "\\begin{proof}[Of the claim]\nTrivial.\n\\end{proof}",
@@ -20917,6 +21375,66 @@ export const INTERCHANGE = deepFreeze({
               "name": "MacroAlreadyDefined",
               "classes": [],
               "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-maketitle",
+          "from": "SkippedContent[command=\\maketitle]",
+          "frame": "plain",
+          "example": "\\title{A Probe}\n\\maketitle",
+          "disposition": "maps",
+          "to": "title",
+          "note": "Typesetting whose meaning Enscribe carries (ruled 2026-12-13). The page prints the document's title, authors and date at its head, from `<meta>`; nothing is said.",
+          "selectors": {
+            "from": {
+              "name": "SkippedContent",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "command",
+                  "op": "=",
+                  "value": "\\maketitle",
+                },
+              ],
+            },
+            "to": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-tableofcontents",
+          "from": "SkippedContent[command=\\tableofcontents]",
+          "frame": "plain",
+          "example": "\\tableofcontents",
+          "disposition": "maps",
+          "to": "config[toc=true]",
+          "note": "The author asked for a table of contents; the document's `<config>` sets `toc`, as Quarto's `toc: true` does on import, and the page shows one. Nothing is said.",
+          "selectors": {
+            "from": {
+              "name": "SkippedContent",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "command",
+                  "op": "=",
+                  "value": "\\tableofcontents",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "toc",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
             },
           },
         },
