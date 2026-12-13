@@ -809,9 +809,9 @@ are read by it.
   `table_attributes` extension), and the table of Pandoc's tree keeps a table's id. Any
   other attribute written there (Quarto's `tbl-colwidths`) is the table's too, and
   `table-attributes` reports it as not kept.
-- **Front matter.** `number-sections` and `toc` are the settings of the same name, in
-  the document's `<config>`. A key with no row of its own is reported as the table of
-  Pandoc's tree reports one.
+- **Front matter.** `number-sections` and `toc` are the settings of the same name, with
+  the author's value (`toc: false` is `toc=false`), in the document's `<config>`. A key
+  with no row of its own is reported as the table of Pandoc's tree reports one.
 
 ### The checks, when the tables are compiled
 
