@@ -7806,7 +7806,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "row header-appendix-3": {
@@ -7928,7 +7929,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "row header-appendix-4": {
@@ -8074,7 +8076,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "row header-appendix-deep": {
@@ -8237,7 +8240,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "row header-unnumbered": {
@@ -16563,7 +16567,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-lem": {
@@ -16666,7 +16671,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-cor": {
@@ -16748,7 +16754,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-prp": {
@@ -16870,7 +16877,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-def": {
@@ -16978,7 +16986,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-exm": {
@@ -17086,7 +17095,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-rem": {
@@ -17208,7 +17218,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-prf": {
@@ -17311,7 +17322,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-proof": {
@@ -17409,7 +17421,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-remark": {
@@ -17512,7 +17525,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-thm-title": {
@@ -17625,7 +17639,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-lem-title": {
@@ -17738,7 +17753,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-cor-title": {
@@ -17851,7 +17867,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-prp-title": {
@@ -17964,7 +17981,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-def-title": {
@@ -18077,7 +18095,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-exm-title": {
@@ -18190,7 +18209,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-rem-title": {
@@ -18303,7 +18323,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-prf-title": {
@@ -18416,7 +18437,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-proof-title": {
@@ -18531,7 +18553,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-remark-title": {
@@ -18646,7 +18669,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-cnj": {
@@ -18737,7 +18761,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-exr": {
@@ -18821,7 +18846,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-alg": {
@@ -18905,7 +18931,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-sol": {
@@ -18982,7 +19009,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-solution": {
@@ -19061,7 +19089,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-thm-attributes": {
@@ -19161,7 +19190,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-lem-attributes": {
@@ -19261,7 +19291,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-cor-attributes": {
@@ -19361,7 +19392,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-prp-attributes": {
@@ -19461,7 +19493,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-def-attributes": {
@@ -19561,7 +19594,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-exm-attributes": {
@@ -19661,7 +19695,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-rem-attributes": {
@@ -19761,7 +19796,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-prf-attributes": {
@@ -19861,7 +19897,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-proof-attributes": {
@@ -19962,7 +19999,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "quarto row quarto-remark-attributes": {
@@ -20063,7 +20101,8 @@
       }
      ]
     }
-   ]
+   ],
+   "log": []
   }
  },
  "latex export comment": {
