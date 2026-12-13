@@ -165,8 +165,42 @@ const READER_FORM = /^[A-Za-z0-9_./-]+(?:[+-][A-Za-z0-9_]+)*$/;
 const FILE_KEYS = new Set(['format', 'name', 'extends', 'reader', 'labels', 'frames', 'choices', 'export-note', 'export', 'import']);
 const ROW_FIELDS = {
   export: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'back', 'round-trip', 'vocabulary']),
-  import: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'word']),
+  import: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'word', 'macro']),
 };
+/**
+ * A line of the macro file ("The macro file", interchange.md): the definition of one command whose body
+ * sets one reserved label. The command's name, and the body, are read from it.
+ */
+const MACRO_HEAD = /^\\(?:re)?newcommand\{\\([A-Za-z@]+)\}(?:\[[1-9]\])?\{/;
+const RESERVED_LABEL = /\\label\{(enscribe:[^{}]+)\}/g;
+/** Where the group opened at `open` closes: the index of its `}`, or -1 when its braces do not balance. */
+function groupEnd(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '\\') { i++; continue; }
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+/**
+ * The command a macro line defines and the reserved label its body sets, or why it is not one: one line,
+ * with no space round it and no `%`, defining one command whose body is one balanced group, with nothing
+ * after it, that sets one label beginning `enscribe:`.
+ */
+export function macroLineOf(line) {
+  if (typeof line !== 'string' || /[\r\n]/.test(line)) return { problem: 'is not one line' };
+  if (line !== line.trim()) return { problem: 'has space round it' };
+  if (line.includes('%')) return { problem: 'holds a %, which comments out the rest of its line' };
+  const m = MACRO_HEAD.exec(line);
+  if (!m) return { problem: 'is not the definition of one command (\\newcommand or \\renewcommand)' };
+  const close = groupEnd(line, m[0].length - 1);
+  if (close === -1) return { problem: 'has a body whose braces do not balance' };
+  if (close !== line.length - 1) return { problem: 'has something after its body (one line defines one command)' };
+  const labels = [...line.slice(m[0].length, close).matchAll(RESERVED_LABEL)].map((x) => x[1]);
+  if (labels.length !== 1) return { problem: `sets ${labels.length} labels beginning "enscribe:", not one` };
+  return { command: `\\${m[1]}`, label: labels[0] };
+}
 const REQUIRED = ['id', 'from', 'example', 'disposition'];
 const VALUES = {
   disposition: ['maps', 'choice', 'degrades', 'none'],
@@ -290,6 +324,25 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
         }));
       }
     }
+  }
+
+  // 14 — the macro file: each line one row's, beside it; only in a file with a reader; the label the
+  // line sets is the id its row's `from` tests; no command defined by two lines.
+  const defined = new Map();
+  for (const r of (Array.isArray(src.import) ? src.import : [])) {
+    if (!isObject(r) || r.macro === undefined) continue;
+    const name = rowName(r, 0);
+    if (src.reader === undefined) { err(14, '"macro" is in a file with no "reader": no Pandoc reader reads it before the document', name); continue; }
+    const line = macroLineOf(r.macro);
+    if (line.problem) { err(14, `"macro" ${line.problem}`, name); continue; }
+    let id = null;
+    try {
+      const sel = parseSelector(r.from);
+      if (sel.name === 'Span') id = sel.attrs.find((a) => a.name === 'id' && a.op === '=')?.value ?? null;
+    } catch { /* check 1 says it */ }
+    if (id !== line.label) err(14, `"macro" sets the label ${line.label}, and the row's "from" is not the span of that id (Span[id=${line.label}])`, name);
+    if (defined.has(line.command)) err(14, `"macro" defines ${line.command}, which the row ${defined.get(line.command)} defines too`, name);
+    else defined.set(line.command, name);
   }
 
   // 11 — frames.
