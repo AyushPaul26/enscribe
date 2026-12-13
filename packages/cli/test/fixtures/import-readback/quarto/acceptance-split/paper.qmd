@@ -1,0 +1,18 @@
+---
+title: Otters at night, in three files
+bibliography: refs.bib
+number-sections: true
+---
+
+# Introduction {#sec-intro}
+
+Otters fish at night [@otter2020]. The methods are in @sec-methods and the results in @sec-results.
+
+{{< include _methods.qmd >}}
+
+{{< include _results.qmd >}}
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

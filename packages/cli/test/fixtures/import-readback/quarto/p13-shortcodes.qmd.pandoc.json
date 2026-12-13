@@ -1,8 +1,11 @@
 {
  "pandoc": "3.10",
  "from": "quarto.lua-smart",
- "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
+ "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
  "source-sha256": "50e3a9b2bd4af901f6440f7c7d010a2c14780f102c2e57ccd47423b5cacdb7cb",
+ "included-sha256": {
+  "_part.qmd": "54ebfa6eed6ef6ece7eb04cd152b52053e76dbad4e83a00ee3ffe583ffea7812"
+ },
  "tree": {
   "pandoc-api-version": [
    1,
@@ -93,46 +96,133 @@
     ]
    },
    {
+    "t": "Header",
+    "c": [
+     2,
+     [
+      "sec-part",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Included"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "part"
+      }
+     ]
+    ]
+   },
+   {
     "t": "Para",
     "c": [
      {
-      "t": "Span",
+      "t": "Str",
+      "c": "Text"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "from"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "included"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "file,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "InlineMath"
+       },
+       "x"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "citation-like"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
       "c": [
        [
-        "",
-        [
-         "shortcode"
-        ],
-        []
+        {
+         "citationId": "sec-part",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
        ],
        [
         {
          "t": "Str",
-         "c": "{{<"
-        },
-        {
-         "t": "Space"
-        },
-        {
-         "t": "Str",
-         "c": "include"
-        },
-        {
-         "t": "Space"
-        },
-        {
-         "t": "Str",
-         "c": "_part.qmd"
-        },
-        {
-         "t": "Space"
-        },
-        {
-         "t": "Str",
-         "c": ">}}"
+         "c": "@sec-part"
         }
        ]
       ]
+     },
+     {
+      "t": "Str",
+      "c": "."
      }
     ]
    },

@@ -1,0 +1,6 @@
+---
+title: From the part
+author: Part Author
+---
+
+Words of the part.

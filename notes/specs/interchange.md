@@ -1452,6 +1452,52 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   as written: an escaped shortcode in code or mathematics keeps its escape.
 - **What it leaves alone.** A file with no cell and no shortcode gives exactly the tree
   `markdown-smart` gives; the read-back guard's stored trees are made with the reader.
+- **Included files** (#665). Before anything else reads the text, the reader pastes in
+  each file a line `{{< include f >}}` names, as Quarto does: Quarto pastes the text before
+  anything reads it. Measured with Quarto 1.11.9 (2026-12-13), and done the same way:
+  1. **The line** starts with the shortcode and ends with `>}}`, with spaces around it
+     allowed, one space after `{{<` and any number before `>}}` (`{{< include _part.qmd >}}`;
+     the path may be quoted). With two spaces after `{{<` Quarto stops on an invalid
+     shortcode; here the line stays a shortcode, kept as typed. The file is pasted flush
+     left wherever the line stands: inside a fenced code block or a cell, and on a line of
+     its own indented under a list item, where the pasted text ends the list. A line with a
+     list marker or `>` before the shortcode is not such a line: it stays a shortcode, kept
+     as typed, and the shortcode's row says it is not expanded. **What follows the
+     shortcode on the line** (`{{< include _a.qmd >}} {{< include _b.qmd >}}`, or words) is
+     not kept, as Quarto keeps none of it: the file is pasted, and the run says what was
+     not kept: "include: the rest of the line after the include of `_a.qmd` is not kept:
+     `{{< include _b.qmd >}}`".
+  2. **A path** is read from the main file's folder, inside an included file too, and so
+     is a path that starts with `/`; `.` and `..` in it are folded.
+  3. **An included file may include another.** A file already in the chain of includes is
+     a loop: the line stays as typed, and the run says, in `<include>`'s words (#630),
+     "include: cycle detected — the include is skipped: `a.qmd → b.qmd → a.qmd`". (Quarto
+     1.11.9 crashes there.)
+  4. **A file that is not there, or cannot be read** (a folder, a file that is not UTF-8
+     text): the line stays as typed, the rest of the document imports, and the run says
+     why: "include: could not load `_gone.qmd`: no such file". (Quarto stops.) A byte-order
+     mark at the start of a file is dropped, and a Windows line ending is read as a line
+     ending, as Pandoc reads its own input.
+  5. **A picture** in an included file keeps its path as written, read from the main
+     file's folder, as Quarto reads it: found or not found as in Quarto, and a picture not
+     found is said as any missing picture is.
+  6. **Front matter** at the top of an included file is merged into the document's, as
+     Pandoc merges a metadata block it meets in the text, which gives Quarto's result. The
+     run says once, naming the file, that it was merged, when Pandoc reads it as one: a
+     `---` line followed by a line that is not blank and closed by a `---` or `...` line,
+     at the start of the document or after a blank line, and not inside a code block.
+
+  The import gives **one document**: the run says once which files it came from and that
+  the split is not kept. **The cap**: at most 64 includes are pasted into one document (a
+  file pasted twice counts twice); past that, a line stays as typed and the run says once
+  that the cap was reached. The reader reads the files and writes none. It keeps no map of
+  the pasted lines, so a warning of Pandoc's names a line of the joined text, not of the
+  file the line came from. A stored tree (the read-back guard's) of a file that includes
+  others holds the hash of each, so an edit to an included file makes it stale. Keeping
+  the split (each file a `.emd` of its own, joined by `<include src>`) is an issue of its
+  own (#673). R Markdown's child document, a chunk with `child=` in its header, is knitr's
+  and not read here: it is a cell like any other, kept as an empty listing with its
+  option (#674).
 
 It needs the Pandoc features Quarto's own reader needs (a custom reader that takes
 extensions, and `pandoc.read` given text under a name), as the project's Pandoc, 3.10, has them. What the reader

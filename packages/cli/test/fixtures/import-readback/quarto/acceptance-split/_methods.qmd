@@ -1,0 +1,7 @@
+# Methods {#sec-methods}
+
+We watched the river from dusk to dawn, as @sec-intro explains [@badger2019].
+
+$$
+r = c / t
+$$ {#eq-rate}
