@@ -46,7 +46,9 @@ const EXT_TO_FORMAT = {
  */
 export const PANDOC_WRITERS = Object.freeze({
   quarto: Object.freeze({ writer: 'markdown', options: Object.freeze(['-s']), extension: 'qmd' }),
-  latex: Object.freeze({ writer: 'latex', options: Object.freeze(['-s']), extension: 'tex' }),
+  // A document that cites: biblatex's citations, which Pandoc's LaTeX reader reads back, in its
+  // author-year style, the form of Enscribe's default style (interchange.md, "The formats").
+  latex: Object.freeze({ writer: 'latex', options: Object.freeze(['-s']), extension: 'tex', citations: Object.freeze(['--biblatex', '--metadata=biblio-style:authoryear']) }),
 });
 
 /**

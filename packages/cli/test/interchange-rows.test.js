@@ -79,6 +79,7 @@ const WORD_RULE_REASONS = {
   W4: 'the Enscribe tree keeps a section flat, so the body of the section the shape becomes is not inside it',
   W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI, or as a file of its own)',
   W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
+  W7: 'its words are written in a file of their own beside the output (a library\'s entries, in the BibTeX file the metadata names)',
 };
 const WORD_RULE_LIST = {
   'jats export a-bare': { to: 'W1', back: 'W1' },
@@ -163,6 +164,16 @@ const WORD_RULE_LIST = {
   'pandoc export svg-border': { to: 'W5' },
   'pandoc export svg-bare': { to: 'W5', back: 'W5' },
   'pandoc export svg-uncaptioned': { to: 'W5', back: 'W5' },
+  // A citation, a list of references and a library (#536, step 2a).
+  'pandoc export cite': { to: 'W1', back: 'W1' },
+  'pandoc export cite-narrative': { to: 'W1', back: 'W1' },
+  'pandoc export cite-suppress-author': { to: 'W1', back: 'W1' },
+  'pandoc export bibliography': { to: 'W1', back: 'W1' },
+  'pandoc export data': { to: 'W7', back: 'W7' },
+  'pandoc export library': { to: 'W7', back: 'W7' },
+  'pandoc export library-converted': { to: 'W7', back: 'W7' },
+  'latex export bibliography': { to: 'W1' },
+  'latex export bibliography-not-last': { to: 'W1' },
   'pandoc import horizontal-rule': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
 };
@@ -180,7 +191,7 @@ let countingPairs = true; // false while the false rows run: they are not rows o
 // attribute no row says anything about fails, and nothing an author writes is left out of the rows in
 // silence. The list only shrinks: a name a row now covers, or one the vocabulary no longer declares, fails.
 const ATTRIBUTE_REASONS = {
-  A1: 'read by the exporter itself: what the element is built from (a link\'s address, a code\'s language, a figure\'s picture, a table\'s rows, an opaque frame\'s caption), or the document\'s class',
+  A1: 'read by the exporter itself: what the element is built from (a link\'s address, a code\'s language, a figure\'s picture, a table\'s rows, an opaque frame\'s caption, a citation\'s items, a library\'s text), or the document\'s class',
   A2: 'lifted by the gate into a child element, which takes rows of its own',
   A3: 'named in the message of its element\'s main row',
   A4: 'its element is left out whole, by a `none` row that reports it',
@@ -192,13 +203,14 @@ const ATTRIBUTE_REASONS = {
 const ATTRIBUTES_WITHOUT_ROW = {
   'a.href': 'A1', 'fig.src': 'A1', 'fig.alt': 'A1', 'fig.width': 'A1', 'code.language': 'A1',
   'svg.width': 'A1', 'svg.height': 'A1', 'svg.viewBox': 'A1', 'svg.caption': 'A1',
-  'table.format': 'A1', 'table.headers': 'A1', 'table.parse-text': 'A1', 'table.parse-columns': 'A1', 'table.src': 'A1', 'table.caption': 'A1', 'diagram.engine': 'A1', 'ref.format': 'A1', 'meta.type': 'A1',
+  'table.format': 'A1', 'table.headers': 'A1', 'table.parse-text': 'A1', 'table.parse-columns': 'A1', 'table.src': 'A1', 'table.caption': 'A1',
+  'cite.keys': 'A1', 'cite.page': 'A1', 'cite.chapter': 'A1', 'cite.section': 'A1', 'cite.prefix': 'A1', 'cite.suffix': 'A1', 'library.format': 'A1', 'library.src': 'A1', 'diagram.engine': 'A1', 'ref.format': 'A1', 'meta.type': 'A1',
   'aside.title': 'A2', 'aside.caption': 'A2', 'fig.caption': 'A2', 'frame.title': 'A2', 'frame.caption': 'A2', 'minipage.title': 'A2', 'minipage.caption': 'A2', 'author.name': 'A2', 'author.affiliation': 'A2', 'author.orcid': 'A2', 'author.email': 'A2',
   'abbr.title': 'A3', 'lost.what': 'A3', 'lost.line': 'A3', 'aside.numbered': 'A3', 'aside.border': 'A3', 'frame.numbered': 'A3', 'frame.border': 'A3', 'theorem.numbered': 'A3', 'lemma.numbered': 'A3', 'corollary.numbered': 'A3', 'proposition.numbered': 'A3', 'definition.numbered': 'A3', 'example.numbered': 'A3', 'remark.numbered': 'A3', 'proof.numbered': 'A3', 'details.open': 'A3', 'diagram.caption': 'A3',
   'config.notes': 'A4', 'editor.name': 'A4', 'editor.affiliation': 'A4', 'editor.orcid': 'A4', 'editor.email': 'A4', 'editor.role': 'A4', 'item.src': 'A4', 'nav-group.title': 'A4', 'license.href': 'A4', 'dataset.format': 'A4',
   'bib-entry.type': 'A5', 'note-list.type': 'A5',
-  'bibliography.style': 'A6', 'bibliography.sort': 'A6', 'bibliography.type': 'A6', 'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'cite.keys': 'A6', 'cite.page': 'A6', 'cite.chapter': 'A6', 'cite.section': 'A6', 'cite.prefix': 'A6', 'cite.suffix': 'A6', 'cite.style': 'A6', 'library.format': 'A6', 'library.src': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
-  'ref.preview': 'A7', 'ref.title': 'A7', 'table.type': 'A7',
+  'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
+  'ref.preview': 'A7', 'ref.title': 'A7', 'table.type': 'A7', 'bibliography.style': 'A7', 'bibliography.sort': 'A7', 'bibliography.type': 'A7',
   'display-math.numbered': 'A8', 'fig.numbered': 'A8', 'svg.numbered': 'A8', 'table.numbered': 'A8',
 };
 
@@ -989,7 +1001,10 @@ function pandocExportRun(table, row, example, dir) {
   let tree = null;
   let error = null;
   try {
-    ({ tree } = exportPandocTree(readFileSync(probe, 'utf8'), probe, { table: table.format, outDir: dir, onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) }));
+    let library;
+    ({ tree, library } = exportPandocTree(readFileSync(probe, 'utf8'), probe, { table: table.format, outDir: dir, onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) }));
+    // The library's BibTeX file, beside the probe, as the command writes it beside its output.
+    if (library !== null) writeFileSync(join(dir, 'probe.bib'), library);
   } catch (e) { error = e; }
   let back = null;
   if (tree) {

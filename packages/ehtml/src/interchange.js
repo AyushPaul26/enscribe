@@ -14844,34 +14844,79 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "bibliography",
-          "from": "bibliography",
-          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "id": "cite-narrative",
+          "from": "cite[style=narrative]",
+          "example": "As <cite @goodall2024 style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
-          "to": "Div[id=refs]",
-          "back": "bibliography",
+          "to": "Cite[mode=AuthorInText]",
+          "back": "cite",
           "round-trip": "maps",
-          "note": "Pandoc places the list of references in the block whose id is `refs`.",
           "frame": "body",
           "selectors": {
             "from": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
+              "name": "cite",
               "classes": [],
               "attrs": [
                 {
-                  "name": "id",
+                  "name": "style",
                   "op": "=",
-                  "value": "refs",
+                  "value": "narrative",
+                },
+              ],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "mode",
+                  "op": "=",
+                  "value": "AuthorInText",
                 },
               ],
             },
             "back": {
-              "name": "bibliography",
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "cite-suppress-author",
+          "from": "cite[style=suppress-author]",
+          "example": "As Goodall showed <cite @goodall2024 style=suppress-author>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite[mode=SuppressAuthor]",
+          "back": "cite",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "style",
+                  "op": "=",
+                  "value": "suppress-author",
+                },
+              ],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "mode",
+                  "op": "=",
+                  "value": "SuppressAuthor",
+                },
+              ],
+            },
+            "back": {
+              "name": "cite",
               "classes": [],
               "attrs": [],
             },
@@ -14950,6 +14995,45 @@ export const INTERCHANGE = deepFreeze({
           "to": "Meta[key=bibliography]",
           "back": "library",
           "round-trip": "maps",
+          "note": "Its entries are written, as typed, in the BibTeX file beside the output that the metadata names.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "bibliography",
+                },
+              ],
+            },
+            "back": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "library-converted",
+          "from": "library",
+          "variant": "in a format other than BibTeX",
+          "example": "Alpha <cite @smith2020>.\n\n<data>\n<library ris>\nTY  - JOUR\nID  - smith2020\nAU  - Smith, Ann\nTI  - On Cells\nPY  - 2020\nER  - \n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Meta[key=bibliography]",
+          "message": "A library in another format is written in BibTeX, converted by the engine's reader (citation-js): a field may be named otherwise, or left out.",
+          "limit": "format",
+          "back": "library",
+          "round-trip": "maps",
+          "note": "It comes back as a library in BibTeX: the format word says how the library is written, not what it is.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15973,6 +16057,99 @@ export const INTERCHANGE = deepFreeze({
               "name": "table",
               "classes": [],
               "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "bibliography",
+          "from": "bibliography",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=biblio-title]",
+          "round-trip": "none",
+          "note": "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. Pandoc's LaTeX reader reads no `\\printbibliography`: the list does not come back, and the page adds one at the end.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "biblio-title",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "bibliography-auto",
+          "from": "bibliography",
+          "variant": "added by the page at the end of a document that cites and places no list",
+          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=biblio-title]",
+          "back": "bibliography",
+          "round-trip": "maps",
+          "note": "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. Pandoc's LaTeX reader reads no `\\printbibliography`, and the page adds its own list again.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "biblio-title",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "bibliography-not-last",
+          "from": "bibliography",
+          "variant": "with more of the document after it",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\nAlpha bravo.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Meta[key=biblio-title]",
+          "message": "The list of references is printed by biblatex at the end of the document, after what follows it in Enscribe.",
+          "limit": "format",
+          "round-trip": "none",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "biblio-title",
+                },
+              ],
             },
           },
         },
@@ -23542,14 +23719,92 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "cite-narrative",
+          "from": "cite[style=narrative]",
+          "example": "As <cite @goodall2024 style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite[mode=AuthorInText]",
+          "back": "cite",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "style",
+                  "op": "=",
+                  "value": "narrative",
+                },
+              ],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "mode",
+                  "op": "=",
+                  "value": "AuthorInText",
+                },
+              ],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "cite-suppress-author",
+          "from": "cite[style=suppress-author]",
+          "example": "As Goodall showed <cite @goodall2024 style=suppress-author>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite[mode=SuppressAuthor]",
+          "back": "cite",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "style",
+                  "op": "=",
+                  "value": "suppress-author",
+                },
+              ],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "mode",
+                  "op": "=",
+                  "value": "SuppressAuthor",
+                },
+              ],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "bibliography",
           "from": "bibliography",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Div[id=refs]",
-          "back": "bibliography",
-          "round-trip": "maps",
-          "note": "Pandoc places the list of references in the block whose id is `refs`.",
+          "back": "section",
+          "round-trip": "degrades",
+          "note": "Pandoc places the list of references in the block whose id is `refs`; the block holds the heading the page gives the list. The importer keeps no `refs` block: the heading comes back as an unnumbered section, and the page adds the list at the end.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -23565,6 +23820,41 @@ export const INTERCHANGE = deepFreeze({
                   "name": "id",
                   "op": "=",
                   "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "bibliography-auto",
+          "from": "bibliography",
+          "variant": "added by the page at the end of a document that cites and places no list",
+          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=reference-section-title]",
+          "back": "bibliography",
+          "round-trip": "maps",
+          "note": "The format's tool adds the list where the page adds it, at the end, under the heading the metadata names (the page's). It comes back as the page's own list.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
                 },
               ],
             },
@@ -23645,6 +23935,44 @@ export const INTERCHANGE = deepFreeze({
           "to": "Meta[key=bibliography]",
           "back": "library",
           "round-trip": "maps",
+          "note": "Its entries are written, as typed, in the BibTeX file beside the output that the metadata names.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "bibliography",
+                },
+              ],
+            },
+            "back": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "library-converted",
+          "from": "library",
+          "variant": "in a format other than BibTeX",
+          "example": "Alpha <cite @smith2020>.\n\n<data>\n<library ris>\nTY  - JOUR\nID  - smith2020\nAU  - Smith, Ann\nTI  - On Cells\nPY  - 2020\nER  - \n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Meta[key=bibliography]",
+          "message": "A library in another format is written in BibTeX, converted by the engine's reader (citation-js): a field may be named otherwise, or left out.",
+          "limit": "format",
+          "back": "library",
+          "round-trip": "maps",
+          "note": "It comes back as a library in BibTeX: the format word says how the library is written, not what it is.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -32200,14 +32528,94 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "cite-narrative",
+          "from": "cite[style=narrative]",
+          "example": "As <cite @goodall2024 style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite[mode=AuthorInText]",
+          "back": "cite",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "style",
+                  "op": "=",
+                  "value": "narrative",
+                },
+              ],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "mode",
+                  "op": "=",
+                  "value": "AuthorInText",
+                },
+              ],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "cite-suppress-author",
+          "from": "cite[style=suppress-author]",
+          "example": "As Goodall showed <cite @goodall2024 style=suppress-author>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite[mode=SuppressAuthor]",
+          "back": "cite",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "style",
+                  "op": "=",
+                  "value": "suppress-author",
+                },
+              ],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "mode",
+                  "op": "=",
+                  "value": "SuppressAuthor",
+                },
+              ],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "bibliography",
           "from": "bibliography",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Div[id=refs]",
-          "back": "bibliography",
-          "round-trip": "maps",
-          "note": "Pandoc places the list of references in the block whose id is `refs`.",
+          "back": "section",
+          "round-trip": "degrades",
+          "note": "Pandoc places the list of references in the block whose id is `refs`; the block holds the heading the page gives the list. The importer keeps no `refs` block: the heading comes back as an unnumbered section, and the page adds the list at the end.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -32223,6 +32631,42 @@ export const INTERCHANGE = deepFreeze({
                   "name": "id",
                   "op": "=",
                   "value": "refs",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "bibliography-auto",
+          "from": "bibliography",
+          "variant": "added by the page at the end of a document that cites and places no list",
+          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Meta[key=reference-section-title]",
+          "back": "bibliography",
+          "round-trip": "maps",
+          "note": "The format's tool adds the list where the page adds it, at the end, under the heading the metadata names (the page's). It comes back as the page's own list.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
                 },
               ],
             },
@@ -32306,6 +32750,45 @@ export const INTERCHANGE = deepFreeze({
           "to": "Meta[key=bibliography]",
           "back": "library",
           "round-trip": "maps",
+          "note": "Its entries are written, as typed, in the BibTeX file beside the output that the metadata names.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "bibliography",
+                },
+              ],
+            },
+            "back": {
+              "name": "library",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "library-converted",
+          "from": "library",
+          "variant": "in a format other than BibTeX",
+          "example": "Alpha <cite @smith2020>.\n\n<data>\n<library ris>\nTY  - JOUR\nID  - smith2020\nAU  - Smith, Ann\nTI  - On Cells\nPY  - 2020\nER  - \n</library>\n</data>",
+          "disposition": "degrades",
+          "to": "Meta[key=bibliography]",
+          "message": "A library in another format is written in BibTeX, converted by the engine's reader (citation-js): a field may be named otherwise, or left out.",
+          "limit": "format",
+          "back": "library",
+          "round-trip": "maps",
+          "note": "It comes back as a library in BibTeX: the format word says how the library is written, not what it is.",
           "frame": "body",
           "selectors": {
             "from": {

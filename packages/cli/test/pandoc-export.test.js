@@ -434,8 +434,88 @@ function stepTwoA() {
     }
   });
 
+  const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n@book{d59, author = {Darwin, Charles}, title = {Origin}, publisher = {Murray}, year = {1859}}\n</library>\n</data>\n';
+  const citations = (tree) => nodesNamed(tree, 'Cite').map((c) => c.c[0].map((it) => [it.citationId, it.citationMode.t, textOf(it.citationPrefix).trim(), it.citationSuffix.map((x) => (x.t === 'Str' ? x.c : ' ')).join('')]));
+  check('a citation is Pandoc\'s, each item as the render reads it, its locator written by the engine\'s own writer', () => {
+    const { tree } = inFolder(ARTICLE(`Kilo <cite see @g24, p. 42 and passim>, <cite @g24 style=narrative>, <cite @g24; @d59, ch. 3>, <cite g24, d59> and <cite @g24 page=7>.\n\n${LIBRARY}`));
+    assert.deepEqual(citations(tree), [
+      [['g24', 'NormalCitation', 'see', ', p. 42 and passim']],
+      [['g24', 'AuthorInText', '', '']],
+      [['g24', 'NormalCitation', '', ''], ['d59', 'NormalCitation', '', ', ch. 3']],
+      [['g24', 'NormalCitation', '', ''], ['d59', 'NormalCitation', '', '']],
+      [['g24', 'NormalCitation', '', ', p. 7']],
+    ]);
+  });
+  check('an item the render cannot read is written as typed, and the render says why', () => {
+    const { tree, said } = inFolder(ARTICLE(`Lima <cite @g24 @d59> mike.\n\n${LIBRARY}`));
+    assert.deepEqual(nodesNamed(tree, 'Cite'), []);
+    assert.ok(textOf(tree.blocks).includes('@g24 @d59'), textOf(tree.blocks));
+    assert.ok(said.some((m) => /malformed citation item/.test(m)), JSON.stringify(said));
+  });
+  check('the library is one BibTeX file, as typed, beside the output; the metadata names it', () => {
+    const made = (body) => {
+      const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-bib-'));
+      try {
+        const path = join(dir, 'probe.emd');
+        writeFileSync(join(dir, 'refs.bib'), '@misc{r1, title = {From a file}, year = {2001}}\n');
+        const reports = [];
+        const out = exportPandocTree(body, path, { outDir: dir, libraryName: 'paper.bib', onDropped: (m) => reports.push(m) });
+        return { ...out, reports };
+      } finally { rmSync(dir, { recursive: true, force: true }); }
+    };
+    const { tree, library } = made(ARTICLE(`Kilo <cite @g24> and <cite @r1>.\n\n${LIBRARY}<data>\n<library src=refs.bib />\n</data>\n`));
+    assert.equal(textOf(tree.meta.bibliography).trim(), 'paper.bib');
+    const lines = library.split('\n');
+    assert.match(lines[0], /^@comment\{Written by enscribe export/, 'its first line says the export wrote it');
+    assert.ok(library.includes('@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}'), 'an inline BibTeX library as typed');
+    assert.ok(library.includes('@misc{r1, title = {From a file}, year = {2001}}'), 'a library\'s file as typed');
+    const ris = made(ARTICLE('Kilo <cite @smith2020>.\n\n<data>\n<library ris>\nTY  - JOUR\nID  - smith2020\nAU  - Smith, Ann\nTI  - On Cells\nPY  - 2020\nER  - \n</library>\n</data>\n'));
+    assert.match(ris.library, /@article\{smith2020,/, 'a library in RIS, converted to BibTeX');
+    assert.ok(ris.reports.includes(message('library-converted')), JSON.stringify(ris.reports));
+  });
+  check('the list of references is the block Pandoc fills, under the page\'s heading; where the document places none and cites, the tool adds the page\'s list at the end', () => {
+    const explicit = inFolder(ARTICLE(`Kilo <cite @g24>.\n\n<bibliography />\n\n${LIBRARY}`)).tree;
+    const refs = nodesNamed(explicit, 'Div').find((d) => d.c[0][0] === 'refs');
+    assert.ok(refs, 'a block refs');
+    assert.deepEqual([refs.c[1][0].t, textOf(refs.c[1][0]).trim(), refs.c[1][0].c[1][1]], ['Header', 'References', ['unnumbered']]);
+    const auto = inFolder(ARTICLE(`Kilo <cite @g24>.\n\n${LIBRARY}`)).tree;
+    assert.equal(textOf(auto.meta['reference-section-title']).trim(), 'References', 'the page\'s own list: the tool adds it at the end, under the page\'s heading');
+    assert.equal(nodesNamed(auto, 'Div').filter((d) => d.c[0][0] === 'refs').length, 0);
+    const latex = exportOf(ARTICLE(`Kilo <cite @g24>.\n\n<bibliography />\n\nAppendix words.\n\n${LIBRARY}`), 'probe.emd', 'latex');
+    assert.equal(textOf(latex.tree.meta['biblio-title']).trim(), 'References', 'LaTeX: biblatex\'s list, under the page\'s heading');
+    assert.equal(nodesNamed(latex.tree, 'Div').filter((d) => d.c[0][0] === 'refs').length, 0);
+    const moved = INTERCHANGE.latex.export.find((r) => r.id === 'bibliography-not-last')?.message;
+    assert.ok(moved && latex.reports.includes(moved), JSON.stringify(latex.reports));
+  });
+  check('the command writes the library beside the output, replaces its own, and stops at a file it did not write', () => {
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-bib-'));
+    try {
+      const input = join(dir, 'paper.emd');
+      writeFileSync(input, ARTICLE(`Kilo <cite @g24>.\n\n${LIBRARY}`));
+      mkdirSync(join(dir, 'out'));
+      for (const [to, ext] of [['latex', 'tex'], ['quarto', 'qmd']]) {
+        const r = invoke(['export', input, '--to', to, '-o', join(dir, 'out', `paper.${ext}`)]);
+        assert.equal(r.code, 0, `${to}: ${r.err}`);
+        const written = readFileSync(join(dir, 'out', `paper.${ext}`), 'utf8');
+        assert.ok(written.includes('paper.bib') && written.includes('g24'), `${to}: the output names the library and cites g24`);
+        assert.ok(readFileSync(join(dir, 'out', 'paper.bib'), 'utf8').includes('@article{g24'), `${to}: the library is beside it`);
+      }
+      writeFileSync(join(dir, 'out', 'paper.bib'), '@misc{mine, title = {The author\'s own}}\n');
+      const before = readFileSync(join(dir, 'out', 'paper.tex'), 'utf8');
+      const stop = invoke(['export', input, '--to', 'latex', '-o', join(dir, 'out', 'paper.tex')]);
+      assert.equal(stop.code, 1, stop.err);
+      assert.equal(stop.lines.length, 1, stop.err);
+      assert.match(stop.lines[0], /paper\.bib/);
+      assert.equal(readFileSync(join(dir, 'out', 'paper.bib'), 'utf8'), '@misc{mine, title = {The author\'s own}}\n', 'the author\'s file is left as it was');
+      assert.equal(readFileSync(join(dir, 'out', 'paper.tex'), 'utf8'), before, 'and nothing is written');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
-  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files');
+  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files; citations and the library');
 }
 
 export function run_tests() {

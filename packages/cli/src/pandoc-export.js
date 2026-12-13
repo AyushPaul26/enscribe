@@ -3,15 +3,16 @@
 // disposition tables, and Pandoc's own writer writes the file.
 
 import { existsSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
 import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
 import { readTableData, rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
+import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
-import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
+import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION } from './pandoc-import.js';
 import { runArticleFile } from './render-document.js';
 
@@ -92,6 +93,12 @@ const CASES = {
   'table-html': (n, at) => isHtmlTable(n, at),
   'table-unnumbered': (n, at) => !isHtmlTable(n, at) && !at.doc.numbered(n),
   'table-uncaptioned': (n, at) => !isHtmlTable(n, at) && at.doc.numbered(n) && !frameParts(n).hasCaption,
+  // The list of references the page adds to a document that cites and places none (the exporter adds
+  // it where the page does); and, for biblatex's list, printed at the end, one with more after it.
+  'bibliography-auto': (n) => n.auto === true,
+  'bibliography-not-last': (n, at) => n.auto !== true && !at.doc.last.has(n),
+  // A library the render's loader read in a format other than BibTeX.
+  'library-converted': (n, at) => at.doc.librarySource(n)?.bibtex === false,
 };
 
 /** Whether a table is written in HTML: no format word and no cells, in the render's run (a table that places a dataset has its word there). */
@@ -103,7 +110,7 @@ function isHtmlTable(n, at) {
 // LIFESPAN: pandoc-export part 2 (#536) builds these rows and deletes this list. Until then a node that
 // takes one stops the export with one line naming it, so nothing is written in a form the table does
 // not say.
-const NOT_EXPORTED_YET = new Set(['cite', 'bibliography', 'bib-entry', 'library', 'display-math-environment',
+const NOT_EXPORTED_YET = new Set(['bib-entry', 'display-math-environment',
   'code-src', 'code-block-src', 'diagram-src',
   'book', 'book-title', 'book-subtitle', 'book-front', 'book-body', 'book-back', 'book-part', 'book-part-title', 'book-part-subtitle']);
 
@@ -229,6 +236,11 @@ function contentOf(n, at) {
     const words = at.doc.refWords(n);
     return [{ type: 'text', value: words ?? `??ref: ${n.atRefs?.[0] ?? n.kwargs?.target ?? ''}??` }];
   }
+  // A list of references holds the heading the page gives it, unnumbered (the list is Pandoc's).
+  if (n.type === 'enscribeTag' && n.tagname === 'bibliography') {
+    const heading = at.doc.headingOf(n);
+    return heading === null ? [] : [{ type: 'enscribeTag', tagname: 'section-title', positional: [], kwargs: {}, booleans: {}, classes: ['unnumbered'], id: null, content: [{ type: 'text', value: heading }] }];
+  }
   // Content held as text (a sealed box's, `<minipage>`) is not children: a builder that reads children
   // would lose it in silence, so the export stops instead. LIFESPAN of the word "yet": pandoc-export
   // part 2 (#536) reads a minipage's content; the stop stays for any other.
@@ -262,7 +274,8 @@ function attributesFor(n, taken, kind, rows) {
   for (const sel of tests) {
     for (const c of sel.classes) if (!a.classes.includes(c)) a.classes.push(c);
     for (const t of sel.attrs) {
-      if (t.name === 'id') continue;
+      // A row that names the id (`Div[id=refs]`) gives the node that id; the node's own goes on an anchor.
+      if (t.name === 'id') { if (t.op === '=') a.id = t.value; continue; }
       const v = t.op === '=' ? t.value : valueOf(n, t.name);
       if (v === null || v === undefined || v === '') continue;
       if ((PANDOC_FIELDS[kind] ?? []).includes(t.name)) a.fields[t.name] = String(v);
@@ -303,6 +316,8 @@ const codeLanguage = (n) => (n.type === 'code' ? n.lang
 /** An entry of the metadata, built from the element its row names. */
 function metaValue(n, at, key) {
   if (key === 'abstract') return { t: 'MetaBlocks', c: blocksOf(n, at) };
+  // A list of references the format's tool prints (biblatex's, citeproc's): the heading the page gives it.
+  if (key === 'biblio-title' || key === 'reference-section-title') return { t: 'MetaInlines', c: textInlines(at.doc.headingOf(n) ?? '') };
   if (key === 'keywords') {
     // One item for each keyword, split at the commas between them; a keyword keeps its markup.
     const items = [[]];
@@ -344,6 +359,9 @@ const BUILDERS = {
   Pandoc: (n, at) => mapNodes(children(n), at),
   // An entry of the metadata, or the metadata itself (`<meta>`, `<data>`), whose children are entries.
   Meta(n, at, a) {
+    // A library: its entries go into the BibTeX file the metadata names, made once from the libraries
+    // the render's loader read (exportPandocTree).
+    if (a.fields.key === 'bibliography') return [];
     if (a.fields.key) { addMeta(at.doc, a.fields.key, metaValue(n, { ...at, inMeta: true }, a.fields.key)); return []; }
     return mapNodes(children(n), { ...at, inMeta: true });
   },
@@ -392,6 +410,30 @@ const BUILDERS = {
   HorizontalRule: () => ({ t: 'HorizontalRule' }),
   LineBreak: () => ({ t: 'LineBreak' }),
   RawBlock: (n, at, a) => ({ t: 'RawBlock', c: [a.fields.format, rawText(n, a.fields.format)] }),
+  // A citation: each item as the render reads it (the engine's reader), its locator and suffix as
+  // the engine's writer writes them after the key, which is how Pandoc reads a suffix. What Pandoc's
+  // readers hold beside the items is the citation as typed. An item the render cannot read follows
+  // it as typed; the render says why.
+  Cite(n, at, a) {
+    const read = n.rawArgs ? parseCiteInterior(n.rawArgs) : { kind: 'legacy', keys: n.atRefs ?? [] };
+    const items = read.kind === 'legacy' ? read.keys.map((key) => ({ key })) : mergeKwargLocators(read.items, n.kwargs).items;
+    const malformed = read.kind === 'legacy' ? [] : read.malformed;
+    const asTyped = (text) => { const words = textInlines(text); for (const w of words) if (w.t === 'Str') at.doc.literal.add(w); return words; };
+    const out = [];
+    if (items.length) {
+      const citations = items.map((it) => ({
+        citationId: it.key,
+        citationPrefix: it.prefix ? textInlines(it.prefix) : [],
+        citationSuffix: textInlines(writeCiteInterior([{ ...it, prefix: '' }]).slice(`@${it.key}`.length)),
+        citationMode: { t: a.fields.mode ?? 'NormalCitation' },
+        citationNoteNum: 0,
+        citationHash: 0,
+      }));
+      out.push({ t: 'Cite', c: [citations, textInlines(`[${writeCiteInterior(items)}]`)] });
+    }
+    for (const typed of malformed) out.push(...(out.length ? [{ t: 'Space' }] : []), ...asTyped(typed));
+    return out;
+  },
   // A picture alone (a drawing the page does not frame), with the node's id and classes.
   Image(n, at, a) {
     const picture = pictureOf(n, at, []);
@@ -648,6 +690,28 @@ const pandocTypography = (literal) => ({
   setText: (x, value) => { x.c = value; },
 });
 
+// ─── The library: one BibTeX file beside the output ─────────────────────────
+
+/** The first line of the BibTeX file the export writes: it says so, and so the export may write it again. */
+export const LIBRARY_MARK = '@comment{Written by enscribe export';
+
+/**
+ * The BibTeX file of a document's libraries (interchange.md, "A citation"): each library the render's
+ * loader read, in order; a BibTeX library as typed, any other converted by its reading (citation-js).
+ */
+function libraryText(sources, from) {
+  // A converted entry keeps the key the document cites it by, its id (citation-js otherwise makes one).
+  const converted = (cite) => new cite.constructor(cite.data.map((e) => ({ ...e, 'citation-key': e['citation-key'] ?? e.id }))).format('biblatex');
+  const parts = sources.map((x) => (x.bibtex ? x.content.trim() : String(converted(x.cite)).trim()));
+  return `${LIBRARY_MARK} from ${from}; each export writes it again.}\n\n${parts.join('\n\n')}\n`;
+}
+
+/** The text of a heading the render wrote as HTML (`<h2>References</h2>`, its characters escaped). */
+function textOfHtml(html) {
+  const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", '#x27': "'" };
+  return html.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|apos|#39|#x27);/g, (m, e) => ENTITIES[e]).trim();
+}
+
 // ─── The writer's options a document needs ──────────────────────────────────
 
 /** Whether a tree places a picture it holds (a `data:` address): Pandoc writes each as a file. */
@@ -663,11 +727,28 @@ function holdsPicture(tree) {
 
 /**
  * The options of Pandoc's writer that a document needs beyond its format's (PANDOC_WRITERS), the
- * output named by `stem` (interchange.md, "A figure"): a document that holds pictures has them written
- * as files, into `<stem>-media/` beside the output, each named from its bytes.
+ * output named by `stem` (interchange.md, "A figure", "A citation"): a document that holds pictures has
+ * them written as files, into `<stem>-media/` beside the output, each named from its bytes; one that
+ * cites is written with its format's citation options (`citations`: LaTeX's, biblatex's).
  */
-export function documentWriterOptions(tree, { stem }) {
-  return holdsPicture(tree) ? [`--extract-media=${stem}-media`] : [];
+export function documentWriterOptions(tree, { stem, citations = [] }) {
+  return [
+    ...(holdsPicture(tree) ? [`--extract-media=${stem}-media`] : []),
+    // A document that cites, or names a library, is written with the format's citation options.
+    ...(cites(tree) ? citations : []),
+  ];
+}
+
+/** Whether a tree cites, names a library, or holds a list of references. */
+function cites(tree) {
+  if (tree.meta.bibliography || tree.meta['biblio-title'] || tree.meta['reference-section-title']) return true;
+  let found = false;
+  (function walk(x) {
+    if (found || !x || typeof x !== 'object') return;
+    if (x.t === 'Cite') { found = true; return; }
+    for (const v of Array.isArray(x) ? x : Object.values(x)) if (v && typeof v === 'object') walk(v);
+  })(tree.blocks);
+  return found;
 }
 
 // ─── The export ─────────────────────────────────────────────────────────────
@@ -694,12 +775,14 @@ const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own fi
  * @param {object} [opts]
  * @param {string} [opts.table] - the table the format is written by (exportTableFor), Pandoc's by default
  * @param {string} [opts.outDir] - the folder the output is written to (a path is written from it): the current one by default
+ * @param {string} [opts.libraryName] - the name of the BibTeX file beside the output (the document's name, `.bib`, by default)
  * @param {(message: string) => void} [opts.onDropped] - each loss, in its row's words
  * @param {(node: object, taken: object) => void} [opts.onTaken] - the rows each node takes (the guard reads them)
- * @returns {{ tree: object, file: import('vfile').VFile }}
+ * @returns {{ tree: object, file: import('vfile').VFile, library: string|null }} the tree, the render's file, and the
+ *   BibTeX file's text where the document holds a library the render read (the metadata names it)
  * @throws {ExportRefusal} for a document the export does not write yet, naming what
  */
-export function exportPandocTree(source, path, { table = 'pandoc', outDir, onDropped, onTaken } = {}) {
+export function exportPandocTree(source, path, { table = 'pandoc', outDir, libraryName, onDropped, onTaken } = {}) {
   const rows = EXPORT_TABLES[table];
   if (!rows) throw new Error(`the exporter has no table ${table}: it writes by ${Object.keys(EXPORT_TABLES).join(', ')}`);
   // LIFESPAN: pandoc-export part 2 (#536) reads a master document assembled, and a book.
@@ -744,8 +827,30 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, onDro
     const here = inside || (x.type === 'enscribeTag' && x.tagname === 'data');
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach((c) => walk(c, here));
   })(canonical, false);
+  // The lists of references the page shows, in order, each with its heading (the render's run).
+  const headings = [];
+  (function walk(x) {
+    if (!x || typeof x !== 'object') return;
+    if (x.type === 'enscribeTag' && x.tagname === '__bibliography') headings.push(textOfHtml(String(x.kwargs?.headingHtml ?? '')));
+    for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
+  })(rendered);
+  // The lists the document places, in order; and those with nothing shown after them.
+  const lists = [];
+  (function walk(x) {
+    if (!x || typeof x !== 'object') return;
+    if (x.type === 'enscribeTag' && x.tagname === 'bibliography') lists.push(x);
+    for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
+  })(canonical);
+  const last = new Set();
+  const body = canonical.children ?? [];
+  const unseen = (c) => (c.type === 'text' && /^\s*$/.test(c.value)) || c.type === 'html' || (c.type === 'enscribeTag' && ['data', 'config', 'meta', 'bibliography'].includes(c.tagname));
+  body.forEach((c, i) => { if (c.type === 'enscribeTag' && c.tagname === 'bibliography' && body.slice(i + 1).every(unseen)) last.add(c); });
+  // The libraries the render's loader read, in the document's order (library-load.js: sources).
+  const sources = file.data[ENSCRIBE_CITATIONS]?.sources ?? [];
   const doc = {
-    meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData,
+    meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData, last,
+    headingOf: (n) => (n.auto ? headings[headings.length - 1] : headings[lists.indexOf(n)]) ?? null,
+    librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),
     rendered: renderedOf,
     renderedError: (n) => errorsAt.get(spanAt(n)) ?? null,
@@ -758,9 +863,17 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, onDro
     // a loss said that did not happen is the safer error.
     numbered: (n) => { const r = renderedOf(n); return r && 'computedNumber' in r ? r.computedNumber != null : true; },
   };
-  const blocks = asBlocks(mapNode(canonical, { doc, inline: false, inMeta: false }));
+  const top = { doc, inline: false, inMeta: false };
+  const blocks = asBlocks(mapNode(canonical, top));
+  // The list the page adds at the end of a document that cites and places none: where the page adds it.
+  if (lists.length === 0 && headings.length > 0) {
+    blocks.push(...asBlocks(mapNode({ type: 'enscribeTag', tagname: 'bibliography', positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content: [], auto: true }, top)));
+  }
   const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
   // The document as the rule's root: its metadata's values and its blocks, each a block of its own.
   educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));
-  return { tree, file };
+  // The libraries, as one BibTeX file beside the output, which the metadata names.
+  const library = sources.length ? libraryText(sources, basename(path)) : null;
+  if (library !== null) tree.meta.bibliography = { t: 'MetaInlines', c: [{ t: 'Str', c: libraryName ?? `${basename(path).replace(/\.[^.]*$/, '')}.bib` }] };
+  return { tree, file, library };
 }
