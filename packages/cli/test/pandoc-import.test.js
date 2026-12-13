@@ -1150,6 +1150,10 @@ export function run_tests() {
       const tieTree = convertPandoc({ meta: {}, blocks: [{ t: 'Div', c: [['refs', ['theorem'], []], [P('A statement.')]] }] }, { table: 'latex', onDropped: (m) => tieSaid.push(m) });
       assert.equal(tagged(tieTree, 'lost').length, 1, `a theorem labelled refs leaves one mark: ${JSON.stringify(tieSaid)}`);
       assert.ok(tieSaid.some((m) => m.includes('`theorem`') && m.includes('`#refs`')), `and a line naming both as written: ${JSON.stringify(tieSaid)}`);
+      // Once the heading's id is the list's, a link to `#refs` finds no target, and the run says so.
+      const refsLink = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [S('the list')], ['#refs', '']] }] }, CITE,
+        H(1, 'references', 'References', ['unnumbered']), REFS()]);
+      assert.ok(refsLink.reports.some((m) => m.includes('#refs')), `a link to #refs is said: ${JSON.stringify(refsLink.reports)}`);
       // A link to the list's heading reaches the list, which carries the heading's id on the page (part 5b).
       const linked = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [S('See'), SP, { t: 'Link', c: [['', [], []], [S('the list')], ['#references', '']] }, S('.')] }, CITE,
         H(1, 'references', 'References', ['unnumbered']), REFS()]);
@@ -1243,6 +1247,23 @@ export function run_tests() {
     assert.ok(/Theorem 1[\s\S]{0,80}Main result/.test(asked.html) && /Lemma 2/.test(asked.html), `the theorem is 1 and the lemma 2: ${asked.html.slice(asked.html.indexOf('<theorem'), asked.html.indexOf('<theorem') + 300)}`);
     assert.ok(/See [\s\S]{0,120}Theorem[\s\S]{0,40}1[\s\S]{0,200}Lemma[\s\S]{0,40}2/.test(asked.html), 'the references print the theorem\'s and the lemma\'s words and numbers');
     assert.deepEqual(asked.reports, [statementOfNoKindLine('Conjecture')], `only the conjecture is said: ${JSON.stringify(asked.reports)}`);
+    // After the review of part 5b. A statement's classes and attributes other than name= are said.
+    const classed = run([DIV('thm-a', ['column-margin'], [['key', 'v']], [P('A.')]), DIV('', ['proof', 'small'], [], [P('B.')])]);
+    assert.deepEqual(classed.reports, [message('quarto', 'quarto-thm-attributes'), message('quarto', 'quarto-proof-attributes')], `a statement's classes and attributes are said: ${JSON.stringify(classed.reports)}`);
+    // A heading taken in as a title keeps no id: a link to it is said.
+    const titled = run([DIV('thm-line', [], [], [H(2, 'sec-lines', 'Straight lines'), P('One line.')]),
+      { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [S('the lines')], ['#sec-lines', '']] }] }]);
+    assert.ok(titled.reports.some((m) => m.includes('#sec:lines') && /title/.test(m)), `a link to a title's heading is said: ${JSON.stringify(titled.reports)}`);
+    // A kind with no element, with name= and a heading: the heading is a paragraph, as in a statement; no section.
+    const noKind = run([DIV('cnj-x', [], [['name', 'A guess']], [H(2, 'why', 'Why'), P('Text.')]), P('After.')]);
+    assert.equal(['section', 'sub-section', 'sub-sub-section'].reduce((k, t) => k + tagged(noKind.tree, t).length, 0), 0, 'its heading opens no section');
+    assert.ok(noKind.reports.includes(message('pandoc', 'header-nested')), `and header-nested says so: ${JSON.stringify(noKind.reports)}`);
+    // Markdown typed in a kind with no element's name= says the title's line.
+    const typedNoKind = run([DIV('cnj-y', [], [['name', 'On $x$']], [P('T.')]), DIV('thm-h', [], [['name', 'H~2~O']], [P('W.')])]);
+    assert.equal(typedNoKind.reports.filter((m) => m === message('latex', 'latex-theorem-title')).length, 2, `Markdown in name= says the title's line, ~ included: ${JSON.stringify(typedNoKind.reports)}`);
+    // One block of two rows that say the same line says it once.
+    const once = run([DIV('prf-x', ['proof'], [], [H(2, 'b', [S('Bound'), SP, { t: 'Math', c: [{ t: 'InlineMath' }, 'x'] }]), P('P.')]), DIV('sol-x', ['solution'], [], [P('S.')])]);
+    assert.deepEqual(once.reports, [message('latex', 'latex-theorem-title'), statementOfNoKindLine('Solution')], `each line once for one block: ${JSON.stringify(once.reports)}`);
     console.log('PASS: pandoc-import — Quarto: theorems and proofs by prefix and class, titles from name= or a first heading, kinds with no element under their word, references and links (#187 part 5b)');
   }
 
