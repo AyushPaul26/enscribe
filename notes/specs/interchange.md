@@ -290,10 +290,17 @@ paper.emd
     number: a proof the render numbers (`+numbered`) says so. A box (aside, frame, a
     disclosure, a glossary) has no form in LaTeX: its content is written, with its id,
     and its row says what is not.
-  - **A reference** to a target the render numbers is the words the render prints
-    around the number, by the render's own composer (`FORMAT_TEXT`), and LaTeX's
-    `\ref{id}` for the number, so LaTeX keeps it right; one to a target the render
-    does not number is its words, linked to the id (`\hyperref`). An id is written
+  - **A reference** to a target whose form in LaTeX carries a number of LaTeX's own,
+    the render's (a numbered display or theorem, which LaTeX's rows write; a numbered
+    figure or table with a caption, whose `\caption` and `\label` Pandoc's writer
+    writes), is the words the render prints round the number, by the render's own
+    composer (`FORMAT_TEXT`, through `referenceAroundNumber`), and LaTeX's `\ref{id}`
+    for the number, so LaTeX keeps it right. A reference to any other target (one the
+    render does not number; a section, whose numbering is a setting, which is not
+    written; a figure with no caption; a box) is its words linked to the id
+    (`\hyperref`), which its row says LaTeX does not keep up to date. A reference that
+    links nothing (`-link`) is `\ref*`, which prints the number and links nothing, or
+    its words alone. An id is written
     as the `\label` of the form that takes one, spelled as Pandoc's LaTeX writer
     spells the ids it writes itself: unchanged where it holds only ASCII letters,
     digits and `_-+=:;.`, and each other character as `ux` and its code, so that a
