@@ -1014,7 +1014,11 @@ function tableToCsv(table) {
     tr.children.some((c) => (c.name === 'th' || c.name === 'td')
       && (isRealSpan(c.attributes.colspan) || isRealSpan(c.attributes.rowspan))));
   const multiRowHeader = theadEl ? childrenEls(theadEl, 'tr').length > 1 : false;
-  if (spanned || multiRowHeader) return { complex: true };
+  // A head row that holds markup: a data table never reads its head row as markup, so the table
+  // takes the grid form, whose every cell is read (jats.yaml, row `table-wrap`; #634).
+  const headMarkup = theadEl != null && [...collectEls(theadEl, 'th'), ...collectEls(theadEl, 'td')]
+    .some((cell) => (cell.children ?? []).some((c) => c.name !== '#text'));
+  if (spanned || multiRowHeader || headMarkup) return { complex: true };
 
   const rows = trs.map((tr) => {
     const cells = tr.children.filter((c) => c.name === 'th' || c.name === 'td');
@@ -1023,7 +1027,9 @@ function tableToCsv(table) {
       const src = markup
         ? inlineToCanonicalSource(convertInline(cell.children)).replace(/\s+/g, ' ').trim()
         : textOf(cell).replace(/\s+/g, ' ').trim();
-      return { src, markup };
+      // The cell as source, through the writer's own escaping: what a column read as source holds.
+      const asSource = markup ? src : inlineToCanonicalSource([{ type: 'text', value: src }]);
+      return { src, asSource, markup };
     });
   });
 
@@ -1042,7 +1048,11 @@ function tableToCsv(table) {
     else parseAll = true; // headerless table can't name columns → opt the whole table in
   }
 
-  const csv = rows.map((r) => r.map((cell) => csvCell(cell.src)).join(',')).join('\n');
+  // Every body cell of a column read as source is written as source, a plain one too, so that its
+  // text reads back as it is (jats.yaml, row `table-wrap`; #634). The head row is the columns' names.
+  const readAsSource = (c) => parseAll || markupColIdx.includes(c);
+  const csv = rows.map((r, i) => r.map((cell, c) =>
+    csvCell(!(hasHeader && i === 0) && readAsSource(c) ? cell.asSource : cell.src)).join(',')).join('\n');
   return { csv, hasHeader, parseColumns, parseAll };
 }
 
@@ -1323,14 +1333,11 @@ function convertInline(children) {
     if (c.name === 'monospace') { out.push({ type: 'inlineCode', value: textOf(c) }); continue; }
     const mapped = INLINE_TAG_MAP[c.name];
     if (mapped) { out.push(makeTag(mapped, convertInline(c.children))); continue; }
-    if (c.name === 'ext-link') {
-      const href = c.attributes['xlink:href'] || c.attributes.href || '';
+    // A link: its target is its `xlink:href` (or `href`), its words its content; a `<uri>` with
+    // neither goes where its text says (jats.yaml, rows `ext-link` and `uri`; #651).
+    if (c.name === 'ext-link' || c.name === 'uri') {
+      const href = c.attributes['xlink:href'] || c.attributes.href || (c.name === 'uri' ? textOf(c) : '');
       out.push(makeTag('a', convertInline(c.children), { kwargs: href ? { href } : {} }));
-      continue;
-    }
-    if (c.name === 'uri') {
-      const u = textOf(c);
-      out.push(makeTag('a', [{ type: 'text', value: u }], { kwargs: { href: u } }));
       continue;
     }
     if (c.name === 'email') {

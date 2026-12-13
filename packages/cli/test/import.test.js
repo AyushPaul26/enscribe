@@ -878,4 +878,41 @@ graph TD
     assert.ok(fn && /fn9/.test(fn.content.map((t) => t.value).join('')) && fn.kwargs.line, 'footnote placeholder names the rid and line');
     console.log('PASS: jats-import (#412) — complete drop account + loss-point placeholders');
   }
+
+  // ── #651: a <uri> goes where its xlink:href says; its text is its words (as an <ext-link>) ──
+  {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<article xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta><title-group><article-title>T</article-title></title-group></article-meta></front><body><p>See <uri xlink:href="https://x.org/h">https://x.org/v</uri> now, and <uri>https://x.org/plain</uri>, and <ext-link ext-link-type="uri" xlink:href="https://x.org/e">the site</ext-link>.</p></body></article>`;
+    const links = tagged(importJats(xml), 'a').map((a) => [a.kwargs.href, a.content.map((t) => t.value).join('')]);
+    assert.deepStrictEqual(links, [
+      ['https://x.org/h', 'https://x.org/v'],
+      ['https://x.org/plain', 'https://x.org/plain'],
+      ['https://x.org/e', 'the site'],
+    ], `#651: each link goes to its target and shows its words: ${JSON.stringify(links)}`);
+    console.log('PASS: jats-import (#651) — a <uri> goes where its xlink:href says, its text its words');
+  }
+
+  // ── #634: a column read as source writes every body cell as source; a head row with markup takes the grid ──
+  {
+    const article = (body) => `<?xml version="1.0" encoding="UTF-8"?>
+<article xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta><title-group><article-title>T</article-title></title-group></article-meta></front><body><p>Text.</p>${body}</body></article>`;
+    const page = (tree) => { const proc = buildEnscribePipeline({ embedResources: false }); return proc.stringify(proc.runSync(tree)).replace(/>\s+</g, '><'); };
+    const written = (tree) => { const proc = buildEnscribePipeline({ embedResources: false }); return String(proc.processSync(serializeCanonical(structuredClone(tree)))).replace(/>\s+</g, '><'); };
+
+    // A plain cell beside a formatted one keeps its marks, on the page and in the file the import writes.
+    const star = importJats(article(`<table-wrap id="t1"><table><thead><tr><th>Formula</th><th>Count</th></tr></thead><tbody>
+<tr><td><italic>x</italic></td><td>1</td></tr><tr><td>2*3*4</td><td>2</td></tr><tr><td>a_b_c and &lt;d&gt;</td><td>3</td></tr></tbody></table></table-wrap>`));
+    const starPage = page(structuredClone(star));
+    assert.ok(starPage.includes('<td>2*3*4</td>'), `#634: the plain cell keeps its asterisks on the page: ${starPage.match(/<tbody>.*<\/tbody>/)?.[0]}`);
+    assert.ok(starPage.includes('<td><i>x</i></td>'), '#634: the formatted cell keeps its italic');
+    const starWritten = written(star);
+    assert.equal(starWritten.match(/<tbody>.*<\/tbody>/)?.[0], starPage.match(/<tbody>.*<\/tbody>/)?.[0], '#634: the written file reads back with the same cells');
+
+    // A head cell holding markup (here an unresolved footnote's loss mark) shows the mark as itself.
+    const head = importJats(article(`<table-wrap id="t2"><table><thead><tr><th>A<xref ref-type="fn" rid="fn9">9</xref></th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></table-wrap>`), { onDropped: () => {} });
+    const headPage = page(head);
+    const headCell = headPage.match(/<th>A9.*?<\/th>/)?.[0] ?? '';
+    assert.ok(!/&#x3C;lost|<lost/.test(headCell) && /import-error/.test(headCell), `#634: the head cell shows the loss mark as itself, not as its source: ${headCell}`);
+    console.log('PASS: jats-import (#634) — a column read as source keeps a plain cell\'s marks; a head row with markup takes the grid form');
+  }
 }

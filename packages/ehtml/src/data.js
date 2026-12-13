@@ -2616,7 +2616,7 @@ const _diagram = Object.freeze({
       "kwargs": {
         "caption": {
           "handled_by": "handler",
-          "notes": "Optional caption text. When present the handler emits a\n`<figcaption>` sibling after the rendered diagram (the external-DSL\nsibling-caption layout). When the diagram participates in figure\nnumbering the caption carries a \"Figure N.\" label prefix.\n",
+          "notes": "Optional caption text. When present the handler emits a\n`<figcaption>` sibling after the rendered diagram (the external-DSL\nsibling-caption layout). When the diagram participates in figure\nnumbering the caption carries a \"Figure N.\" label prefix. Given as\ncaption= only: the diagram's source is kept as written, so a\n<caption> written inside it is flagged, with a warning (#668).\n",
         },
         "src": {
           "notes": "An @id reference (#313 consumer wiring) that pulls a stored <dataset>\ndeclared in <data> and feeds its opaque bytes as the diagram's engine\nsource — e.g. <diagram mermaid src=\"@flow\"> renders the\n<dataset #flow mermaid>…</dataset> as a Mermaid diagram. The bytes travel\nstraight from the store into the wrapper, verbatim (the engine renders\nthem at view time; enscribe never re-interprets them). Because enscribe\ncannot re-read the source, the dataset's format hint is the only guard: a\nhint that disagrees with the named engine (e.g. a csv dataset fed into a\nmermaid diagram) is a visible asset-error, not a silently-broken render.\nAn unresolved id — or a wrong-kind id (an image or external asset, not a\n<dataset>) — is a visible asset-error too (never a silently-empty diagram).\nInline source (<diagram engine | …> / <diagram engine>…</diagram>) is\nunaffected. A file-path src is not read here (the diagram handler reads no\nfiles); source a <dataset> instead. Note: because the engine source is\nopaque bytes with no </dataset> terminator in pipe form, a dataset whose\nsource contains `>` (Mermaid's `-->`) must be authored in the long form\n<dataset mermaid>…</dataset> — see notes/specs/data-store.md.\n",
@@ -4507,7 +4507,7 @@ const _minipage = Object.freeze({
         },
         "caption": {
           "handled_by": "handler",
-          "notes": "Optional caption rendered at the bottom of the minipage (the frameable\ncaption-bottom convention), with the \"Minipage N.\" label folded in when\nnumbered. Authored as a caption= kwarg (kwarg-only, for the same\nopaque-body reason as title).\n",
+          "notes": "Optional caption rendered at the bottom of the minipage (the frameable\ncaption-bottom convention), with the \"Minipage N.\" label folded in when\nnumbered. Authored as a caption= kwarg (kwarg-only, for the same\nopaque-body reason as title); a <caption> written inside the body\nis flagged, with a warning (#668).\n",
         },
       },
       "booleans": {
@@ -6527,7 +6527,7 @@ const _svg = Object.freeze({
         },
         "caption": {
           "handled_by": "handler",
-          "notes": "Optional caption text rendered in a sibling <figcaption>.\nThe caption= kwarg lifts to a <caption> child tag at the\nnormalize-to-canonical gate, matching the frameable convention.\n",
+          "notes": "Optional caption text rendered in a <figcaption>. Given as\ncaption= only: the drawing's content is kept as written, so a\n<caption> written inside it is not its caption, and is flagged\nwhere the caption shows, with a warning (#668).\n",
         },
       },
       "booleans": {
@@ -6633,7 +6633,7 @@ const _table = Object.freeze({
           "notes": "#21: comma-separated list of column names (by header) whose cells parse\nas Enscribe inline markup, leaving the other columns literal — the common\nmixed case (a prose column among data columns). Adds the named columns on\ntop of the parse-text / config decision. Headerless tables can't match by\nname, so use +parse-text there. A parsed column parses in HTML AND JATS;\nthe stored data payload is never mutated (a display directive on the table).\n",
         },
         "caption": {
-          "notes": "Short-form caption as a kwarg string. Renders as <caption> inside\nthe table element. When numbered, a \"Table N.\" label span is\nprepended. Long-form caption (<caption | ...> nested tag) is deferred.\n",
+          "notes": "Short-form caption as a kwarg string. Renders as <caption> inside\nthe table element. When numbered, a \"Table N.\" label span is\nprepended. It is a table's one form of caption: a <caption> written\ninside a data table or a Markdown table is flagged, with a warning\n(#668); in a table written in HTML (no format word), <caption> is\nHTML's own.\n",
         },
         "src": {
           "notes": "Where the table's data comes from. Either a path to an external data\nfile (relative to the document's assets directory, configurable via the\nassetsDir interpreter option; read at interpretation time), OR an @id\nreference (#313 slice 2) that pulls a stored <dataset> declared in\n<data> — e.g. <table src=\"@sales\"> renders the <dataset #sales csv>…</dataset>\nas a grid (the dataset's format hint applies when the table names no\nformat word). The opaque bytes go straight from the store to the table\nparser. An unresolved/wrong-kind @id is a visible asset-error (never a\nsilently-empty table). `src` takes a data format. A Markdown table's rows\nare written in the document, so `<table md src=…>` and a `<dataset>` of\nMarkdown rows are flagged in the document and warned about; to keep\nMarkdown rows in a file, use `<include src=…>`.\n",

@@ -320,7 +320,7 @@ though figures are numbered by default.*
 | `width` | kwarg |  | SVG width attribute. |
 | `height` | kwarg |  | SVG height attribute. |
 | `viewBox` | kwarg |  | SVG viewBox attribute. |
-| `caption` | kwarg |  | Optional caption text rendered in a sibling &lt;figcaption&gt;. |
+| `caption` | kwarg |  | Optional caption text rendered in a &lt;figcaption&gt;. |
 | `+numbered` / `-numbered` | flag | default on | Whether this SVG participates in the document-wide figure sequence (shares the `figure` counter with &lt;fig&gt;, &lt;mermaid&gt;, &lt;abc&gt;). |
 | `+border` / `-border` | flag | default off | The frameable surface. |
 
