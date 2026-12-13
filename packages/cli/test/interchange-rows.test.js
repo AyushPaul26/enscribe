@@ -204,7 +204,9 @@ function checkExportAttributes(table) {
     seen.add(entry);
     const a = entry.enscribe_attributes ?? {};
     const rows = (table.export ?? []).filter((r) => key(r.selectors.from.name) === name);
-    const covered = new Set([...rows.flatMap((r) => r.selectors.from.attrs.map((x) => x.name)), ...rows.flatMap((r) => r.selectors.to?.attrs?.map((x) => x.name) ?? [])]);
+    // A `to` test reads the node's attribute of its name only where it is a presence test (`[target]`);
+    // a value test sets a field of the output (`RawBlock[format=html]`), whatever the node holds.
+    const covered = new Set([...rows.flatMap((r) => r.selectors.from.attrs.map((x) => x.name)), ...rows.flatMap((r) => r.selectors.to?.attrs?.filter((x) => x.op === 'present').map((x) => x.name) ?? [])]);
     for (const attr of new Set([...Object.keys(a.kwargs ?? {}), ...Object.keys(a.booleans ?? {}), ...(a.positional ?? []).map((p) => p.name)])) {
       if (attr === 'id') continue;
       const pair = `${name}.${attr}`;
