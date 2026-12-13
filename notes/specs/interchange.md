@@ -263,9 +263,18 @@ paper.emd
   never commands that imitate the page's look ("LaTeX mixes semantics and typesetting.
   Enscribe does not.", Ariel, 2026-12-12).
   - **A display** the render numbers is LaTeX's `equation`, or the environment it
-    names (`align`, `gather`), with its id as its `\label`; one the render does not
-    number is Pandoc's `\[ … \]`, or its environment starred (`align*`). An
-    environment LaTeX numbers row by row, which the page numbers once (#541), is said.
+    names (`align`, `gather`, `alignat`, `eqnarray`), with its id as the `\label` at
+    the end of its last row; one the render does not number is Pandoc's `\[ … \]`, or
+    its environment starred (`align*`), and its id, if it has one, is an anchor before
+    it, as for any node whose form holds no id. An environment LaTeX numbers row by
+    row, which the page numbers once (#541), has `\nonumber` on each row but the last:
+    LaTeX prints the page's one number, and LaTeX's import reads one numbered display
+    back ("The LaTeX table"). A word that is no display of LaTeX's (`cases`, a matrix)
+    is written inside `equation`, or inside `\[ … \]`, and comes back as display math
+    that holds it, without its word. In the table of Pandoc's tree, a display's
+    environment is handed over as the render hands it to KaTeX, in the form that
+    prints no number of its own (`align` as `aligned`: `displayMathTex`), and its row
+    says the word is not written.
   - **A theorem, lemma, corollary, proposition, definition, example or remark** is
     amsthm's environment of its name, its `name` the environment's title and its id its
     `\label`; a proof is amsthm's `proof`, its `name` the title. The environments are
@@ -279,7 +288,10 @@ paper.emd
     around the number, by the render's own composer (`FORMAT_TEXT`), and LaTeX's
     `\ref{id}` for the number, so LaTeX keeps it right; one to a target the render
     does not number is its words, linked to the id (`\hyperref`). An id is written
-    unchanged, as the `\label` of the form that takes one.
+    as the `\label` of the form that takes one, spelled as Pandoc's LaTeX writer
+    spells the ids it writes itself: unchanged where it holds only ASCII letters,
+    digits and `_-+=:;.`, and each other character as `ux` and its code, so that a
+    `\label` and a `\ref` the export writes meet those Pandoc writes.
   - **The citation style** is a choice of LaTeX's table: the document's style
     (`<config citation-style>`, Enscribe's default `chicago-author-date`) as biblatex's
     style of the same name where TeX Live has one (`apa`, `ieee`, `vancouver`,
