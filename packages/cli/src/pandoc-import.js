@@ -1757,11 +1757,19 @@ function byRows(n, at, family) {
 
 /**
  * The line of a tie at run time ("A tie at run time", interchange.md), for an author: what happened in the
- * document (`what` is marked as both of two kinds, the rows' classes; Enscribe cannot tell which it is;
+ * document (`what` is marked as both of two kinds, the rows' marks as written; Enscribe cannot tell which it is;
  * it is `as`), then the rows' ids in brackets, for whoever debugs. The importer and the exporter say it.
  */
 export function tieLine(what, tie, as) {
-  const kinds = tie.map((r) => `\`${r.selectors.from.classes[0] ?? r.id}\``);
+  // Each mark as the author wrote it: a class by its name, an id as `#id`, another attribute as `[name=value]`.
+  const markOf = (r) => {
+    const [cls] = r.selectors.from.classes;
+    const [a] = r.selectors.from.attrs;
+    if (cls) return cls;
+    if (a?.name === 'id' && a.op === '=') return `#${a.value}`;
+    return a ? `[${a.name}${a.op === 'present' ? '' : `${a.op}${a.value}`}]` : r.id;
+  };
+  const kinds = tie.map((r) => `\`${markOf(r)}\``);
   return `${what} is marked as both ${kinds.join(' and ')}, and Enscribe cannot tell which it is; it is ${as}. [rows ${tie.map((r) => r.id).join(', ')}]`;
 }
 
