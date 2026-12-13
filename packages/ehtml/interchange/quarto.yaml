@@ -22,6 +22,16 @@ extends: pandoc
 # point at them (notes/specs/interchange.md, "`reader`").
 reader: quarto.lua-smart
 
+# Quarto's label prefixes, and Enscribe's: `fig-river` is written `fig:river`. Every id the import writes,
+# every reference's target and every link to an id is renamed by it; the export reads it the other way
+# ("`labels`"). A kind Quarto names that Enscribe gives no target here yet (thm-, nte-, lst-, …) joins with
+# the rows that make its target.
+labels:
+  'fig-': 'fig:'
+  'tbl-': 'tab:'
+  'eq-': 'eqn:'
+  'sec-': 'sec:'
+
 frames:
   import:
     body: |
@@ -30,8 +40,100 @@ frames:
       {example}
 
       Charlie delta.
+    meta: |
+      ---
+      {example}
+      ---
+
+      Alpha bravo.
+    cited: |
+      ---
+      bibliography: probe.bib
+      ---
+
+      Alpha bravo.
+
+      {example}
+
+      Charlie delta.
 
 import:
+
+  # ── The document and its settings ──────────────────────────────────────────
+  # Quarto numbers an equation, a figure or a table only when it has a label, and a reference prints
+  # Quarto's word, with its capital (measured with `quarto render`, Quarto 1.8.27). Every setting the rows
+  # give is written in one <config>, right after <meta>.
+  - id: document
+    from: Pandoc
+    example: A plain paragraph of the probe.
+    disposition: maps
+    to: config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]
+    note: The words are the default of the choice of reference words (ruled on #187, 2026-12-10; `source`), which the slice `quarto-choices` makes a flag and a pin.
+  - id: meta-number-sections
+    from: Meta[key=number-sections]
+    frame: meta
+    example: 'number-sections: true'
+    disposition: maps
+    to: config[number-sections]
+    note: The author's value, `true` or `false`.
+  - id: meta-toc
+    from: Meta[key=toc]
+    frame: meta
+    example: 'toc: true'
+    disposition: maps
+    to: config[toc]
+    note: The author's value, `true` or `false`.
+
+  # ── Labels written as words after their node ───────────────────────────────
+  # Pandoc leaves an equation's label as text; Quarto reads it (its filter `process_equations`, Quarto
+  # 1.8.27). The label is taken in, and is the node's id, renamed by `labels`. (A table's label at the end of
+  # its caption is Pandoc's own to read, from Pandoc 3.10: it is the table's id, renamed like every id.)
+  - id: math-display-label
+    from: Math[type=DisplayMath]
+    variant: followed by a label, `{#eq-…}`, with only spaces between
+    example: |-
+      $$
+      a = b
+      $$ {#eq-probe}
+    disposition: maps
+    to: display-math[id]
+    note: Quarto reads only an id that starts `eq-` there; `{#eq-x}.` and `{#other}` stay as written, as in Quarto.
+
+  # ── References ─────────────────────────────────────────────────────────────
+  # Quarto reads a citation whose key's prefix is a label as a cross-reference (its filter `resolveRefs`,
+  # Quarto 1.8.27), and looks the key up with its first letter small (`@Fig-x` is `@fig-x`).
+  - id: ref
+    from: Cite
+    variant: each of whose keys is a label
+    example: See @fig-probe and [@tbl-probe; -@fig-probe] here.
+    disposition: maps
+    to: ref
+    note: 'One `<ref>` for each key, its target renamed by `labels`, separated by commas, as Quarto prints several. Each is built from its key as Quarto builds it: a key written `-@x`, or with words of the author''s before it (`[Fig. @x]`), prints its number alone after them ("Fig. 1"); words after a key stand after it.'
+  # Pandoc's `cite-markup`, said of a citation of works only: a citation of labels is a reference, built from
+  # its keys, and the words before a key keep their markup (notes/specs/interchange.md, "The Quarto table").
+  - id: cite-markup-of-works
+    from: Cite
+    frame: cited
+    variant: with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma
+    example: As shown [*see* @probe2024].
+    disposition: degrades
+    to: cite
+    message: The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.
+    limit: language
+    note: It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps the markup of the words before its key.
+  # Pandoc's `cite-mixed`, said of a citation of works only: a reference keeps each key's form.
+  - id: cite-mixed-of-works
+    from: Cite
+    frame: cited
+    variant: whose items have different forms
+    example: As shown [-@probe2024, p. 7; @other2023].
+    disposition: degrades
+    to: cite
+    message: A citation whose items have different forms takes one form for all of them.
+    limit: language
+    note: It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps each key's form.
+
+  # ── Code cells, inline expressions and shortcodes (the reader's pre-pass; slice 7, #636) ──────────
   # A code cell (IX-Q2; ruled on #187, 2026-12-10 and 2026-12-12). The reader gives it its language as
   # its first class, the class `cell`, and its header's label and options in `options`.
   - id: cell

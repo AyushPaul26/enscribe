@@ -10045,8 +10045,7 @@
  },
  "quarto frame body": {
   "pandoc": "3.10",
-  "from": "quarto.lua-smart",
-  "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
+  "from": "markdown-smart",
   "source-sha256": "9199a96eab61d8997779ac9d3f9f47a9dc62db84969c7ca3818304cb708c236b",
   "tree": {
    "pandoc-api-version": [
@@ -10092,11 +10091,10 @@
    ]
   }
  },
- "quarto row cell": {
+ "quarto frame meta": {
   "pandoc": "3.10",
-  "from": "quarto.lua-smart",
-  "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
-  "source-sha256": "a36e543b80f67c9e5ca4347cc2a92b563b34145691965f991983709a07e3c0a4",
+  "from": "markdown-smart",
+  "source-sha256": "654a1d8218e1a9d8a6847e2de370e43b8ad9c9061a04f7775366333e3c508a63",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -10106,6 +10104,12 @@
    ],
    "meta": {},
    "blocks": [
+    {
+     "t": "HorizontalRule"
+    },
+    {
+     "t": "HorizontalRule"
+    },
     {
      "t": "Para",
      "c": [
@@ -10121,24 +10125,47 @@
        "c": "bravo."
       }
      ]
-    },
-    {
-     "t": "CodeBlock",
+    }
+   ]
+  }
+ },
+ "quarto frame cited": {
+  "pandoc": "3.10",
+  "from": "markdown-smart",
+  "source-sha256": "745b55c914e147c8eda35b341cd0bd68342171d336f2216c881401c06af93edf",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
      "c": [
-      [
-       "",
-       [
-        "r",
-        "cell"
-       ],
-       [
-        [
-         "options",
-         "setup, echo=FALSE"
-        ]
-       ]
-      ],
-      "x <- 1"
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
      ]
     },
     {
@@ -10160,11 +10187,10 @@
    ]
   }
  },
- "quarto row code-expression": {
+ "quarto row document": {
   "pandoc": "3.10",
-  "from": "quarto.lua-smart",
-  "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
-  "source-sha256": "75b6e4fcf3950f7c9e99de19825dce3d820ac83756f098b70c28f8f709899dba",
+  "from": "markdown-smart",
+  "source-sha256": "485830b6782f1bfc9d4e5e3031e1bb8161e345de4cd2e3a06c3c9946d489a9c6",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -10195,34 +10221,317 @@
      "c": [
       {
        "t": "Str",
-       "c": "The"
+       "c": "A"
       },
       {
        "t": "Space"
       },
       {
        "t": "Str",
-       "c": "mean"
+       "c": "plain"
       },
       {
        "t": "Space"
       },
       {
        "t": "Str",
-       "c": "is"
+       "c": "paragraph"
       },
       {
        "t": "Space"
       },
       {
-       "t": "Code",
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "the"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "probe."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row meta-number-sections": {
+  "pandoc": "3.10",
+  "from": "markdown-smart",
+  "source-sha256": "b55690cbc4efd2885c3ec6ecd4b83d03ec5edc0e00a381f7f0551a967bc30d42",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "number-sections": {
+     "t": "MetaBool",
+     "c": true
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row meta-toc": {
+  "pandoc": "3.10",
+  "from": "markdown-smart",
+  "source-sha256": "3beba341f112407655f1ac787fba27ecd347ca27d794e22fb183ccd15657f699",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "toc": {
+     "t": "MetaBool",
+     "c": true
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row math-display-label": {
+  "pandoc": "3.10",
+  "from": "markdown-smart",
+  "source-sha256": "221d7b20900e2a4c117112983cdefed94938ddf716417f5df72f8e9953221edc",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\na = b\n"
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "{#eq-probe}"
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row ref": {
+  "pandoc": "3.10",
+  "from": "markdown-smart",
+  "source-sha256": "c144b8e3da4e93645659726cb88a3e03e1aadd4e0d1a65f652454c5340c288db",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "See"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
        "c": [
         [
-         "",
-         [],
-         []
+         {
+          "citationId": "fig-probe",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "AuthorInText"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
         ],
-        "r mean(x)"
+        [
+         {
+          "t": "Str",
+          "c": "@fig-probe"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "and"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "tbl-probe",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 2,
+          "citationHash": 0
+         },
+         {
+          "citationId": "fig-probe",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "SuppressAuthor"
+          },
+          "citationNoteNum": 2,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[@tbl-probe;"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "-@fig-probe]"
+         }
+        ]
        ]
       },
       {
@@ -10253,11 +10562,10 @@
    ]
   }
  },
- "quarto row shortcode": {
+ "quarto row cite-markup-of-works": {
   "pandoc": "3.10",
-  "from": "quarto.lua-smart",
-  "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
-  "source-sha256": "afd4ea216da75c31214fb4ef4d0150d135784477cbf59bef49460a5e11c2a2bf",
+  "from": "markdown-smart",
+  "source-sha256": "21cbc19c06715512ff75605902bd9bdb8dedee978b94a451e7ea424cd9aed457",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -10265,7 +10573,17 @@
     1,
     2
    ],
-   "meta": {},
+   "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    }
+   },
    "blocks": [
     {
      "t": "Para",
@@ -10288,63 +10606,215 @@
      "c": [
       {
        "t": "Str",
-       "c": "Press"
+       "c": "As"
       },
       {
        "t": "Space"
       },
       {
-       "t": "Span",
+       "t": "Str",
+       "c": "shown"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
        "c": [
         [
-         "",
-         [
-          "shortcode"
-         ],
-         []
+         {
+          "citationId": "probe2024",
+          "citationPrefix": [
+           {
+            "t": "Emph",
+            "c": [
+             {
+              "t": "Str",
+              "c": "see"
+             }
+            ]
+           }
+          ],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
         ],
         [
          {
           "t": "Str",
-          "c": "{{<"
+          "c": "[*see*"
          },
          {
           "t": "Space"
          },
          {
           "t": "Str",
-          "c": "kbd"
-         },
-         {
-          "t": "Space"
-         },
-         {
-          "t": "Str",
-          "c": "Ctrl-C"
-         },
-         {
-          "t": "Space"
-         },
-         {
-          "t": "Str",
-          "c": ">}}"
+          "c": "@probe2024]"
          }
         ]
        ]
       },
       {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
        "t": "Space"
       },
       {
        "t": "Str",
-       "c": "to"
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row cite-mixed-of-works": {
+  "pandoc": "3.10",
+  "from": "markdown-smart",
+  "source-sha256": "d3f467ae00a6f8b1ec65c777478785cac91144245363d25a28589ab95d9daa2b",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
       },
       {
        "t": "Space"
       },
       {
        "t": "Str",
-       "c": "stop."
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "As"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "shown"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "probe2024",
+          "citationPrefix": [],
+          "citationSuffix": [
+           {
+            "t": "Str",
+            "c": ","
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "p."
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "7"
+           }
+          ],
+          "citationMode": {
+           "t": "SuppressAuthor"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         },
+         {
+          "citationId": "other2023",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[-@probe2024,"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "p."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "7;"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "@other2023]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
       }
      ]
     },

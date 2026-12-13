@@ -168,7 +168,11 @@ kept for export; nothing runs, and the run says so once. Inline expressions
 reported. **Requires pandoc on `PATH`**; if
 it's missing you get a pointer to <https://pandoc.org/installing.html>. The
 format is detected from the extension (`.tex .qmd .Rmd .md .docx .rst .adoc .org …`),
-overridable with `--from`. Citations resolve from the files the document's
+overridable with `--from`. A `.qmd` or `.Rmd` is read with Quarto's own conventions,
+from the Quarto table: `@fig-x` and its kin become cross-references, Quarto's labels
+become Enscribe's (`fig-river` is `fig:river`), an equation's `{#eq-x}` label is its
+id, only labelled equations, figures and tables are numbered, and references print
+Quarto's words ("Figure 1"). Citations resolve from the files the document's
 `bibliography` field names: each is written as a `<library src>` naming the file
 (with `--emd`, at a path from the folder the `.emd` is written to), and a named
 file that does not exist is said once. Honest limitation: pandoc does not preserve LaTeX

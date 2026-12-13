@@ -10767,48 +10767,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "code-block-options",
-          "from": "code-block.cell[options]",
-          "example": "Alpha.\n\n<code-block r .cell options=\"setup, echo=FALSE\">\nx <- 1\n</code-block>\n\nBravo.",
-          "disposition": "maps",
-          "to": "CodeBlock.cell[options]",
-          "back": "code-block",
-          "round-trip": "degrades",
-          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it. It is what the author typed on the cell (its label, its settings), not how its source is spelled, so the round trip degrades although the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "code-block",
-              "classes": [
-                "cell",
-              ],
-              "attrs": [
-                {
-                  "name": "options",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "CodeBlock",
-              "classes": [
-                "cell",
-              ],
-              "attrs": [
-                {
-                  "name": "options",
-                  "op": "present",
-                },
-              ],
-            },
-            "back": {
-              "name": "code-block",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "code-block",
           "from": "code-block",
           "example": "Alpha.\n\n<code-block python>\nprint(\"hello, world\")\nprint(2)\n</code-block>\n\nBravo.",
@@ -16039,13 +15997,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-attributes",
           "from": "CodeBlock",
-          "variant": "with a key-value attribute that no row it meets keeps",
+          "variant": "with more classes than its language, or key-value attributes",
           "example": "```{.python .numberLines key=\"value\"}\nprobe = 1\n```",
           "disposition": "degrades",
           "to": "code-block",
-          "message": "A code block's key-value attributes are not kept; its classes are.",
+          "message": "A code block's classes after its language, and its key-value attributes, are not kept.",
           "limit": "language",
-          "note": "A row of a table that extends this one may keep one: the Quarto table's `cell` keeps a cell's `options`. An attribute of another format whose name an Enscribe attribute has (`src`, which reads a stored dataset) is not that attribute, and is not kept.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -18050,10 +18007,18 @@ export const INTERCHANGE = deepFreeze({
       "format": "quarto",
       "name": "Quarto",
       "extends": "pandoc",
-      "reader": "quarto.lua-smart",
+      "reader": "markdown-smart",
+      "labels": {
+        "fig-": "fig:",
+        "tbl-": "tab:",
+        "eq-": "eqn:",
+        "sec-": "sec:",
+      },
       "frames": {
         "import": {
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",
+          "meta": "---\n{example}\n---\n\nAlpha bravo.\n",
+          "cited": "---\nbibliography: probe.bib\n---\n\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n",
         },
       },
       "choices": {},
@@ -18937,49 +18902,6 @@ export const INTERCHANGE = deepFreeze({
               "name": "CodeBlock",
               "classes": [],
               "attrs": [],
-            },
-            "back": {
-              "name": "code-block",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "code-block-options",
-          "from": "code-block.cell[options]",
-          "example": "Alpha.\n\n<code-block r .cell options=\"setup, echo=FALSE\">\nx <- 1\n</code-block>\n\nBravo.",
-          "disposition": "maps",
-          "to": "CodeBlock.cell[options]",
-          "back": "code-block",
-          "round-trip": "degrades",
-          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it. It is what the author typed on the cell (its label, its settings), not how its source is spelled, so the round trip degrades although the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "code-block",
-              "classes": [
-                "cell",
-              ],
-              "attrs": [
-                {
-                  "name": "options",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "CodeBlock",
-              "classes": [
-                "cell",
-              ],
-              "attrs": [
-                {
-                  "name": "options",
-                  "op": "present",
-                },
-              ],
             },
             "back": {
               "name": "code-block",
@@ -24392,13 +24314,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-attributes",
           "from": "CodeBlock",
-          "variant": "with a key-value attribute that no row it meets keeps",
+          "variant": "with more classes than its language, or key-value attributes",
           "example": "```{.python .numberLines key=\"value\"}\nprobe = 1\n```",
           "disposition": "degrades",
           "to": "code-block",
-          "message": "A code block's key-value attributes are not kept; its classes are.",
+          "message": "A code block's classes after its language, and its key-value attributes, are not kept.",
           "limit": "language",
-          "note": "A row of a table that extends this one may keep one: the Quarto table's `cell` keeps a cell's `options`. An attribute of another format whose name an Enscribe attribute has (`src`, which reads a stored dataset) is not that attribute, and is not kept.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -26113,30 +26034,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "cite-markup",
-          "from": "Cite",
-          "frame": "cited",
-          "variant": "with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma",
-          "example": "As shown [*see* @probe2024].",
-          "disposition": "degrades",
-          "to": "cite",
-          "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.",
-          "limit": "language",
-          "selectors": {
-            "from": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "cite",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "cite-narrative",
           "from": "Cite[mode=AuthorInText]",
           "frame": "cited",
@@ -26198,30 +26095,6 @@ export const INTERCHANGE = deepFreeze({
                   "value": "suppress-author",
                 },
               ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "cite-mixed",
-          "from": "Cite",
-          "frame": "cited",
-          "variant": "whose items have different forms",
-          "example": "As shown [-@probe2024, p. 7; @other2023].",
-          "disposition": "degrades",
-          "to": "cite",
-          "message": "A citation whose items have different forms takes one form for all of them.",
-          "limit": "language",
-          "selectors": {
-            "from": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "cite",
-              "classes": [],
-              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -26480,31 +26353,88 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "cell",
-          "from": "CodeBlock.cell",
-          "example": "```{r setup, echo=FALSE}\nx <- 1\n```",
-          "disposition": "degrades",
-          "to": "code-block.cell[options]",
-          "message": "A code cell is kept as a listing of its code and not run, so what it would print is not on the page.",
-          "limit": "language",
-          "note": "Its `#|` lines and its code are the listing's text, and `options` keeps its header's label and options as written, so that an export writes the cell back. The page shows the code, not `options`. A cell its author hid (`echo: false`) is shown, until running code is designed (#642).",
+          "id": "document",
+          "from": "Pandoc",
+          "example": "A plain paragraph of the probe.",
+          "disposition": "maps",
+          "to": "config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]",
+          "note": "The words are the default of the choice of reference words (ruled on",
           "frame": "body",
           "selectors": {
             "from": {
-              "name": "CodeBlock",
-              "classes": [
-                "cell",
-              ],
+              "name": "Pandoc",
+              "classes": [],
               "attrs": [],
             },
             "to": {
-              "name": "code-block",
-              "classes": [
-                "cell",
-              ],
+              "name": "config",
+              "classes": [],
               "attrs": [
                 {
-                  "name": "options",
+                  "name": "number-equations",
+                  "op": "=",
+                  "value": "labeled",
+                },
+                {
+                  "name": "number-figures",
+                  "op": "=",
+                  "value": "labeled",
+                },
+                {
+                  "name": "number-tables",
+                  "op": "=",
+                  "value": "labeled",
+                },
+                {
+                  "name": "ref-prefix-fig",
+                  "op": "=",
+                  "value": "Figure",
+                },
+                {
+                  "name": "ref-prefix-tab",
+                  "op": "=",
+                  "value": "Table",
+                },
+                {
+                  "name": "ref-prefix-eqn",
+                  "op": "=",
+                  "value": "Equation",
+                },
+                {
+                  "name": "ref-prefix-sec",
+                  "op": "=",
+                  "value": "Section",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "meta-number-sections",
+          "from": "Meta[key=number-sections]",
+          "frame": "meta",
+          "example": "number-sections: true",
+          "disposition": "maps",
+          "to": "config[number-sections]",
+          "note": "The author's value, `true` or `false`.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "number-sections",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-sections",
                   "op": "present",
                 },
               ],
@@ -26512,44 +26442,136 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "code-expression",
-          "from": "Code",
-          "variant": "an inline expression, whose text starts with `r` and a space or `#` (knitr's form), or with a language in braces and a space (Quarto's)",
-          "example": "The mean is `r mean(x)` here.",
-          "disposition": "degrades",
-          "to": "inline-code",
-          "message": "An inline expression is kept as code, as typed, and not run, so its value is not on the page.",
-          "limit": "language",
+          "id": "meta-toc",
+          "from": "Meta[key=toc]",
+          "frame": "meta",
+          "example": "toc: true",
+          "disposition": "maps",
+          "to": "config[toc]",
+          "note": "The author's value, `true` or `false`.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "toc",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "toc",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "math-display-label",
+          "from": "Math[type=DisplayMath]",
+          "variant": "followed by a label, `{#eq-…}`, with only spaces between",
+          "example": "$$\na = b\n$$ {#eq-probe}",
+          "disposition": "maps",
+          "to": "display-math[id]",
+          "note": "Quarto reads only an id that starts `eq-` there; `{#eq-x}.` and `{#other}` stay as written, as in Quarto.",
           "frame": "body",
           "selectors": {
             "from": {
-              "name": "Code",
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "ref",
+          "from": "Cite",
+          "variant": "each of whose keys is a label",
+          "example": "See @fig-probe and [@tbl-probe; -@fig-probe] here.",
+          "disposition": "maps",
+          "to": "ref",
+          "note": "One `<ref>` for each key, its target renamed by `labels`, separated by commas, as Quarto prints several. Each is built from its key as Quarto builds it: a key written `-@x`, or with words of the author's before it (`[Fig. @x]`), prints its number alone after them (\"Fig. 1\"); words after a key stand after it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Cite",
               "classes": [],
               "attrs": [],
             },
             "to": {
-              "name": "inline-code",
+              "name": "ref",
               "classes": [],
               "attrs": [],
             },
           },
         },
         {
-          "id": "shortcode",
-          "from": "Span.shortcode",
-          "example": "Press {{< kbd Ctrl-C >}} to stop.",
+          "id": "cite-markup-of-works",
+          "from": "Cite",
+          "frame": "cited",
+          "variant": "with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma",
+          "example": "As shown [*see* @probe2024].",
           "disposition": "degrades",
-          "to": "text",
-          "message": "A Quarto shortcode is not expanded; it is kept as written.",
+          "to": "cite",
+          "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.",
           "limit": "language",
-          "note": "The reader gives a shortcode in running text as a span with the class `shortcode`, holding it as written. Those with an Enscribe form (`include`, `meta`, `var`, `kbd`) are for rows of their own; a shortcode in an address or an attribute is kept as typed, and not reported yet (#642).",
-          "frame": "body",
+          "note": "It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps the markup of the words before its key.",
           "selectors": {
             "from": {
-              "name": "Span",
-              "classes": [
-                "shortcode",
-              ],
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "cite-mixed-of-works",
+          "from": "Cite",
+          "frame": "cited",
+          "variant": "whose items have different forms",
+          "example": "As shown [-@probe2024, p. 7; @other2023].",
+          "disposition": "degrades",
+          "to": "cite",
+          "message": "A citation whose items have different forms takes one form for all of them.",
+          "limit": "language",
+          "note": "It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps each key's form.",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "cite",
+              "classes": [],
               "attrs": [],
             },
           },

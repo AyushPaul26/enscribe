@@ -154,8 +154,10 @@ Options:
   -h, --help           Show this help
 
 Format is detected from the extension (.tex .qmd .Rmd .md .docx .rst .adoc .org …).
-Citations resolve when a .bib file is found (the document's bibliography field,
-or a single .bib beside the input). LaTeX \\label/\\ref cross-references are not
+A .qmd or .Rmd is read with Quarto's conventions: cross-references (@fig-x),
+labels, and numbering only what carries a label.
+Citations resolve from the bibliography files the document's bibliography field
+names (a file it does not name is not read). LaTeX \\label/\\ref cross-references are not
 preserved by pandoc and arrive as plain links/text.
 `;
 

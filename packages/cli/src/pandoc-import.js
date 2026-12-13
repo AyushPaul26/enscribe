@@ -21,7 +21,7 @@ import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 
 import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, meetsSelector } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow, meetsSelector } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
@@ -526,10 +526,11 @@ export function loadPandocRows(rows, cases, name = "the table of Pandoc's tree")
 // ─── The cases: what a node holds or where it sits, by row id ───────────────
 //
 // One case for each row with a `variant`; each names its row. `at` is where the node stands:
-// `{ container, wrappers, paragraph }` — the nearest block quote, list item, definition, note, figure
-// caption or table cell holding it (null in the flow of the document), how many inline wrappers hold
-// it, and the inlines of the paragraph it stands in (none in a table's cell, where nothing stands
-// alone: "What a table's cells take", notes/specs/interchange.md).
+// `{ container, wrappers, paragraph, siblings }` — the nearest block quote, list item, definition, note,
+// figure caption or table cell holding it (null in the flow of the document), how many inline wrappers
+// hold it, the inlines of the paragraph it stands in (none in a table's cell, where nothing stands
+// alone: "What a table's cells take", notes/specs/interchange.md), and, for an inline, the list of
+// inlines it stands in, beside it (a label written after it).
 
 /** A LaTeX math environment the vocabulary's `display-math` names (a starred one too), and its body. */
 const MATH_ENVIRONMENTS = new Set((VOCABULARY['display-math'].enscribe_attributes.positional ?? [])
@@ -598,7 +599,60 @@ const metaItems = (value) => (value?.t === 'MetaList' ? value.c : value ? [value
 /** An entry of the metadata given as blocks (several paragraphs, or a block that is not one), or, where `maps` says, as a map of fields. */
 const givenAsBlocks = (maps) => (n) => metaItems(n.value).some((v) => (v.t === 'MetaBlocks' && (v.c.length > 1 || !isLine(v.c))) || (maps && v.t === 'MetaMap'));
 
+// ─── labels: a format's id prefixes renamed to Enscribe's ("`labels`", notes/specs/interchange.md) ──
+//
+// The table's `labels` are the one statement of the renaming; the code knows no prefix. Only the prefix
+// is renamed, whatever element carries the id, so that a reference and a link reach their target.
+
+let _labels = null; // per run: the labels of the table the input is read by
+/** An id with its format's prefix renamed to Enscribe's; an id with no prefix of the labels as it stands. */
+function renameLabel(id) {
+  for (const [theirs, ours] of Object.entries(_labels ?? {})) if (id.startsWith(theirs)) return ours + id.slice(theirs.length);
+  return id;
+}
+/** A citation key as Quarto looks it up: its first letter small (`@Fig-x` is `@fig-x`). */
+const keyAsLookedUp = (key) => key.charAt(0).toLowerCase() + key.slice(1);
+/**
+ * A label written as words after its node, which Pandoc leaves as text and Quarto reads: the row that
+ * reads it takes it in ("What a row takes in", notes/specs/interchange.md). Per run, the words taken in,
+ * which stand nowhere and are no node's words, and the label each node reads, which is its id.
+ */
+let _takenIn = new WeakMap(); // a list of inlines → the indices of its words taken in
+let _labelOf = new WeakMap();
+/** Take in the word at `i` of `list`: by its place, not its object, since a tree may share one node in two places. */
+function takeIn(list, i) {
+  if (!_takenIn.has(list)) _takenIn.set(list, new Set());
+  _takenIn.get(list).add(i);
+}
+const isTakenIn = (list, i) => _takenIn.get(list)?.has(i) === true;
+/** Spaces: what may stand between a node and its label. */
+const isSpace = (x) => x?.t === 'Space' || x?.t === 'SoftBreak';
+/**
+ * An equation's label as Quarto reads it: `{#eq-…}`, alone in a text node after display maths, with only
+ * spaces between. `{ id, list, from, to }`: the label, and the places of the words it is (the spaces
+ * before it included). It reads; it takes nothing in.
+ */
+function equationLabel(n, at) {
+  const sib = at.siblings ?? [];
+  let i = sib.indexOf(n);
+  if (i < 0) return null;
+  const from = i + 1;
+  for (i += 1; isSpace(sib[i]); i++);
+  const m = sib[i]?.t === 'Str' && /^\{#(eq-[^ }]+)\}$/.exec(sib[i].c);
+  return m ? { id: m[1], list: sib, from, to: i } : null;
+}
+/** A citation each of whose keys is a label of the table: a reference. */
+const allLabels = (n) => n.c[0].length > 0
+  && n.c[0].every((it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(it.citationId).startsWith(p)));
+
 const CASES = {
+  // The Quarto table (quarto.yaml): a citation of labels is a reference.
+  ref: allLabels,
+  'math-display-label': (n, at) => equationLabel(n, at) !== null,
+  // Pandoc's `cite-markup` and `cite-mixed`, for a citation that is not a reference (a reference keeps its
+  // words' markup and each key's form).
+  'cite-markup-of-works': (n) => !allLabels(n) && CASES['cite-markup'](n),
+  'cite-mixed-of-works': (n) => !allLabels(n) && CASES['cite-mixed'](n),
   // A key-value attribute that no row the block meets keeps: the presence tests in the `to` of the rows
   // of its kind, without a case, whose `from` it meets (the Quarto table's `cell` keeps `options`). An
   // attribute from another format whose name an Enscribe attribute has is not that attribute.
@@ -695,7 +749,12 @@ export function loadPandocTables(interchange, cases) {
 const PANDOC_TABLES = loadPandocTables(INTERCHANGE, CASES);
 /** The table of Pandoc's tree, loaded. */
 export const PANDOC_ROWS = PANDOC_TABLES.pandoc;
-export { CASES as PANDOC_CASES };
+/** The cases of the rows given: those of their rows with a `variant`. */
+export const casesFor = (rows) => Object.fromEntries(Object.entries(CASES).filter(([id]) => rows.some((r) => r.id === id && r.variant !== undefined)));
+/** The cases of the table of Pandoc's tree's rows. */
+export const PANDOC_CASES = casesFor(INTERCHANGE.pandoc.import);
+/** Every case the importer has, for every table it loads. */
+export { CASES as IMPORTER_CASES };
 
 // ─── AST → Enscribe mdast ───────────────────────────────────────────────────
 
@@ -724,8 +783,8 @@ const text = (value) => ({ type: 'text', value });
  */
 function wordsOf(nodes) {
   let out = '';
-  for (const x of nodes ?? []) {
-    if (!x || typeof x !== 'object') continue;
+  for (const [i, x] of (nodes ?? []).entries()) {
+    if (!x || typeof x !== 'object' || isTakenIn(nodes, i)) continue;
     let words;
     if (x.t === 'Str') words = x.c;
     else if (x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak') words = ' ';
@@ -770,19 +829,49 @@ const FLOW = Object.freeze({ container: null, wrappers: 0, paragraph: null });
 
 /** The rows reported once in a run (`report: summary`). */
 let _summarized = new Set();
+/** Per run: the entries of the metadata the main `Meta` row takes, in order, and that row. */
+let _metaFields = [];
+let _metaFieldsRow = null;
+
+/**
+ * The one line of the main row of the metadata: its message, then the entries it was said for, in the
+ * order they stand (notes/specs/interchange.md, "Import loss accounting"). Stated once: the guard of the
+ * disposition tables reads a report through it.
+ */
+export function fieldsLine(message, keys) {
+  return `${message.replace(/\.$/, '')}: ${keys.map((k) => `\`${k}\``).join(', ')}.`;
+}
+/** The message a report says: a fields line says its row's message; any other report is its message. */
+export function sayingOf(report) {
+  const m = /^([\s\S]*): `[^`]+`(?:, `[^`]+`)*\.$/.exec(report);
+  return m ? `${m[1]}.` : report;
+}
+/** The main row of the metadata, which takes every entry with no row of its own. */
+const isMetaDefault = (row) => row.selectors.from.name === 'Meta' && isMainRow(row);
+
+/** Say a line: to the run's sink, or once to the console when there is none. */
+function say(id, line) {
+  if (_onDropped) { _onDropped(line, null); return; }
+  if (_dropped.has(id)) return;
+  _dropped.add(id);
+  // eslint-disable-next-line no-console
+  console.warn(`[pandoc-import] ${line}`);
+}
 
 /** A row a node takes, reported if it loses something: its message, for each node or once a run. */
-function reportRow(row) {
+function reportRow(row, n) {
   if (row.disposition === 'maps') return;
+  // The main row of the metadata says its one line after the metadata is read, naming its entries.
+  if (isMetaDefault(row) && n?.t === 'Meta') {
+    _metaFieldsRow = row;
+    if (!_metaFields.includes(n.key)) _metaFields.push(n.key);
+    return;
+  }
   if (row.report === 'summary') {
     if (_summarized.has(row.id)) return;
     _summarized.add(row.id);
   }
-  if (_onDropped) { _onDropped(row.message, null); return; }
-  if (_dropped.has(row.id)) return;
-  _dropped.add(row.id);
-  // eslint-disable-next-line no-console
-  console.warn(`[pandoc-import] ${row.message}`);
+  say(row.id, row.message);
 }
 
 /** The inlines a node holds, by Pandoc's schema; a line block's lines join with a space. */
@@ -815,9 +904,12 @@ const VALUE_OF = {
   // A figure's id is its own, or else its image's.
   id: (n) => {
     if (n.t === 'Figure') return attrOf(n)[0] || figureImages(n)[0]?.c[0][0] || null;
+    // A label read as words beside its node (an equation's, a table caption's) is its id.
+    if (n.t === 'Math') return _labelOf.get(n) ?? null;
     return ['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table'].includes(n.t) ? attrOf(n)[0] || null : null;
   },
-  href: (n) => (n.t === 'Link' ? n.c[2][0] || null : null),
+  // A link's address; one to an id follows its renaming by the table's labels.
+  href: (n) => (n.t === 'Link' ? (n.c[2][0].startsWith('#') ? `#${renameLabel(n.c[2][0].slice(1))}` : n.c[2][0]) || null : null),
   title: (n) => (n.t === 'Link' ? n.c[2][1] || null : null),
   start: (n) => (n.t === 'OrderedList' ? String(n.c[0][0]) : null),
   // Pandoc's number style, as the list-style word the vocabulary's lists take (LowerRoman → lower-roman).
@@ -828,24 +920,36 @@ const VALUE_OF = {
   width: (n) => imageKv(n.t === 'Figure' ? figureImages(n)[0] : n.t === 'Image' ? n : null, 'width'),
 };
 
+/** A metadata entry's value as one word: a flag's `true` or `false`, a string, or a line's words. */
+function metaScalar(v) {
+  if (v?.t === 'MetaBool') return String(v.c);
+  if (v?.t === 'MetaString') return v.c;
+  return line(wordsOf(metaLine(v))) || null;
+}
+
 /** The attributes the rows a node takes give the element it becomes: classes and value tests set, presence tests read. */
 function attributesFor(n, taken, element) {
-  const tests = [taken.deciding.selectors.to, ...taken.adding.filter((r) => _rows.takesTests(element, r)).map((r) => r.selectors.to)];
+  // Every deciding row taken (they agree), and every adding row whose tests the element takes.
+  const tests = [...decidingRows(taken).map((r) => r.selectors.to), ...taken.adding.filter((r) => _rows.takesTests(element, r)).map((r) => r.selectors.to)];
   const out = {};
   // A class a row's `to` names is set (interchange.md, "Selectors"), as a value test sets its value.
   const classes = [...new Set(tests.flatMap((sel) => sel.classes))];
   if (classes.length) out.classes = classes;
   for (const sel of tests) {
     for (const a of sel.attrs) {
-      // A presence test of a name the mapper has no reader of its own for takes the value the node's
-      // view gives (pandocView: its id, its key-value attributes and its fields), as a selector reads it.
-      const v = a.op === '=' ? a.value : VALUE_OF[a.name] ? VALUE_OF[a.name](n) ?? null : pandocView(n).attrs.get(a.name) ?? null;
+      // A presence test reads the node: an entry of the metadata gives its value to the attribute of its
+      // own name (`number-sections: false` is `number-sections=false`); a name the mapper has no reader
+      // of its own for takes the value the node's view gives (pandocView: its id, its key-value attributes
+      // and its fields), as a selector reads it.
+      const v = a.op === '=' ? a.value : VALUE_OF[a.name] ? VALUE_OF[a.name](n) ?? null
+        : n.t === 'Meta' ? (n.key === a.name ? metaScalar(n.value) : null) : pandocView(n).attrs.get(a.name) ?? null;
       if (v !== null && v !== '') out[a.name] = v;
     }
   }
-  // A node's id is the id of the element it becomes, whatever row decides.
+  // A node's id is the id of the element it becomes, whatever row decides, renamed by the table's labels.
   const id = VALUE_OF.id(n);
   if (id) out.id = id;
+  if (out.id) out.id = renameLabel(out.id);
   return out;
 }
 
@@ -867,17 +971,42 @@ function placed(element, attrs) {
   return opts;
 }
 
-/** The rows a node takes: its kind's, or, for a kind with no row of its own, its family's. */
-const takeRows = (n, at, family) => _rows.take(n, at) ?? _rows.take({ ...n, t: family }, at);
+/** The deciding rows a node takes: they agree, and all of them apply ("How rows combine on one node"). */
+const decidingRows = (taken) => [taken.deciding, ...(taken.also ?? [])];
+
+/**
+ * What a row takes in beside its node, by the row's id ("What a row takes in"): done when the node takes
+ * the row, and only then, so a row a node does not take changes nothing. A label taken in stands nowhere,
+ * is no node's words, and is its node's id.
+ */
+const TAKES_IN = {
+  'math-display-label': (n, at) => {
+    const label = equationLabel(n, at);
+    for (let j = label.from; j <= label.to; j++) takeIn(label.list, j);
+    _labelOf.set(n, label.id);
+  },
+};
+// Each entry names a row of a table the importer loads, as each case does.
+for (const id of Object.keys(TAKES_IN)) {
+  if (!Object.values(INTERCHANGE).some((t) => (t.import ?? []).some((r) => r.id === id))) throw new Error(`the importer takes in for a row named ${id}, and no table has it`);
+}
+
+/** The rows a node takes: its kind's, or, for a kind with no row of its own, its family's; what they take in is taken in. */
+function takeRows(n, at, family) {
+  const taken = _rows.take(n, at) ?? _rows.take({ ...n, t: family }, at);
+  for (const row of [...decidingRows(taken), ...taken.adding]) TAKES_IN[row.id]?.(n, at);
+  return taken;
+}
 
 /**
  * A paragraph's inlines as its nodes stand in it once mapped: a node that takes a row to `text` (a span,
  * small capitals) gives its content in its place. "Alone in a paragraph" is read on this list.
  */
 function standingInlines(inlines, at) {
-  return (inlines ?? []).flatMap((x) => {
+  return (inlines ?? []).flatMap((x, i) => {
+    if (isTakenIn(inlines, i)) return [];
     if (x.t === 'Str' || x.t === 'Space' || x.t === 'SoftBreak') return [x];
-    const taken = takeRows(x, at, INLINES);
+    const taken = takeRows(x, { ...at, siblings: inlines }, INLINES);
     return taken.deciding.to === 'text' ? standingInlines(inlinesOf(x), at) : [x];
   });
 }
@@ -967,7 +1096,7 @@ const BUILDERS = {
   'display-math'(n, at, taken, attrs) {
     const body = n.t === 'Math' ? n.c[1] : mathEnvironment(n.c[0], n.c[1]).body;
     const node = makeOpaqueTag('display-math', body, { contentHandler: 'math-display', ...placed('display-math', attrs) });
-    if (TAKES_IN_PARAGRAPH.has(taken.deciding.id)) node[STANDS_ALONE] = true;
+    if (decidingRows(taken).some((r) => TAKES_IN_PARAGRAPH.has(r.id))) node[STANDS_ALONE] = true;
     return node;
   },
   // A comment: built from the raw HTML, which holds only the comment.
@@ -1058,6 +1187,33 @@ const BUILDERS = {
     const rawArgs = ` ${attrs.style ? `style=${attrs.style} ` : ''}${prefix ? `prefix="${prefix}" ` : ''}${citeItems(n, { written: true, prefixAsAttribute: Boolean(prefix) })}`;
     // A citation holds no content: its words are its items'.
     return { ...makeTag('cite', [], { kwargs }), atRefs: n.c[0].map((it) => it.citationId), rawArgs, content: null };
+  },
+  // The document's settings: built from the values its rows give, as one self-closing <config>, which the
+  // document holds once, right after <meta> (convertPandoc gathers every row's settings into it).
+  config(n, at, taken, attrs) {
+    const { id: _, ...kwargs } = attrs;
+    return { ...makeTag('config', [], { kwargs }), selfClosing: true, content: null };
+  },
+  // A reference: built from a citation each of whose keys is a label, one `<ref>` for each key, its target
+  // the key as Quarto looks it up, renamed by the table's labels; several are separated by commas, as Quarto
+  // prints them. Its `format` is what its rows give it. A reference holds no content: its words are made.
+  // Each is built from its key as Quarto builds it ("The Quarto table", notes/specs/interchange.md), one key
+  // at a time: a key written `-@x` prints its number alone; words written before a key are the reference's
+  // word, so they stand before it, markup and all, and it prints its number alone (`[Fig. @x]` is "Fig. 1");
+  // words written after the key, which Quarto does not print, stand after it, so nothing of them is lost.
+  ref(n, at, taken, attrs) {
+    const inLine = { ...at, wrappers: at.wrappers + 1 };
+    return n.c[0].flatMap((it, i) => {
+      const target = renameLabel(keyAsLookedUp(it.citationId));
+      const format = it.citationPrefix.length || it.citationMode?.t === 'SuppressAuthor' ? 'number' : attrs.format;
+      const kwargs = format ? { format } : {};
+      const ref = { ...makeTag('ref', [], { kwargs }), atRefs: [target], rawArgs: ` @${target}${format ? ` format=${format}` : ''}`, content: null };
+      const before = it.citationPrefix.length ? [...mapInlines(it.citationPrefix, inLine), text(' ')] : [];
+      const after = mapInlines(it.citationSuffix, inLine);
+      // A suffix that starts with a word stands apart from the reference; one that starts with a comma does not.
+      if (after[0]?.type === 'text' && /^[\p{L}\p{N}]/u.test(after[0].value)) after.unshift(text(' '));
+      return [...(i ? [text(', ')] : []), ...before, ref, ...after];
+    });
   },
   // An abstract: built from the entry's blocks (or its line, as one paragraph), which take rows of
   // their own, as a container's do: a heading in it is a paragraph (`header-nested`).
@@ -1180,7 +1336,7 @@ function byRows(n, at, family) {
 }
 
 function buildByRows(n, at, taken, family) {
-  for (const row of [taken.deciding, ...taken.adding]) reportRow(row);
+  for (const row of [...decidingRows(taken), ...taken.adding]) reportRow(row, n);
   const row = taken.deciding;
   if (row.disposition === 'none') {
     // A node a `none` row takes leaves a marker; a line break, which holds nothing, its space; an
@@ -1206,10 +1362,11 @@ function buildByRows(n, at, taken, family) {
 /** Pandoc inlines to Enscribe inlines. */
 function mapInlines(inlines, at = FLOW) {
   const out = [];
-  for (const n of inlines ?? []) {
+  for (const [i, n] of (inlines ?? []).entries()) {
+    if (isTakenIn(inlines, i)) continue;
     if (n.t === 'Str') out.push(text(n.c));
     else if (n.t === 'Space' || n.t === 'SoftBreak') out.push(text(' '));
-    else { const r = byRows(n, at, INLINES); if (r) out.push(...(Array.isArray(r) ? r : [r])); }
+    else { const r = byRows(n, { ...at, siblings: inlines }, INLINES); if (r) out.push(...(Array.isArray(r) ? r : [r])); }
   }
   return merged(out);
 }
@@ -1279,19 +1436,40 @@ export function bibliographyPaths(meta) {
 export function convertPandoc(ast, opts = {}) {
   _dropped.clear();
   _summarized = new Set();
+  _metaFields = [];
+  _metaFieldsRow = null;
   _onDropped = opts.onDropped ?? null; // #412: complete drop account via the CLI's file.message
   _onTaken = opts.onTaken ?? null;
   _paths = opts.paths ?? null;
   // `table`: a table's name, or a table loaded by loadPandocTables (a test runs a table changed in memory).
   _rows = typeof opts.table === 'object' && opts.table !== null ? opts.table : PANDOC_TABLES[opts.table ?? 'pandoc'];
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
+  _labels = INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null;
+  _takenIn = new WeakMap();
+  _labelOf = new WeakMap();
   try {
     const { head, tail } = mapMeta(ast.meta);
-    return { type: 'root', children: [...head, ...mapBlocks(ast.blocks ?? []), ...tail] };
+    if (_metaFieldsRow) say(_metaFieldsRow.id, fieldsLine(_metaFieldsRow.message, _metaFields));
+    // The document itself is a node, `Pandoc` ("Selectors"): a table with a row for it sets what every
+    // document of its format sets. A table with none sets nothing (it is no block, inline or entry).
+    const doc = { t: 'Pandoc' };
+    const docTaken = _rows.take(doc, FLOW);
+    const docBuilt = docTaken ? [buildByRows(doc, FLOW, docTaken, 'Pandoc') ?? []].flat() : [];
+    if (docTaken) _onTaken?.(doc, docTaken);
+    const body = mapBlocks(ast.blocks ?? []);
+    // Every setting the rows give, in one <config> right after <meta> (first when there is none); an entry's
+    // setting wins over the document's for the same key ("The metadata").
+    const isConfig = (el) => el?.tagname === 'config';
+    const settings = [...docBuilt, ...head, ...tail].filter(isConfig).reduce((k, el) => ({ ...k, ...el.kwargs }), {});
+    const config = Object.keys(settings).length ? [{ ...makeTag('config', [], { kwargs: settings }), selfClosing: true, content: null }] : [];
+    const front = head.filter((el) => !isConfig(el));
+    const at = front[0]?.tagname === 'meta' ? 1 : 0;
+    return { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
   } finally {
     _onDropped = null;
     _onTaken = null;
     _paths = null;
     _rows = PANDOC_ROWS;
+    _labels = null;
   }
 }
