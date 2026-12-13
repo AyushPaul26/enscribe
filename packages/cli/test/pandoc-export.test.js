@@ -1097,6 +1097,13 @@ function quartoForms() {
     const auto = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n${LIBRARY}`).tree;
     assert.equal(textOf(auto.meta['reference-section-title']).trim(), 'Works cited');
   });
+  check('the list of references written before an appendix stands before it, as on the page; one written after it stands where it is', () => {
+    const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
+    const before = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<bibliography #references />\n\nAfter the list.\n\n<appendix | Data>\n\nThe tables.\n\n${LIBRARY}`).tree;
+    assert.deepEqual(shape(before), ['Para', 'Para', 'H:Works cited', 'Div:refs', '\\appendix', 'H:Data', 'Para']);
+    const after = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography #references />\n\nThe end.\n\n${LIBRARY}`).tree;
+    assert.deepEqual(shape(after), ['Para', '\\appendix', 'H:Data', 'Para', 'H:Works cited', 'Div:refs', 'Para']);
+  });
 
   assert.equal(failures.length, 0, `${failures.length} of Quarto's forms fail:\n    - ${failures.join('\n    - ')}`);
   console.log('PASS: pandoc-export — Quarto\'s own forms: labels, statements, references to them, the list of references; section numbering');

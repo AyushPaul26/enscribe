@@ -506,7 +506,9 @@ function latexAppendix(n, at, a, taken) {
   const heading = BUILDERS.Header(n, at, attributesFor(n, { deciding: main, also: [], adding: taken.adding }, 'Header', at.doc.rows));
   if (at.doc.once.has('appendix')) return { nodes: [heading], anchored: true };
   at.doc.once.add('appendix');
-  return { nodes: [{ t: 'RawBlock', c: ['latex', '\\appendix'] }, heading], anchored: true };
+  const open = { t: 'RawBlock', c: ['latex', '\\appendix'] };
+  APPENDIX_OPENS.add(open);
+  return { nodes: [open, heading], anchored: true };
 }
 
 /** A title, a subtitle, an author or a `<meta>` written for an appendix (the render's isMetaBearing): it stops the export, since it has no form yet and would be the paper's. */
@@ -664,6 +666,8 @@ function refCitation(n, at) {
 const REF_CITES = new WeakSet();
 /** The headings a list of references is written under, which move with it. */
 const LIST_HEADINGS = new WeakSet();
+/** The `\\appendix` that opens an article's appendices, before which the list of references the author wrote before them stands. */
+const APPENDIX_OPENS = new WeakSet();
 
 /** Whether Quarto numbers a target as the page does: a statement it marks by its label, which the render numbers. */
 function quartoNumbers(target, at) {
@@ -1600,19 +1604,24 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   // Quarto's labels: each element's id as the format writes it (prepareLabels), renamed after the mapping.
   const renamed = prepareLabels(canonical, doc, table);
   const blocks = asBlocks(mapNode(canonical, top));
-  // The list of references stands where the page puts it, at the end of the document, wherever the
-  // author placed it; a list the page leaves empty (one after the first) is nothing, as on the page
-  // (interchange.md, "A citation").
+  // The list of references stands where the page puts it: in the back matter, after the body, wherever
+  // the author placed it in the body, and among the appendices in the order the author wrote them (the
+  // render's article structuring); a list the page leaves empty (one after the first) is nothing, as on
+  // the page (interchange.md, "A citation").
   // A list written under a heading of its own (Quarto's) moves with its heading.
   const withHeading = (i) => (i > 0 && LIST_HEADINGS.has(blocks[i - 1]) ? i - 1 : i);
   const listAt = blocks.findIndex((b) => carriesWithin([b], 'refs'));
   if (listAt >= 0) {
-    const from = withHeading(listAt);
-    const list = blocks.splice(from, listAt - from + 1);
-    for (let i = blocks.length - 1; i >= 0; i--) {
+    for (let i = blocks.length - 1; i > listAt; i--) {
       if (carriesWithin([blocks[i]], 'refs') && !textOfBlocks(blocks[i])) { const f = withHeading(i); blocks.splice(f, i - f + 1); i = f; }
     }
-    blocks.push(...list);
+    // A list written after the appendices open is in the back matter already, where it stands.
+    const from = withHeading(listAt);
+    const openAt = blocks.findIndex((b) => APPENDIX_OPENS.has(b));
+    if (openAt < 0 || from < openAt) {
+      const list = blocks.splice(from, listAt - from + 1);
+      blocks.splice(openAt < 0 ? blocks.length : openAt - list.length, 0, ...list);
+    }
   }
   // The list the page adds at the end of a document that cites and places none: where the page adds it.
   if (lists.length === 0 && headings.length > 0) {

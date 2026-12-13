@@ -267,8 +267,10 @@ paper.emd
   file only where none is, or where the one there is the export's own (its first line
   says so); otherwise it stops with one line naming the file, and writes nothing. A
   library in another format is converted, and keeps the keys the document cites. **The
-  list of references** stands where the page puts it, at the end of the document,
-  wherever the author placed `<bibliography>`. It is the block Pandoc fills (`refs`),
+  list of references** stands where the page puts it: after the body, wherever the
+  author placed `<bibliography>` in it, and among an article's appendices in the order
+  the author wrote them, so a list written before an appendix stands before it (the
+  page's back matter). It is the block Pandoc fills (`refs`),
   holding the heading the page gives it; the importer keeps no such block, so the
   heading comes back as a section (a gap of the import, #637). The list the page adds
   to a document that cites and places none is left to the format's tool, which adds it
