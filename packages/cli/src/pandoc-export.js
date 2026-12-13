@@ -442,7 +442,8 @@ const BUILDERS = {
     if (at.doc.renderedError(n)) { at.doc.sayError(n, at, `the code "${n.kwargs?.src ?? ''}"`); return []; }
     const r = at.doc.rendered(n) ?? n;
     const lang = codeLanguage(r);
-    return { t: 'Code', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(r).trim()] };
+    // One line, as the page reflows inline code: a line break is a space, as CommonMark reads a code span.
+    return { t: 'Code', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(r).trim().replace(/\r?\n/g, ' ')] };
   },
   CodeBlock(n, at, a) {
     if (at.doc.renderedError(n)) { at.doc.sayError(n, at, `the code "${n.kwargs?.src ?? ''}"`); return []; }
