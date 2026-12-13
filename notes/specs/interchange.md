@@ -201,16 +201,24 @@ paper.emd
   construct it stands in (what a tag holds is parsed apart, and its places count from
   its own start). It is still written, so the format's tool says so too. A picture the
   render cannot resolve (an asset in a format it does not show) is said in the render's
-  words, and its caption is written. Pandoc's LaTeX writer writes no picture
-  held in a `data:` address, nor an SVG drawing (`<svg>`, which Pandoc's tree holds as
-  HTML): LaTeX's table says so, and the caption is written.
+  words, and its caption is written. A picture the document holds (an asset, which the
+  page shows from a `data:` address) is written as a file: Pandoc writes it
+  (`--extract-media`) into a folder beside the output named after it (`paper-media/`),
+  under a name made from its bytes, which the output names. A file of that name holds
+  those bytes, so the export replaces no file with another.
+- **An SVG drawing** (`<svg>`) is a figure whose picture is the drawing, written as an
+  SVG file the same way (its `viewBox`, `width` and `height` on it, as the page's), with
+  its caption and number as a figure's. A drawing the page does not frame (no caption,
+  no title, no number) is the picture alone.
 - **Code read from a file** (`<code-block src=…>`, `<diagram src=…>`) is the code the
   render reads, from the render's own run.
 - **A table** becomes Pandoc's table: its id, its caption, its header row and its
   rows, the cells as the render reads them (a cell the author opted into markup keeps
-  it). A table the render cannot read is said by the render, as on the page. A table
-  written in HTML (no format word) is written as HTML, which only a writer of HTML
-  keeps: LaTeX's table says so.
+  it). A table the render cannot read is said in the render's words, and its caption is
+  written. A table written in HTML (no format word) is written as HTML, which only a
+  writer of HTML keeps: LaTeX's table says so. A table or a figure the render numbers
+  and that has no caption is written with none, and LaTeX numbers only a captioned
+  one: its row says so.
 - **A citation** becomes Pandoc's citation, each item as the render reads it (its
   prefix, its key, its locator and its suffix; `style=narrative` is Pandoc's
   author-in-text, `suppress-author` its suppress-author), written back with the
@@ -248,7 +256,7 @@ paper.emd
   `<publication-date>` is left out the same way: the publication date is the
   document's date.
 - **Where it goes.** To standard output, or to the file `-o` names; the library's
-  BibTeX file beside it.
+  BibTeX file and the folder of the pictures the document holds beside it.
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 
