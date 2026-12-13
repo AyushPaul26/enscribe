@@ -309,20 +309,22 @@ export function run_tests() {
     const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
     const html = String(file);
     const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id).message;
-    const STILL_LOST = [
-      [message('pandoc', 'div'), 'the `::: {#refs}` block: where the list of references stands (slice 6, #521)'],
-    ];
-    assert.deepEqual([...said].sort(), STILL_LOST.map(([m]) => m).sort(), `the run reports exactly the losses still owned: ${JSON.stringify(said)}`);
+    // Nothing is lost: the `refs` block is the list's marker, and its heading heads the list (part 5a).
+    assert.deepEqual(said, [], `the run reports nothing: ${JSON.stringify(said)}`);
     const marks = html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [];
     assert.deepEqual(marks, [], `no mark on the page: the raw \\appendix stands nowhere (part 4): ${JSON.stringify(marks)}`);
     // The section after `\appendix` is an appendix, and the link to it still reaches it (part 4).
     assert.ok(/<book-part id="sec:appendix-a" book-part-type="appendix">/.test(html), 'the section after \\appendix is an appendix, with its id');
     assert.ok(html.includes('href="#sec:appendix-a"'), 'the link to it reaches it');
+    // One "References", the list under it, before the appendix (part 5a).
+    const headings = [...html.matchAll(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>/g)].map((m) => m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+    assert.equal(headings.filter((h) => h === 'References').length, 1, `one "References" heading: ${JSON.stringify(headings)}`);
+    assert.ok(html.indexOf('<bibliography') < html.indexOf('<book-part id="sec:appendix-a"'), 'the list stands before the appendix');
     assert.equal(file.messages.length, 0, `rendering it says nothing: ${file.messages.map((m) => m.reason).join(' | ')}`);
     assert.equal((html.match(/class="ref"/g) ?? []).length, 10, 'all ten references resolve');
     assert.ok(!/\{#[a-z]+-/.test(html), 'no label shows as text');
     assert.deepEqual(html.match(/<equation-number>[^<]*/g), ['<equation-number>(1)'], 'only the labelled equation is numbered, as in Quarto');
-    console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, the section after \\appendix an appendix, and one loss still owned (slice 6)');
+    console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, the section after \\appendix an appendix, one "References" before it, and nothing lost');
   }
 
   // ── The LaTeX acceptance file (#188, slice L1): an invented paper of my own, with one of each construct an
@@ -982,24 +984,169 @@ export function run_tests() {
       'it leaves the decider\'s mark and raw-block\'s, both reported, and no appendix');
 
     // A node that meets a tie at run time and a decider's wrong answer is marked for both (finding 2): a
-    // block of two one-class rows, beside two rows of its kind decided together, whose decider answers
-    // wrongly (rows added to a table in memory).
+    // span of two one-class rows, beside two rows of its kind decided together, whose decider answers
+    // wrongly (rows added to a table in memory; on Span, which has no row that tests an attribute).
     const altered = structuredClone(INTERCHANGE);
-    const divRow = (id, fields, from) => ({ id, example: '::: {.probe}\nWords.\n:::', disposition: 'maps', ...fields,
+    const spanRow = (id, fields, from) => ({ id, example: '[Words]{.probe}', disposition: 'maps', ...fields,
       selectors: { from, to: { name: fields.to, classes: [], attrs: [] } } });
     altered.pandoc.import.push(
-      divRow('div-probe-a', { from: 'Div.probe-a', to: 'blockquote' }, { name: 'Div', classes: ['probe-a'], attrs: [] }),
-      divRow('div-probe-b', { from: 'Div.probe-b', to: 'dl' }, { name: 'Div', classes: ['probe-b'], attrs: [] }),
-      divRow('div-case-a', { from: 'Div', variant: 'probe a', to: 'hr' }, { name: 'Div', classes: [], attrs: [] }),
-      divRow('div-case-b', { from: 'Div', variant: 'probe b', to: 'blockquote' }, { name: 'Div', classes: [], attrs: [] }));
-    const both = loadPandocTables(altered, { ...IMPORTER_CASES, 'div-case-a div-case-b': () => 'header-2' });
+      spanRow('span-probe-a', { from: 'Span.probe-a', to: 'b' }, { name: 'Span', classes: ['probe-a'], attrs: [] }),
+      spanRow('span-probe-b', { from: 'Span.probe-b', to: 'i' }, { name: 'Span', classes: ['probe-b'], attrs: [] }),
+      spanRow('span-case-a', { from: 'Span', variant: 'probe a', to: 'sup' }, { name: 'Span', classes: [], attrs: [] }),
+      spanRow('span-case-b', { from: 'Span', variant: 'probe b', to: 'sub' }, { name: 'Span', classes: [], attrs: [] }));
+    const both = loadPandocTables(altered, { ...IMPORTER_CASES, 'span-case-a span-case-b': () => 'header-2' });
     const bothSaid = [];
-    const bothTree = convertPandoc({ meta: {}, blocks: [{ t: 'Div', c: [['', ['probe-a', 'probe-b'], []], [{ t: 'Para', c: [S('Words.')] }]] }] },
+    const bothTree = convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [{ t: 'Span', c: [['', ['probe-a', 'probe-b'], []], [S('Words.')]] }] }] },
       { tables: both, table: 'pandoc', onDropped: (m) => bothSaid.push(m) });
     assert.equal(tagged(bothTree, 'lost').length, 2, `a tie and a wrong answer leave two marks: ${JSON.stringify(bothSaid)}`);
-    assert.ok(bothSaid.some((m) => m.includes('div-case-a div-case-b')) && bothSaid.some((m) => m.includes('div-probe-a') && m.includes('div-probe-b')),
+    assert.ok(bothSaid.some((m) => m.includes('span-case-a span-case-b')) && bothSaid.some((m) => m.includes('span-probe-a') && m.includes('span-probe-b')),
       `and two lines, the decider's and the tie's: ${JSON.stringify(bothSaid)}`);
     console.log('PASS: pandoc-import — a decider that answers none of its rows is reported with a loss mark, naming it, and takes none of them; a raw block answered wrongly starts no appendices; a tie and a wrong answer are both marked');
+  }
+
+  // The list of references (notes/specs/interchange.md, "The table of Pandoc's tree"; #187 part 5a): Pandoc's
+  // `refs` block is Enscribe's `<bibliography />` marker, and one step, once the tree is mapped, takes in the
+  // heading of the section that holds only the list (its words the list's heading, its id the list's) or the
+  // last heading of a document that names a bibliography, has no `refs` block and no
+  // `reference-section-title`. What it does not cover is reported by two rows (#521). Trees written here.
+  {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-import-refs-'));
+    try {
+      writeFileSync(join(root, 'refs.bib'), '@article{otter2020,\n  author = {Otter, Ada},\n  title = {Rivers at night},\n  journal = {Journal of Small Mammals},\n  year = {2020}\n}\n');
+      const H = (level, id, inlines, classes = []) => ({ t: 'Header', c: [level, [id, classes, []], typeof inlines === 'string' ? [S(inlines)] : inlines] });
+      const P = (words) => ({ t: 'Para', c: [S(words)] });
+      const CITE = { t: 'Para', c: [S('Otters'), SP, S('fish.'), SP, { t: 'Cite', c: [[{ citationId: 'otter2020', citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 }], [S('[@otter2020]')]] }] };
+      const REFS = (blocks = []) => ({ t: 'Div', c: [['refs', [], []], blocks] });
+      const APPENDIX = { t: 'RawBlock', c: ['tex', '\\appendix'] };
+      const BIB = { bibliography: { t: 'MetaInlines', c: [S('refs.bib')] } };
+      const FIELD = { 'reference-section-title': { t: 'MetaInlines', c: [S('Works'), SP, S('Cited')] } };
+      const message = (id) => INTERCHANGE.pandoc.import.find((r) => r.id === id)?.message;
+      const run = (blocks, { meta = BIB, table = 'quarto' } = {}) => {
+        const reports = [];
+        const taken = [];
+        const tree = convertPandoc({ meta, blocks }, { table, onDropped: (m) => reports.push(m), paths: { source: root, target: root },
+          onTaken: (node, t) => { if (node.t === 'Div') taken.push([t.deciding.id, ...t.adding.map((r) => r.id).sort()].join(' + ')); } });
+        const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: root }));
+        const headings = [...html.matchAll(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>/g)].map((m) => m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+        const lists = tagged(tree, 'bibliography');
+        const config = tagged(tree, 'config')[0]?.kwargs ?? {};
+        return { tree, reports, taken, html, headings, lists, heading: config['bibliography-heading'], sections: tagged(tree, 'section').map((n) => n.id), emd: writeImported(structuredClone(tree), new VFile({ path: join(root, 'refs.emd') }), null) };
+      };
+      // Each heading on the page in order, the list's entries at their place.
+      const order = (got) => got.headings.concat().join(' | ');
+
+      // The paper's shape: the heading, the block, `\appendix`, an appendix. One heading, the list before the appendix.
+      for (const table of ['quarto', 'pandoc']) {
+        const got = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), APPENDIX, H(1, 'extra', 'Extra counts'), P('Counts.')], { table });
+        assert.deepEqual(got.taken, ['div-refs'], `${table}: the refs block takes div-refs alone`);
+        assert.deepEqual([got.lists.map((n) => n.id), got.heading, got.sections], [['references'], 'References', ['introduction']],
+          `${table}: the heading is taken in: the list has its id and its words, and no section is written for it: ${JSON.stringify([got.lists.map((n) => n.id), got.heading, got.sections])}`);
+        assert.deepEqual(got.reports, [], `${table}: nothing is reported: ${JSON.stringify(got.reports)}`);
+        assert.ok(got.emd.includes('<bibliography #references />') && got.emd.includes('bibliography-heading=References'), `${table}: the .emd writes the marker and the heading: ${got.emd}`);
+        assert.ok(/Introduction \| References \| [A ]*Extra counts/.test(order(got)) && got.headings.filter((h) => h === 'References').length === 1,
+          `${table}: the page has one "References", before the appendix: ${order(got)}`);
+        assert.ok(got.html.indexOf('Rivers at night') < got.html.indexOf('Extra counts') && got.html.includes('Rivers at night'), `${table}: the list stands before the appendix`);
+      }
+
+      // The list last: one heading.
+      const last = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS()]);
+      assert.deepEqual([last.taken, last.reports, last.headings.filter((h) => h === 'References').length], [['div-refs'], [], 1], `the list last: one heading, nothing reported: ${order(last)}`);
+
+      // Between two sections: the heading is taken in, and the list is placed after the last section (div-refs-moved).
+      const between = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), H(1, 'afterword', 'Afterword'), P('A closing note.')]);
+      assert.deepEqual(between.taken, ['div-refs + div-refs-moved'], `between two sections: div-refs-moved: ${JSON.stringify(between.taken)}`);
+      assert.deepEqual([between.reports, between.heading, between.sections], [[message('div-refs-moved')], 'References', ['introduction', 'afterword']],
+        `between two sections: reported once, the heading taken in: ${JSON.stringify(between.reports)}`);
+
+      // A paragraph of the author's between the heading and the block: the section stays, the list has its own heading.
+      const para = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), P('The works below are cited.'), REFS(), H(1, 'afterword', 'Afterword'), P('A closing note.')]);
+      assert.deepEqual(para.taken, ['div-refs + div-refs-moved + div-refs-own-heading'], `a paragraph before the block: both rows: ${JSON.stringify(para.taken)}`);
+      assert.deepEqual([[...para.reports].sort(), para.lists.map((n) => n.id), para.sections], [[message('div-refs-moved'), message('div-refs-own-heading')].sort(), ['refs'], ['introduction', 'references', 'afterword']],
+        `a paragraph before the block: the section stays, the list keeps the block's id, both reported: ${JSON.stringify(para.reports)}`);
+      // What the block holds stands before the marker, and the section stays.
+      const inside = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS([P('A note before the list.')])]);
+      assert.deepEqual([inside.taken, inside.reports, inside.sections], [['div-refs + div-refs-own-heading'], [message('div-refs-own-heading')], ['introduction', 'references']],
+        `a refs block that holds a note: the section stays: ${JSON.stringify(inside.reports)}`);
+      assert.ok(inside.emd.indexOf('A note before the list.') < inside.emd.indexOf('<bibliography'), 'and the note stands before the marker');
+      // The export's form today: the block holds the heading. Not taken in; reported.
+      const exported = run([H(1, 'introduction', 'Introduction'), CITE, REFS([H(1, 'references', 'References', ['unnumbered'])])]);
+      assert.deepEqual([exported.taken, exported.reports], [['div-refs + div-refs-own-heading'], [message('div-refs-own-heading')]], 'a refs block that holds its heading: reported, not taken in');
+
+      // The last heading of a document that names a bibliography and has no refs block: the list's heading.
+      const lastHeading = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered'])]);
+      assert.deepEqual([lastHeading.lists.map((n) => n.id), lastHeading.heading, lastHeading.sections, lastHeading.reports], [['references'], 'References', ['introduction'], []],
+        `a last heading, no refs block: the list's heading: ${JSON.stringify([lastHeading.lists.map((n) => n.id), lastHeading.heading, lastHeading.sections])}`);
+      assert.equal(lastHeading.headings.filter((h) => h === 'References').length, 1, `one heading on the page: ${order(lastHeading)}`);
+      // ... not where the document names no bibliography,
+      const noBib = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])], { meta: {} });
+      assert.deepEqual([noBib.lists.length, noBib.heading, noBib.sections], [0, undefined, ['introduction', 'references']], 'with no bibliography, a last heading stays a section');
+      // ... nor where the front matter names the list's heading: the field heads the list, the heading stays (as Quarto shows).
+      const fieldLast = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered'])], { meta: { ...BIB, ...FIELD } });
+      assert.deepEqual([fieldLast.lists.length, fieldLast.heading, fieldLast.sections, fieldLast.reports], [0, 'Works Cited', ['introduction', 'references'], []],
+        `the field and a last heading: the field heads the list, the heading stays: ${JSON.stringify([fieldLast.heading, fieldLast.sections, fieldLast.reports])}`);
+
+      // reference-section-title alone heads the list; it is no longer reported as left out.
+      const field = run([H(1, 'introduction', 'Introduction'), CITE], { meta: { ...BIB, ...FIELD } });
+      assert.deepEqual([field.heading, field.reports], ['Works Cited', []], `the field heads the list: ${JSON.stringify([field.heading, field.reports])}`);
+      assert.ok(field.headings.includes('Works Cited'), `the page heads the list with it: ${order(field)}`);
+      // The field and a heading before a refs block: the heading wins, as Quarto shows, and the run says the field is not used.
+      const both = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS()], { meta: { ...BIB, ...FIELD } });
+      assert.equal(both.heading, 'References', 'the heading before the block wins over the field');
+      assert.ok(both.reports.length === 1 && both.reports[0].includes('reference-section-title'), `the run says the field is not used: ${JSON.stringify(both.reports)}`);
+
+      // A heading with markup: its words, and one line.
+      const markup = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'works-cited', [{ t: 'Emph', c: [S('Works')] }, SP, S('cited')], ['unnumbered']), REFS()]);
+      assert.equal(markup.heading, 'Works cited', 'a heading with markup keeps its words');
+      assert.ok(markup.reports.length === 1 && /markup/.test(markup.reports[0]), `and the run says its markup is not kept: ${JSON.stringify(markup.reports)}`);
+
+      // After the review of part 5a. A title that is more than words (a note, raw content) is not taken in:
+      // the heading stays a section, reported by div-refs-own-heading.
+      for (const [label, inlines] of [['a note', [S('References'), { t: 'Note', c: [P('Compiled by hand.')] }]],
+        ['raw TeX', [S('References'), SP, { t: 'RawInline', c: ['tex', '\\label{sec:refs}'] }]]]) {
+        const got = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', inlines, ['unnumbered']), REFS()]);
+        assert.deepEqual([got.taken, got.sections, got.heading], [['div-refs + div-refs-own-heading'], ['introduction', 'references'], undefined],
+          `a heading holding ${label} is not taken in: ${JSON.stringify([got.taken, got.sections, got.heading])}`);
+      }
+      // A refs block inside a fenced block is not the document's own block: not taken in; both rows report.
+      const wrapped = run([H(1, 'introduction', 'Introduction'), CITE, { t: 'Div', c: [['', ['content-visible'], []], [H(1, 'references', 'References', ['unnumbered']), REFS()]] }, H(1, 'afterword', 'Afterword'), P('A closing note.')]);
+      assert.deepEqual(wrapped.taken, ['div-refs + div-refs-moved + div-refs-own-heading', 'div'], `a refs block in a fenced block: both rows: ${JSON.stringify(wrapped.taken)}`);
+      assert.deepEqual(wrapped.sections, ['introduction', 'references', 'afterword'], 'and its heading stays a section');
+      // Inside a quotation: both rows.
+      const quotedRefs = run([H(1, 'introduction', 'Introduction'), CITE, { t: 'BlockQuote', c: [REFS()] }]);
+      assert.deepEqual(quotedRefs.taken, ['div-refs + div-refs-moved + div-refs-own-heading'], `a refs block in a quotation: both rows: ${JSON.stringify(quotedRefs.taken)}`);
+      // After \appendix, anything after the block moves: div-refs-moved.
+      const late = run([H(1, 'introduction', 'Introduction'), CITE, APPENDIX, H(1, 'a', 'A'), REFS(), H(2, 'a-1', 'A.1'), P('Text.')]);
+      assert.ok(late.taken[0].includes('div-refs-moved'), `a refs block after \\appendix, with a section after it: moved: ${JSON.stringify(late.taken)}`);
+      // The refs block's classes and attributes: div-refs-attributes.
+      const classed = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), { t: 'Div', c: [['refs', ['small'], [['style', 'font-size: small']]], []] }]);
+      assert.ok(classed.taken[0].includes('div-refs-attributes') && classed.reports.includes(message('div-refs-attributes')), `a refs block's classes are reported: ${JSON.stringify([classed.taken, classed.reports])}`);
+      // The field given as two paragraphs: meta-reference-section-title-blocks.
+      const fieldBlocks = run([H(1, 'introduction', 'Introduction'), CITE], { meta: { ...BIB, 'reference-section-title': { t: 'MetaBlocks', c: [P('Works'), P('Cited')] } } });
+      assert.ok(fieldBlocks.reports.includes(message('meta-reference-section-title-blocks')), `the field as paragraphs is reported: ${JSON.stringify(fieldBlocks.reports)}`);
+      // A last heading in a document that names a bibliography but cites nothing stays a section; `nocite` cites.
+      const uncited = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])]);
+      assert.deepEqual([uncited.lists.length, uncited.sections], [0, ['introduction', 'references']], 'with nothing cited, a last heading stays a section');
+      const nocite = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])],
+        { meta: { ...BIB, nocite: { t: 'MetaInlines', c: [{ t: 'Cite', c: [[{ citationId: '*', citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 }], [S('@*')]] }] } } });
+      assert.deepEqual([nocite.lists.map((n) => n.id), nocite.sections], [['references'], ['introduction']], 'with `nocite`, the last heading heads the list');
+      // A second refs block: its heading stays a section, and the run says the list is shown once.
+      const twice = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), H(1, 'more', 'More'), REFS()]);
+      assert.deepEqual(twice.sections, ['introduction', 'more'], `the second refs block's heading stays a section: ${JSON.stringify(twice.sections)}`);
+      assert.ok(twice.reports.some((m) => /second `refs` block/.test(m)), `and the run says the list is shown once: ${JSON.stringify(twice.reports)}`);
+      // A LaTeX theorem whose label is `refs`: a class row and an attribute row, one test each (the widened rule):
+      // a tie at run time, plain content, one mark, one line naming both as written.
+      const tieSaid = [];
+      const tieTree = convertPandoc({ meta: {}, blocks: [{ t: 'Div', c: [['refs', ['theorem'], []], [P('A statement.')]] }] }, { table: 'latex', onDropped: (m) => tieSaid.push(m) });
+      assert.equal(tagged(tieTree, 'lost').length, 1, `a theorem labelled refs leaves one mark: ${JSON.stringify(tieSaid)}`);
+      assert.ok(tieSaid.some((m) => m.includes('`theorem`') && m.includes('`#refs`')), `and a line naming both as written: ${JSON.stringify(tieSaid)}`);
+      // A link or a reference to the list's id finds no target, and the run says so (the list carries no id).
+      const linked = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [S('See'), SP, { t: 'Link', c: [['', [], []], [S('the list')], ['#references', '']] }, S('.')] }, CITE,
+        H(1, 'references', 'References', ['unnumbered']), REFS()]);
+      assert.ok(linked.reports.some((m) => m.includes('#references') && /no target/.test(m)), `a link to the list's heading is said: ${JSON.stringify(linked.reports)}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    console.log('PASS: pandoc-import — the list of references: the refs block is the marker; the heading of a section that holds only the list, or the last heading, heads it; the field; what is not covered is reported (#521)');
   }
 
   // Paths an import writes (notes/specs/interchange.md): a file the document names for Enscribe to read
