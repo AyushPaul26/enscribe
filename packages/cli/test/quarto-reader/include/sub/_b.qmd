@@ -1,0 +1,5 @@
+Start of b.
+
+{{< include _c.qmd >}}
+
+End of b.

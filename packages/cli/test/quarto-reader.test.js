@@ -205,6 +205,62 @@ export function run_tests() {
     }
   });
 
+  // Included files (notes/specs/interchange.md, "The Quarto reader", #665): each rule as measured with Quarto
+  // 1.11.9, on files written here (quarto-reader/include/).
+  const inc = (name, onMessage = quiet) => runPandoc(join(INPUTS, 'include', name), READER, { onMessage });
+  const said = (name) => { const out = []; const tree = inc(name, (m) => out.push(m.text)); return { tree, out }; };
+  check('included files: a line holding only the shortcode is pasted, in a code block and a cell too; in a list item or a quotation it is not', true, () => {
+    const { tree, out } = said('positions.qmd');
+    const pasted = (t) => textOf(nodes(t, 'Para').flatMap((p) => p.c)).split('Included words.').length - 1;
+    assert.equal(pasted(tree), 1, 'the line of its own is pasted as a paragraph');
+    assert.ok(codeBlocks(tree).filter((b) => b.text.includes('Included words.')).length === 2, `pasted in the code block and in the cell: ${JSON.stringify(codeBlocks(tree))}`);
+    assert.equal(nodes(tree, 'Span').filter((s) => s.c[0][1].includes('shortcode')).length, 2, 'in a list item and a quotation, it stays a shortcode');
+    assert.ok(words(tree).includes('Quoted'), 'a quoted path is read');
+    assert.ok(out.some((m) => m.includes('`positions.qmd`') && m.includes('`_a.qmd`') && /not kept/.test(m)), `the run names the files and says the split is not kept: ${out.join(' | ')}`);
+  });
+  check('included files: a path is read from the main file\'s folder, in an included file too, and one that starts with /', true, () => {
+    const all = words(inc('paths.qmd')).join(' ');
+    assert.ok(all.includes('main folder\'s c.') && !all.includes('sub folder\'s'), `the include inside sub/_b.qmd reads the main folder's _c.qmd: ${all}`);
+    assert.ok(all.includes('Words of d.'), 'a path that starts with / is read from the main file\'s folder');
+  });
+  check('included files: a loop stops, the line kept as typed, said in <include>\'s words', true, () => {
+    const { tree, out } = said('loop.qmd');
+    assert.ok(words(tree).includes('After.') && nodes(tree, 'Span').some((s) => s.c[0][1].includes('shortcode')), 'the rest imports, and the repeating line stays a shortcode');
+    assert.ok(out.some((m) => /^include: cycle detected — the include is skipped: `loop\.qmd → _loop\.qmd → _loop\.qmd`/.test(m)), `the loop is said: ${out.join(' | ')}`);
+  });
+  check('included files: a file that is not there leaves its line, said in <include>\'s words, and the rest imports', true, () => {
+    const { tree, out } = said('missing.qmd');
+    assert.ok(words(tree).includes('Before.') && words(tree).includes('After.'), 'the rest imports');
+    assert.ok(out.some((m) => /^include: could not load `_gone\.qmd`: no such file/.test(m)), `the missing file is said: ${out.join(' | ')}`);
+  });
+  check('included files: a picture keeps its path as written', true, () => {
+    assert.deepEqual(nodes(inc('picture.qmd'), 'Image').map((n) => n.c[2][0]), ['river.png'], 'the picture\'s path, read from the main file\'s folder, as Quarto reads it');
+  });
+  check('included files: front matter is merged, as Quarto shows, and said once naming the file', true, () => {
+    const { tree, out } = said('frontmatter.qmd');
+    assert.equal(textOf(tree.meta.title.c), 'From the part', `the part's title, as in Quarto: ${JSON.stringify(tree.meta.title)}`);
+    assert.ok(tree.meta.author, 'and its author');
+    assert.equal(out.filter((m) => m.includes('`_fm.qmd`') && /merged/.test(m)).length, 1, `said once: ${out.join(' | ')}`);
+  });
+  check('included files: at most 64 are pasted; past the cap a line stays as typed, and the run says so once', true, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-include-cap-'));
+    try {
+      writeFileSync(join(dir, '_one.qmd'), 'One.\n');
+      writeFileSync(join(dir, 'many.qmd'), Array.from({ length: 66 }, () => '{{< include _one.qmd >}}\n').join('\n'));
+      const out = [];
+      const tree = runPandoc(join(dir, 'many.qmd'), READER, { onMessage: (m) => out.push(m.text) });
+      assert.equal(words(tree).filter((w) => w === 'One.').length, 64, 'sixty-four are pasted');
+      assert.equal(out.filter((m) => /64/.test(m) && /cap|more than/.test(m)).length, 1, `the cap is said once: ${out.join(' | ')}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  check('included files: the reader writes no file', true, () => {
+    const before = readdirSync(join(INPUTS, 'include'), { recursive: true }).sort();
+    for (const name of ['positions.qmd', 'paths.qmd', 'loop.qmd', 'missing.qmd', 'picture.qmd', 'frontmatter.qmd']) inc(name);
+    assert.deepEqual(readdirSync(join(INPUTS, 'include'), { recursive: true }).sort(), before, 'the folder holds what it held');
+  });
+
   for (const name of passed) console.log(`PASS: quarto-reader — ${name}`);
   if (skipped) console.log(`SKIP: quarto-reader — ${skipped} cases skipped (no Pandoc on PATH)`);
   assert.equal(failures.length, 0, `quarto-reader: ${failures.length} case(s) failed:\n${failures.map((f) => `  - ${f}`).join('\n')}`);
