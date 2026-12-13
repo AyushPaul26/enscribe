@@ -132,6 +132,11 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
   for (const id of Object.keys(cases).filter((k) => !isDecider(k))) {
     if (!variants.some((r) => r.id === id)) throw new Error(`${converter} has a case named ${id}, and ${table} has no row with a case of that id`);
   }
+  // A row's `word` names a kind with no element, whose text is kept: it is refused on a row that maps to an
+  // element, whose word is the engine's ("A file", the field `word`; reply 29-11).
+  for (const row of rows) {
+    if (row.word !== undefined && row.to !== 'text') throw new Error(`${table}: the row ${row.id} has a word ("${row.word}") and maps to an element (${row.to}); a word is only for a kind with no element`);
+  }
   const deciding = new Map();
   for (const [kind, list] of byKind) {
     // An element and its aliases are one kind, each name with a main row of its own: every main row
