@@ -282,9 +282,29 @@ function theReviewsCases() {
   console.log('PASS: pandoc-export — the review\'s cases: spaces, a second date, a box in the metadata, keywords, an author\'s words, task lists, ids, classes, attributes, a diagram, an unnumbered equation');
 }
 
+/**
+ * Step 2a of part 2 (#536; interchange.md, "Export through Pandoc's tree"): each case is a construct
+ * the corpus run refused or a form the step writes, with an input written for it. Each was seen to
+ * fail before its code.
+ */
+function stepTwoA() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+
+  check('a comment in LaTeX is LaTeX\'s comment, each line after a %; in Quarto it stays HTML\'s', () => {
+    const body = ARTICLE('Alpha.\n\n<!-- kilo\n  lima -->\n\nBravo <!-- mike --> charlie.');
+    const raw = (tree) => [...nodesOf(tree.blocks)].filter((x) => x.t === 'RawBlock' || x.t === 'RawInline').map((x) => [x.t, ...x.c]);
+    assert.deepEqual(raw(exportOf(body, 'probe.emd', 'latex').tree), [['RawBlock', 'latex', '% kilo\n%   lima'], ['RawInline', 'latex', '% mike\n']]);
+    assert.deepEqual(raw(exportOf(body, 'probe.emd', 'quarto').tree), [['RawBlock', 'html', '<!-- kilo\n  lima -->'], ['RawInline', 'html', '<!-- mike -->']]);
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);
