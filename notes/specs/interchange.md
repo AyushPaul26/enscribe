@@ -636,8 +636,7 @@ key-value attribute of the same name: `## Methods {level=5}` is seen with `level
 A class that ends in `*` is seen without it, with the attribute `starred` (`true`):
 Pandoc's LaTeX reader gives a starred environment's block the environment's name as its
 class (`remark*`), and a selector names no class with a `*` in it, which would read as
-a wildcard. So `Div.remark[starred]` is a starred `remark`, and `Div.remark` meets it
-too.
+a wildcard. So `Div.remark` meets a starred `remark` too, and `starred` says it is one.
 An entry of the document's metadata is a node named `Meta` whose attribute `key` is
 the entry's key (`Meta[key=title]`), and whose value, where it is one word or one
 line, is the attribute of the entry's own name (`Meta[key=biblio-style][biblio-style=apa]`),
@@ -1474,8 +1473,9 @@ entry of Pandoc's log (below).
   for joins the table only where real papers use it (ruled 2026-12-12).
   A starred environment (`theorem*`) is one LaTeX does not number; the export writes one
   for a statement the page does not number (a `remark`, by default). Its block is seen as
-  its element's class with `starred` ("Selectors"), and its row (`Div.remark[starred]`)
-  makes the element unnumbered (`numbered=false`). Pandoc prints a number at its head all
+  its element's class with `starred` ("Selectors"), and its row, a case of its element's
+  own (`Div.remark`, starred), adds `numbered=false` to the element that row makes: rows
+  of one rank that tested different classes and `starred` would tie. Pandoc prints a number at its head all
   the same; it is taken in with the head. A proof's title `Proof (X)`, which the export
   writes for a proof named X (the head the render composes), is read back as the name X:
   the parentheses round the whole title after "Proof" are its, not the name's.

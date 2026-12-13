@@ -118,6 +118,8 @@ const WORD_RULE_LIST = {
   'latex import latex-document': { to: 'W1' },
   'latex import latex-eqref': { to: 'W1' },
   'latex import latex-appendix': { to: 'W1' },
+  'latex import latex-maketitle': { to: 'W1' },
+  'latex import latex-tableofcontents': { to: 'W1' },
   'jats import xref-fn': { to: 'W1' },
   'jats export meta': { to: 'W2' },
   'jats export article-tag-form': { to: 'W2' },

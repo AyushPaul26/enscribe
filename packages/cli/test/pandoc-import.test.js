@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems, statementOfNoKindLine, sayingOf, latexSourceFacts } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems, statementOfNoKindLine, sayingOf, latexSourceFacts, pandocView } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -351,10 +351,10 @@ export function run_tests() {
       message('pandoc', 'figure-image-attributes'), // the figure's placement, [h]: how LaTeX set it, not what it is
       message('pandoc', 'table-alignment'), // the columns' alignment, lr: the same
       message('pandoc', 'bullet-list-loose'), // the space between the items Pandoc reads
-      // Pandoc's log (slice L3): the packages, counted; and three commands of the body it skips, each how
-      // LaTeX was told to set the page (the title block, centring, the citation style: L4 reads that one).
+      // Pandoc's log (slice L3): the packages, counted; and two commands of the body it skips, each how
+      // LaTeX was told to set the page (centring; the citation style of natbib). `\maketitle` is taken and
+      // nothing is said (L4): the page prints the title from <meta>.
       `${line('latex-package')}: \`amsmath.sty\`, \`amsthm.sty\`, \`graphicx.sty\`, \`natbib.sty\`, \`hyperref.sty\`, \`cleveref.sty\` (6 in all).`,
-      `${line('latex-skipped')}: \`\\maketitle\` (line 11).`,
       `${line('latex-skipped')}: \`\\centering\` (2 times, lines 56, 61).`,
       `${line('latex-skipped')}: \`\\bibliographystyle\` (line 82).`,
     ];
@@ -370,7 +370,7 @@ export function run_tests() {
       'Under (1), the excess temperature', 'By lemma 2 and Theorem 1, see also Equation (3).', 'as equation 1 and equation 3 predict']) {
       assert.ok(text.includes(words), `the page reads "${words}", as the PDF does (cleveref's "eqs. (1) and (3)" aside)`);
     }
-    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved but the one to nothing (marked), its losses reported: three of the tree, four of Pandoc\'s log');
+    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved but the one to nothing (marked), its losses reported: three of the tree, three of Pandoc\'s log');
   }
 
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
@@ -852,6 +852,53 @@ export function run_tests() {
     const para = nbsp.children.find((c) => c.type === 'paragraph');
     assert.ok(para.children[para.children.length - 1].value.endsWith('\u00a0'), `a paragraph keeps a closing non-breaking space: ${JSON.stringify(para.children)}`);
     console.log('PASS: pandoc-import — LaTeX, the review of slice L3: environments of two kinds, the comment counter, \\begin{document}\'s line, a file name with parentheses, a closing non-breaking space');
+  }
+
+  // ── What the LaTeX export writes, read back (slice L4; replies 32-9 and 32-10): every statement element of
+  //    Enscribe's and the proof, as amsthm's styles print them; a starred environment, unnumbered; a proof's
+  //    "Proof (X)" the name X; an empty date, no element; \maketitle and \tableofcontents taken, nothing said.
+  {
+    const str = (w) => ({ t: 'Str', c: w });
+    const sp = { t: 'Space' };
+    const words = (...ws) => ws.flatMap((w, i) => (i ? [sp, str(w)] : [str(w)]));
+    const div = (id, classes, inlines) => ({ t: 'Div', c: [[id, classes, []], [{ t: 'Para', c: inlines }]] });
+    const strong = (...ws) => ({ t: 'Strong', c: words(...ws) });
+    const emph = (...ws) => ({ t: 'Emph', c: words(...ws) });
+    assert.deepEqual(pandocView({ t: 'Div', c: [['', ['remark*'], []], []] }).classes, ['remark'], 'a class ending in * is seen without it');
+    assert.equal(pandocView({ t: 'Div', c: [['', ['remark*'], []], []] }).attrs.get('starred'), 'true', 'with the attribute starred');
+    const said = [];
+    const tree = convertPandoc({ meta: { date: { t: 'MetaInlines', c: [] }, title: { t: 'MetaInlines', c: words('A', 'Probe') } }, blocks: [
+      div('cor:even', ['corollary'], [strong('Corollary', '1'), str('.'), sp, sp, emph('Even', 'sums.')]),
+      div('prop:even', ['proposition'], [strong('Proposition', '2'), str('.'), sp, sp, emph('Even', 'sums.')]),
+      div('ex:even', ['example'], [strong('Example', '1'), str('.'), sp, sp, ...words('Two', 'and', 'two.')]),
+      div('rem:note', ['remark'], [emph('Remark', '1'), str('.'), sp, sp, ...words('A', 'note.')]),
+      div('', ['remark*'], [emph('Remark', '2'), str('.'), sp, sp, ...words('Unnumbered.')]),
+      div('', ['theorem*'], [strong('Theorem', '1'), sp, str('(Parity).'), sp, sp, emph('Even', 'sums.')]),
+      div('', ['proof'], [{ t: 'Emph', c: [str('Proof'), sp, str('(of'), sp, str('parity).')] }, sp, ...words('Let', 'a', 'be', 'even.'), str(' \u25FB')]),
+    ], log: [
+      { type: 'SkippedContent', verbosity: 'INFO', contents: '\\maketitle', source: 'doc.tex', line: 4, column: 11 },
+      { type: 'SkippedContent', verbosity: 'INFO', contents: '\\tableofcontents', source: 'doc.tex', line: 5, column: 17 },
+    ] }, { table: 'latex', source: { name: 'doc.tex', text: '\\documentclass{article}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n' },
+      onDropped: (m) => said.push(m) });
+    const stmts = tree.children.filter((c) => c.type === 'enscribeTag' && !['config', 'meta'].includes(c.tagname));
+    const view = (n) => [n.tagname, n.id ?? null, n.kwargs?.name ?? null, n.booleans?.numbered === false ? 'unnumbered' : 'numbered'];
+    assert.deepEqual(stmts.map(view), [
+      ['corollary', 'cor:even', null, 'numbered'],
+      ['proposition', 'prop:even', null, 'numbered'],
+      ['example', 'ex:even', null, 'numbered'],
+      ['remark', 'rem:note', null, 'numbered'],
+      ['remark', null, null, 'unnumbered'],
+      ['theorem', null, 'Parity', 'unnumbered'],
+      ['proof', null, 'of parity', 'numbered'],
+    ], `each statement as its element, a starred one unnumbered, "Proof (X)" the name X: ${JSON.stringify(stmts.map(view))}`);
+    const text = JSON.stringify(stmts);
+    assert.ok(!/Corollary|Proposition|Remark 2|Theorem 1|"Proof/.test(text), `what Pandoc printed at each head is taken in: ${text.slice(0, 300)}`);
+    assert.deepEqual(said, [], `nothing is said: no statement is lost, the empty date is nothing, and \\maketitle and \\tableofcontents carry no loss: ${JSON.stringify(said)}`);
+    const meta = tree.children.find((c) => c.tagname === 'meta');
+    assert.ok(!tagged(meta, 'date').length && tagged(meta, 'title').length === 1, 'an empty date makes no <date>; the title stands');
+    const config = tree.children.find((c) => c.tagname === 'config');
+    assert.equal(config?.kwargs?.toc, 'true', `\\tableofcontents sets toc in the document's <config>: ${JSON.stringify(config?.kwargs)}`);
+    console.log('PASS: pandoc-import — LaTeX, what the export writes read back: every statement element, a starred one unnumbered, "Proof (X)" the name X, an empty date nothing, \\maketitle and \\tableofcontents taken');
   }
 
   // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each
