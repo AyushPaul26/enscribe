@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems, statementOfNoKindLine, sayingOf, latexSourceFacts } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabels, tieLine, sameLineProblems, statementOfNoKindLine, sayingOf, latexSourceFacts } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -1000,7 +1000,7 @@ export function run_tests() {
       ] },
     ] };
     const reports = [];
-    renameLabelsByTarget(tree, (m) => reports.push(m));
+    renameLabels(tree, 'target', (m) => reports.push(m));
     const [sec, eq1, eq2, thm, fig, p, para] = tree.children;
     assert.equal(sec.id, 'sec:intro', 'a section labelled with no colon takes its element\'s prefix');
     assert.equal(eq1.id, 'eqn:newton', 'a display labelled eq:… takes eqn:, the label after its first colon kept');
@@ -1025,7 +1025,7 @@ export function run_tests() {
       { type: 'paragraph', children: [ref('w:q:x'), ref('p:x'), ref('q:x')] },
     ] };
     const said = [];
-    renameLabelsByTarget(three, (m) => said.push(m));
+    renameLabels(three, 'target', (m) => said.push(m));
     const ids = three.children.slice(0, 3).map((n) => n.id);
     assert.equal(new Set(ids).size, 3, `three labels give three ids: ${JSON.stringify(ids)}`);
     assert.deepEqual(three.children[3].children.map((r) => r.atRefs[0]), ids, 'each reference reaches its own label\'s element');
@@ -1038,7 +1038,7 @@ export function run_tests() {
       { type: 'paragraph', children: [ref('thm:a|b'), ref('eq:a b')] },
     ] };
     const saidOdd = [];
-    renameLabelsByTarget(odd, (m) => saidOdd.push(m));
+    renameLabels(odd, 'target', (m) => saidOdd.push(m));
     assert.deepEqual(odd.children.slice(0, 2).map((n) => n.id), ['thm:a-b', 'eqn:a-b'], 'a character an id cannot hold is written -');
     assert.deepEqual(odd.children[2].children.map((r) => r.atRefs[0]), ['thm:a-b', 'eqn:a-b'], 'and the references follow');
     assert.equal(saidOdd.length, 2, `each is said: ${JSON.stringify(saidOdd)}`);

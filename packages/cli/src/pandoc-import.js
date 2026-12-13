@@ -1287,7 +1287,7 @@ const VALUE_OF = {
     return ['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table'].includes(n.t) ? attrOf(n)[0] || null : null;
   },
   // A link's address; one to an id follows its renaming by the table's labels.
-  href: (n) => (n.t === 'Link' ? (n.c[2][0].startsWith('#') ? `#${renameLabel(n.c[2][0].slice(1))}` : n.c[2][0]) || null : null),
+  href: (n) => (n.t === 'Link' ? n.c[2][0] || null : null),
   title: (n) => (n.t === 'Link' ? n.c[2][1] || null : null),
   start: (n) => (n.t === 'OrderedList' ? String(n.c[0][0]) : null),
   // Pandoc's number style, as the list-style word the vocabulary's lists take (LowerRoman → lower-roman).
@@ -1335,7 +1335,6 @@ function attributesFor(n, taken, element) {
   // A node's id is the id of the element it becomes, whatever row decides, renamed by the table's labels.
   const id = VALUE_OF.id(n);
   if (id) out.id = id;
-  if (out.id) out.id = renameLabel(out.id);
   return out;
 }
 
@@ -1446,7 +1445,7 @@ const IS_LIST_HEADING = Symbol('this last heading heads the list');
 const LIST_HEADING_MARKUP = 'The heading of the list of references keeps its words; its markup is not kept.';
 const LIST_HEADING_FIELD = 'The front matter\'s `reference-section-title` is not used: the heading written before the list of references heads it.';
 const LIST_SECOND = 'A second `refs` block holds no list of its own: the page shows the list once, and the heading before the block stays a section.';
-const noTarget = (what, ids) => `${what} (${ids.map((id) => `\`#${id}\``).join(', ')}) is not kept, so a link or a reference to it finds no target.`;
+const noTarget = (what, ids) => `${what} (${ids.map((id) => `\`#${_labels ? renameLabel(id) : id}\``).join(', ')}) is not kept, so a link or a reference to it finds no target.`;
 /** The ids of `ids` that a link or a reference in the tree points at. */
 const pointedAt = (root, ids) => ids.filter((id) => [...tagsOf(root)].some((t) => (t.tagname === 'ref' && (t.atRefs ?? []).includes(id)) || (t.tagname === 'a' && t.kwargs?.href === `#${id}`)));
 
@@ -1655,7 +1654,7 @@ const BUILDERS = {
     }
     const inLine = { ...at, wrappers: at.wrappers + 1 };
     return n.c[0].flatMap((it, i) => {
-      const target = renameLabel(keyAsLookedUp(it.citationId));
+      const target = keyAsLookedUp(it.citationId);
       const format = it.citationPrefix.length || it.citationMode?.t === 'SuppressAuthor' ? 'number' : attrs.format;
       const kwargs = format ? { format } : {};
       const ref = { ...makeTag('ref', [], { kwargs }), atRefs: [target], rawArgs: ` @${target}${format ? ` format=${format}` : ''}`, content: null };
@@ -1886,7 +1885,7 @@ for (const name of ['theorem', 'lemma', 'corollary', 'proposition', 'definition'
   BUILDERS[name] = (n, at, taken, attrs) => {
     const parts = STATEMENT_PARTS[_table]?.(n, name) ?? { title: null, blocks: blocksOf(n) };
     // A heading taken in as the title keeps no id: the step says so where a link or reference points at it.
-    if (parts.headingId) _titleIds.push(renameLabel(parts.headingId));
+    if (parts.headingId) _titleIds.push(parts.headingId);
     return buildStatement(name, attrs, parts.title, parts.blocks);
   };
 }
@@ -2192,34 +2191,41 @@ function* tagsOf(node) {
 }
 
 /**
- * `labels: target` (notes/specs/interchange.md): each label is renamed by the element it names. Its new id
- * is the element's prefix (`id_prefix`, from the vocabulary), a colon, and the label after its own first
- * colon (the whole label when it has none); every reference to it and every link to it (`#label`)
- * follow. Made once the whole tree is mapped, since a reference may stand before its target. A label
- * no element of the tree carries is left as written, so a reference to it is Enscribe's missing-target
- * mark. Two labels that would become one id are reported, and the second keeps its whole label after
- * the prefix (and a number after that, if that id is given too). `report(message)` hears that.
+ * `labels` (notes/specs/interchange.md): each label renamed by the table's rule, once the whole tree is mapped,
+ * since a reference may stand before its target; every reference to it and every link to it (`#label`) follow.
+ * The rule is the table's `labels`: a map of prefixes (Quarto's: `fig-a` is `fig:a`, an id with no prefix of
+ * the map as written), or `target` (LaTeX's): the element's prefix (`id_prefix`, from the vocabulary), a colon,
+ * and the label after its own first colon (the whole label when it has none). Two labels that would become
+ * one id are reported, and the second keeps its whole label after its element's prefix (and a number after
+ * that, if that id is given too). A label no element of the tree carries is left as written by `target`, so
+ * a reference to it is Enscribe's missing-target mark, and renamed by a map. `report(message)` hears it all.
  */
 /** The characters an Enscribe identifier never holds: whitespace and the structural delimiters (shorthand-syntax.md). */
 const NOT_IN_AN_ID = /[\s<>|"'\[\],]/g;
 
-export function renameLabelsByTarget(root, report = () => {}, othersOf = new Map()) {
+export function renameLabels(root, labels, report = () => {}, othersOf = new Map()) {
+  const byTarget = labels === 'target';
   const renamed = new Map();
   const given = new Set();
   for (const tag of tagsOf(root)) {
-    const prefix = tag.id ? idPrefixOf(tag.tagname, tag.kwargs ?? {}) : null;
-    if (!prefix) continue;
-    const colon = tag.id.indexOf(':');
-    const rest = colon >= 0 ? tag.id.slice(colon + 1) : tag.id;
-    // A character an Enscribe id cannot hold (shorthand-syntax.md, "identifier") is written `-`, and said.
-    const written = rest.replace(NOT_IN_AN_ID, '-');
-    if (written !== rest) report(`The label ${tag.id} holds a character an Enscribe id cannot hold; it is written ${prefix}:${written}.`);
-    let id = `${prefix}:${written}`;
+    if (!tag.id) continue;
+    const prefix = idPrefixOf(tag.tagname, tag.kwargs ?? {});
+    let id;
+    if (byTarget) {
+      if (!prefix) continue;
+      const colon = tag.id.indexOf(':');
+      const rest = colon >= 0 ? tag.id.slice(colon + 1) : tag.id;
+      // A character an Enscribe id cannot hold (shorthand-syntax.md, "identifier") is written `-`, and said.
+      const written = rest.replace(NOT_IN_AN_ID, '-');
+      if (written !== rest) report(`The label ${tag.id} holds a character an Enscribe id cannot hold; it is written ${prefix}:${written}.`);
+      id = `${prefix}:${written}`;
+    } else id = renameLabel(tag.id);
     if (given.has(id)) {
-      // The second keeps its whole label after the prefix, and, if that too is given, a number after it.
+      // The second keeps its whole label after its element's prefix, and, if that too is given, a number after it.
       const first = [...renamed].find(([, to]) => to === id)?.[0];
-      let free = `${prefix}:${tag.id}`;
-      for (let k = 2; given.has(free); k++) free = `${prefix}:${tag.id}-${k}`;
+      const whole = prefix ? `${prefix}:${tag.id}` : tag.id;
+      let free = whole;
+      for (let k = 2; given.has(free); k++) free = `${whole}-${k}`;
       report(`Two labels, ${first} and ${tag.id}, would both become the id ${id}; ${tag.id} becomes ${free}.`);
       id = free;
     }
@@ -2230,7 +2236,7 @@ export function renameLabelsByTarget(root, report = () => {}, othersOf = new Map
     for (const other of othersOf.get(tag.id) ?? []) if (!renamed.has(other)) renamed.set(other, id);
     tag.id = id;
   }
-  const follow = (label) => renamed.get(label) ?? label;
+  const follow = (label) => renamed.get(label) ?? (byTarget ? label : renameLabel(label));
   for (const tag of tagsOf(root)) {
     if (tag.tagname === 'ref') tag.atRefs = (tag.atRefs ?? []).map(follow);
     if (tag.tagname === 'a') {
@@ -2461,7 +2467,7 @@ export function convertPandoc(ast, opts = {}) {
   _rows = (opts.tables ?? PANDOC_TABLES)[opts.table ?? 'pandoc'];
   _table = opts.table ?? 'pandoc';
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
-  // A map of prefixes renames as it reads; `labels: target` renames once the tree is mapped (renameLabelsByTarget).
+  // The table's labels rename once the tree is mapped, by one step for a map of prefixes and for `target` (renameLabels).
   const labels = INTERCHANGE[opts.table ?? 'pandoc'].labels;
   _labels = labels && typeof labels === 'object' ? labels : null;
   _takenIn = new WeakMap();
@@ -2500,8 +2506,8 @@ export function convertPandoc(ast, opts = {}) {
     const root = { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
     // The list of references: its heading taken in, once the whole tree is mapped ("The list of references").
     takeInListHeading(root);
-    // `labels: target`: each label renamed by the element it names, once the whole tree is mapped.
-    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => say(`labels:${m}`, m), _otherLabels);
+    // The table's labels: each label renamed, by its map or by the element it names, once the whole tree is mapped.
+    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels) renameLabels(root, INTERCHANGE[opts.table ?? 'pandoc'].labels, (m) => say(`labels:${m}`, m), _otherLabels);
     // What the reader left out: Pandoc's log beside the tree, and the source's comments (`source`: the
     // main file's name, as Pandoc names it in its log, and its text).
     mapOutside(ast.log, opts.source);
