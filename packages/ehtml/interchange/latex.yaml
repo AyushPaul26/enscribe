@@ -18,6 +18,9 @@ name: LaTeX
 
 extends: pandoc
 
+# What the export writes as typed and LaTeX decides (reply 28-10): said once, under the export.
+export-note: "Characters are written as typed: whether one prints depends on the LaTeX engine and its font. pdfLaTeX stops at a character it has no definition for, and XeLaTeX and LuaLaTeX leave blank what the font lacks (#663)."
+
 # In LaTeX, quotation marks and dashes are markup, so Pandoc's smart reading is kept; a heading has an id
 # only where the author wrote a \label (a LaTeX author cannot link to any other).
 reader: latex-auto_identifiers

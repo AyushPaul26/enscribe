@@ -725,6 +725,11 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `book-body` |  | `Pandoc` | maps; **not working yet (#536)** |  | `article-body` (degrades) |
 | `book-back` |  | `Pandoc` | maps; **not working yet (#536)** |  | `article-body` (degrades) |
 | `book-part` |  | `Header[level=1]` | maps; **not working yet (#536)** |  | `section` (degrades) |
+| `book-part[type=appendix]` |  | `RawBlock[format=latex]` | maps |  | `book-part[type=appendix]` (maps) |
+| `book-part[type=appendix][numbered=false]` |  | `Header[level=1].unnumbered` | maps |  | `book-part[type=appendix][numbered=false]` (maps) |
+| `book-part[type=appendix][listed=false]` |  | `Header[level=1].unlisted` | maps |  | `book-part[type=appendix][listed=false]` (maps) |
+| `book-part[type=appendix][numbering-style]` |  | `Header[level=1]` | degrades | An appendix's numbering style is not written. (a limit of Pandoc's tree) | `book-part[type=appendix]` (degrades) |
+| `book-part[type=appendix][note-position]` |  | `Header[level=1]` | degrades | An appendix's place for its notes is not written: each format places them itself. (a limit of Pandoc's tree) | `book-part[type=appendix]` (degrades) |
 | `nav` |  | — | does not translate | A website's navigation is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `nav-group` |  | — | does not translate | A website's navigation is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `item` |  | — | does not translate | A website's navigation is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
@@ -803,8 +808,12 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Header[level=2]` |  | `sub-section` | maps |  |  |
 | `Header[level=3]` |  | `sub-sub-section` | maps |  |  |
 | `Header[level>=4]` |  | `sub-sub-section` | degrades | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
-| `Header` | inside a block quote, a list item, a definition, a note or an abstract | `p` | degrades | A heading inside a block quote, a list, a note or an abstract is imported as a paragraph; an imported document has sections only in the flow of the document. (a limit of Enscribe) | each time |
+| `Header` | inside a block quote, a list item, a definition, a note, an abstract or a statement | `p` | degrades | A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document. (a limit of Enscribe) | each time |
 | `Header[level=1]` | after `\appendix`, in the flow of the document | `book-part[type=appendix]` | maps |  |  |
+| `Header[level=2]` | under an appendix (after `\appendix`, once a first-level heading has begun one) | `section` | maps |  |  |
+| `Header[level=3]` | under an appendix (after `\appendix`, once a first-level heading has begun one) | `sub-section` | maps |  |  |
+| `Header[level=4]` | under an appendix (after `\appendix`, once a first-level heading has begun one) | `sub-sub-section` | maps |  |  |
+| `Header[level>=5]` | under an appendix (after `\appendix`, once a first-level heading has begun one) | `sub-sub-section` | degrades | A heading below the third level of an appendix is imported as a third-level section. (a limit of Enscribe) | each time |
 | `Header.unnumbered` |  | `section[numbered=false]` | maps |  |  |
 | `Header.unlisted` |  | `section[listed=false]` | maps |  |  |
 | `Header` | with classes other than `unnumbered` and `unlisted`, or key-value attributes | `section` | degrades | A heading's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
@@ -885,6 +894,8 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 Each label is renamed by the element it names: that element's prefix (a display's `eqn:`, a theorem's `thm:`), then the label after its own first colon (`eq:newton` on a display is `eqn:newton`). References and links to it follow.
 
 <sub-section | From Enscribe to LaTeX>
+
+Characters are written as typed: whether one prints depends on the LaTeX engine and its font. pdfLaTeX stops at a character it has no definition for, and XeLaTeX and LuaLaTeX leave blank what the font lacks (#663).
 
 <sub-sub-section | Aside>
 
@@ -1011,6 +1022,18 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `tbl-` | `tab:` |
 | `eq-` | `eqn:` |
 | `sec-` | `sec:` |
+| `thm-` | `thm:` |
+| `lem-` | `lem:` |
+| `cor-` | `cor:` |
+| `prp-` | `prop:` |
+| `def-` | `def:` |
+| `exm-` | `ex:` |
+| `prf-` | `prf:` |
+| `rem-` | `rem:` |
+| `cnj-` | nothing: a kind Enscribe has no element for, so a reference to it shows as missing |
+| `exr-` | nothing: a kind Enscribe has no element for, so a reference to it shows as missing |
+| `alg-` | nothing: a kind Enscribe has no element for, so a reference to it shows as missing |
+| `sol-` | nothing: a kind Enscribe has no element for, so a reference to it shows as missing |
 
 <sub-section | From Quarto to Enscribe>
 
@@ -1027,7 +1050,7 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 
 | Quarto | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
-| `Pandoc` |  | `config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]` | maps |  |  |
+| `Pandoc` |  | `config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section][ref-prefix-thm=Theorem][ref-prefix-lem=Lemma][ref-prefix-cor=Corollary][ref-prefix-prop=Proposition][ref-prefix-def=Definition][ref-prefix-ex=Example][ref-prefix-prf=Proof][ref-prefix-rem=Remark]` | maps |  |  |
 | `Math[type=DisplayMath]` | followed by a label, `{#eq-…}`, with only spaces between | `display-math[id]` | maps |  |  |
 | `Cite` | each of whose keys is a label | `ref` | maps |  |  |
 | `Cite` | with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma | `cite` | degrades | The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are. (a limit of Enscribe) | each time |
@@ -1035,3 +1058,38 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `CodeBlock.cell` |  | `code-block.cell[options]` | degrades | A code cell is kept as a listing of its code and not run, so what it would print is not on the page. (a limit of Enscribe) | each time |
 | `Code` | an inline expression, whose text starts with `r` and a space or `#` (knitr's form), or with a language in braces and a space (Quarto's) | `inline-code` | degrades | An inline expression is kept as code, as typed, and not run, so its value is not on the page. (a limit of Enscribe) | each time |
 | `Span.shortcode` |  | its words only | degrades | A Quarto shortcode is not expanded; it is kept as written. (a limit of Enscribe) | each time |
+| `Div[id^=thm-]` |  | `theorem[id][name]` | maps |  |  |
+| `Div[id^=lem-]` |  | `lemma[id][name]` | maps |  |  |
+| `Div[id^=cor-]` |  | `corollary[id][name]` | maps |  |  |
+| `Div[id^=prp-]` |  | `proposition[id][name]` | maps |  |  |
+| `Div[id^=def-]` |  | `definition[id][name]` | maps |  |  |
+| `Div[id^=exm-]` |  | `example[id][name]` | maps |  |  |
+| `Div[id^=rem-]` |  | `remark[id][name]` | maps |  |  |
+| `Div[id^=prf-]` |  | `proof[id][name]` | maps |  |  |
+| `Div.proof` |  | `proof[name]` | maps |  |  |
+| `Div.remark` |  | `remark[name]` | maps |  |  |
+| `Div[id^=thm-]` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `theorem[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div[id^=lem-]` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `lemma[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div[id^=cor-]` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `corollary[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div[id^=prp-]` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `proposition[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div[id^=def-]` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `definition[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div[id^=exm-]` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `example[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div[id^=rem-]` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `remark[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div[id^=prf-]` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `proof[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.proof` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `proof[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.remark` | whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`) | `remark[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div[id^=cnj-]` |  | its words only | degrades | A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing. It comes in as a paragraph headed Conjecture, without a number. (a limit of Enscribe) | each time |
+| `Div[id^=exr-]` |  | its words only | degrades | A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing. It comes in as a paragraph headed Exercise, without a number. (a limit of Enscribe) | each time |
+| `Div[id^=alg-]` |  | its words only | degrades | A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing. It comes in as a paragraph headed Algorithm, without a number. (a limit of Enscribe) | each time |
+| `Div[id^=sol-]` |  | its words only | degrades | A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing. It comes in as a paragraph headed Solution, without a number. (a limit of Enscribe) | each time |
+| `Div.solution` |  | its words only | degrades | A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing. It comes in as a paragraph headed Solution, without a number. (a limit of Enscribe) | each time |
+| `Div[id^=thm-]` | with classes or attributes other than its own and `name=` | `theorem` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+| `Div[id^=lem-]` | with classes or attributes other than its own and `name=` | `lemma` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+| `Div[id^=cor-]` | with classes or attributes other than its own and `name=` | `corollary` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+| `Div[id^=prp-]` | with classes or attributes other than its own and `name=` | `proposition` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+| `Div[id^=def-]` | with classes or attributes other than its own and `name=` | `definition` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+| `Div[id^=exm-]` | with classes or attributes other than its own and `name=` | `example` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+| `Div[id^=rem-]` | with classes or attributes other than its own and `name=` | `remark` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+| `Div[id^=prf-]` | with classes or attributes other than its own and `name=` | `proof` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+| `Div.proof` | with classes or attributes other than its own and `name=` | `proof` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+| `Div.remark` | with classes or attributes other than its own and `name=` | `remark` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |

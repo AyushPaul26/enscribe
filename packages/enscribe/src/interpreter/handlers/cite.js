@@ -122,7 +122,8 @@ export function bibliographyHandler(_state, node) {
   return {
     type: 'element',
     tagName: 'bibliography',
-    properties: {},
+    // The id of the marker it replaced (plugins/bibliography.js, replaceMarker), so a link reaches it.
+    properties: node.id ? { id: node.id } : {},
     children: [
       { type: 'raw', value: headingHtml + bibBodyHtml },
     ],

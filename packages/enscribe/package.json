@@ -47,6 +47,7 @@
     "./interpreter/plugins/ref-resolution": "./src/interpreter/plugins/ref-resolution.js",
     "./interpreter/plugins/cite-resolution": "./src/interpreter/plugins/cite-resolution.js",
     "./interpreter/plugins/numbering": "./src/interpreter/plugins/numbering.js",
+    "./interpreter/plugins/book-structuring": "./src/interpreter/plugins/book-structuring.js",
     "./interpreter/smart-typography": "./src/interpreter/smart-typography.js",
     "./interpreter/handlers/a": "./src/interpreter/handlers/a.js",
     "./interpreter/handlers/table": "./src/interpreter/handlers/table.js",

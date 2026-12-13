@@ -224,6 +224,25 @@ paper.emd
   (by design: it says so and shows a mark), and the export writes nothing for it.
   Inline code is one line, as the page reflows it (the render says so of code that
   holds lines): its line breaks are spaces, as CommonMark reads a code span.
+- **An appendix** of an article (`<appendix>`, `book-part[type=appendix]` in the
+  canonical tree) is a first-level heading, with its id and classes, and before the
+  first of them LaTeX's `\appendix`, once, as raw LaTeX (step 2c). It is the form
+  LaTeX's own appendices take, and the line the import reads (`raw-block-appendix-latex`,
+  or `raw-block-appendix-tex` where Pandoc's Markdown writer puts it on a line of its
+  own; `header-appendix`), so in Quarto too it is written as that raw line, which
+  Quarto hands to LaTeX and leaves out of HTML. What the page puts in an appendix is
+  written in it: everything after it, up to the next appendix, so a section after an
+  appendix is a heading one level down (a `<section>` second-level, as the page numbers
+  it A.1), which LaTeX letters as the appendix's. The import reads it back inside the
+  appendix, at the level it is written (a `<sub-section>`): reading it a level up is the
+  import's (Quarto's #187, LaTeX's #188; Pandoc's LaTeX reader keeps no `\appendix`, so
+  a LaTeX import loses the appendices until #188 reads them). An appendix
+  the page does not number (`-numbered`) is an unnumbered heading, one it does not list
+  (`-listed`) an unlisted one; its numbering style and the place of its notes are said.
+  An appendix inside another construct, and a title, a subtitle or an author written
+  for an appendix, stop the export in one line: `\appendix` stands only in the flow of
+  the document, and an appendix's own metadata has no form yet. A book's appendices are
+  a book's (step 2c).
 - **A table** becomes Pandoc's table: its id, its caption, its header row and its
   rows, the cells as the render reads them (a cell the author opted into markup keeps
   it; a table written as HTML rows is read as the render reads its grid, spans and
@@ -523,9 +542,15 @@ choices:                     # each key declared once
     options:                 # each option: what it does, and what it writes (a selector)
       boxed-text: { description: "…", writes: "boxed-text[content-type=marginnote]" }
       fn: { description: "…", writes: fn }
+export-note: "…"            # optional, with export: one paragraph the page shows under the export
 export: [ … ]                # rows keyed by the Enscribe construct
 import: [ … ]                # rows keyed by the other format's shape
 ```
+
+**`export-note`** says, once, what the export writes as typed and the format's own
+tools decide, which no row can: a row is about a construct, and this is about the file
+(LaTeX's: whether a character prints depends on the LaTeX engine and its font, #663).
+"What translates" shows it under the format's export, before its rows.
 
 **Two lists.** Export rows are keyed by the Enscribe construct (`from` is an
 Enscribe selector, `to` the other format's). Import rows are keyed by the other
@@ -563,8 +588,12 @@ keyed.
 | `round-trip` | export | `maps`, `degrades`, `none` | when the format has an import list |
 | `vocabulary` | export | why `from` names no vocabulary element, or the issue that adds one | exactly when `from` names none |
 | `note` | both | anything a reader of the table should know | no |
+| `word` | import | the word a reader knows a kind by, in the format's own language (`Conjecture`), where the format's tree holds no head that prints it | no; only on a row whose kind has no Enscribe element (`to: text`): the loader refuses it on a row that maps to an element, whose word is the engine's |
 
-A field not in this list is refused, so no format grows a field of its own.
+A field not in this list is refused, so no format grows a field of its own. A row with
+a `word` names it in the line the run says for its kind (`statementOfNoKindLine`), and
+"What translates" shows it in the row's own sentence: after the row's message, "It
+comes in as a paragraph headed *word*, without a number." No column is added for it.
 
 "Today's converter loses it" is not a `limit`. A loss that a converter could avoid
 is an unkept promise (below), not a limit of anyone's format.
@@ -692,7 +721,8 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   becomes, whatever row decides, when the vocabulary gives that element an id: a
   paragraph that keeps one is the `<p>` tag. The id of a node that becomes `text` is
   lost, and its row says so.
-- **Every `degrades` and `none` row the node takes is reported**, by its `report`.
+- **Every `degrades` and `none` row the node takes is reported**, by its `report`; two
+  rows of one node that say the same line say it once.
 - **A tie fails when the converter loads the table.** Two deciding rows decide
   differently when they decide another element, another value, `text` or nothing, or
   give another disposition. Two deciding rows of one kind with the same rank that decide
@@ -701,7 +731,12 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   one attribute with `=` for different values (`Header[level=2]`, `Header[level=3]`), or
   one tests it with `>=` and the other with `=` for a value that is not a whole number of
   at least that one (`Header[level>=4]`, `Header[level=3]`). A `>=` test does not exclude
-  an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
+  an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. Two
+  "starts with" tests (`^=`) of one attribute exclude each other when neither value starts
+  with the other (`Div[id^=thm-]`, `Div[id^=lem-]`), and a `^=` test excludes an `=` test
+  whose value does not start with its own (`Div[id^=thm-]`, `Div[id=refs]`): computed from
+  the two values, a fact about strings (ruled 2026-12-13, reply 29-11); where one value
+  starts with the other (`[id^=thm-]`, `[id^=thm-x]`), the two still tie. A
   case cannot be shown to exclude another, so two variants of one kind that decide
   differently must have `from` selectors that exclude each other, whatever their ranks.
   Classes cannot be shown to exclude each other, since a node can carry both, nor can a
@@ -716,7 +751,7 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   rank that disagree. It takes neither: its kind's main row maps it, and a loss mark at
   its place and a line in the run say what happened in the document, for an author:
   the block is marked as both of two kinds (its two marks, named as written: a class
-  by its name, an id as `#id`), Enscribe cannot
+  by its name, an id as `#id`, a prefix of an id as `#thm-…`), Enscribe cannot
   tell which it is, and it is imported as plain content. The two rows' ids follow in
   brackets, for whoever debugs; the export's line says the same of what it writes. No
   other pair of rows is left to run time,
@@ -748,7 +783,8 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   It never takes one of them quietly. The table of Pandoc's
   tree has three deciders, for `\appendix` ("The table of Pandoc's tree"):
   `raw-block-math-tex` with `raw-block-appendix-tex`, `raw-block-math-latex` with
-  `raw-block-appendix-latex`, and `header-nested` with `header-appendix`.
+  `raw-block-appendix-latex`, and `header-nested` with `header-appendix` and the rows of
+  the headings under an appendix (`header-appendix-2`, `-3`, `-4`, `-deep`).
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image, a table's cells and
@@ -900,6 +936,12 @@ prefix of the same side; and each of Enscribe's prefixes ends with `:`, the form
 Enscribe label (check 13). The guard holds each of Enscribe's prefixes to the
 prefixes a `<ref>` knows (`ref.md`), since the compiler does not read the engine.
 
+A format's prefix may map to nothing (`'cnj-': ~`): a kind the format names and Enscribe
+has no element for. A key with that prefix is a reference whose id is written as it
+stands, and the prefix maps nothing back. Such a kind's block keeps no label, so the
+reference shows Enscribe's missing-target mark, as LaTeX's does for a label no element
+carries.
+
 **`labels: target`.** A format whose labels say nothing of their kind (LaTeX's
 `\label{newton}`, `\label{eq:newton}`, `\label{thm1}`) names no map, but the word
 `target`: each label is renamed by the element it names. Its new id is that element's
@@ -1013,8 +1055,18 @@ are kept.
   appendix, as LaTeX does. Its row maps it to the appendices; the command itself stands
   nowhere, since the headings after it build them.
   `header-appendix` makes such a heading an `<appendix>` (a `book-part` of type
-  `appendix`) with the heading's id, and what follows it, its sub-sections included, is
-  the appendix's, up to the next first-level heading. With section numbers, the
+  `appendix`) with the heading's id, and what follows it is the appendix's, up to the
+  next first-level heading. **The headings under an appendix** are read one level up, as
+  Enscribe's export writes them (an appendix's `<section>`, A.1, is written `##`): once a
+  block has taken `header-appendix`, `##` is a `<section>` of the appendix
+  (`header-appendix-2`), `###` a `<sub-section>` (`header-appendix-3`), `####` a
+  `<sub-sub-section>` (`header-appendix-4`), and a deeper one a `<sub-sub-section>`,
+  reported as `header-deep` reports a heading below the third level
+  (`header-appendix-deep`). Read at their own level, they would render the same page but
+  hold one level less, and each round trip would write them one level further down
+  (measured 2026-12-13, #187). A document that uses `##` for its sections and starts no
+  appendix is read as before. "Under an appendix" is part of where a node stands
+  (`at.inAppendix`), set by the walk, as "after `\appendix`" is. With section numbers, the
   appendices are lettered A, B, … and their sections A.1, …; a reference to one prints
   its word and letter ("section A", for a Quarto `sec-` label). "After `\appendix`" is
   part of where a node stands (`at`, which the cases read): the importer's walk of the
@@ -1074,9 +1126,12 @@ are kept.
     than words, or a block inside another block), whose heading stays a section, while
     the list has a heading of its own. They add to `div-refs`, which decides, so a block
     can take both.
-  - **The list carries no id on the page** (the render gives it none). A link or a
-    reference to an id the list takes (its heading's, or `refs`) finds no target, and
-    the run says so, once.
+  - **The list carries one id on the page**: the render gives the rendered list the id of
+    the marker it replaces, so a link to it reaches it. Where the step takes in a
+    heading, the heading's id is the list's, and `refs` is not kept: a link to `#refs`
+    then finds no target, and the run says so, once. A reference (`@…`) to the list
+    shows Enscribe's missing-target mark, as Quarto prints `?@…` (measured): the page's
+    references do not reach a list.
   - **A heading that is not `.unnumbered`**, in a document whose sections are numbered,
     is numbered by Quarto; the list's heading has no number. The row's note says so.
 - **What a figure takes in.** A figure is built from its first image, which gives it its
@@ -1149,12 +1204,44 @@ are read by it.
   carries a label, and a reference prints Quarto's word, with its capital ("Figure 1").
   The row keyed by the document, `Pandoc`, sets both in the document's `<config>`:
   `number-equations=labeled` and the same for figures and tables, and
-  `ref-prefix-fig=Figure` and the same for tables, equations and sections. The words are
+  `ref-prefix-fig=Figure` and the same for tables, equations and sections, and for the
+  theorems and proofs Enscribe has an element for (`ref-prefix-thm=Theorem`, …, `Remark`). The words are
   the default of the choice of reference words (ruled on #187, 2026-12-10; its value
   `source` since 2026-12-11), which the `quarto-choices` slice turns into a flag and a pin.
-- **Labels.** `labels` renames Quarto's prefixes `fig-`, `tbl-`, `eq-` and `sec-`. A kind
-  Quarto names that Enscribe gives no target here yet (a theorem, a callout, a listing)
-  joins the map with the rows that make its target.
+- **Labels.** `labels` renames Quarto's prefixes `fig-`, `tbl-`, `eq-` and `sec-`, and
+  those of its theorems and proofs (below). A kind Quarto names that Enscribe gives no
+  target here yet (a callout, a listing) joins the map with the rows that make its target.
+- **Theorems and proofs.** Quarto marks a theorem-like block by its label's prefix
+  (`::: {#thm-x}`) and a proof or a remark by its class (`.proof`, `.remark`) or its
+  prefix (`prf-`, `rem-`), as Quarto 1.11.9's filter reads them. A row for each kind
+  Enscribe has makes its element (`thm-` a theorem, `lem-` a lemma, `cor-` a corollary,
+  `prp-` a proposition, `def-` a definition, `exm-` an example, `prf-` and `.proof` a
+  proof, `rem-` and `.remark` a remark), with the builder every format shares
+  (`buildStatement`): the label is its id, renamed by `labels` (`thm-` to `thm:`, `lem-`
+  to `lem:`, `cor-` to `cor:`, `prp-` to `prop:`, `def-` to `def:`, `exm-` to `ex:`,
+  `prf-` to `prf:`, `rem-` to `rem:`), and its title is its `name`. Quarto's own step
+  finds the title (`STATEMENT_PARTS.quarto`): `name=`, or else a heading that is the
+  block's first block, which is taken in and opens no section. With both, `name=` is the
+  title and the heading stays in the statement, as Quarto shows (measured, Quarto
+  1.11.9); there it is a paragraph, and `header-nested` says so in one line. A heading
+  taken in as the title keeps no id, as in Quarto, where it is removed: a link or a
+  reference to it finds no target, and the run says so, once. A title with markup (a
+  heading's mathematics or reference, or Markdown typed in `name=`) keeps its words, and
+  its row says the line of every format (`quarto-…-title`). A statement's classes and
+  attributes other than `name=` are not kept, and its row says so (`quarto-…-attributes`).
+  **A kind Enscribe
+  has no element for** (`cnj-` a conjecture, `exr-` an exercise, `alg-` an algorithm,
+  `sol-` and `.solution` a solution) keeps its text, headed by its kind's `word`
+  (Quarto's English word) and its title in bold ("**Conjecture (A guess).**"), with no
+  number; its blocks stand as a statement's do (a heading among them is a paragraph), and
+  Markdown typed in its `name=` says the title's line. It loses its label: `labels` maps its prefix to nothing, so a reference to it
+  shows as missing and a link to it finds no target. Its row says the line of every
+  format for a statement of a kind with no element, naming the kind by its `word`. **A
+  block marked as two kinds** (`::: {#thm-x .proof}`, where Quarto prints both heads) is a
+  tie at run time: plain content, a mark, and a line naming both marks as the author
+  wrote them (`#thm-…`, `proof`). **Numbering differs**: Quarto counts each kind on its
+  own, and Enscribe one count across theorem, lemma, corollary and proposition (#528);
+  the rows' notes say so (reply 29-7).
 - **References.** A citation each of whose keys is a label (its prefix is one of the
   map's; a key written with a capital, `@Fig-x`, is read with a small letter, as Quarto
   looks it up) is a reference: one row (`ref`), one `<ref>` for each key, separated by
