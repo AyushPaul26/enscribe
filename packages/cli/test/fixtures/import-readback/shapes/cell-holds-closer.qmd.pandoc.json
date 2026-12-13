@@ -1,0 +1,85 @@
+{
+ "pandoc": "3.6.3",
+ "from": "quarto.lua-smart",
+ "reader-sha256": "ab1491949efb2bf1fd20d0ce7d4ec1b625c3861501d4e203177d88cd5f5e2733",
+ "source-sha256": "d1f0ca327877dc6a5bb34db6181807395e7803dc997b86fa35d579c496ed336b",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Words"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "before."
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "r",
+       "cell"
+      ],
+      []
+     ],
+     "cat(\"```>\")\ny <- 2"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Words"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "after."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "last"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "paragraph."
+     }
+    ]
+   }
+  ]
+ }
+}
