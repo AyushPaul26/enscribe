@@ -35,6 +35,8 @@ function nodes(tree, t) {
 }
 const codeBlocks = (tree) => nodes(tree, 'CodeBlock').map((n) => ({ classes: n.c[0][1], attrs: n.c[0][2], text: n.c[1] }));
 const words = (tree) => nodes(tree, 'Str').map((n) => n.c);
+/** The characters the reader can hand out as placeholders (two private-use planes), found in a text. */
+const handedOut = (text) => [...text].filter((c) => c.codePointAt(0) >= 0xF0000);
 /** The text of a list of inlines as Pandoc writes it plain: its words and its spaces. */
 const textOf = (inlines) => inlines.map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' || x.t === 'SoftBreak' ? ' ' : textOf(x.t === 'Span' ? x.c[1] : []))).join('');
 
@@ -102,7 +104,7 @@ export function run_tests() {
     const pua = '\ue000\ue001\uf8ff';
     const tree = read('placeholder-words.qmd');
     const typed = words(tree).join(' ');
-    for (const w of ['enscribecell1e,', pua, `${pua}.`]) assert.ok(typed.includes(w), `"${w}" as typed: ${typed}`);
+    for (const w of ['enscribecell1e,', pua, `${pua}.`, '\u{F0000}\u{10FFFD}']) assert.ok(typed.includes(w), `"${w}" as typed: ${typed}`);
     assert.equal(nodes(tree, 'Code')[0].c[1], pua, 'in inline code, as typed');
     assert.deepEqual(codeBlocks(tree), [{ classes: ['r', 'cell'], attrs: [], text: `x <- 1 # ${pua}` }], 'the cell is a cell, its text as typed');
     assert.equal(nodes(tree, 'Span').filter((s) => s.c[0][1].includes('shortcode')).length, 1, 'the shortcode is one');
@@ -127,7 +129,34 @@ export function run_tests() {
     assert.ok(nodes(tree, 'Para').some((p) => textOf(p.c) === "Quarto's other escape: {{< var n >}}."), 'the second escape is its text');
     // Text that only looks like a shortcode, between two code spans, is left to Pandoc.
     assert.deepEqual(nodes(tree, 'Code').map((c) => c.c[1]), ['{{<', '>}}'], 'two code spans, as Pandoc reads them');
-    for (const w of ['enscribeshortcode', '\ue000']) assert.ok(!JSON.stringify(tree).includes(w), `no placeholder is left: ${w}`);
+    assert.deepEqual(handedOut(JSON.stringify(tree)), [], 'no placeholder is left');
+  });
+
+  check('a shortcode cut by a table\'s column, wide or accented, and an escape in mathematics, as Pandoc reads the text', true, () => {
+    // Each character of a placeholder stands for one column of the text it hides: a piece Pandoc cuts
+    // at a column is put back as Pandoc reads the text there, and a wide character takes its columns.
+    const tree = read('shortcode-columns.qmd');
+    const plain = read('shortcode-columns.qmd', 'markdown-smart');
+    const cells = (t) => nodes(t, 'Table').map((x) => nodes(x.c[4], 'Plain').map((p) => textOf(p.c)));
+    assert.deepEqual(cells(tree), cells(plain), 'each table\'s body as Pandoc reads it alone');
+    assert.deepEqual(nodes(tree, 'Table').map((x) => JSON.stringify(x.c[2])), nodes(plain, 'Table').map((x) => JSON.stringify(x.c[2])), 'the same columns');
+    assert.deepEqual(nodes(tree, 'Math').map((m) => m.c[1]), ['x^{{{< var n >}}}'], 'in mathematics, as typed, the escape kept');
+    assert.deepEqual(handedOut(JSON.stringify(tree)), [], 'no placeholder is left');
+  });
+
+  check('a document with more cells and shortcodes than the reader has placeholders for stops, with a message', true, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-quarto-many-'));
+    try {
+      const many = join(dir, 'many.qmd');
+      // Each distinct shortcode takes as many placeholder characters as it is wide: 7,500 of 19
+      // columns are more than the two planes hold.
+      writeFileSync(many, Array.from({ length: 7500 }, (_, i) => `{{< var v${String(i).padStart(6, '0')} >}}`).join('\n\n') + '\n');
+      let message = null;
+      try { runPandoc(many, READER, { onMessage: quiet, limits: { seconds: 120, memory: '2g' } }); } catch (e) { message = e.message; }
+      assert.ok(message && /ran out of placeholders/.test(message), `the read stops, saying why: ${message}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   check('a cell\'s fence in an HTML comment, or in a code block that shows Markdown, arrives as typed', true, () => {

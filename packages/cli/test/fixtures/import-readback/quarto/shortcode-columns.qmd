@@ -1,0 +1,25 @@
+A shortcode that runs past its column:
+
+  A      B
+  -----  -----
+  {{< kbd Ctrl-C >}}  two
+
+Wide characters, aligned as they show:
+
+  Name              Value
+  ----------------  -----
+  {{< var 名前 >}}  one
+
++------------------+-------+
+| Name             | Value |
++==================+=======+
+| {{< var 名前 >}} | one   |
++------------------+-------+
+
+A decomposed accent:
+
+  Word              Value
+  ----------------  -----
+  {{< var café >}}  three
+
+An escape in mathematics: $x^{{{< var n >}}}$.

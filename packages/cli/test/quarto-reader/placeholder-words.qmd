@@ -1,4 +1,4 @@
-Words that look like a reader's placeholder: enscribecell1e, and private-use characters  in text.
+Words that look like a reader's placeholder: enscribecell1e, and private-use characters  and 󰀀􏿽 in text.
 
 `` in code.
 

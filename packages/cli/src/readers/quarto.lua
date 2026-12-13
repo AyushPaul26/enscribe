@@ -38,33 +38,61 @@ end
 local SHORTCODE = '{{<[^\n`]->}}'
 local ESCAPED = { { '{{{<([^\n`]-)>}}}', '{{{<', '>}}}' }, { '{{</%*([^\n`]-)%*/>}}', '{{</*', '*/>}}' } }
 
--- Placeholders are private-use characters (U+E000 to U+F8FF), which Pandoc reads as the letters of a
--- word and leaves out of an id, as Quarto's id leaves out a shortcode. A placeholder has as many
--- characters as the text it hides, so that Pandoc reads a table by its columns as it reads the text,
--- and its lines and columns are the source's. It is a first character of its own and then a filler, so
--- that no placeholder holds another, and none of its characters is one the source holds. The same text
--- has the same placeholder, so that `[Intro {{< var n >}}]` still names the heading
--- `## Intro {{< var n >}}`.
-local PRIVATE = '[\238\239]' -- the first byte of every character from U+E000 to U+F8FF
+-- Placeholders are characters of the two supplementary private-use planes (U+F0000 to U+10FFFD),
+-- which Pandoc reads as the letters of a word, one column wide, and leaves out of an id, as Quarto's
+-- id leaves out a shortcode. Each character of a placeholder stands for one column of the text it
+-- hides, as Pandoc counts columns (a wide character takes two, a combining one none): so a placeholder
+-- is as wide as that text, Pandoc reads a table by its columns as it reads the text, a piece of it that
+-- Pandoc cuts at a column is put back as the text Pandoc alone reads there, and lines and columns are
+-- the source's. No character of a placeholder is one the source holds. The same text has the same
+-- placeholder, so that `[Intro {{< var n >}}]` still names the heading `## Intro {{< var n >}}`.
+local HANDED = '[\243\244]' -- the first byte of every character from U+C0000 up
 
 function Reader(inputs, opts)
   local whole = tostring(inputs)
   local used = {}
   for _, cp in utf8.codes(whole, true) do
-    if cp >= 0xE000 and cp <= 0xF8FF then used[cp] = true end
+    if cp >= 0xF0000 then used[cp] = true end
   end
-  local filler = 0xF8FF
-  while used[filler] do filler = filler - 1 end
-  local next_first = 0xE000
-  local by_text, hidden, kind_of, cells = {}, {}, {}, {}
+  local next_cp = 0xF0000
+  local function take()
+    while used[next_cp] or (next_cp > 0xFFFFD and next_cp < 0x100000) do next_cp = next_cp + 1 end
+    if next_cp > 0x10FFFD then
+      error('The Quarto reader ran out of placeholders: the document holds more cells and shortcodes than it can read in one file.', 0)
+    end
+    next_cp = next_cp + 1
+    return next_cp - 1
+  end
+  local handed = {} -- code point → { ph = its placeholder, pos = its column, frag = the text it stands for }
+  local by_key, cells = {}, {}
   local function placeholder(kind, written, text)
     local key = kind .. '\0' .. written
-    if by_text[key] then return by_text[key] end
-    while used[next_first] or next_first == filler do next_first = next_first + 1 end
-    local ph = utf8.char(next_first) .. string.rep(utf8.char(filler), (utf8.len(written) or #written) - 1)
-    next_first = next_first + 1
-    by_text[key], hidden[ph], kind_of[ph] = ph, text, kind
-    return ph
+    if by_key[key] then return by_key[key].chars end
+    local ph = { kind = kind, written = written, text = text, n = 0 }
+    -- The written text's columns: each character as wide as Pandoc counts it; one of no width joins
+    -- the character before it.
+    local clusters = {}
+    for _, cp in utf8.codes(written, true) do
+      local c = utf8.char(cp)
+      local w = pandoc.layout.real_length(c)
+      if w == 0 and #clusters > 0 then
+        clusters[#clusters].text = clusters[#clusters].text .. c
+      else
+        clusters[#clusters + 1] = { text = c, width = math.max(w, 1) }
+      end
+    end
+    local chars = {}
+    for _, cl in ipairs(clusters) do
+      for k = 1, cl.width do
+        local cp = take()
+        handed[cp] = { ph = ph, pos = ph.n, frag = k == 1 and cl.text or '' }
+        ph.n = ph.n + 1
+        chars[#chars + 1] = utf8.char(cp)
+      end
+    end
+    ph.chars = table.concat(chars)
+    by_key[key] = ph
+    return ph.chars
   end
 
   -- The pre-pass, over each source as Pandoc was given it.
@@ -107,30 +135,15 @@ function Reader(inputs, opts)
   local ok, doc = pcall(pandoc.read, sources, flavor, opts)
   if not ok then doc = pandoc.read(table.concat(texts), flavor, opts) end
 
-  -- Where each placeholder stands in a string, in order: { first byte, last byte, placeholder }.
-  local function found_in(s)
-    local found = {}
-    if not s:find(PRIVATE) then return found end
-    for ph in pairs(hidden) do
-      local at = 1
-      while true do
-        local a, b = s:find(ph, at, true)
-        if not a then break end
-        found[#found + 1] = { a, b, ph }
-        at = b + 1
-      end
-    end
-    table.sort(found, function(x, y) return x[1] < y[1] end)
-    return found
-  end
+  -- A string, each placeholder character put back as the text it stands for: a whole placeholder as
+  -- the text as written, a piece as the part of it Pandoc alone reads there.
   local function restore(s)
-    local out, at = {}, 1
-    for _, f in ipairs(found_in(s)) do
-      out[#out + 1] = s:sub(at, f[1] - 1) .. hidden[f[3]]
-      at = f[2] + 1
+    if not s:find(HANDED) then return s end
+    local out = {}
+    for _, cp in utf8.codes(s, true) do
+      local h = handed[cp]
+      out[#out + 1] = h and h.frag or utf8.char(cp)
     end
-    if at == 1 then return s end
-    out[#out + 1] = s:sub(at)
     return table.concat(out)
   end
   local function restore_attr(el)
@@ -150,25 +163,45 @@ function Reader(inputs, opts)
     return value
   end
 
-  -- A word of running text that holds a placeholder: a shortcode's is its span, an escaped one's its
-  -- words, a cell's (a fence Pandoc did not open) its text, each between the words around it.
+  -- A word of running text that holds placeholders: a whole shortcode's is its span, a whole escaped
+  -- shortcode's its words, a whole cell's (a fence Pandoc did not open) its text, and a piece of one
+  -- (cut at a table's column) the text it stands for, each between the words around it.
   local function str(el)
-    local found = found_in(el.text)
-    if #found == 0 then return nil end
-    local out, at = pandoc.Inlines{}, 1
-    for _, f in ipairs(found) do
-      if f[1] > at then out:insert(pandoc.Str(el.text:sub(at, f[1] - 1))) end
-      local kind, text = kind_of[f[3]], hidden[f[3]]
-      if kind == 'shortcode' then
-        out:insert(pandoc.Span(pandoc.Inlines(text), pandoc.Attr('', { 'shortcode' })))
-      elseif kind == 'escaped' then
-        out:extend(pandoc.Inlines(text))
-      else
-        out:insert(pandoc.Str(text))
-      end
-      at = f[2] + 1
+    if not el.text:find(HANDED) then return nil end
+    local out, plain, run = pandoc.Inlines{}, {}, nil
+    local function flush()
+      if #plain > 0 then out:extend(pandoc.Inlines(table.concat(plain))); plain = {} end
     end
-    if at <= #el.text then out:insert(pandoc.Str(el.text:sub(at))) end
+    local function close()
+      if not run then return end
+      local ph, whole_ph = run.ph, run.first == 0 and run.last == run.ph.n - 1
+      if whole_ph and ph.kind == 'shortcode' then
+        flush(); out:insert(pandoc.Span(pandoc.Inlines(ph.text), pandoc.Attr('', { 'shortcode' })))
+      elseif whole_ph and ph.kind == 'escaped' then
+        flush(); out:extend(pandoc.Inlines(ph.text))
+      else
+        -- A piece exists only where Pandoc cut the placeholder at a table's column: each of its ends is
+        -- a cell's edge, which Pandoc trims, or the shortcode's own end, which is no space.
+        local piece = table.concat(run.frags):gsub('^%s+', ''):gsub('%s+$', '')
+        if piece ~= '' then plain[#plain + 1] = piece end
+      end
+      run = nil
+    end
+    for _, cp in utf8.codes(el.text, true) do
+      local h = handed[cp]
+      if h and run and run.ph == h.ph and h.pos == run.last + 1 then
+        run.last = h.pos
+        run.frags[#run.frags + 1] = h.frag
+      elseif h then
+        close()
+        run = { ph = h.ph, first = h.pos, last = h.pos, frags = { h.frag } }
+      else
+        close()
+        plain[#plain + 1] = utf8.char(cp)
+      end
+    end
+    close()
+    flush()
     return out
   end
 
