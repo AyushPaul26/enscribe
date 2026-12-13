@@ -187,6 +187,8 @@ const WORD_RULE_LIST = {
   'pandoc export code-block-src': { to: 'W1', back: 'W1' },
   'pandoc export diagram-src': { to: 'W1', back: 'W1' },
   'pandoc import horizontal-rule': { to: 'W1' },
+  'pandoc import raw-block-appendix-tex': { to: 'W1' },
+  'pandoc import raw-block-appendix-latex': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
 };
 const WORD_RULE_SEEN = new Set();
@@ -1275,8 +1277,8 @@ function checkImporterLoad() {
     to: 'section[numbered=true]', selectors: { from: { name: 'Header', classes: ['numbered'], attrs: [] },
       to: { name: 'section', classes: [], attrs: [{ name: 'numbered', op: '=', value: 'true' }] } } }], PANDOC_CASES, ['header-unnumbered', 'header-numbered-false']);
   // A row with a case the importer has none for; a case that names no such row.
-  const { 'header-nested': _nested, ...withoutNested } = PANDOC_CASES;
-  refuses('a row with a case the importer does not have', rows, withoutNested, ['header-nested']);
+  const { 'header-attributes': _attributes, ...withoutAttributes } = PANDOC_CASES;
+  refuses('a row with a case the importer does not have', rows, withoutAttributes, ['header-attributes']);
   refuses('a case that names no row', rows, { ...PANDOC_CASES, 'header-sideways': () => true }, ['header-sideways']);
   // `[level>=4]` does not exclude `[level=5]`, nor another `>=`: two rows of one rank deciding
   // differently from header-deep tie.
@@ -1311,6 +1313,49 @@ function checkImporterLoad() {
   // The order check holds the pair: listed either way, a node that meets both meets the same tie.
   const order = orderProblems([['probe import', withClasses, loadPandocRows([...probeRows].reverse(), PANDOC_CASES), probeRows]]);
   assert.deepEqual(order.problems, [], `interchange rows: the order check finds the pair of one class each told apart, both ways: ${order.problems.join('; ')}`);
+
+  // Cases decided together ("How rows combine on one node"): one decider, named by the ids of the rows it
+  // decides between (its key in the cases: the ids, a space between them), is their only case. The loader
+  // holds it to the table: it refuses, naming the decider, one that names a row the table does not have,
+  // rows of two kinds, a row with no variant, a row with a case of its own, or fewer than two rows, and a
+  // row that two deciders name; and a row with a variant that no case and no decider names.
+  const DECIDER = 'header-nested header-appendix';
+  assert.equal(typeof PANDOC_CASES[DECIDER], 'function', 'interchange rows: the importer decides header-nested and header-appendix together');
+  assert.ok(!('header-nested' in PANDOC_CASES) && !('header-appendix' in PANDOC_CASES), 'interchange rows: and neither has a case of its own');
+  const { [DECIDER]: decideHeadings, ...undecided } = PANDOC_CASES;
+  const cased = (id, from, cls) => ({ id, from, variant: 'probe', to: 'hr', disposition: 'maps',
+    selectors: { from: { name: from, classes: [cls], attrs: [] }, to: { name: 'hr', classes: [], attrs: [] } } });
+  refuses('a decider that names a row the table does not have', rows, { ...undecided, 'header-nested header-appendix header-sideways': decideHeadings },
+    ['header-nested header-appendix header-sideways', 'header-sideways']);
+  refuses('a decider that names rows of two kinds', [...rows, cased('div-probe', 'Div', 'probe')], { ...undecided, 'header-nested header-appendix div-probe': decideHeadings },
+    ['header-nested header-appendix div-probe', 'div-probe']);
+  refuses('a decider that names a row with no variant', rows, { ...undecided, 'header-nested header-appendix header-2': decideHeadings },
+    ['header-nested header-appendix header-2', 'header-2']);
+  refuses('a decider that names a row with a case of its own', rows, { ...PANDOC_CASES, 'header-appendix': () => true }, [DECIDER, 'header-appendix']);
+  refuses('a decider of fewer than two rows', rows, { ...undecided, 'header-nested header-nested': decideHeadings, 'header-appendix': () => true },
+    ['header-nested header-nested']);
+  refuses('a row that two deciders name', [...rows, cased('header-probe', 'Header', 'probe')], { ...PANDOC_CASES, 'header-appendix header-probe': () => null },
+    [DECIDER, 'header-appendix header-probe', 'header-appendix']);
+  refuses('a row with a variant that no case and no decider names', rows, undecided, ['header-nested', 'nor a decider']);
+  // A wrong answer is no row of the decider's: the node takes none of its rows, its kind's main row maps
+  // it, and the rows taken name the decider and its answer, for the converter to report.
+  const wrong = loadPandocRows(rows, { ...undecided, [DECIDER]: () => 'header-2' });
+  const heading = { t: 'Header', c: [1, ['a', [], []], [{ t: 'Str', c: 'A' }]] };
+  const misled = wrong.take(heading, { container: null, wrappers: 0, paragraph: null, afterAppendix: true });
+  assert.ok(misled.deciding.id === 'header' && misled.undecided?.name === DECIDER && misled.undecided?.answer === 'header-2'
+    && JSON.stringify(misled.undecided?.rows.map((r) => r.id)) === JSON.stringify(['header-nested', 'header-appendix']),
+  `interchange rows: a decider's wrong answer takes neither row, and names the decider, its answer and its rows: ${JSON.stringify({ deciding: misled.deciding?.id, undecided: misled.undecided && { ...misled.undecided, rows: misled.undecided.rows?.map((r) => r.id) } })}`);
+  // The order check covers rows decided together: listed either way, one decider decides the same rows, and a
+  // node that meets one of them takes the same rows. A load that does not decide them together is named.
+  const forward = loadPandocRows(rows, PANDOC_CASES);
+  const backward = loadPandocRows([...rows].reverse(), PANDOC_CASES);
+  const together = orderProblems([['probe import', forward, backward, rows]]);
+  assert.deepEqual(together.problems, [], `interchange rows: the order check holds the rows decided together, both ways: ${together.problems.join('; ')}`);
+  assert.ok(/, 3 decided together/.test(together.counts[0]), `interchange rows: the order check counts the three pairs decided together: ${together.counts[0]}`);
+  const blind = orderProblems([['probe import', forward, { ...backward, decidedWith: () => null }, rows]]);
+  assert.ok(blind.problems.some((m) => m.includes('header-nested') && m.includes('header-appendix') && m.includes('decided together')),
+    `interchange rows: the order check names a pair decided together in one order and not the other: ${blind.problems.join('; ')}`);
+  console.log('PASS: the importer refuses a decider that names a row of no table, rows of two kinds, a row with no variant or with a case of its own, fewer than two rows, or a row another decider names, and a row no case or decider names; a wrong answer takes neither row and names the decider; the order check holds rows decided together');
 
   // A row with a case is compared with its base, the row of its own `from` with no case where that row decides
   // (`math-display` for a display): a case that numbers a display adds to the display, and combines with
@@ -1369,7 +1414,9 @@ function checkCombination() {
  * for every two rows of one kind, a node that meets both takes the same rows from either load. And two
  * deciding rows of one rank whose selectors do not exclude each other agree (else the loader refuses them
  * as a tie), so a node that meets both takes both, or are two rows of one class each, so a node that
- * meets both meets a tie naming both. A future row cannot bring the order back in.
+ * meets both meets a tie naming both. Two rows decided together are never met together: listed either way,
+ * one decider decides both, and a node that meets one of them takes the same rows. A future row cannot
+ * bring the order back in.
  */
 export function orderProblems(lists) {
   const rank = (r) => (r.variant !== undefined ? 1000 : 0) + r.selectors.from.classes.length + r.selectors.from.attrs.length;
@@ -1378,6 +1425,7 @@ export function orderProblems(lists) {
   const counts = [];
   for (const [label, loaded, reversed, rows] of lists) {
     let pairs = 0;
+    let decided = 0;
     const kinds = new Set(rows.map((r) => loaded.rowsOf(r.selectors.from.name)));
     for (const list of kinds) {
       for (let i = 0; i < list.length; i++) {
@@ -1385,6 +1433,20 @@ export function orderProblems(lists) {
           const [a, b] = [list[i], list[j]];
           // Two rows whose selectors exclude each other are never met together.
           if (excludeEachOther(a.selectors.from, b.selectors.from)) continue;
+          // Two rows decided together are never met together either: one decider names at most one of them
+          // ("Cases decided together"). Listed either way, the same decider decides both, and a node that
+          // meets one of them takes the same rows.
+          const decider = loaded.decidedWith(a.id);
+          if (decider !== null && decider === loaded.decidedWith(b.id)) {
+            decided++;
+            if (reversed.decidedWith(a.id) !== decider || reversed.decidedWith(b.id) !== decider) {
+              problems.push(`${label}: ${a.id} and ${b.id} are decided together (${decider}) when the table lists its rows one way, and not the other`);
+            }
+            for (const r of [a, b]) {
+              if (ids(loaded.choose([r])) !== ids(reversed.choose([r]))) problems.push(`${label}: a node that meets ${r.id}, decided together with another row, takes other rows when the table lists its rows the other way`);
+            }
+            continue;
+          }
           pairs++;
           if (ids(loaded.choose([a, b])) !== ids(reversed.choose([a, b]))) {
             problems.push(`${label}: a node that meets ${a.id} and ${b.id} takes other rows when the table lists its rows the other way`);
@@ -1403,7 +1465,7 @@ export function orderProblems(lists) {
         }
       }
     }
-    counts.push(`${pairs} in ${label}`);
+    counts.push(`${pairs} in ${label}, ${decided} decided together`);
   }
   return { problems, counts };
 }

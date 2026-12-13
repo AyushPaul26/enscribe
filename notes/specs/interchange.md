@@ -642,7 +642,33 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   other pair of rows is left to run time,
   so which rows a node takes never depends on the order of the rows: two deciding rows
   of one rank that it can meet together agree, and are taken together, or are told
-  apart at run time, or are refused here.
+  apart at run time, or are refused here; and two rows decided together (below) are
+  never met together.
+- **Cases decided together.** Two rows of one kind whose cases decide differently, and
+  whose `from` selectors do not exclude each other, tie. Where the two cases cannot both
+  hold, the converter may name the rows together in one *decider* instead: a function
+  in its code, named by the ids of the rows it decides between
+  (`raw-block-math-tex raw-block-appendix-tex`), that says for a node which one of them
+  holds, or none. It is those rows' case: a row a decider names has no case of its own
+  (its test was moved into the decider, not copied), and a node meets at most one of
+  them, the one the decider names, where that row's `from` matches the node. So rows
+  decided together never tie, at load or at run time, and every other pair of rows is
+  held to the rule above. The table still says everything about each row: each keeps
+  its `variant`, its case in words, which "What translates" shows; the decider says
+  only which case holds. The converter holds its deciders to the tables it loads: a
+  table is given every decider that names a row of its own, and it refuses to load,
+  naming the decider, one that names a row the table does not have (so every table
+  that holds one of a decider's rows holds them all), rows of two kinds, a row with no
+  `variant`, a row that also has a case of its own, or fewer than two rows; and a row
+  that two deciders name. A decider that answers anything but
+  one of its rows' ids, or none, is an error that names it: the node takes none of the
+  decider's rows, its other rows map it (its kind's main row, where no other deciding
+  row is met), and a loss mark at its place and a line in the run name the decider,
+  its answer and its rows; a node that also meets a tie at run time is marked for both.
+  It never takes one of them quietly. The table of Pandoc's
+  tree has three deciders, for `\appendix` ("The table of Pandoc's tree"):
+  `raw-block-math-tex` with `raw-block-appendix-tex`, `raw-block-math-latex` with
+  `raw-block-appendix-latex`, and `header-nested` with `header-appendix`.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image, a table's cells and
@@ -671,12 +697,6 @@ and ranks higher), `header-unnumbered` (it adds `numbered=false`) and
 degrades). It takes the last three. The heading becomes a `<sub-section>` with
 `numbered=false`, and the lost attribute is reported once; `header`, outranked, is
 neither applied nor reported.
-
-**Not part of the rule.** A proposal on #187 would let two cases that decide
-differently stand when one piece of the converter's code decides between them (a raw
-TeX block holding `\appendix`, beside one holding an equation environment). The base
-above does not make it unnecessary: the base lets a case add to the element its own
-`from` decides, and that proposal is for cases that decide different elements.
 
 ### Choices
 
@@ -873,9 +893,10 @@ are kept.
   holds its `from`, or whose output changed, fails its check; and a kind no row names
   fails the completeness check (below).
 - **The importer's cases are held to the rows.** Each row with a `variant` has one case
-  in the importer's code, named by the row's `id`, and each case names such a row of a
-  table the importer loads (the table of Pandoc's tree, and each table that extends it);
-  the importer refuses to load otherwise. A table is loaded with the cases of its own
+  in the importer's code, named by the row's `id`, or is named by one decider ("Cases
+  decided together"), and each case and each decider names such rows of a table the
+  importer loads (the table of Pandoc's tree, and each table that extends it); the
+  importer refuses to load otherwise. A table is loaded with the cases of its own
   rows and of those it inherits. A main row's example meets no variant row of its
   kind, so every case has an example on which it does not hold.
 - **What a table's cells take.** A cell takes no row: it is part of its table, which is
@@ -892,6 +913,31 @@ are kept.
   A heading in a cell is such a block, so `header-nested` does not name a table cell. A
   table's caption is its `caption`, its words; markup in it, or more than one block, is
   `table-caption-markup`'s.
+- **`\appendix`.** LaTeX's `\appendix` in Markdown is a raw TeX block, which Pandoc
+  hands over as it stands: written on a line of its own or in a `{=tex}` block, of
+  format `tex`; in a `{=latex}` block, of format `latex`. Each format has its row,
+  `raw-block-appendix-tex` and `raw-block-appendix-latex` (ruled 2026-12-12). Standing
+  in the flow of the document, the command makes each first-level heading after it an
+  appendix, as LaTeX does. Its row maps it to the appendices; the command itself stands
+  nowhere, since the headings after it build them.
+  `header-appendix` makes such a heading an `<appendix>` (a `book-part` of type
+  `appendix`) with the heading's id, and what follows it, its sub-sections included, is
+  the appendix's, up to the next first-level heading. With section numbers, the
+  appendices are lettered A, B, … and their sections A.1, …; a reference to one prints
+  its word and letter ("section A", for a Quarto `sec-` label). "After `\appendix`" is
+  part of where a node stands (`at`, which the cases read): the importer's walk of the
+  blocks, in the order of the document, sets it on every block it walks after a block
+  that took a command's row, including the blocks inside a fenced block (`::: …`), which
+  stays in the flow; a command inside one counts for every block after it, as in LaTeX.
+  A raw block the rows do not take as the command (inside a quotation, or one a decider
+  answers wrongly for) starts no appendices. Each new row is decided together
+  with the row its case would otherwise tie with ("Cases decided together"): a raw TeX
+  block of either format holds one equation environment (`raw-block-math-tex`,
+  `raw-block-math-latex`) or only `\appendix`; and
+  a heading inside a block quote, a list item, a definition, a note or an abstract is
+  `header-nested`'s paragraph even after `\appendix`, since an appendix is made only from
+  a heading in the flow of the document. For the same reason, a `\appendix` inside such a
+  container is not the command but raw content (`raw-block`) (#187, ruled 2026-12-12).
 - **What a figure takes in.** A figure is built from its first image, which gives it its
   `src`, its `width` and its description (as `alt`) and takes no row, and from its
   caption, which is the figure's

@@ -310,16 +310,18 @@ export function run_tests() {
     const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id).message;
     const STILL_LOST = [
       [message('pandoc', 'div'), 'the `::: {#refs}` block: where the list of references stands (slice 6, #521)'],
-      [message('pandoc', 'raw-block'), 'the raw `\\appendix`: the sections after it as appendices (part 4)'],
     ];
     assert.deepEqual([...said].sort(), STILL_LOST.map(([m]) => m).sort(), `the run reports exactly the losses still owned: ${JSON.stringify(said)}`);
     const marks = html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [];
-    assert.deepEqual(marks.map((m) => m.split(':')[0]), ['??import'], `one mark on the page, the raw \\appendix's (part 4): ${JSON.stringify(marks)}`);
+    assert.deepEqual(marks, [], `no mark on the page: the raw \\appendix stands nowhere (part 4): ${JSON.stringify(marks)}`);
+    // The section after `\appendix` is an appendix, and the link to it still reaches it (part 4).
+    assert.ok(/<book-part id="sec:appendix-a" book-part-type="appendix">/.test(html), 'the section after \\appendix is an appendix, with its id');
+    assert.ok(html.includes('href="#sec:appendix-a"'), 'the link to it reaches it');
     assert.equal(file.messages.length, 0, `rendering it says nothing: ${file.messages.map((m) => m.reason).join(' | ')}`);
     assert.equal((html.match(/class="ref"/g) ?? []).length, 10, 'all ten references resolve');
     assert.ok(!/\{#[a-z]+-/.test(html), 'no label shows as text');
     assert.deepEqual(html.match(/<equation-number>[^<]*/g), ['<equation-number>(1)'], 'only the labelled equation is numbered, as in Quarto');
-    console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, and two losses still owned (slice 6, part 4)');
+    console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, the section after \\appendix an appendix, and one loss still owned (slice 6)');
   }
 
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
@@ -622,6 +624,137 @@ export function run_tests() {
     }
     assert.ok(book.emd.includes('<sub-sub-section #foxtrot-detail | Foxtrot Detail>'), `--emd writes it as a sub-sub-section: ${book.emd}`);
     console.log('PASS: pandoc-import — a heading at level 4, 7, 9 or 12 (and LaTeX\'s \\subparagraph at level 7) is a third-level section, reported once, on the HTML path and with --emd');
+  }
+
+  // `\appendix` (notes/specs/interchange.md, "The table of Pandoc's tree"; #187 part 4): a raw TeX block
+  // holding only the command stands nowhere, and each first-level heading after it is an appendix, with
+  // its id and what follows it, its sub-sections included. Pandoc gives the command written on a line of
+  // its own (or in a `{=tex}` block) as format `tex`, and in a `{=latex}` block as `latex`: each format
+  // has its row (ruled 2026-12-12). A heading inside a quotation stays a paragraph, after `\appendix`
+  // too: header-nested and header-appendix are decided together, and the quotation decides ("Cases
+  // decided together"). The same in the Quarto table and in Pandoc's.
+  {
+    const RAW = (tex, format = 'tex') => ({ t: 'RawBlock', c: [format, tex] });
+    const H = (level, id, words) => ({ t: 'Header', c: [level, A(id), [S(words)]] });
+    const P = (words) => ({ t: 'Para', c: [S(words)] });
+    const run = (blocks, table = 'quarto') => {
+      const reports = [];
+      const taken = [];
+      const tree = convertPandoc({ meta: {}, blocks }, { table, onDropped: (m) => reports.push(m),
+        onTaken: (node, t) => { if (node.t === 'Header' || node.t === 'RawBlock') taken.push(`${node.t} ${t.deciding.id}`); } });
+      const html = String(renderArticleTreeFile(structuredClone(tree), {}));
+      const emd = writeImported(structuredClone(tree), new VFile({ path: 'appendix.emd' }), null);
+      return { tree, reports, taken, html, emd, lost: tagged(tree, 'lost') };
+    };
+    const message = (id) => INTERCHANGE.pandoc.import.find((r) => r.id === id).message;
+    const shape = (format) => [H(1, 'sec-main', 'Main'), P('Body.'), RAW('\\appendix', format), H(1, 'sec-a', 'Extra'), P('Text.'),
+      H(2, 'sec-a-detail', 'Detail'), P('More.'), H(1, 'sec-b', 'Second'), P('Two.')];
+    for (const [table, format] of [['quarto', 'tex'], ['quarto', 'latex'], ['pandoc', 'tex'], ['pandoc', 'latex']]) {
+      const got = run(shape(format), table);
+      const ids = table === 'quarto' ? ['sec:main', 'sec:a', 'sec:a-detail', 'sec:b'] : ['sec-main', 'sec-a', 'sec-a-detail', 'sec-b'];
+      assert.deepEqual(got.taken, ['Header header', `RawBlock raw-block-appendix-${format}`, 'Header header-appendix', 'Header header-2', 'Header header-appendix'],
+        `${table}, ${format}: the command takes raw-block-appendix-${format}, each first-level heading after it header-appendix`);
+      // The Quarto table's document row writes its `<config>` first ("The Quarto table"); the rest is compared.
+      assert.equal(got.emd.replace(/^<config [^\n]*\n\n/, ''), `<section #${ids[0]} | Main>\n\nBody.\n\n<book-part #${ids[1]} type=appendix | Extra>\n\nText.\n\n`
+        + `<sub-section #${ids[2]} | Detail>\n\nMore.\n\n<book-part #${ids[3]} type=appendix | Second>\n\nTwo.\n`,
+        `${table}, ${format}: the headings after \\appendix are appendices, with their ids; the command stands nowhere`);
+      assert.deepEqual([got.reports, got.lost.length], [[], 0], `${table}, ${format}: nothing is reported, and no loss mark stands for the command`);
+      const appendix = new RegExp(`<book-part id="${ids[1]}" book-part-type="appendix">[\\s\\S]*<sub-section id="${ids[2]}">[\\s\\S]*</book-part>\\s*<book-part id="${ids[3]}" book-part-type="appendix">`);
+      assert.ok(appendix.test(got.html), `${table}, ${format}: the page has two appendices, the sub-section inside the first: ${got.html.slice(got.html.indexOf('<book-part'), got.html.indexOf('<book-part') + 400)}`);
+    }
+
+    // Both at once: a first-level heading inside a quotation, after \appendix. The quotation decides: it
+    // is header-nested's paragraph, as it is before \appendix, and the heading after the quotation is
+    // still an appendix.
+    const quoted = run([RAW('\\appendix'), { t: 'BlockQuote', c: [H(1, 'sec-q', 'Quoted')] }, H(1, 'sec-a', 'Extra')]);
+    assert.deepEqual(quoted.taken, ['RawBlock raw-block-appendix-tex', 'Header header-nested', 'Header header-appendix'],
+      'a heading inside a quotation after \\appendix takes header-nested, not header-appendix');
+    const [p] = tagged(quoted.tree, 'p');
+    assert.ok(p && p.id === 'sec:q', `and it is a paragraph keeping its id: ${JSON.stringify(p).slice(0, 160)}`);
+    assert.deepEqual(quoted.reports, [message('header-nested')], 'reported once, in the words of header-nested');
+    assert.deepEqual(tagged(quoted.tree, 'book-part').map((n) => n.id), ['sec:a'], 'the heading after the quotation is the one appendix');
+
+    // A level-2 heading after \appendix, before any first-level one, is a sub-section; a first-level
+    // heading before \appendix is a section.
+    const early = run([H(1, 'sec-main', 'Main'), RAW('\\appendix'), H(2, 'sec-x', 'Early'), H(1, 'sec-a', 'Extra')]);
+    assert.deepEqual(early.taken, ['Header header', 'RawBlock raw-block-appendix-tex', 'Header header-2', 'Header header-appendix'],
+      'a level-2 heading after \\appendix is a sub-section, the first-level heading after it an appendix');
+
+    // The command inside a quotation is not the command: raw content, marked and reported, and the heading
+    // after it stays a section; in either format.
+    for (const format of ['tex', 'latex']) {
+      const got = run([{ t: 'BlockQuote', c: [RAW('\\appendix', format)] }, H(1, 'sec-a', 'Extra')]);
+      assert.deepEqual(got.taken, ['RawBlock raw-block', 'Header header'], `\\appendix (${format}) inside a quotation is raw content, and the heading after it a section`);
+      assert.deepEqual([got.lost.length, got.reports], [1, [message('raw-block')]], `\\appendix (${format}) inside a quotation leaves a loss mark and is reported once`);
+    }
+
+    // The command inside a fenced block (a Div, which stays in the flow) counts for every block after it,
+    // as in LaTeX: the heading after the block is an appendix.
+    const fenced = run([{ t: 'Div', c: [A(), [RAW('\\appendix')]] }, H(1, 'sec-a', 'Extra')]);
+    assert.deepEqual(fenced.taken, ['RawBlock raw-block-appendix-tex', 'Header header-appendix'], 'a command inside a fenced block counts for the blocks after the block');
+
+    // A raw TeX block holding an equation environment is still a display, before and after \appendix, in
+    // either format.
+    for (const format of ['tex', 'latex']) {
+      const align = RAW('\\begin{align}\nq &= r\n\\end{align}', format);
+      const math = run([align, RAW('\\appendix', format), H(1, 'sec-a', 'Extra'), align]);
+      assert.deepEqual(math.taken, [`RawBlock raw-block-math-${format}`, `RawBlock raw-block-appendix-${format}`, 'Header header-appendix', `RawBlock raw-block-math-${format}`],
+        `a raw equation environment (${format}) takes raw-block-math-${format}, before and after \\appendix`);
+      assert.equal(tagged(math.tree, 'display-math').length, 2, `and both are displays (${format})`);
+    }
+    console.log('PASS: pandoc-import — \\appendix (on a line of its own, or in a {=latex} block): the first-level headings after it are appendices; a quoted heading stays a paragraph; the command in a quotation is raw content; a raw equation is still a display');
+  }
+
+  // A decider that answers none of its rows (notes/specs/interchange.md, "Cases decided together") is an
+  // error that names it: the node takes none of the decider's rows, its kind's main row maps it, and a loss
+  // mark and a line in the run name the decider, its answer and its rows. Run on the tables loaded with a
+  // wrong decider (the loaded tables may be given as `tables`).
+  {
+    const name = 'header-nested header-appendix';
+    assert.equal(typeof IMPORTER_CASES[name], 'function', 'the importer decides header-nested and header-appendix together');
+    const tables = loadPandocTables(INTERCHANGE, { ...IMPORTER_CASES, [name]: () => 'header-2' });
+    const reports = [];
+    const taken = [];
+    const tree = convertPandoc({ meta: {}, blocks: [{ t: 'Header', c: [1, A('sec-a'), [S('Extra')]] }] }, { tables, onDropped: (m) => reports.push(m),
+      onTaken: (node, t) => { if (node.t === 'Header') taken.push(t.deciding.id); } });
+    assert.deepEqual(taken, ['header'], 'a heading whose decider answers none of its rows takes neither, and its kind\'s main row maps it');
+    assert.equal(tagged(tree, 'section').length, 1, 'it is a section');
+    const lost = tagged(tree, 'lost');
+    assert.equal(lost.length, 1, 'a loss mark stands at its place');
+    assert.equal(reports.length, 1, `one line in the run: ${JSON.stringify(reports)}`);
+    for (const word of [name, 'header-2', 'header-nested', 'header-appendix']) {
+      assert.ok(reports[0].includes(word), `the line names the decider, its answer and its rows (${word}): ${reports[0]}`);
+    }
+    // A raw block whose decider answers wrongly is not taken as the command (raw-block maps it, with its
+    // mark), so it starts no appendices: the heading after it is a section (review of part 4, finding 1).
+    const rawWrong = loadPandocTables(INTERCHANGE, { ...IMPORTER_CASES, 'raw-block-math-tex raw-block-appendix-tex': () => 'oops' });
+    const rawSaid = [];
+    const rawTaken = [];
+    const rawTree = convertPandoc({ meta: {}, blocks: [{ t: 'RawBlock', c: ['tex', '\\appendix'] }, { t: 'Header', c: [1, A('sec-a'), [S('Extra')]] }] },
+      { tables: rawWrong, onDropped: (m) => rawSaid.push(m), onTaken: (node, t) => rawTaken.push(`${node.t} ${t.deciding.id}`) });
+    assert.deepEqual(rawTaken, ['RawBlock raw-block', 'Header header'], `a command its decider answers wrongly for starts no appendices: ${JSON.stringify(rawTaken)}`);
+    assert.deepEqual([tagged(rawTree, 'lost').length, tagged(rawTree, 'book-part').length, rawSaid.length], [2, 0, 2],
+      'it leaves the decider\'s mark and raw-block\'s, both reported, and no appendix');
+
+    // A node that meets a tie at run time and a decider's wrong answer is marked for both (finding 2): a
+    // block of two one-class rows, beside two rows of its kind decided together, whose decider answers
+    // wrongly (rows added to a table in memory).
+    const altered = structuredClone(INTERCHANGE);
+    const divRow = (id, fields, from) => ({ id, example: '::: {.probe}\nWords.\n:::', disposition: 'maps', ...fields,
+      selectors: { from, to: { name: fields.to, classes: [], attrs: [] } } });
+    altered.pandoc.import.push(
+      divRow('div-probe-a', { from: 'Div.probe-a', to: 'blockquote' }, { name: 'Div', classes: ['probe-a'], attrs: [] }),
+      divRow('div-probe-b', { from: 'Div.probe-b', to: 'dl' }, { name: 'Div', classes: ['probe-b'], attrs: [] }),
+      divRow('div-case-a', { from: 'Div', variant: 'probe a', to: 'hr' }, { name: 'Div', classes: [], attrs: [] }),
+      divRow('div-case-b', { from: 'Div', variant: 'probe b', to: 'blockquote' }, { name: 'Div', classes: [], attrs: [] }));
+    const both = loadPandocTables(altered, { ...IMPORTER_CASES, 'div-case-a div-case-b': () => 'header-2' });
+    const bothSaid = [];
+    const bothTree = convertPandoc({ meta: {}, blocks: [{ t: 'Div', c: [['', ['probe-a', 'probe-b'], []], [{ t: 'Para', c: [S('Words.')] }]] }] },
+      { tables: both, table: 'pandoc', onDropped: (m) => bothSaid.push(m) });
+    assert.equal(tagged(bothTree, 'lost').length, 2, `a tie and a wrong answer leave two marks: ${JSON.stringify(bothSaid)}`);
+    assert.ok(bothSaid.some((m) => m.includes('div-case-a div-case-b')) && bothSaid.some((m) => m.includes('div-probe-a') && m.includes('div-probe-b')),
+      `and two lines, the decider's and the tie's: ${JSON.stringify(bothSaid)}`);
+    console.log('PASS: pandoc-import — a decider that answers none of its rows is reported with a loss mark, naming it, and takes none of them; a raw block answered wrongly starts no appendices; a tie and a wrong answer are both marked');
   }
 
   // Paths an import writes (notes/specs/interchange.md): a file the document names for Enscribe to read
