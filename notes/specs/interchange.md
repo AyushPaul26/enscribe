@@ -645,9 +645,11 @@ as the importer reads an entry's value; the document itself is a node named `Pan
 what every document of a format sets ("The Quarto table"), and an export row names it
 for a construct that is the document (`article`). An entry of Pandoc's log ("The call
 to Pandoc") is a node named by its type, as the log names it (`SkippedContent`,
-`CouldNotLoadIncludeFile`, `MacroAlreadyDefined`); a `SkippedContent` has one attribute,
-`command`, the command it names (`\maketitle`; an environment by its `\begin{…}`), as the
-run's line names it. A comment of a
+`CouldNotLoadIncludeFile`, `MacroAlreadyDefined`); a `SkippedContent` that holds a
+command alone (`\maketitle`, and nothing after it: Pandoc logs an unknown command with
+the brace groups that follow it) has one attribute, `command`, that command. One that
+holds more has none, so a row keyed by a command never takes words of the author's
+with it. A comment of a
 source, which Pandoc's reader drops before its tree and the importer counts, is a node
 named `Comment` ("The LaTeX table"). Like an entry of the metadata, each stands outside
 the reading flow; they are mapped after it. The importer exports the one function that gives
@@ -1210,8 +1212,9 @@ are kept.
   is not read: Enscribe prints the citation again from the library.
 - **The metadata.** Each entry of the metadata is a node, `Meta[key=…]`, and an entry
   with no row of its own takes `meta`. An entry with no words (LaTeX's `\date{}`, which
-  Pandoc's template writes for a document with no date) makes no element: there is
-  nothing to keep, and nothing is said. The element an entry's row decides stands in the
+  Pandoc's template writes for a document with no date; an empty string; a list whose
+  items have none) makes no element, and an item with no words makes no item of a list:
+  there is nothing to keep, and nothing is said. The element an entry's row decides stands in the
   document's `<meta>` when the language lets `<meta>` hold it (the gate's list of
   `<meta>`'s children: title, subtitle, author, date, keywords, lang, and the rest).
   `<abstract>` is not on that list: it stands at the head of the document's body, and
@@ -1471,6 +1474,11 @@ entry of Pandoc's log (below).
   label; its row's line names the environment (`conjecture`), so a reference to it,
   which shows Enscribe's missing-target mark, is explained. A name Enscribe has no element
   for joins the table only where real papers use it (ruled 2026-12-12).
+  An environment of a name with no star is numbered, as LaTeX numbers it and Pandoc
+  prints it (ruled 2026-12-11: LaTeX's numbering comes from Pandoc); for `remark`, which
+  Enscribe leaves unnumbered by default, its row says so (`numbered=true`). Pandoc prints
+  a number for an author's `\newtheorem*{remark}` too, and gives the same tree as for
+  `\newtheorem{remark}` (measured), so such a remark comes back numbered.
   A starred environment (`theorem*`) is one LaTeX does not number; the export writes one
   for a statement the page does not number (a `remark`, by default). Its block is seen as
   its element's class with `starred` ("Selectors"), and its row, a case of its element's
@@ -1478,7 +1486,8 @@ entry of Pandoc's log (below).
   of one rank that tested different classes and `starred` would tie. Pandoc prints a number at its head all
   the same; it is taken in with the head. A proof's title `Proof (X)`, which the export
   writes for a proof named X (the head the render composes), is read back as the name X:
-  the parentheses round the whole title after "Proof" are its, not the name's.
+  the parentheses round the whole title after "Proof" are its, not the name's. A title
+  with no "Proof" before it (`\begin{proof}[(sketch)]`) is kept as typed.
 - **What the reader leaves out (#647).** Pandoc's LaTeX reader skips a command it does
   not know, and an environment it does not know with all it holds. It cannot load a
   package, and it does not use an author's second definition of a command. It says
