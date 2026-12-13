@@ -5,7 +5,11 @@
 // stored beside it, as `<source>.pandoc.json`:
 //
 //   { "pandoc": <version>, "from": <Pandoc reader>, "source-sha256": <hash of the source>,
-//     "tree": <Pandoc's JSON, unchanged> }
+//     "tree": <Pandoc's JSON, unchanged, with Pandoc's log beside its blocks, as "log"> }
+//
+// A tree read with a table that has a macro file (the LaTeX table's, "The macro file") also records the
+// hash of the file's lines, "macros-sha256", so that a tree read with other lines is stale. A tree with
+// no log was made before the log was kept, and is stale too.
 //
 // A tree read with a reader the importer ships (the Quarto table's, `quarto.lua-smart`) also records
 // the hash of the reader's file, "reader-sha256", so that the guards fail on a tree the reader, changed
@@ -50,7 +54,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { runPandoc, detectFormat, pandocVersion, shippedReader, writePandoc, pandocSaid, PANDOC_WRITERS } from '../src/pandoc-import.js';
+import { runPandoc, detectFormat, tableFor, macroFileText, pandocVersion, shippedReader, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
 import { exportPandocTree, writerOptions } from '../src/pandoc-export.js';
 
 // The version of the Pandoc on this machine (`3.10`), or null when there is none: read by the
@@ -81,27 +85,32 @@ const readerField = (from) => {
   return hash ? { 'reader-sha256': hash } : {};
 };
 
-// The line the Quarto reader gives when it has pasted files in (src/readers/quarto.lua, paste_includes):
-// the files, each in backticks, the source's own first.
-const PASTED_LINE = /^This document is pasted together from several files, as Quarto pastes them \((.*)\); the split into files is not kept\.$/;
+/** The hash of a table's macro file ("The macro file"), or null for a table with none. */
+export function macrosSha256(table) {
+  const text = macroFileText(table);
+  return text ? textSha256(text) : null;
+}
+/** The record's field for the macro file's hash, where the table that reads the tree has one. */
+const macrosField = (table) => {
+  const hash = macrosSha256(table);
+  return hash ? { 'macros-sha256': hash } : {};
+};
 
-/** The stored-tree record of `source`, made now. Needs Pandoc. Pandoc's messages are printed, as the importer prints them. */
+/** The table `enscribe import` reads `source` by, when Pandoc reads it with `from`: a reader given by hand is read by Pandoc's table. */
+export function treeTable(source, from) {
+  return from === detectFormat(source) ? tableFor(source) : tableFor(source, from);
+}
+
+/** The stored-tree record of `source`, made now. Needs Pandoc. */
 export function makeTree(source, from) {
-  const pasted = [];
-  const tree = runPandoc(resolve(source), from, {
-    onMessage: (message) => {
-      const line = PASTED_LINE.exec(message.text);
-      if (line) pasted.push(...[...line[1].matchAll(/`([^`]+)`/g)].slice(1).map((m) => m[1]));
-      console.warn(`[pandoc-import] Pandoc ${message.level.toLowerCase()}: ${pandocSaid(message)}`);
-    },
-  });
+  const table = treeTable(source, from);
   return {
     'pandoc': pandocVersion(),
     'from': from,
     ...readerField(from),
+    ...macrosField(table),
     'source-sha256': sourceSha256(source),
-    ...includedField(source, pasted),
-    'tree': tree,
+    'tree': runPandoc(resolve(source), from, { table }),
   };
 }
 
@@ -183,22 +192,25 @@ export function rowTreeJobs(table = INTERCHANGE.pandoc) {
   // A table with no import frames of its own (one that only writes, so far) has no bare frame to read.
   for (const frame of Object.keys(table.frames?.import ?? {})) {
     const reader = readerOfFrame(frame, table);
-    if (reader) jobs.push({ key: rowTreeKey(table, 'frame', frame), text: framedPandocExample(table, frame, ''), reader });
+    if (reader) jobs.push({ key: rowTreeKey(table, 'frame', frame), text: framedPandocExample(table, frame, ''), reader, table: table.format });
   }
   for (const row of ownRows(table)) {
     const reader = readerOfFrame(row.frame, table);
-    if (reader) jobs.push({ key: rowTreeKey(table, 'row', row.id), text: framedPandocExample(table, row.frame, row.example), reader });
+    if (reader) jobs.push({ key: rowTreeKey(table, 'row', row.id), text: framedPandocExample(table, row.frame, row.example), reader, table: table.format });
   }
   return jobs;
 }
 
-/** The stored-tree record of a framed example, made now, through the one call to Pandoc. Needs Pandoc. */
-export function makeTextTree(text, reader) {
+/** The name of the file a framed example is written to, which Pandoc's log names it by. */
+export const probeName = (reader) => (reader === 'html' ? 'probe.html' : 'probe.md');
+
+/** The stored-tree record of a framed example, made now, through the one call to Pandoc, for the table that reads it. Needs Pandoc. */
+export function makeTextTree(text, reader, table = 'pandoc') {
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-pandoc-row-'));
   try {
-    const file = join(dir, reader === 'html' ? 'probe.html' : 'probe.md');
+    const file = join(dir, probeName(reader));
     writeFileSync(file, text);
-    return { 'pandoc': pandocVersion(), 'from': reader, ...readerField(reader), 'source-sha256': textSha256(text), 'tree': runPandoc(file, reader) };
+    return { 'pandoc': pandocVersion(), 'from': reader, ...readerField(reader), ...macrosField(table), 'source-sha256': textSha256(text), 'tree': runPandoc(file, reader, { table }) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -211,7 +223,7 @@ export function readRowTrees() {
 
 function makeRowTrees() {
   const out = {};
-  for (const table of pandocTables()) for (const { key, text, reader } of rowTreeJobs(table)) out[key] = makeTextTree(text, reader);
+  for (const table of pandocTables()) for (const { key, text, reader } of rowTreeJobs(table)) out[key] = makeTextTree(text, reader, table.format);
   let trips = 0;
   for (const { key, table, row, example } of exportTripJobs()) {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-trip-'));
@@ -299,7 +311,8 @@ export function makeExportTrip(table, tree) {
     const file = join(dir, `probe.${writer.extension}`);
     writeFileSync(file, written);
     const reader = detectFormat(file);
-    return { 'pandoc': pandocVersion(), 'tree-sha256': exportTreeSha256(tree), 'from': reader, ...readerField(reader), 'written': written, 'tree': runPandoc(file, reader, { onMessage: () => {} }) };
+    const table = tableFor(file);
+    return { 'pandoc': pandocVersion(), 'tree-sha256': exportTreeSha256(tree), 'from': reader, ...readerField(reader), ...macrosField(table), 'written': written, 'tree': runPandoc(file, reader, { table, onMessage: () => {} }) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -19,6 +19,9 @@ import { readFileSync } from 'node:fs';
 import { liftToCanonicalMdast, buildEnscribePipeline } from '@enscribejs/enscribe';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { importJats } from '../src/jats-import/index.js';
+import { run } from '../src/cli.js';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -125,5 +128,30 @@ export function run_tests() {
       `#141: re-parsing the dense serialized PNAS sample must be bounded — took ${dt}ms ` +
       `(was ~51s at block 33/131 then a hang, before the grammar's packrat memoization).`);
     console.log(`PASS: #141 — dense serialized document re-parses in bounded time (${dt}ms; was minutes/hang)`);
+  }
+
+  // ── #596: a footnote written in the multi-line long form, on lines of its own between two paragraphs,
+  //    exported to JATS and imported back, renders the same page (the input recorded on #596, retyped).
+  //    Its marker is in a paragraph of its own, as the one-line spellings put it, so the <xref> the export
+  //    writes inside a <p> comes back as the same paragraph.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-596-jats-'));
+    try {
+      const src = ['<meta type=article>', '<title | Probe>', '</meta>', '', 'Alpha.', '', '<note>', 'First words.', '', '<$$ x^2 + y^2 $$>', '</note>', '', 'Omega.', ''].join('\n');
+      writeFileSync(join(dir, 'note.emd'), src);
+      const sink = () => { let text = ''; return { write(s) { text += s; }, get text() { return text; } }; };
+      const invoke = (argv) => { const out = sink(); const code = run(argv, { stdout: out, stderr: sink() }); return { code, out: out.text }; };
+      assert.equal(invoke(['export-jats', join(dir, 'note.emd'), '-o', join(dir, 'note.xml')]).code, 0, '#596: export-jats exits 0');
+      assert.equal(invoke(['import-jats', join(dir, 'note.xml'), '--emd', '-o', join(dir, 'back.emd')]).code, 0, '#596: import-jats --emd exits 0');
+      const page = (file) => {
+        const html = invoke(['render', join(dir, file), '--fragment', '--no-embed']).out;
+        return (html.match(/<article-body>([\s\S]*?)<\/article-body>/)?.[1] ?? '').replace(/>\s+</g, '><').trim();
+      };
+      assert.ok(page('note.emd').includes('<p>Alpha.</p><p><sup'), `#596: the footnote's marker is in a paragraph of its own: ${page('note.emd')}`);
+      assert.equal(page('back.emd'), page('note.emd'), '#596: the footnote through JATS and back renders the same page');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    console.log('PASS: #596 — a footnote in the multi-line long form, through JATS and back, renders the same page');
   }
 }

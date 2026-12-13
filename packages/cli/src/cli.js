@@ -161,7 +161,8 @@ labels, and numbering only what carries a label.
 Citations resolve from the bibliography files the document's bibliography field
 names (a file it does not name is not read). A .tex is read with LaTeX's conventions:
 \\label and \\ref, \\eqref, \\autoref and \\cref as references, displays numbered
-by environment, theorems and proofs; what is lost is reported in plain words.
+by environment, theorems and proofs, \\appendix; what is lost is reported in plain
+words, with its lines for a command Pandoc skips, a missing file and a comment.
 `;
 
 const LOWER_HELP = `enscribe lower — rewrite a document to a shorter authoring form
@@ -778,9 +779,13 @@ function doImport(opts, diag) {
   const file = new VFile({ path: opts.input });
   // #538: the limits of the call to Pandoc for this run (the flags, else the defaults).
   const limits = { seconds: opts.pandocTime ?? PANDOC_LIMITS.seconds, memory: opts.pandocMemory ?? PANDOC_LIMITS.memory };
+  // The table that reads the file: Pandoc is given its macro file, and what it logs of a type the table
+  // has rows for is said by those rows (notes/specs/interchange.md, "Pandoc's log").
+  const table = tableFor(opts.input, opts.from);
   let ast;
   try {
     ast = runPandoc(opts.input, detectFormat(opts.input, opts.from), {
+      table,
       limits,
       onMessage: (said) => file.message(`pandoc-import: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-import:pandoc-warning'),
     });
@@ -797,7 +802,10 @@ function doImport(opts, diag) {
   const target = opts.emd ? (opts.output ? dirname(resolve(opts.output)) : process.cwd()) : source;
   return withQuiet(opts.quiet, () => {
     const losses = lossAccount();
-    const tree = convertPandoc(ast, { table: tableFor(opts.input, opts.from), onDropped: losses.onDropped, paths: { source, target } });
+    // The main file, as Pandoc names it in its log, and its text: where an entry stands, and its comments,
+    // are read from it ("The LaTeX table").
+    const main = { name: basename(opts.input), text: readFileSync(opts.input, 'utf8') };
+    const tree = convertPandoc(ast, { table, source: main, onDropped: losses.onDropped, paths: { source, target } });
     losses.report(file);
     if (opts.emd) {
       // Nothing is rendered: a library the .emd names that cannot be read is said here, once, in the

@@ -188,9 +188,12 @@ from the LaTeX table: each `\label` is renamed by the element it names (`eq:newt
 on an equation is `eqn:newton`); `\ref`, `\eqref`, `\autoref` and `\cref` become
 references, `\ref` printing the number after the word the author typed; displays are
 numbered as LaTeX numbers them, by environment; theorems and proofs keep their kind,
-label and title; and an article's sections are numbered. LaTeX's typesetting commands
-are not carried, and each loss is reported; the page "What translates" lists every
-row.
+label and title; an article's sections are numbered; and `\appendix` makes the sections
+after it appendices. LaTeX's typesetting commands are not carried, and each loss is
+reported: what Pandoc's reader leaves out of its tree (a command it skips, a file it
+cannot find) is said once for each command or file, with its lines, the preamble's
+settings and the packages are counted in one line each, and the body's comments are
+counted with their lines. The page "What translates" lists every row.
 
 ### Help and version
 

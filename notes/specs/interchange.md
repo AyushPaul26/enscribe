@@ -397,12 +397,17 @@ drop is never console-only:
   in the order they stand (`… is not imported: `toc`, `crossref`.`): its words say what
   kind of thing was left out, and only the names say which (Ariel, 2026-12-12: "just
   report what actually happened"). Every other row of the metadata is about one entry,
-  which its selector names. A `bibliography:` file the document names that
+  which its selector names. The rows of Pandoc's log and of comments ("The LaTeX
+  table") say lines of the same form, with where each thing stood: one line for each
+  command or file, with its count and its lines (``… is left out, with all it holds:
+  `\vspace` (3 times, lines 14, 20).``), or one line for the row, counted (``A comment
+  is not kept (3 times, lines 6, 7, 12).``). A `bibliography:` file the document names that
   cannot be read is reported as any library that cannot be read is, once, in the
   engine's words ("Paths an import writes").
-  What Pandoc itself warns about (an include file it could not load, for one)
-  reaches the seam too, in Pandoc's words (`pandoc-import:pandoc-warning`; see
-  "The call to Pandoc"). Pandoc's tree carries no positions, so no placeholder
+  What Pandoc itself warns about reaches the seam too, in Pandoc's words
+  (`pandoc-import:pandoc-warning`; see "The call to Pandoc"), unless a row of the
+  reading table takes it from Pandoc's log: then it is said once, in the row's words
+  (a LaTeX file Pandoc could not find, for one). Pandoc's tree carries no positions, so no placeholder
   stands where such content was lost; whether the document should show it is
   open (#546).
 - **Content genuinely lost in the reading flow leaves a loss mark** at the loss
@@ -583,6 +588,7 @@ keyed.
 | `choice` | both | a key of `choices` | exactly when `disposition` is `choice` |
 | `message` | both | one sentence: what is lost, in the words a user will read | when `degrades` or `none` |
 | `report` | both | `each` or `summary` (once per run, in one line) | no; `each`; only with `none` |
+| `macro` | import | one line Pandoc reads before the document, which marks a construct Pandoc's reader skips ("The macro file") | no; only in a file with a `reader` |
 | `limit` | both | whose limit the loss is: `format` (the other format has no form for it), `reader` (the outside reader or writer, Pandoc, does not hand it over; `note` names the upstream issue when one is known), `language` (Enscribe has no form for it) | no; only with `degrades` or `none` |
 | `back` | export | a selector on the Enscribe side, or `text` | when the format has an import list and something comes back |
 | `round-trip` | export | `maps`, `degrades`, `none` | when the format has an import list |
@@ -633,7 +639,12 @@ line, is the attribute of the entry's own name (`Meta[key=biblio-style][biblio-s
 as the importer reads an entry's value; the document itself is a node named `Pandoc`
 (the name of the type of the whole tree), with no attributes: a row keyed by it says
 what every document of a format sets ("The Quarto table"), and an export row names it
-for a construct that is the document (`article`). The importer exports the one function that gives
+for a construct that is the document (`article`). An entry of Pandoc's log ("The call
+to Pandoc") is a node named by its type, as the log names it (`SkippedContent`,
+`CouldNotLoadIncludeFile`, `MacroAlreadyDefined`), with no attributes; a comment of a
+source, which Pandoc's reader drops before its tree and the importer counts, is a node
+named `Comment` ("The LaTeX table"). Like an entry of the metadata, each stands outside
+the reading flow; they are mapped after it. The importer exports the one function that gives
 this view of a node (`pandocView`), and the guard imports it, so it is stated once. A value is written bare, or in double quotes when it holds a space or
 `]`. No value holds a double quote: a quoted value ends at the next one, and no row
 needs one.
@@ -903,6 +914,45 @@ whose address Pandoc fills from the id, so a reader without them would leave suc
 link pointing nowhere, and the short form with no address at all. (The 2026-12-10
 ruling also turned the extension off; the review of this slice's part 2 found the
 links it breaks, 2026-12-12.)
+
+### The macro file
+
+Pandoc's LaTeX reader skips some commands before its tree, and with them where they
+stood: after `\appendix`, the sections would come through as ordinary sections. A file
+of macro definitions that Pandoc reads before the document marks such a construct:
+Pandoc expands each definition as it expands an author's own, and the mark reaches the
+tree, where a row reads it. Ruled on #188 (Q2, 2026-12-11), on five conditions:
+
+1. **It rewrites nothing in the author's file.** It is a second input, read first,
+   through the same door as an author's own macro file. Nothing is written into the
+   author's folder.
+2. **Each line belongs to one row, and lives beside it, as data.** A row's `macro`
+   holds one line: the definition of one command, whose body is one group that sets a
+   reserved label (`\renewcommand{\appendix}{{}\label{enscribe:appendix}}`). The row's
+   `from` is the span Pandoc gives that label (`Span[id=enscribe:appendix]`). The body
+   begins with an empty group because Pandoc's reader looks ahead after a heading for
+   a `\label`, expanding macros as it goes: a mark that began with `\label` would become
+   the id of a heading written just before the command (measured, Pandoc 3.10). The
+   table's lines, in the order of its rows, are the file. A line no row holds cannot be
+   written (check 14).
+3. **A class's lines are given only when the document uses that class.** No line yet is
+   a class's own. The field for one comes with the first (L2: the margin notes of
+   tufte's classes).
+4. **Every case where the profile's definition wins over an author's own is reported,
+   with its line.** Pandoc keeps the first definition of a command. So an author's
+   `\newcommand` of a command the file defines is not used, and Pandoc logs that
+   (`MacroAlreadyDefined`). A row of the table says it in an author's words ("The
+   LaTeX table"). An author's `\renewcommand` wins over the profile's: the construct is
+   then the author's own, and is read as the author defined it.
+5. **It marks constructs Pandoc skips. It never repairs, simplifies or replaces an
+   author's macro.** A document Pandoc cannot read is the author's to fix, with a macro
+   file of their own (`--macros`, L2).
+
+The call writes the lines to a file of its own, in a new temporary folder, and gives it
+to Pandoc before the document ("The call to Pandoc"). Pandoc names each file by the
+path it opened, so every entry of its log still names the author's file and line. A
+stored tree records the hash of the lines it was read with, and one read with other
+lines is stale ("A reader the importer ships").
 
 ### `labels`
 
@@ -1417,8 +1467,8 @@ Enscribe does not mix them (`DESIGN.md`: the vocabulary holds what a document is
 it is displayed is the display ladder's and the themes'). So the import carries what each thing is, and leaves
 how LaTeX was told to set it. A typesetting command that is left is still reported,
 as every loss is: by the row that takes its node (a figure's placement, a table's
-alignment), or, for a command Pandoc skips before its tree, by Pandoc's log (#647, the
-slice after this one: until it is built, such a command vanishes with no line).
+alignment), or, for a command Pandoc skips before its tree, by the row that takes its
+entry of Pandoc's log (below).
 
 - **The document.** An article numbers its sections: the row keyed by the document,
   `Pandoc`, sets `number-sections` in the document's `<config>`.
@@ -1451,6 +1501,69 @@ slice after this one: until it is built, such a command vanishes with no line).
   label; its row's line names the environment (`conjecture`), so a reference to it,
   which shows Enscribe's missing-target mark, is explained. A row for each further name
   real papers use joins the table (ruled 2026-12-12).
+- **What the reader leaves out (#647).** Pandoc's LaTeX reader skips a command it does
+  not know, and an environment it does not know with all it holds. It cannot load a
+  package, and it does not use an author's second definition of a command. It says
+  these things only in its log. Each entry is a node named by its type, and a row of
+  this table takes it:
+  - `SkippedContent`, in the body, is a loss: one line for each command, with its
+    count and its lines. An environment Pandoc does not know is one of two things
+    (measured, Pandoc 3.10). One whose content Pandoc keeps, as a block of the
+    environment's class (`landscape`, `spacing`), gives an entry for its `\begin{…}` and
+    one for its `\end{…}`. It is said by its own row, named by its `\begin{…}`, with its
+    count and the lines of its `\begin{…}`: the environment is not kept, and what it
+    holds is imported as it stands. Its `\end{…}` is part of that line, not a command
+    of its own. One Pandoc reads as verbatim (`tikzpicture`) gives one entry holding it
+    whole: it is left out with all it holds, named by its `\begin{…}`. In the preamble,
+    an entry is a setting, how LaTeX was told to set the document: one line in the run,
+    naming the commands, counted.
+  - `CouldNotLoadIncludeFile` for a package or a class (`.sty`, `.cls`) is a setting:
+    one line in the run, counted. A command of the package that Enscribe does not
+    read is reported where the body uses it. For any other file (`\input`,
+    `\include`), it is a loss: one line for each file, with its line.
+  - `MacroAlreadyDefined` for a command the macro file defines is the case of
+    condition 4 ("The macro file"). Any other is a command the document defines twice:
+    the second definition is not used. One line for each command, with its line.
+
+  **Where an entry stands.** Pandoc's log places an entry where it finished reading the
+  command (its line and column), and that is the line the run gives. An entry of the
+  main file stands in the preamble when it is placed before `\begin{document}` (above
+  its line, or on its line at or before its column), and in the body otherwise. A file
+  with no `\begin{document}` (a chapter that another file reads in) is all body. An entry of
+  a package or a class stands in the preamble. An entry of another file stands where
+  the main file reads that file in (`\input`, `\include`, by its name with or without
+  `.tex`). A file the main file does not name (one another file reads in) stands in the
+  body, and the line names it (`part.tex, line 1`). That is all the importer reads of
+  the source for the log: where `\begin{document}` is and the lines that read files in,
+  in the main file, outside comments.
+
+  A line names at most ten lines, or ten names, then says how many more. Pandoc's own
+  warning for an entry a row takes (a missing file, a command defined twice) is not
+  said again in Pandoc's words ("The call to Pandoc"). An entry of a type with no row
+  is not read. A warning among those reaches the run in Pandoc's words, as before. The
+  tree holds no positions, so a command that is left out leaves a line in the run,
+  not a mark where it stood (#546).
+- **Comments (#652).** Pandoc's reader drops a comment before its tree and logs
+  nothing. The importer counts the comments of the main file's body (all of a file with
+  no `\begin{document}`): a `%` to the end of its line. It does not count `\%`, nor a
+  `%` inside a `verbatim`, `Verbatim`, `lstlisting` or `minted` environment (the text
+  after its `\begin{…}` and before its `\end{…}`, on their own lines too), in `\verb`,
+  `\lstinline` or `\mintinline`, or in the address of `\url` (braced, nested braces
+  included, or between two of one character) or `\href`. The row keyed by `Comment`
+  says one line, counted, with their lines, when
+  there are some. A comment is not kept, since keeping it would mean rewriting the
+  source before Pandoc reads it. The preamble's comments are not counted: the preamble
+  is not carried, and its settings are said above. Reading the file line by line, with
+  those literal forms known by name, is as far as the count goes (ruled 2026-12-13): no
+  further command or environment joins the list, since counting exactly needs a reader
+  of LaTeX, which Enscribe does not have. A miscount found is recorded on #671, not
+  patched; the same holds for where an entry stands.
+- **Appendices (#659).** `\appendix` is the macro file's one line ("The macro file"). It
+  sets the reserved label `enscribe:appendix`. The row keyed by that span
+  (`latex-appendix`) writes nothing where it stands. Each first-level heading after it
+  is an `<appendix>`, by the table of Pandoc's tree's own row (`header-appendix`), as
+  after a Markdown file's `\appendix`. An author's own `\renewcommand{\appendix}` is
+  read as the author defined it, and the headings after it stay sections.
 
 ### The checks, when the tables are compiled
 
@@ -1496,6 +1609,11 @@ The generator refuses to write the module, naming the file and the row, when:
     the word `target` nor a map of strings, or, as a map, has an empty prefix, gives two of the format's prefixes or two of
     Enscribe's the same value, has a prefix that begins with another prefix of the same
     side, or has an Enscribe prefix that does not end with `:`.
+14. a `macro` is in a file with no `reader` (on an export row, check 1 refuses it); it is not one line,
+    with no space round it and no `%`, that defines one command (`\newcommand` or
+    `\renewcommand`) whose body is one balanced group, with nothing after it, that sets
+    one label beginning `enscribe:`; that label is not the `id` the row's `from` tests;
+    or two rows' lines define one command ("The macro file").
 
 The Quarto table extends the table of Pandoc's tree. A check that its file does not
 provoke (a file that extends one that extends another) is provoked with test data.
@@ -1509,7 +1627,10 @@ importer, and the one function that writes an imported tree as source (what `imp
 --emd` writes); the guard reads that source back as the JATS rows' output is read. A
 row of a table that extends Pandoc's (the Quarto table) is run the same way, through
 the importer reading by that table; the guard runs the table's own rows, and the rows
-it inherits in the table they come from ("`extends`"). An export row of Pandoc's tree
+it inherits in the table they come from ("`extends`"). A row keyed by an entry of
+Pandoc's log is run from the log stored with its tree. A row keyed by `Comment` is run
+on its framed example's text, which is the file whose comments are counted, and the
+log's rows read the same text for where an entry stands ("The LaTeX table"). An export row of Pandoc's tree
 is run through the exporter's first two steps, which give the tree `enscribe export`
 hands Pandoc's writer, and an export row of a table that extends Pandoc's (LaTeX's)
 through the exporter loaded with that table's rows, so it too runs with no Pandoc: the
@@ -1800,10 +1921,10 @@ carries) goes behind the same call, with the same shape.
 
 | | |
 |---|---|
-| Given | the input's path, Pandoc's reader (`-f`), the limits, and a sink for what Pandoc says |
-| Runs | `pandoc +RTS -M<memory> -RTS -f <reader> -t json -- <file name>`, in the input's folder, with stdin closed |
-| Returns | Pandoc's tree (its JSON AST) |
-| Hands out | each message Pandoc gives, as `{ level, text, count }` (the same message once, with its count), however the run ends; on a run that did not finish, the first 20 different messages, then how many more |
+| Given | the input's path, Pandoc's reader (`-f`), the table that reads it, the limits, and a sink for what Pandoc says |
+| Runs | `pandoc +RTS -M<memory> -RTS -f <reader> -t json --log=<file> -- [<macro file>] <file name>`, in the input's folder, with stdin closed; the macro file when the table has macro lines ("The macro file") |
+| Returns | Pandoc's tree (its JSON AST), with Pandoc's log beside its blocks, as its `log` (the entries as Pandoc writes them) |
+| Hands out | each message Pandoc gives, as `{ level, text, count }` (the same message once, with its count), however the run ends; on a run that did not finish, the first 20 different messages, then how many more. A message that is an entry of the log of a type the table has rows for is not handed out: its row says it |
 
 `writePandoc` is the same call turned round:
 
@@ -1879,6 +2000,15 @@ passed as given, so Pandoc's own lookup still applies: from its working folder,
 which is the input's, then in its data folder. In that case alone a reader beside the
 input is found too.
 
+**Pandoc's log.** The call asks Pandoc for its log (`--log`), written as JSON to a file
+in a new temporary folder, which is read and removed when Pandoc ends. The log holds
+every entry Pandoc made, those it does not print included (a command it skipped, a
+package it could not load), each with its file and line. Which entries the import reads
+is the reading table's: the types it has rows for ("Selectors"). Pandoc writes an entry's
+text (`pretty`) and the message it prints the same, so the call leaves out of what it
+hands out a message that is an entry the table reads, and the row says it once. A run
+that did not finish imported nothing, and no log is read.
+
 **A reader the importer ships.** A custom reader named by a file name alone
 (`quarto.lua-smart`) that is one of the importer's own readers, in its folder of readers
 (`packages/cli/src/readers/`), is that reader: the call gives Pandoc its path. Any other
@@ -1887,11 +2017,14 @@ name is given with its folder (`./quarto.lua`). So a table names its reader by a
 holds on every machine, and a stored tree records that name, with the hash of the
 reader's file. The guards fail on a stored tree whose reader's file has changed since,
 whether or not the machine has Pandoc, so a changed reader is not met by trees it no
-longer makes.
+longer makes. In the same way, a stored tree holds Pandoc's log as its `log`, and, where
+the reading table has macro lines, their hash (`macros-sha256`). A stored tree with no
+log, or one made with other lines, is stale.
 
 **What Pandoc says.** Pandoc's warnings are read from its stderr and go through the
 diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,
-with no position: Pandoc's text holds it, and it may name an included file). They are
+with no position: Pandoc's text holds it, and it may name an included file), except an
+entry of its log that the reading table takes ("Pandoc's log", above). They are
 printed with the run's other messages and, when the run completes, counted in the
 end-of-run summary. Nothing Pandoc says goes straight to the terminal. A warning of
 several lines stays one message: Pandoc indents its later lines, and until Pandoc's error

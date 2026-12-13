@@ -1808,23 +1808,29 @@ elements.
 
 **Source:** `packages/enscribe/src/interpreter/handlers/figure.js`
 
-**Input:** `enscribeTag` with `tagname: 'figure'`; pipe content parsed into
-mdast; optional kwargs `src`, `alt`, `align`, `width`, `type`.
+**Input:** `enscribeTag` with `tagname: 'fig'` (the gate rewrites an authored
+`<figure>`); its content parsed into mdast, `caption=` and `title=` already lifted
+to `<caption>` / `<title>` children by the gate; optional kwargs `src`, `alt`,
+`align`, `width`, `type`.
 
 **Process:**
 1. Build figure properties: `id`, `className`, and schema-mapped kwargs
    (`align` → `data-align`, `width` → `data-width`, `type` → `data-figure-type`).
    The `src` and `alt` kwargs are marked `handled_by: handler` in the vocabulary
    and are not schema-mapped.
-2. Convert pipe content to hast for `<figcaption>`. Single-paragraph wrapper
-   is unwrapped.
-3. If `src` kwarg: prepend `<img src="..." alt="...">` as first child.
-   The `alt` value is `node.kwargs.alt ?? extractPlainText(node.content ?? [])`.
-4. If numbered (`node.computedNumber != null`): prepend
-   `<figure-label>Figure N.</figure-label>` and a space text node before
-   the figcaption text.
+2. Split the content (`extractFrameableChildren`): the `<caption>` child, the
+   `<title>` child, and what the figure holds beside them. With a caption given
+   apart, what it holds is the figure's body; with none, it is the caption
+   (`frameable.md`, "What a frameable holds beside its caption"). The content is
+   converted as the parse left it: a flow element keeps its one paragraph (#326).
+3. If `src` kwarg: an `<img src="..." alt="...">` first. The `alt` value is
+   `node.kwargs.alt`, else the caption's plain text.
+4. The body: the `<img>`, then what the figure holds when a caption was given apart.
+5. `renderFrameable` builds the `<figure>`: the title, the body, then the
+   `<figcaption>`, with `<figure-label>Figure N.</figure-label>` and a space before
+   its text when numbered (`node.computedNumber != null`).
 
-**Output:** `<figure>` element with optional `<img>` and `<figcaption>`.
+**Output:** `<figure>` element with optional `<img>`, the figure's body, and `<figcaption>`.
 
 ### 7.3 tableHandler
 

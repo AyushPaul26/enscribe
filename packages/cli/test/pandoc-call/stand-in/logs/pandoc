@@ -1,0 +1,36 @@
+#!/bin/sh
+# A stand-in for Pandoc, for one case of pandoc-call.test.js: Pandoc's log. Asked its version, it
+# answers as the Pandoc the project needs. Asked to read, it writes the file that --log names, as
+# Pandoc does, with three entries about log/doc.tex: a command the document defines after the macro
+# file has defined it (a warning), a command it skipped, and a picture it could not fetch (a
+# warning). It prints the two warnings as Pandoc prints them, and an empty tree. For the case to read,
+# it writes its arguments, then the first file after -- when there are two, to the file that the
+# variable ENSCRIBE_STAND_IN_RECORD names. It reads nothing else and starts nothing.
+log=''
+for arg in "$@"; do
+  case "$arg" in
+    --version) printf '%s\n' 'pandoc 3.10' 'Features: +server +lua'; exit 0 ;;
+    --log=*) log="${arg#--log=}" ;;
+  esac
+done
+first=''; after=''; n=0
+for arg in "$@"; do
+  if [ -n "$after" ]; then n=$((n + 1)); [ "$n" -eq 1 ] && first="$arg"; fi
+  [ "$arg" = "--" ] && after=1
+done
+if [ -n "$ENSCRIBE_STAND_IN_RECORD" ]; then
+  printf '%s\n' "$@" > "$ENSCRIBE_STAND_IN_RECORD"
+  printf '%s\n' '-- the first file --' >> "$ENSCRIBE_STAND_IN_RECORD"
+  if [ "$n" -eq 2 ]; then cat "$first" >> "$ENSCRIBE_STAND_IN_RECORD"; fi
+fi
+if [ -n "$log" ]; then
+  cat > "$log" <<'EOF'
+[{"type":"MacroAlreadyDefined","verbosity":"WARNING","source":"doc.tex","line":2,"column":1,"name":"\\appendix","pretty":"Macro '\\appendix' already defined, ignoring at doc.tex line 2 column 1"},
+{"type":"SkippedContent","verbosity":"INFO","contents":"\\vspace{1em}","source":"doc.tex","line":4,"column":24,"pretty":"Skipped '\\vspace{1em}' at doc.tex line 4 column 24"},
+{"type":"CouldNotFetchResource","verbosity":"WARNING","resource":"elephant.png","message":"","pretty":"Could not fetch resource elephant.png"}]
+EOF
+fi
+printf '%s\n' "[WARNING] Macro '\\appendix' already defined, ignoring at doc.tex line 2 column 1" >&2
+printf '%s\n' '[WARNING] Could not fetch resource elephant.png' >&2
+printf '%s\n' '{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[]}'
+exit 0

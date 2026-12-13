@@ -87,6 +87,25 @@ equivalent forms that produce identical output:
 Both forms are accepted permanently; neither is deprecated. `title`
 follows the same two-form pattern.
 
+### What a frameable holds beside its caption
+
+Whatever a frameable holds beside its caption and its title is its
+**body**, and the body stands **before the caption**, the same for every
+member and whichever form gave the caption: `<frame caption="C" | Words.>`,
+`<aside caption="C" | Words.>` and `<fig caption="C" | Words.>` each show
+`Words.` and then the caption, and a figure's picture (`src=`) comes first
+(#653). One layout places them for every member (`renderFrameable`,
+`interpreter/lib/frameable.js`); no member drops what it holds.
+
+A figure has one form more. With **no caption given apart** (no `<caption>`
+child, no `caption=`), what the figure holds *is* its caption: the
+figure-as-pipe-caption form. `<fig src=e.png | Words.>` is a picture
+captioned `Words.`, and `<fig | <table …>…</table> A line.>` has a caption
+holding the table and the line. To make a table a figure's body and a line
+its caption, give the caption apart: `<fig caption="A line." | <table …>…</table>>`.
+A member whose body is opaque (a drawing, a data table, a diagram, a
+minipage) takes its caption only from `caption=`.
+
 ## Members
 
 The class has two natures.
