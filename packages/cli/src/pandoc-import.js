@@ -23,6 +23,7 @@ import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY, idPrefixOf } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow, meetsSelector } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { inlineToCanonicalSource } from './serialize-canonical.js';
@@ -666,9 +667,10 @@ const plainWords = (inlines) => (inlines ?? []).every((x) => x.t === 'Str' || x.
 const AUTOLINK_CLASSES = ['uri', 'email'];
 /**
  * A block as Pandoc's LaTeX reader gives a theorem-like environment: one class (the environment's name),
- * and a first paragraph that opens with the name and number Pandoc printed, in bold.
+ * and a first paragraph that opens with the name and number Pandoc printed, in bold (or, in amsthm's remark
+ * style, in italics).
  */
-const theoremShaped = (n) => classesOf(n).length === 1 && (blocksOf(n)[0]?.t === 'Para' || blocksOf(n)[0]?.t === 'Plain') && blocksOf(n)[0].c[0]?.t === 'Strong';
+const theoremShaped = (n) => classesOf(n).length === 1 && (blocksOf(n)[0]?.t === 'Para' || blocksOf(n)[0]?.t === 'Plain') && ['Strong', 'Emph'].includes(blocksOf(n)[0].c[0]?.t);
 /** The key-value attributes Pandoc gives a cross-reference of its own (its kind, and the label it names). */
 const CROSS_REFERENCE_KVS = ['reference-type', 'reference'];
 
@@ -1431,13 +1433,23 @@ export function latexStatementParts(n, element) {
       }
       title = inner.length ? inner : null;
       i = 1;
-    } else if (xs[0]?.t === 'Strong') {
+    } else if (xs[0]?.t === 'Strong' || xs[0]?.t === 'Emph') {
+      // The head: in bold, or in italics in amsthm's remark style.
       i = 1;
       let j = i;
       while (xs[j]?.t === 'Space') j++;
+      let k = j;
       if (xs[j]?.t === 'Str' && xs[j].c.startsWith('(')) {
-        let k = j;
-        while (k < xs.length && !(xs[k].t === 'Str' && /\)\.?$/.test(xs[k].c))) k++;
+        // The title runs to the parenthesis that closes the first: a title may hold parentheses of its own.
+        let depth = 0;
+        for (; k < xs.length; k++) {
+          if (xs[k].t !== 'Str') continue;
+          for (const ch of xs[k].c) depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+          if (depth <= 0) break;
+        }
+      }
+      // A parenthesis that never closes is no title: the words stay where Pandoc put them.
+      if (xs[j]?.t === 'Str' && xs[j].c.startsWith('(') && k < xs.length) {
         const inner = xs.slice(j, k + 1).map((x) => ({ ...x }));
         inner[0] = { t: 'Str', c: inner[0].c.replace(/^\(/, '') };
         inner[inner.length - 1] = { ...inner[inner.length - 1], c: inner[inner.length - 1].c.replace(/\)\.?$/, '') };
@@ -1457,13 +1469,23 @@ export function latexStatementParts(n, element) {
       if (!end.c) last.c.pop();
     }
   }
-  for (const b of blocks) {
-    if (b.t !== 'Para' && b.t !== 'Plain') continue;
-    const shown = b.c.filter((x) => x.t !== 'Space' && x.t !== 'SoftBreak');
-    if (shown.length === 1 && shown[0].t === 'Emph') b.c = shown[0].c;
+  // The italics Pandoc gives a statement in amsthm's plain style, which only its kinds take: an author's own
+  // emphasis in another kind is the author's, and stays.
+  if (PLAIN_STYLE.has(element)) {
+    for (const b of blocks) {
+      if (b.t !== 'Para' && b.t !== 'Plain') continue;
+      const shown = b.c.filter((x) => x.t !== 'Space' && x.t !== 'SoftBreak');
+      if (shown.length === 1 && shown[0].t === 'Emph') b.c = shown[0].c;
+    }
   }
   return { title, blocks: blocks.filter((b) => !((b.t === 'Para' || b.t === 'Plain') && b.c.length === 0)) };
 }
+
+/**
+ * amsthm's plain style, whose statements LaTeX sets in italics: the kinds that share the theorem counter, as
+ * amsthm's usual setup has them share it (the engine's numbering states it).
+ */
+const PLAIN_STYLE = new Set([...NUMBERED_TAGNAMES].filter(([, counter]) => counter === 'theorem').map(([element]) => element));
 
 /** How each format gives a statement's parts, by the name of the table that reads the file. */
 const STATEMENT_PARTS = { latex: latexStatementParts };

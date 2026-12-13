@@ -680,6 +680,24 @@ export function run_tests() {
     const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' })).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
     assert.ok(/Theorem 1 \(Half-life\)\./.test(html) && /Lemma 2\./.test(html) && /Definition 1\./.test(html), 'they number as LaTeX numbers them (a lemma shares the theorems\' counter)');
     assert.ok(/1 \?\?ref: conj:a\?\?/.test(html), `a reference to the conjecture shows as missing, as its line said: ${html.slice(-200)}`);
+    // From the review: amsthm's remark style prints its head in italics; only the plain style's italics are
+    // Pandoc's, so an author's own emphasis in another kind stays; a title holding parentheses is read whole.
+    const said2 = [];
+    const more = convertPandoc({ meta: {}, blocks: [
+      div('lem:r', ['lemma'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Lemma'), sp, str('3')] }, sp, str('(Remark'), sp, str('styled).'), sp, sp, ...words('Plain', 'words.')] }]),
+      div('n:a', ['note'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Note'), sp, str('1')] }, str('.'), sp, sp, ...words('A', 'remark.')] }]),
+      div('def:e', ['definition'], [{ t: 'Para', c: [head('Definition', 2), str('.'), sp, sp, { t: 'Emph', c: words('All', 'of', 'it', 'emphasised.') }] }]),
+      div('', ['proof'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Proof.')] }, sp, { t: 'Emph', c: words('An', 'emphasised', 'proof.') }] }]),
+      div('thm:s', ['theorem'], [{ t: 'Para', c: [head('Theorem', 4), sp, ...words('(Theorem', 'of', 'Smith', '(1990)', 'on', 'sums).'), sp, sp, { t: 'Emph', c: words('Sums', 'are', 'finite.') }] }]),
+    ] }, { table: 'latex', onDropped: (m) => said2.push(m) });
+    const [rem, note, defE, proofE, smith] = more.children.filter((c) => c.tagname !== 'config');
+    assert.deepEqual([rem.tagname, rem.id, rem.kwargs.name], ['lemma', 'lem:r', 'Remark styled'], 'a remark-style head (in italics) is taken in, its title the name');
+    assert.ok(!/Lemma/.test(wordsIn(rem)), `and is not left in the body: ${wordsIn(rem)}`);
+    assert.ok(said2.some((m) => m.endsWith('`note`.')), `a remark-style environment of a name no row knows is named: ${JSON.stringify(said2)}`);
+    assert.equal(tagged(defE, 'i').length, 1, 'an author\'s emphasis in a definition (no plain style) is kept');
+    assert.equal(tagged(proofE, 'i').length, 1, 'and in a proof');
+    assert.equal(smith.kwargs.name, 'Theorem of Smith (1990) on sums', 'a title holding parentheses is read whole');
+    assert.ok(/Sums are finite/.test(wordsIn(smith)) && !/on sums\)/.test(wordsIn(smith)), `and the statement is the statement: ${wordsIn(smith)}`);
     console.log('PASS: pandoc-import — LaTeX theorems and proofs: the label the id, the title the name, the printed head taken in; an unknown environment named; a block of two kinds told');
   }
 
