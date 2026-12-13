@@ -534,14 +534,17 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   decided together never tie, at load or at run time, and every other pair of rows is
   held to the rule above. The table still says everything about each row: each keeps
   its `variant`, its case in words, which "What translates" shows; the decider says
-  only which case holds. The converter holds its deciders to the tables it loads, and
-  refuses to load, naming the decider: one that names a row no table it loads has, rows
-  of two kinds, a row with no `variant`, a row that also has a case of its own, or fewer
-  than two rows; and a row that two deciders name. A decider that answers anything but
+  only which case holds. The converter holds its deciders to the tables it loads: a
+  table is given every decider that names a row of its own, and it refuses to load,
+  naming the decider, one that names a row the table does not have (so every table
+  that holds one of a decider's rows holds them all), rows of two kinds, a row with no
+  `variant`, a row that also has a case of its own, or fewer than two rows; and a row
+  that two deciders name. A decider that answers anything but
   one of its rows' ids, or none, is an error that names it: the node takes none of the
   decider's rows, its other rows map it (its kind's main row, where no other deciding
   row is met), and a loss mark at its place and a line in the run name the decider,
-  its answer and its rows. It never takes one of them quietly. The table of Pandoc's
+  its answer and its rows; a node that also meets a tie at run time is marked for both.
+  It never takes one of them quietly. The table of Pandoc's
   tree has three deciders, for `\appendix` ("The table of Pandoc's tree"):
   `raw-block-math-tex` with `raw-block-appendix-tex`, `raw-block-math-latex` with
   `raw-block-appendix-latex`, and `header-nested` with `header-appendix`.
@@ -802,9 +805,11 @@ are kept.
   appendices are lettered A, B, … and their sections A.1, …; a reference to one prints
   its word and letter ("section A", for a Quarto `sec-` label). "After `\appendix`" is
   part of where a node stands (`at`, which the cases read): the importer's walk of the
-  blocks, in the order of the document, sets it on every block it walks after the
-  command, including the blocks inside a fenced block (`::: …`), which stays in the flow;
-  a command inside one counts for every block after it, as in LaTeX. Each new row is decided together
+  blocks, in the order of the document, sets it on every block it walks after a block
+  that took a command's row, including the blocks inside a fenced block (`::: …`), which
+  stays in the flow; a command inside one counts for every block after it, as in LaTeX.
+  A raw block the rows do not take as the command (inside a quotation, or one a decider
+  answers wrongly for) starts no appendices. Each new row is decided together
   with the row its case would otherwise tie with ("Cases decided together"): a raw TeX
   block of either format holds one equation environment (`raw-block-math-tex`,
   `raw-block-math-latex`) or only `\appendix`; and
