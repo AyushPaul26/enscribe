@@ -626,7 +626,13 @@ function mapNode(n, at) {
   const rows = [taken.deciding, ...taken.adding];
   if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
   at.doc.onTaken?.(n, taken);
-  for (const r of rows) reportRow(r, at.doc);
+  // A node says each message once, though two rows it takes say the same words.
+  const said = new Set();
+  for (const r of rows) {
+    if (r.message && said.has(r.message)) continue;
+    if (r.message) said.add(r.message);
+    reportRow(r, at.doc);
+  }
   const d = taken.deciding;
   if (d.disposition === 'none' || !d.to) return [];
   // What a tag holds was parsed apart, its places counted from its own start: a message about it
