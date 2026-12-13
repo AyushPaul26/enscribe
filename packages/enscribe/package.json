@@ -46,6 +46,7 @@
     "./interpreter/plugins/ref-resolution": "./src/interpreter/plugins/ref-resolution.js",
     "./interpreter/smart-typography": "./src/interpreter/smart-typography.js",
     "./interpreter/handlers/table": "./src/interpreter/handlers/table.js",
+    "./interpreter/interpret-plugin": "./src/interpreter/interpret-plugin.js",
     "./parser": "./src/parser/index.js",
     "./parser/*": "./src/parser/*.js",
     "./browser": "./dist/enscribe.browser.js",
