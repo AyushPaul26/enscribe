@@ -116,9 +116,22 @@ line first: a line directly under a table's rows is part of the table, whatever 
 
 # A long form across lines
 
-A tag written in the long form, `<tag>` … `</tag>`, closes at its closing tag. When the
-closing tag is not on the opening tag's line, start a later line with it; words may follow
-it there. At the start of a block, the opening tag may stand alone on its line or have words
+A tag written in the long form, `<tag>` … `</tag>`, closes at its closing tag. Opened in the
+middle of a line, it closes anywhere later in its paragraph, as a tag in its pipe form does: a
+line break inside a paragraph means nothing.
+
+<code-block #code:tal-long-form-wrap>
+before <b>some bold words
+that wrap to the next line</b> and after.
+</code-block>
+
+<minipage #mp:tal-long-form-wrap>
+before <b>some bold words
+that wrap to the next line</b> and after.
+</minipage>
+
+Opened at the start of a line, it may also reach past blank lines: start a later line with its
+closing tag; words may follow it there. At the start of a block, the opening tag may stand alone on its line or have words
 after it, and everything up to the closing tag is the tag's, blank lines included:
 
 <code-block #code:tal-long-form>
