@@ -210,8 +210,9 @@ paper.emd
   SVG file the same way (its `viewBox`, `width` and `height` on it, as the page's), with
   its caption and number as a figure's. A drawing the page does not frame (no caption,
   no title, no number) is the picture alone.
-- **Code read from a file** (`<code-block src=…>`, `<diagram src=…>`) is the code the
-  render reads, from the render's own run.
+- **Code a dataset holds** (`<code-block src="@id">`, `<diagram src="@id">`) is the code
+  the render reads, from the render's own run. The render reads no file a path names
+  (by design: it says so and shows a mark), and the export writes nothing for it.
 - **A table** becomes Pandoc's table: its id, its caption, its header row and its
   rows, the cells as the render reads them (a cell the author opted into markup keeps
   it). A table the render cannot read is said in the render's words, and its caption is
@@ -247,7 +248,8 @@ paper.emd
   the page shows as typed), what the parser could not read in a tag
   (`??parse: …??` on the page), and the opener of a tag that is never closed, after
   which what it would have held is read as the render reads it (the render's
-  recovery).
+  recovery, which the export's reading of the document runs: `lift` does not, since it
+  writes the source back as typed).
 - **What the run says.** Each `degrades` and `none` row a node takes prints its
   `message`, for each node (`report: each`) or once in the run (`summary`), through the
   same account as the import's ("Import loss accounting"): the same message said again
