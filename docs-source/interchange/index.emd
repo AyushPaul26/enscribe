@@ -725,6 +725,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `book-body` |  | `Pandoc` | maps; **not working yet (#536)** |  | `article-body` (degrades) |
 | `book-back` |  | `Pandoc` | maps; **not working yet (#536)** |  | `article-body` (degrades) |
 | `book-part` |  | `Header[level=1]` | maps; **not working yet (#536)** |  | `section` (degrades) |
+| `book-part[type=appendix]` |  | `RawBlock[format=latex]` | maps |  | `book-part[type=appendix]` (maps) |
 | `nav` |  | — | does not translate | A website's navigation is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `nav-group` |  | — | does not translate | A website's navigation is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `item` |  | — | does not translate | A website's navigation is not written. (a limit of Pandoc's tree) | nothing (does not translate) |

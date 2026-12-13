@@ -381,7 +381,7 @@ const COMMENT_IN = {
  */
 const FORM_OF = {
   html: { table: (n) => ({ text: rawTableHtml(n) }) },
-  latex: { 'display-math': latexDisplay, ref: latexReference, ...Object.fromEntries([...THEOREM_PREFIXES.keys()].map((kind) => [kind, latexTheorem])) },
+  latex: { 'display-math': latexDisplay, ref: latexReference, 'book-part': latexAppendix, ...Object.fromEntries([...THEOREM_PREFIXES.keys()].map((kind) => [kind, latexTheorem])) },
 };
 /** What the forms of a format need in the file's preamble, from what they used (`doc.preamble`). */
 const PREAMBLE_OF = { latex: (needs) => latexPreamble(needs) };
@@ -461,6 +461,19 @@ const withoutComments = (tex) => tex.replace(/(^|[^\\])%.*$/gm, '$1');
 const ENVIRONMENT_PACKAGE = { dcases: 'mathtools', rcases: 'mathtools' };
 /** The packages a preamble loads, in the order it loads them. */
 const PACKAGE_ORDER = ['mathtools', 'amsthm'];
+
+/**
+ * An article's appendix (interchange.md, "An appendix"): a first-level heading, with its id and classes,
+ * and before the first appendix of the document LaTeX's `\\appendix`, once, as raw LaTeX: the line the
+ * import reads back. No row writes another part of a book in this form.
+ */
+function latexAppendix(n, at) {
+  if (n.kwargs?.type !== 'appendix') throw new Error(`pandoc-export: a <book-part> of type ${n.kwargs?.type} reached the form of an appendix`);
+  const heading = BUILDERS.Header(n, at, { id: n.id ? String(n.id) : null, classes: [...(n.classes ?? [])], kv: [], fields: { level: '1' } });
+  if (at.doc.once.has('appendix')) return { nodes: [heading] };
+  at.doc.once.add('appendix');
+  return { nodes: [{ t: 'RawBlock', c: ['latex', '\\appendix'] }, heading] };
+}
 
 /**
  * A theorem, lemma, corollary, proposition, definition, example or remark in LaTeX (interchange.md, "A
@@ -1380,6 +1393,8 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     preamble: new Set(),
     // The choices of the table that a row the document takes names (writeChoices).
     choices: new Set(),
+    // What a form writes once in a document (LaTeX's \\appendix, before the first appendix).
+    once: new Set(),
     refWords: (n) => referenceText(n, registry, config),
     // The words of a reference round its number, for a form that prints the number itself (LaTeX's \\ref).
     refParts: (n) => referenceAroundNumber(n, registry, config),

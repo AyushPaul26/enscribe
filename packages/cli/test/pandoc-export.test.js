@@ -1003,9 +1003,27 @@ function theReviewOfStepTwoB() {
   console.log('PASS: pandoc-export — the review of step 2b: a proof\'s amsthm, mathtools, an author\'s \\notag, a comment row, a target in a cell, an unread table, a misspelled style, the acceptance\'s font lines');
 }
 
+/** Step 2c: books, websites, master documents, minipages and an article's appendices (interchange.md). */
+function stepTwoC() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+
+  check('an article\'s appendices: LaTeX\'s \\appendix once, then a first-level heading each, in both tables', () => {
+    const body = '# Intro\n\nSee <ref @app:data>.\n\n<appendix #app:data | Data tables>\n\nMore.\n\n<appendix | Proofs>\n\nEven more.';
+    for (const table of ['quarto', 'latex']) {
+      const { tree } = exportOf(ARTICLE(body), 'probe.emd', table);
+      const shape = tree.blocks.map((b) => (b.t === 'Header' ? `H${b.c[0]}:${b.c[1][0]}:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? `R:${b.c[0]}:${b.c[1]}` : b.t));
+      assert.deepEqual(shape, ['H1::Intro', 'Para', 'R:latex:\\appendix', 'H1:app:data:Data tables', 'Para', 'H1::Proofs', 'Para'], table);
+    }
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of step 2c's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — step 2c: an article\'s appendices');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

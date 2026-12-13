@@ -15186,6 +15186,53 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "book-part-appendix",
+          "from": "book-part[type=appendix]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix #app:data | Data tables>\n\nThe tables.",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "book-part[type=appendix]",
+          "round-trip": "maps",
+          "note": "An article's appendix: a first-level heading, with its id, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`). A book's appendices are a book's (step 2c).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "book-part-title",
           "from": "book-part-title",
           "frame": "book",
@@ -25632,6 +25679,52 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "book-part-appendix",
+          "from": "book-part[type=appendix]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix #app:data | Data tables>\n\nThe tables.",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "book-part[type=appendix]",
+          "round-trip": "maps",
+          "note": "An article's appendix: a first-level heading, with its id, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`). A book's appendices are a book's (step 2c).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "book-part-title",
           "from": "book-part-title",
           "frame": "book",
@@ -34758,6 +34851,53 @@ export const INTERCHANGE = deepFreeze({
               "name": "section",
               "classes": [],
               "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix",
+          "from": "book-part[type=appendix]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix #app:data | Data tables>\n\nThe tables.",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "book-part[type=appendix]",
+          "round-trip": "maps",
+          "note": "An article's appendix: a first-level heading, with its id, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`). A book's appendices are a book's (step 2c).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
             },
           },
           "inherited": "pandoc",

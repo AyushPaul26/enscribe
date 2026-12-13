@@ -3373,6 +3373,21 @@ export:
     to: Header[level=1]
     back: section
     round-trip: degrades
+  - id: book-part-appendix
+    from: book-part[type=appendix]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix #app:data | Data tables>
+
+      The tables.
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: book-part[type=appendix]
+    round-trip: maps
+    note: "An article's appendix: a first-level heading, with its id, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`). A book's appendices are a book's (step 2c)."
   - id: book-part-title
     from: book-part-title
     frame: book
