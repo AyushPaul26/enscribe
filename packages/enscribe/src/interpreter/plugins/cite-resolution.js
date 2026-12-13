@@ -105,6 +105,29 @@ function makeCiteError(keys) {
  *
  * @returns {(tree: import('mdast').Root, file: import('vfile').VFile) => void}
  */
+/**
+ * The form a citation is written in (#418), from its `style=` and how many items it holds: one of
+ * CITE_FORMS, the default (`parenthetical`) for a style it does not name (`unknown`), and
+ * `parenthetical` for a narrative group, since narrative names one work (`group`). Shared with the
+ * Pandoc export (#536), which writes the form the render writes.
+ *
+ * @param {unknown} styleRaw - the citation's `style=`, as authored (undefined when it has none)
+ * @param {number} count - how many items it holds
+ * @returns {{ form: string, authored: boolean, unknown: boolean, group: boolean }}
+ */
+export function citationForm(styleRaw, count) {
+  let form = 'parenthetical';
+  let authored = false;
+  let unknown = false;
+  if (styleRaw != null) {
+    if (CITE_FORMS.has(String(styleRaw))) { form = String(styleRaw); authored = true; }
+    else unknown = true;
+  }
+  const group = form === 'narrative' && count > 1;
+  if (group) form = 'parenthetical';
+  return { form, authored, unknown, group };
+}
+
 export function enscribeCiteResolution() {
   return (tree, file) => {
     const citations = file?.data?.[ENSCRIBE_CITATIONS] ?? null;
@@ -152,24 +175,17 @@ export function enscribeCiteResolution() {
       // (name the kwarg, the value, the accepted set; render parenthetical). narrative is
       // single-work by nature — a multi-key group warns and falls back (split the group
       // to mix forms; one form per <cite>).
-      let form = 'parenthetical';
-      let formAuthored = false;
       const styleRaw = node.kwargs?.style;
-      if (styleRaw != null) {
-        if (CITE_FORMS.has(String(styleRaw))) {
-          form = String(styleRaw);
-          formAuthored = true;
-        } else {
-          file?.message?.(
-            `cite-resolution: style="${styleRaw}" is not a recognized citation form — expected ${[...CITE_FORMS].join(', ')}; the default applies`,
-            node, 'cite:invalid-style');
-        }
+      const { form, authored: formAuthored, unknown, group } = citationForm(styleRaw, items.length);
+      if (unknown) {
+        file?.message?.(
+          `cite-resolution: style="${styleRaw}" is not a recognized citation form — expected ${[...CITE_FORMS].join(', ')}; the default applies`,
+          node, 'cite:invalid-style');
       }
-      if (form === 'narrative' && items.length > 1) {
+      if (group) {
         file?.message?.(
           `cite-resolution: style=narrative is a single-work form — a ${items.length}-key group renders parenthetical (split the group to mix forms)`,
           node, 'cite:narrative-group');
-        form = 'parenthetical';
       }
 
       if (keys.length === 0 && malformed.length === 0) {
