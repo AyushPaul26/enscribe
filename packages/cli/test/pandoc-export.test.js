@@ -804,6 +804,15 @@ function stepTwoB() {
     assert.ok(/not written/.test(message('display-math-environment')), message('display-math-environment'));
   });
 
+  check('displays that stand side by side as blocks are a paragraph each, in both tables; words loose in a box stay one paragraph', () => {
+    const body = '<$$ #eq:a | a = b $$>\n\n<$$ -numbered | c = d $$>\n\n<math align -numbered>\np &= q\n</math>\n\n<aside | Echo <em | foxtrot> golf.>';
+    for (const table of ['pandoc', 'latex']) {
+      const { tree } = exportOf(ARTICLE(body), 'probe.emd', table);
+      const paras = [...nodesOf(tree.blocks)].filter((b) => b.t === 'Para');
+      assert.deepEqual(paras.map((p) => p.c.length), [1, 1, 1, 5], `${table}: ${JSON.stringify(paras.map((p) => p.c.map((x) => x.t)))}`);
+    }
+  });
+
   check('an id is spelled in LaTeX as Pandoc\'s LaTeX writer spells the ids it writes itself', () => {
     const ids = ['eq:one', 'a_b', 'a/b', 'a%b', 'a#b', 'é', 'a{b}', 'a~b', 'a&b', 'a^b', 'a?b=c', 'a-b.c+d;e=f', 'Ω1', 'a`b', 'a@b', 'a(b)'];
     const body = ids.map((id) => `<$$ #${id} | x $$>`).join('\n\n');

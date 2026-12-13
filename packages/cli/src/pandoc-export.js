@@ -930,7 +930,10 @@ function mapNode(n, at) {
   const inner = n.type === 'enscribeTag' && !at.within ? { ...at, within: n } : at;
   const made = d.to === 'text' ? mapNodes(contentOf(n, inner), inner)
     : [].concat(BUILDERS[d.selectors.to.name](n, inner, attributesFor(n, taken, d.selectors.to.name, at.doc.rows), taken));
-  return anchored(n, made, at);
+  const placed = anchored(n, made, at);
+  // A display standing as a block is a paragraph of its own ("Where a node stands", interchange.md): its
+  // form is of Pandoc's inline family, and displays side by side would otherwise share one paragraph.
+  return !at.inline && n.tagname === 'display-math' && placed.every(inlineFamily) ? [{ t: 'Para', c: placed }] : placed;
 }
 
 function mapNodes(nodes, at) {
