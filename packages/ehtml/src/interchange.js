@@ -9892,9 +9892,14 @@ export const INTERCHANGE = deepFreeze({
       "format": "latex",
       "name": "LaTeX",
       "extends": "pandoc",
+      "reader": "latex-auto_identifiers",
+      "labels": "target",
       "frames": {
         "export": {
           "body": "<meta type=article>\n<title | Probe>\n</meta>\n\n{example}\n",
+        },
+        "import": {
+          "body": "\\documentclass{article}\n\\usepackage{amsmath,amsthm,hyperref,cleveref}\n\\newtheorem{theorem}{Theorem}\n\\newtheorem{lemma}[theorem]{Lemma}\n\\theoremstyle{definition}\n\\newtheorem{definition}{Definition}\n\\begin{document}\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n\\end{document}\n",
         },
       },
       "choices": {
@@ -17389,6 +17394,74 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "meta-reference-section-title",
+          "from": "Meta[key=reference-section-title]",
+          "frame": "meta",
+          "example": "reference-section-title: Works Cited",
+          "disposition": "maps",
+          "to": "config[bibliography-heading]",
+          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "bibliography-heading",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-reference-section-title-blocks",
+          "from": "Meta[key=reference-section-title]",
+          "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
+          "frame": "meta",
+          "example": "reference-section-title: |\n  Works\n\n  Cited",
+          "disposition": "degrades",
+          "to": "config[bibliography-heading]",
+          "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "bibliography-heading",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "meta-bibliography",
           "from": "Meta[key=bibliography]",
           "frame": "meta",
@@ -18798,6 +18871,124 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "div-refs",
+          "from": "Div[id=refs]",
+          "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-moved",
+          "from": "Div[id=refs]",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or inside another block",
+          "example": "::: {#refs}\n:::\n\n# Afterword\n\nA closing note.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where the `refs` block stands (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-own-heading",
+          "from": "Div[id=refs]",
+          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)",
+          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-attributes",
+          "from": "Div[id=refs]",
+          "variant": "with classes or attributes",
+          "example": "::: {#refs .small}\n:::",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The `refs` block's classes and attributes are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "block",
           "from": "Block",
           "frame": "tree",
@@ -19222,6 +19413,43 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "math-display-multline",
+          "from": "Math[type=DisplayMath]",
+          "variant": "holding one `multline` environment, which the mathematics engine cannot draw",
+          "example": "$$\\begin{multline}\na = b \\\\\n+ c\n\\end{multline}$$",
+          "disposition": "degrades",
+          "to": "display-math[environment=gather]",
+          "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
+          "limit": "language",
+          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "gather",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "link",
           "from": "Link",
           "example": "A [probe link](https://example.org \"A title\") here.",
@@ -19278,12 +19506,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "link-attributes",
           "from": "Link",
-          "variant": "with classes (an autolink's own excepted) or key-value attributes",
+          "variant": "with classes (an autolink's own excepted) or key-value attributes (a cross-reference's own, `reference-type` and `reference`, excepted)",
           "example": "A [probe link](https://example.org){.external} here.",
           "disposition": "degrades",
           "to": "a",
           "message": "A link's classes and key-value attributes are not kept.",
           "limit": "language",
+          "note": "Pandoc gives a cross-reference (LaTeX's `\\ref` and its kin) its kind and its label as two attributes of its own, which the LaTeX table reads; they are not counted here, as an autolink's own classes are not. Read by this table alone (`--from latex`), such a link keeps Pandoc's words, and its kind is not reported.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -19792,6 +20021,661 @@ export const INTERCHANGE = deepFreeze({
             },
           },
           "inherited": "pandoc",
+        },
+        {
+          "id": "latex-document",
+          "from": "Pandoc",
+          "example": "\\section{Methods}",
+          "disposition": "maps",
+          "to": "config[number-sections=true]",
+          "note": "LaTeX's article class numbers its sections. A book's class is the later slice that reads a book (L8).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-sections",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-unnumbered",
+          "from": "Math[type=DisplayMath]",
+          "variant": "that LaTeX does not number (no environment, `\\[ … \\]`; a starred one, `equation*`; or one that numbers nothing by itself, `pmatrix`)",
+          "example": "\\[ a = b \\]",
+          "disposition": "maps",
+          "to": "display-math[numbered=false]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-label",
+          "from": "Math[type=DisplayMath]",
+          "variant": "whose TeX holds a `\\label{…}`",
+          "example": "\\begin{equation}\\label{eq:one}\na = b\n\\end{equation}",
+          "disposition": "maps",
+          "to": "display-math[id]",
+          "note": "The label leaves the TeX and is the display's id, renamed by its target.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-labels",
+          "from": "Math[type=DisplayMath]",
+          "variant": "whose TeX holds more than one `\\label{…}` (the rows of an aligned display)",
+          "example": "\\begin{gather}\na = b \\label{eq:a}\\\\\nc = d \\label{eq:c}\n\\end{gather}",
+          "disposition": "degrades",
+          "to": "display-math[id]",
+          "message": "A display has one label, its first; a reference to the label of one of its other rows reaches the display, and prints its number.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-nonumber",
+          "from": "Math[type=DisplayMath]",
+          "variant": "in an environment LaTeX numbers, each of whose rows carries `\\nonumber` or `\\notag`",
+          "example": "\\begin{equation}\na = b \\nonumber\n\\end{equation}",
+          "disposition": "maps",
+          "to": "display-math[numbered=false]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-tag",
+          "from": "Math[type=DisplayMath]",
+          "variant": "whose TeX holds a `\\tag{…}`",
+          "example": "\\begin{equation}\na = b \\tag{$\\ast$}\n\\end{equation}",
+          "disposition": "degrades",
+          "to": "display-math[numbered=false]",
+          "message": "A display's `\\tag` is printed in place of its number; a reference to it prints the display's label, not the tag.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-rows",
+          "from": "Math[type=DisplayMath]",
+          "variant": "in an environment LaTeX numbers row by row (`align`, `gather`), with more than one numbered row",
+          "example": "\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}",
+          "disposition": "degrades",
+          "to": "display-math",
+          "message": "LaTeX numbers each row of this display; Enscribe gives the display one number (#541).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-ref",
+          "from": "Link[reference-type=ref][reference]",
+          "example": "Section~\\ref{sec:m} says so. \\section{M}\\label{sec:m}",
+          "disposition": "maps",
+          "to": "ref[format=number]",
+          "note": "`\\ref` and `\\vref`. The author typed the word before it, which stays as written, so the reference prints its number alone (ruled 2026-12-11, Q3).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "ref",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "number",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-eqref",
+          "from": "Link[reference-type=eqref][reference]",
+          "example": "See \\eqref{eq:one}.\n\\begin{equation}\\label{eq:one}\na = b\n\\end{equation}",
+          "disposition": "maps",
+          "to": "ref[format=number]",
+          "note": "Written in parentheses, as `\\eqref` prints it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "eqref",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "number",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-autoref",
+          "from": "Link[reference-type=ref+label][reference]",
+          "example": "See \\cref{sec:m}. \\section{M}\\label{sec:m}",
+          "disposition": "maps",
+          "to": "ref",
+          "note": "`\\autoref` and `\\cref`, which print the word themselves: the reference prints Enscribe's word and number, in small letters, as cleveref writes it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "ref+label",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-ref-list",
+          "from": "Link[reference-type=ref+label][reference]",
+          "variant": "naming several labels (`\\cref{a,b}`)",
+          "example": "See \\cref{sec:m,sec:n}. \\section{M}\\label{sec:m} \\section{N}\\label{sec:n}",
+          "disposition": "maps",
+          "to": "ref",
+          "note": "One reference for each label, joined by commas and a last \"and\", as cleveref joins them.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "ref+label",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-autoref-capital",
+          "from": "Link[reference-type=ref+Label][reference]",
+          "example": "\\Cref{sec:m} says so. \\section{M}\\label{sec:m}",
+          "disposition": "degrades",
+          "to": "ref",
+          "message": "The capital of `\\Cref` is not kept; the reference prints Enscribe's word in small letters (#558).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "ref+Label",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-theorem",
+          "from": "Div.theorem",
+          "example": "\\begin{theorem}[Main]\\label{thm:m}\n$a = a$.\n\\end{theorem}",
+          "disposition": "maps",
+          "to": "theorem[id][name]",
+          "note": "What Pandoc printed at its head (name, number, title) and the italics of amsthm's plain style are taken in.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-lemma",
+          "from": "Div.lemma",
+          "example": "\\begin{lemma}[Key]\\label{lem:k}\n$a = a$.\n\\end{lemma}",
+          "disposition": "maps",
+          "to": "lemma[id][name]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-definition",
+          "from": "Div.definition",
+          "example": "\\begin{definition}[Excess]\\label{def:x}\nA word.\n\\end{definition}",
+          "disposition": "maps",
+          "to": "definition[id][name]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-theorem-title",
+          "from": "Div.theorem",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\begin{theorem}[Bound on $x$]\\label{thm:b}\n$a = a$.\n\\end{theorem}",
+          "disposition": "degrades",
+          "to": "theorem[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-lemma-title",
+          "from": "Div.lemma",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\begin{lemma}[Bound on $x$]\\label{lem:b}\n$a = a$.\n\\end{lemma}",
+          "disposition": "degrades",
+          "to": "lemma[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-definition-title",
+          "from": "Div.definition",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\begin{definition}[The set $X$]\\label{def:b}\nA word.\n\\end{definition}",
+          "disposition": "degrades",
+          "to": "definition[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proof",
+          "from": "Div.proof",
+          "example": "\\begin{proof}[Of the claim]\nTrivial.\n\\end{proof}",
+          "disposition": "maps",
+          "to": "proof[name]",
+          "note": "Pandoc's \"Proof.\" and its closing box are taken in.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proof-title",
+          "from": "Div.proof",
+          "variant": "whose title holds markup (`\\begin{proof}[Proof of \\cref{x}]`)",
+          "example": "\\begin{theorem}\\label{thm:t} $a = a$. \\end{theorem}\n\\begin{proof}[Proof of \\cref{thm:t}]\nTrivial.\n\\end{proof}",
+          "disposition": "degrades",
+          "to": "proof[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "note": "One line for every format and every kind of statement (the importer holds the rows of this line to one message). In LaTeX, a reference in a title keeps the number Pandoc printed for it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-theorem-unknown",
+          "from": "Div",
+          "variant": "a theorem-like environment of a name no row knows (Pandoc prints a name and a number in bold at its head)",
+          "example": "\\newtheorem{conjecture}{Conjecture}\n\\begin{conjecture}\\label{conj:a}\nHard.\n\\end{conjecture}",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.",
+          "limit": "language",
+          "note": "The line, shared with every format's row of its kind, names the environment, once for each one; in LaTeX the content kept holds the name and number Pandoc printed at its head (#655 asks how an author could define such a kind).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+          },
         },
       ],
     },
@@ -26680,6 +27564,72 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "meta-reference-section-title",
+          "from": "Meta[key=reference-section-title]",
+          "frame": "meta",
+          "example": "reference-section-title: Works Cited",
+          "disposition": "maps",
+          "to": "config[bibliography-heading]",
+          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "bibliography-heading",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "meta-reference-section-title-blocks",
+          "from": "Meta[key=reference-section-title]",
+          "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
+          "frame": "meta",
+          "example": "reference-section-title: |\n  Works\n\n  Cited",
+          "disposition": "degrades",
+          "to": "config[bibliography-heading]",
+          "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "bibliography-heading",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "meta-bibliography",
           "from": "Meta[key=bibliography]",
           "frame": "meta",
@@ -28036,6 +28986,120 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "div-refs",
+          "from": "Div[id=refs]",
+          "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "div-refs-moved",
+          "from": "Div[id=refs]",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or inside another block",
+          "example": "::: {#refs}\n:::\n\n# Afterword\n\nA closing note.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where the `refs` block stands (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "div-refs-own-heading",
+          "from": "Div[id=refs]",
+          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)",
+          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "div-refs-attributes",
+          "from": "Div[id=refs]",
+          "variant": "with classes or attributes",
+          "example": "::: {#refs .small}\n:::",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The `refs` block's classes and attributes are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "block",
           "from": "Block",
           "frame": "tree",
@@ -28442,6 +29506,42 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "math-display-multline",
+          "from": "Math[type=DisplayMath]",
+          "variant": "holding one `multline` environment, which the mathematics engine cannot draw",
+          "example": "$$\\begin{multline}\na = b \\\\\n+ c\n\\end{multline}$$",
+          "disposition": "degrades",
+          "to": "display-math[environment=gather]",
+          "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
+          "limit": "language",
+          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "gather",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "link",
           "from": "Link",
           "example": "A [probe link](https://example.org \"A title\") here.",
@@ -28496,12 +29596,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "link-attributes",
           "from": "Link",
-          "variant": "with classes (an autolink's own excepted) or key-value attributes",
+          "variant": "with classes (an autolink's own excepted) or key-value attributes (a cross-reference's own, `reference-type` and `reference`, excepted)",
           "example": "A [probe link](https://example.org){.external} here.",
           "disposition": "degrades",
           "to": "a",
           "message": "A link's classes and key-value attributes are not kept.",
           "limit": "language",
+          "note": "Pandoc gives a cross-reference (LaTeX's `\\ref` and its kin) its kind and its label as two attributes of its own, which the LaTeX table reads; they are not counted here, as an autolink's own classes are not. Read by this table alone (`--from latex`), such a link keeps Pandoc's words, and its kind is not reported.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -36100,6 +37201,74 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "meta-reference-section-title",
+          "from": "Meta[key=reference-section-title]",
+          "frame": "meta",
+          "example": "reference-section-title: Works Cited",
+          "disposition": "maps",
+          "to": "config[bibliography-heading]",
+          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "bibliography-heading",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "meta-reference-section-title-blocks",
+          "from": "Meta[key=reference-section-title]",
+          "variant": "given as several paragraphs, as a block that is not a paragraph, or as a map of fields",
+          "frame": "meta",
+          "example": "reference-section-title: |\n  Works\n\n  Cited",
+          "disposition": "degrades",
+          "to": "config[bibliography-heading]",
+          "message": "A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words.",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "bibliography-heading",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "meta-bibliography",
           "from": "Meta[key=bibliography]",
           "frame": "meta",
@@ -37509,6 +38678,124 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "div-refs",
+          "from": "Div[id=refs]",
+          "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-moved",
+          "from": "Div[id=refs]",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or inside another block",
+          "example": "::: {#refs}\n:::\n\n# Afterword\n\nA closing note.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where the `refs` block stands (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-own-heading",
+          "from": "Div[id=refs]",
+          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)",
+          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-attributes",
+          "from": "Div[id=refs]",
+          "variant": "with classes or attributes",
+          "example": "::: {#refs .small}\n:::",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The `refs` block's classes and attributes are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "block",
           "from": "Block",
           "frame": "tree",
@@ -37933,6 +39220,43 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "math-display-multline",
+          "from": "Math[type=DisplayMath]",
+          "variant": "holding one `multline` environment, which the mathematics engine cannot draw",
+          "example": "$$\\begin{multline}\na = b \\\\\n+ c\n\\end{multline}$$",
+          "disposition": "degrades",
+          "to": "display-math[environment=gather]",
+          "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
+          "limit": "language",
+          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "gather",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "link",
           "from": "Link",
           "example": "A [probe link](https://example.org \"A title\") here.",
@@ -37989,12 +39313,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "link-attributes",
           "from": "Link",
-          "variant": "with classes (an autolink's own excepted) or key-value attributes",
+          "variant": "with classes (an autolink's own excepted) or key-value attributes (a cross-reference's own, `reference-type` and `reference`, excepted)",
           "example": "A [probe link](https://example.org){.external} here.",
           "disposition": "degrades",
           "to": "a",
           "message": "A link's classes and key-value attributes are not kept.",
           "limit": "language",
+          "note": "Pandoc gives a cross-reference (LaTeX's `\\ref` and its kin) its kind and its label as two attributes of its own, which the LaTeX table reads; they are not counted here, as an autolink's own classes are not. Read by this table alone (`--from latex`), such a link keeps Pandoc's words, and its kind is not reported.",
           "frame": "body",
           "selectors": {
             "from": {

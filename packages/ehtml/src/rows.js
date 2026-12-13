@@ -4,8 +4,8 @@
 // `variant`, whose case holds; it takes the deciding rows of highest rank it meets (all of them: rows
 // of one rank that a node can meet together agree, or the loader refuses them) and every adding row it
 // meets. A row with a case adds or decides against its base, the row of its own `from` with no case
-// where that row decides. Two deciding rows that each test one class, a different one, do not tie at
-// load; a node carrying both meets a tie, named in what `take` returns. Two rows whose cases cannot
+// where that row decides. Two deciding rows that each make one test, not of the same class or attribute,
+// do not tie at load; a node that meets both meets a tie, named in what `take` returns. Two rows whose cases cannot
 // both hold may be decided together: one decider, named by their ids, says which of them holds, and is
 // their only case. Everything here is computed from the rows; the only code that names a row is a
 // converter's cases, one for each row with a variant, or one decider for the rows it names. Which rows a
@@ -58,8 +58,10 @@ export function rowDecides(row, main, side = ENSCRIBE_SIDE) {
   return !valueTests(main.selectors.to).every((t) => mine.has(t));
 }
 
-/** A row whose `from` tests one class and nothing else, with no case (`Div.theorem`). */
-const oneClass = (row) => row.variant === undefined && row.selectors.from.attrs.length === 0 && row.selectors.from.classes.length === 1;
+/** A row whose `from` makes one test and nothing else, with no case: one class (`Div.theorem`) or one attribute (`Div[id=refs]`). */
+const oneTest = (row) => row.variant === undefined && row.selectors.from.attrs.length + row.selectors.from.classes.length === 1;
+/** What a row of one test tests: its class, or its attribute's name. */
+const testedOn = (row) => (row.selectors.from.classes.length ? `.${row.selectors.from.classes[0]}` : `[${row.selectors.from.attrs[0].name}]`);
 
 /**
  * The deciders among a converter's cases ("Cases decided together"): an entry whose key names several
@@ -153,9 +155,10 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
           // must then have selectors that exclude each other: else the order of the rows would decide.
           const differ = decision(a, to) !== decision(b, to) || a.disposition !== b.disposition;
           const cased = a.variant !== undefined && b.variant !== undefined;
-          // Two rows that each test one class, a different one, are told apart at run time ("A tie at
-          // run time"): a reader that gives such a block one class makes no node that meets both.
-          if (oneClass(a) && oneClass(b) && a.selectors.from.classes[0] !== b.selectors.from.classes[0]) continue;
+          // Two rows that each make one test, not of the same class or attribute, are told apart at run
+          // time ("A tie at run time"): a reader that gives such a block one class makes no node that meets
+          // both, and a block a class and its id both mark is the author's to correct.
+          if (oneTest(a) && oneTest(b) && testedOn(a) !== testedOn(b)) continue;
           if (differ && (rankOf(a) === rankOf(b) || cased)) {
             throw new Error(`${table}: the rows ${a.id} and ${b.id} tie: ${cased ? 'both have a case' : 'one rank'}, and they decide ${decision(a, to)} (${a.disposition}) and ${decision(b, to)} (${b.disposition})`);
           }
@@ -175,14 +178,14 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
    * checks above refuse any two that would decide differently), so all of them are taken: `deciding` is the
    * first in the table's order, whose element they all make, and `also` the others. Which rows are taken is
    * a set, read from the rows alone: it never depends on their order (#645). The one pair of one rank that
-   * may disagree, two rows of one class each, is a tie at run time (`tie`).
+   * may disagree, two rows of one test each, is a tie at run time (`tie`).
    */
   const choose = (met) => {
     let top = -Infinity;
     for (const r of met) if (deciding.get(r.id)) top = Math.max(top, rankOf(r));
     const decide = rows.filter((r) => met.includes(r) && deciding.get(r.id) && rankOf(r) === top);
     const adding = rows.filter((r) => met.includes(r) && !deciding.get(r.id));
-    // Two of them that disagree can only be two rows of one class each, which the checks above let stand:
+    // Two of them that disagree can only be two rows of one test each, which the checks above let stand:
     // a node carrying both takes neither. Its kind's main row maps it, and `tie` names the two, for the
     // converter to report ("A tie at run time").
     if (decide.some((r) => decision(r, to) !== decision(decide[0], to))) {

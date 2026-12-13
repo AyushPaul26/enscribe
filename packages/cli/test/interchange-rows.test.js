@@ -115,6 +115,8 @@ const WORD_RULE_LIST = {
   'quarto import document': { to: 'W1' },
   'quarto import meta-number-sections': { to: 'W1' },
   'quarto import meta-toc': { to: 'W1' },
+  'latex import latex-document': { to: 'W1' },
+  'latex import latex-eqref': { to: 'W1' },
   'jats import xref-fn': { to: 'W1' },
   'jats export meta': { to: 'W2' },
   'jats export article-tag-form': { to: 'W2' },
@@ -131,6 +133,10 @@ const WORD_RULE_LIST = {
   'jats export fig-alt': { to: 'W2' },
   'jats export fig-unnumbered': { to: 'W2' },
   'jats export article-untitled': { to: 'W3' },
+  'latex import latex-ref': { to: 'W3' },
+  'latex import latex-autoref': { to: 'W3' },
+  'latex import latex-ref-list': { to: 'W3' },
+  'latex import latex-autoref-capital': { to: 'W3' },
   'jats import xref-bibr-two': { to: 'W3' },
   'jats import xref-fig': { to: 'W3' },
   'jats import xref-table': { to: 'W3' },
@@ -220,6 +226,10 @@ const WORD_RULE_LIST = {
   'pandoc import horizontal-rule': { to: 'W1' },
   'pandoc import raw-block-appendix-tex': { to: 'W1' },
   'pandoc import raw-block-appendix-latex': { to: 'W1' },
+  'pandoc import div-refs': { to: 'W1' },
+  'pandoc import div-refs-moved': { to: 'W1' },
+  'pandoc import div-refs-own-heading': { to: 'W1' },
+  'pandoc import div-refs-attributes': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
 };
 /** The reasons of the list that say a construct's words are written somewhere other than its target. */
@@ -1284,8 +1294,13 @@ function checkPandocTrees(tables) {
   return problems;
 }
 
-/** A table's labels whose Enscribe prefix is not one a <ref> knows (DEFAULT_PREFIXES), as messages. */
+/**
+ * A table's labels whose Enscribe prefix is not one a <ref> knows (DEFAULT_PREFIXES), as messages. A table
+ * whose labels are renamed by their target (`labels: target`) names no prefix here: the prefixes are the
+ * vocabulary's `id_prefix`, which the engine's own test holds to DEFAULT_PREFIXES.
+ */
 function labelProblems(table) {
+  if (table.labels === 'target') return [];
   return Object.entries(table.labels ?? {}).filter(([, ours]) => !Object.hasOwn(DEFAULT_PREFIXES, ours.replace(/:$/, '')))
     .map(([theirs, ours]) => `${table.format}: the label prefix "${theirs}" is renamed "${ours}", which no <ref> knows`);
 }
@@ -1371,17 +1386,27 @@ function checkImporterLoad() {
 
   // Two deciding rows with no case whose `from` each tests one class, a different one, do not tie at load
   // ("How rows combine on one node"); a node that carries both meets a tie at run time, which names both
-  // rows, and its kind's main row maps it.
-  const classRow = (id, cls, to) => ({ id, from: `Div.${cls}`, to, disposition: 'maps',
-    selectors: { from: { name: 'Div', classes: [cls], attrs: [] }, to: { name: to, classes: [], attrs: [] } } });
-  const probeRows = [...rows, classRow('div-probe-a', 'probe-a', 'blockquote'), classRow('div-probe-b', 'probe-b', 'dl')];
+  // rows, and its kind's main row maps it. Probed on Span, whose rows test no attribute (a class row on Div
+  // would tie with div-refs, `Div[id=refs]`, at one rank: a class and an attribute never exclude each other).
+  const classRow = (id, cls, to) => ({ id, from: `Span.${cls}`, to, disposition: 'maps',
+    selectors: { from: { name: 'Span', classes: [cls], attrs: [] }, to: { name: to, classes: [], attrs: [] } } });
+  const probeRows = [...rows, classRow('span-probe-a', 'probe-a', 'b'), classRow('span-probe-b', 'probe-b', 'i')];
   const withClasses = loadPandocRows(probeRows, PANDOC_CASES);
-  const div = (...classes) => ({ t: 'Div', c: [['', classes, []], []] });
-  const one = withClasses.take(div('probe-a'), null);
-  assert.ok(one.deciding.id === 'div-probe-a' && !one.tie, 'interchange rows: a block of one class takes its class\'s row');
-  const both = withClasses.take(div('probe-a', 'probe-b'), null);
-  assert.deepEqual(both.tie?.map((r) => r.id).sort(), ['div-probe-a', 'div-probe-b'], 'interchange rows: a block of both classes meets a tie that names both rows');
-  assert.equal(both.deciding.id, 'div', 'interchange rows: and its kind\'s main row maps it');
+  const span = (...classes) => ({ t: 'Span', c: [['', classes, []], []] });
+  const one = withClasses.take(span('probe-a'), null);
+  assert.ok(one.deciding.id === 'span-probe-a' && !one.tie, 'interchange rows: a span of one class takes its class\'s row');
+  const both = withClasses.take(span('probe-a', 'probe-b'), null);
+  assert.deepEqual(both.tie?.map((r) => r.id).sort(), ['span-probe-a', 'span-probe-b'], 'interchange rows: a span of both classes meets a tie that names both rows');
+  assert.equal(both.deciding.id, 'span', 'interchange rows: and its kind\'s main row maps it');
+  // A class row beside an attribute row, one test each, not of the same class or attribute (the widened
+  // rule, reply 29-7): no tie at load; a span carrying both meets a tie at run time, naming both.
+  const attrRow = { id: 'span-probe-lang', from: 'Span[lang=probe]', to: 'u', disposition: 'maps',
+    selectors: { from: { name: 'Span', classes: [], attrs: [{ name: 'lang', op: '=', value: 'probe' }] }, to: { name: 'u', classes: [], attrs: [] } } };
+  const withAttr = loadPandocRows([...probeRows, attrRow], PANDOC_CASES);
+  const marked = withAttr.take({ t: 'Span', c: [['', ['probe-a'], [['lang', 'probe']]], []] }, null);
+  assert.deepEqual(marked.tie?.map((r) => r.id).sort(), ['span-probe-a', 'span-probe-lang'], 'interchange rows: a span of a class and an attribute, one row each, meets a tie that names both rows');
+  const widened = orderProblems([['probe import', withAttr, loadPandocRows([...probeRows, attrRow].reverse(), PANDOC_CASES), [...probeRows, attrRow]]]);
+  assert.deepEqual(widened.problems, [], `interchange rows: the order check holds a class row and an attribute row, both ways: ${widened.problems.join('; ')}`);
   // The order check holds the pair: listed either way, a node that meets both meets the same tie.
   const order = orderProblems([['probe import', withClasses, loadPandocRows([...probeRows].reverse(), PANDOC_CASES), probeRows]]);
   assert.deepEqual(order.problems, [], `interchange rows: the order check finds the pair of one class each told apart, both ways: ${order.problems.join('; ')}`);

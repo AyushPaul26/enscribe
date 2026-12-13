@@ -1,0 +1,84 @@
+\documentclass{article}
+\usepackage{amsmath,amsthm,graphicx,natbib,hyperref,cleveref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\title{How Fast Does Tea Cool?}
+\author{Ada Example \and Ben Sample}
+\date{12 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We model the cooling of a cup of tea and compare the model with a kitchen's measurements.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+A cup of tea left on a desk cools ``slowly at first'' --- or so it seems \citep{newton1701}.
+Section~\ref{sec:model} states the model, and \autoref{sec:data} compares it with data.\footnote{The data were taken in a kitchen at 21 degrees.}
+
+\section{The model}\label{sec:model}
+\begin{definition}\label{def:excess}
+The \emph{excess temperature} is $u = T - T_a$, where $T_a$ is the room's temperature.
+\end{definition}
+Newton's law of cooling states
+\begin{equation}\label{eq:newton}
+\frac{du}{dt} = -k u ,
+\end{equation}
+whose solution is
+\begin{equation}
+u(t) = u_0 e^{-kt} .
+\end{equation}
+The half-life follows at once:
+\[ t_{1/2} = \frac{\ln 2}{k} . \]
+\begin{theorem}[Half-life]\label{thm:half}
+Under \eqref{eq:newton}, the excess temperature halves every $t_{1/2}$.
+\end{theorem}
+\begin{proof}
+Substitute $t + t_{1/2}$ into the solution.
+\end{proof}
+\begin{lemma}\label{lem:mono}
+The temperature never crosses $T_a$.
+\end{lemma}
+\subsection{Energy}\label{sec:energy}
+\begin{align}
+E &= m c u \label{eq:energy}\\
+P &= -\frac{dE}{dt} \nonumber
+\end{align}
+By \cref{lem:mono} and Theorem~\ref{thm:half}, see also Equation~\eqref{eq:energy}.
+\begin{equation*}
+k = \frac{h A}{m c}
+\end{equation*}
+
+\section{Measurements}\label{sec:data}
+\citet{fourier1822} measured cooling with care; we follow \citep[p.~12]{newton1701}.
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\textwidth]{cooling.png}
+\caption{Temperature against time.}\label{fig:curve}
+\end{figure}
+\begin{table}[h]
+\centering
+\caption{Fitted rates.}\label{tab:rates}
+\begin{tabular}{lr}
+\hline
+Cup & $k$ (1/min) \\
+\hline
+\emph{china} & 0.051 \\
+\textbf{steel} & 0.034 \\
+\hline
+\end{tabular}
+\end{table}
+Figure~\ref{fig:curve} and Table~\ref{tab:rates} show the fit, as \cref{eq:newton,eq:energy} predict.
+\begin{itemize}
+\item the china cup cools fastest;
+\item a lid halves $k$.
+\end{itemize}
+A reference to nothing: Section~\ref{sec:nowhere}.
+
+\section*{Acknowledgements}
+We thank the kitchen.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

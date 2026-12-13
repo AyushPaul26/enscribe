@@ -772,6 +772,8 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Meta[key=keywords]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `keywords` | degrades | A keyword given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=lang]` |  | `lang` | maps |  |  |
 | `Meta[key=lang]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `lang` | degrades | A language given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
+| `Meta[key=reference-section-title]` |  | `config[bibliography-heading]` | maps |  |  |
+| `Meta[key=reference-section-title]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `config[bibliography-heading]` | degrades | A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=bibliography]` |  | `library[src]` | maps |  |  |
 | `Meta[key=csl]` |  | — | does not translate | A citation style given as a CSL file is not imported; Enscribe's `citation-style` takes a style's name. (a limit of Enscribe) | once per run, in one line |
 | `Meta[key=nocite]` |  | — | does not translate | `nocite` is not imported: Enscribe has no way to list a work that is not cited. (a limit of Enscribe) | once per run, in one line |
@@ -828,6 +830,10 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Figure` | holding more than one image | `fig` | degrades | Only the first image of a figure is kept; Enscribe has no figure of several panels. (a limit of Enscribe) | each time |
 | `Figure` | holding a block other than its images, or no image | `fig` | degrades | A figure's blocks other than its image are imported as they stand, after it; its caption and its image, if it has one, are kept. (a limit of Enscribe) | each time |
 | `Div` |  | its words only | degrades | A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands. (a limit of Enscribe) | each time |
+| `Div[id=refs]` |  | `bibliography` | maps |  |  |
+| `Div[id=refs]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or inside another block | `bibliography` | degrades | The list of references is placed after the document's last section, not where the `refs` block stands (#521). (a limit of Enscribe) | each time |
+| `Div[id=refs]` | not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block) | `bibliography` | degrades | The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521). (a limit of Enscribe) | each time |
+| `Div[id=refs]` | with classes or attributes | `bibliography` | degrades | The `refs` block's classes and attributes are not kept. (a limit of Enscribe) | each time |
 | `Emph` |  | `i` | maps |  |  |
 | `Strong` |  | `b` | maps |  |  |
 | `Underline` |  | `u` | maps |  |  |
@@ -845,9 +851,10 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Math[type=DisplayMath]` | alone in a paragraph or a tight block, or beside other display equations only | `display-math` | maps |  |  |
 | `Math[type=DisplayMath]` | inside emphasis, a link or another element that wraps it in the line (a span, which is not kept, wraps nothing) | `display-math` | maps |  |  |
 | `Math[type=DisplayMath]` | holding one LaTeX math environment that Enscribe has a word for (`\begin{align} … \end{align}`) | `display-math[environment]` | maps |  |  |
+| `Math[type=DisplayMath]` | holding one `multline` environment, which the mathematics engine cannot draw | `display-math[environment=gather]` | degrades | A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right. (a limit of Enscribe) | each time |
 | `Link` |  | `a[href][title]` | maps |  |  |
 | `Link.uri` |  | `a` | maps |  |  |
-| `Link` | with classes (an autolink's own excepted) or key-value attributes | `a` | degrades | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
+| `Link` | with classes (an autolink's own excepted) or key-value attributes (a cross-reference's own, `reference-type` and `reference`, excepted) | `a` | degrades | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
 | `Link` | holding an image | `a` | degrades | An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
 | `Image` |  | `a` | degrades | An image in running text is imported as a link to the image; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
 | `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width]` | maps |  |  |
@@ -878,7 +885,9 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 <section | LaTeX>
 
-LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): every row of that table applies, and the rows below are LaTeX's own.
+LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): every row of that table applies, and the rows below are LaTeX's own. Pandoc reads it with the reader `latex-auto_identifiers`.
+
+Each label is renamed by the element it names: that element's prefix (a display's `eqn:`, a theorem's `thm:`), then the label after its own first colon (`eq:newton` on a display is `eqn:newton`). References and links to it follow.
 
 <sub-section | From Enscribe to LaTeX>
 
@@ -900,8 +909,8 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | nothing (does not translate) |
 | `ref` |  | `RawInline[format=latex]` | maps |  | `ref` (maps); **not working yet (#188)** |
 | `ref` | to a target LaTeX does not number as the render does (one the render does not number, a section, a figure with no caption, a box) | `RawInline[format=latex]` | degrades | A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\hyperref`) unless it links nothing: LaTeX does not keep them up to date. (a limit of LaTeX) | `a` (degrades) |
-| `ref[type]` |  | `RawInline[format=latex]` | degrades | The `type` of a reference is not written. (a limit of LaTeX) | `ref` (degrades); **not working yet (#188)** |
-| `ref[link=false]` |  | `RawInline[format=latex]` | maps |  | `ref` (degrades); **not working yet (#188)** |
+| `ref[type]` |  | `RawInline[format=latex]` | degrades | The `type` of a reference is not written. (a limit of LaTeX) | `ref` (degrades) |
+| `ref[link=false]` |  | `RawInline[format=latex]` | maps |  | `ref` (degrades) |
 
 <sub-sub-section | Exhibit>
 
@@ -935,7 +944,7 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | `remark[name]` |  | `RawBlock[format=latex]` | maps |  | `remark[name]` (maps); **not working yet (#188)** |
 | `proof` |  | `RawBlock[format=latex]` | maps |  | `proof` (maps); **not working yet (#188)** |
 | `proof[name]` |  | `RawBlock[format=latex]` | maps |  | `proof[name]` (maps); **not working yet (#188)** |
-| `proof` | numbered by the render | `RawBlock[format=latex]` | degrades | A proof's number is not written: amsthm's proof has none. (a limit of LaTeX) | `proof` (degrades); **not working yet (#188)** |
+| `proof` | numbered by the render | `RawBlock[format=latex]` | degrades | A proof's number is not written: amsthm's proof has none. (a limit of LaTeX) | `proof` (degrades) |
 
 <sub-sub-section | Notation>
 
@@ -951,6 +960,36 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 |---|---|---|---|---|---|
 | `comment` | no vocabulary file: not an element: an HTML comment, kept in the source and hidden on render | `RawBlock[format=latex]` | maps |  | nothing (does not translate) |
 | `comment` | inside a line; no vocabulary file: not an element: an HTML comment, kept in the source and hidden on render | `RawInline[format=latex]` | maps |  | nothing (does not translate) |
+
+<sub-section | From LaTeX to Enscribe>
+
+"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run.
+
+<sub-sub-section | Body>
+
+| LaTeX | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `Pandoc` |  | `config[number-sections=true]` | maps |  |  |
+| `Math[type=DisplayMath]` | that LaTeX does not number (no environment, `\[ … \]`; a starred one, `equation*`; or one that numbers nothing by itself, `pmatrix`) | `display-math[numbered=false]` | maps |  |  |
+| `Math[type=DisplayMath]` | whose TeX holds a `\label{…}` | `display-math[id]` | maps |  |  |
+| `Math[type=DisplayMath]` | whose TeX holds more than one `\label{…}` (the rows of an aligned display) | `display-math[id]` | degrades | A display has one label, its first; a reference to the label of one of its other rows reaches the display, and prints its number. (a limit of Enscribe) | each time |
+| `Math[type=DisplayMath]` | in an environment LaTeX numbers, each of whose rows carries `\nonumber` or `\notag` | `display-math[numbered=false]` | maps |  |  |
+| `Math[type=DisplayMath]` | whose TeX holds a `\tag{…}` | `display-math[numbered=false]` | degrades | A display's `\tag` is printed in place of its number; a reference to it prints the display's label, not the tag. (a limit of Enscribe) | each time |
+| `Math[type=DisplayMath]` | in an environment LaTeX numbers row by row (`align`, `gather`), with more than one numbered row | `display-math` | degrades | LaTeX numbers each row of this display; Enscribe gives the display one number (#541). (a limit of Enscribe) | each time |
+| `Link[reference-type=ref][reference]` |  | `ref[format=number]` | maps |  |  |
+| `Link[reference-type=eqref][reference]` |  | `ref[format=number]` | maps |  |  |
+| `Link[reference-type=ref+label][reference]` |  | `ref` | maps |  |  |
+| `Link[reference-type=ref+label][reference]` | naming several labels (`\cref{a,b}`) | `ref` | maps |  |  |
+| `Link[reference-type=ref+Label][reference]` |  | `ref` | degrades | The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters (#558). (a limit of Enscribe) | each time |
+| `Div.theorem` |  | `theorem[id][name]` | maps |  |  |
+| `Div.lemma` |  | `lemma[id][name]` | maps |  |  |
+| `Div.definition` |  | `definition[id][name]` | maps |  |  |
+| `Div.theorem` | whose title holds markup (mathematics, a reference) | `theorem[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.lemma` | whose title holds markup (mathematics, a reference) | `lemma[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.definition` | whose title holds markup (mathematics, a reference) | `definition[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.proof` |  | `proof[name]` | maps |  |  |
+| `Div.proof` | whose title holds markup (`\begin{proof}[Proof of \cref{x}]`) | `proof[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div` | a theorem-like environment of a name no row knows (Pandoc prints a name and a number in bold at its head) | its words only | degrades | A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing. (a limit of Enscribe) | each time |
 
 <sub-section | Choices>
 
