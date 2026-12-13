@@ -100,6 +100,28 @@ function sourceFiles(dir) {
   return out;
 }
 
+/**
+ * The stand-ins under `dir` that a clean checkout could not start: each must be in git's index, and
+ * 100755 there (`git ls-files -s`), not only on disk. `{ skipped, problems }`: where `dir` is not in a git
+ * work tree (a plain copy of the tree) there is no index to read, and `skipped` says so in one line.
+ */
+export function standInModeProblems(dir) {
+  const inside = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: dir, encoding: 'utf8' });
+  if (inside.status !== 0 || inside.stdout.trim() !== 'true') {
+    return { skipped: 'the stand-ins\' modes in git\'s index were not checked: the folder is not a git work tree', problems: [] };
+  }
+  const git = spawnSync('git', ['ls-files', '-s', '--', '.'], { cwd: dir, encoding: 'utf8' });
+  if (git.status !== 0) return { skipped: null, problems: [`git ls-files must run here, to read the stand-ins' modes in the index: ${git.error?.message ?? git.stderr}`] };
+  const indexed = new Map(git.stdout.split('\n').filter(Boolean).map((l) => { const [meta, path] = l.split('\t'); return [path, meta.split(' ')[0]]; }));
+  const onDisk = readdirSync(dir).map((d) => `${d}/pandoc`).filter((f) => existsSync(join(dir, f)));
+  const problems = onDisk.length ? [] : ['there are no stand-ins'];
+  for (const f of onDisk) {
+    if (!indexed.has(f)) problems.push(`the stand-in ${f} is not in git's index`);
+    else if (indexed.get(f) !== '100755') problems.push(`the stand-in ${f} is ${indexed.get(f)} in git's index, not executable: git update-index --chmod=+x it`);
+  }
+  return { skipped: null, problems };
+}
+
 export function run_tests() {
   const version = pandocImport.pandocVersion?.() ?? (pandocImport.hasPandoc() ? 'unknown version' : null);
   const failures = [];
@@ -387,17 +409,28 @@ export function run_tests() {
   // Every stand-in is executable in git's index, not only on disk: a checkout makes a file executable from
   // the index, and a repository with core.fileMode off records a new file as 100644 whatever the disk says,
   // so a stand-in that runs here would not run in a clean checkout. Every stand-in on disk is in the index.
-  check('every stand-in Pandoc is executable in git\'s index (a clean checkout can start it)', false, () => {
-    const dir = join(INPUTS, 'stand-in');
-    const git = spawnSync('git', ['ls-files', '-s', '--', '.'], { cwd: dir, encoding: 'utf8' });
-    assert.ok(git.status === 0, `git ls-files must run here, to read the stand-ins' modes in the index: ${git.error?.message ?? git.stderr}`);
-    const indexed = new Map(git.stdout.split('\n').filter(Boolean).map((l) => { const [meta, path] = l.split('\t'); return [path, meta.split(' ')[0]]; }));
-    const onDisk = readdirSync(dir).map((d) => `${d}/pandoc`).filter((f) => existsSync(join(dir, f)));
-    assert.ok(onDisk.length > 0, 'there are stand-ins');
-    for (const f of onDisk) {
-      assert.ok(indexed.has(f), `the stand-in ${f} is not in git's index`);
-      assert.equal(indexed.get(f), '100755', `the stand-in ${f} is ${indexed.get(f)} in git's index, not executable: git update-index --chmod=+x it`);
+  // Outside a git work tree (a plain copy of the tree, made for read-only work) there is no index to read:
+  // the check says in one line that it was skipped. Inside one it is as strict as below (reply 32-6).
+  check('the stand-ins\' check is skipped, with one line, where the folder is not a git work tree', false, () => {
+    const plain = mkdtempSync(join(tmpdir(), 'enscribe-plain-copy-'));
+    try {
+      for (const d of readdirSync(join(INPUTS, 'stand-in'))) {
+        mkdirSync(join(plain, d));
+        copyFileSync(join(INPUTS, 'stand-in', d, 'pandoc'), join(plain, d, 'pandoc'));
+      }
+      const r = standInModeProblems(plain);
+      assert.ok(r.skipped && /not a git work tree/.test(r.skipped), `a plain copy is skipped, and says why: ${JSON.stringify(r)}`);
+      assert.deepEqual(r.problems, [], 'and holds no problem');
+      const here = standInModeProblems(join(INPUTS, 'stand-in'));
+      assert.equal(here.skipped, null, 'inside the work tree it is not skipped');
+    } finally {
+      rmSync(plain, { recursive: true, force: true });
     }
+  });
+  check('every stand-in Pandoc is executable in git\'s index (a clean checkout can start it)', false, () => {
+    const r = standInModeProblems(join(INPUTS, 'stand-in'));
+    if (r.skipped) { console.log(`SKIP: pandoc-call — ${r.skipped}`); return; }
+    assert.deepEqual(r.problems, [], r.problems.join('; '));
   });
   if (process.platform === 'win32') skipped++;
   else check('a line a kill cut in the middle is not reported (a stand-in Pandoc)', false, () => {

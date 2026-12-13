@@ -11,9 +11,9 @@
 // handled). It runs WITHOUT --citeproc so `Cite` nodes keep their keys, which we
 // map to `<cite @key>` and back with the document's .bib file as `<library>`.
 //
-// Deliberately lossy where pandoc is: vanilla pandoc does not preserve LaTeX
-// \label/\ref cross-references structurally, so those arrive as plain links or
-// text (a documented limitation), not Enscribe `<ref>`s.
+// A file of a format with conventions of its own is read by that format's table, which extends the table
+// of Pandoc's tree (notes/specs/interchange.md, "Which table reads a file"): Quarto's labels and
+// cross-references; LaTeX's \label and \ref, its numbering by environment, its theorems and proofs.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
@@ -23,11 +23,12 @@ import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY, idPrefixOf } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow, meetsSelector, namedRows } from '@enscribejs/ehtml/interchange';
 import { NAV_ITEM_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { inlineToCanonicalSource } from './serialize-canonical.js';
 import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
-import { starredMathEnvironment } from '@enscribejs/enscribe/core/math-environments';
+import { starredMathEnvironment, MATH_ENVIRONMENTS as ENVIRONMENT_TABLE } from '@enscribejs/enscribe/core/math-environments';
 
 // ─── pandoc invocation ──────────────────────────────────────────────────────
 
@@ -307,7 +308,7 @@ export class PandocMissingError extends Error {
  * Markdown (#187). Pandoc reads an R Markdown chunk whose header is braced (```{r}) as inline code, not a
  * code block: slice 7's pre-pass is its.
  */
-const EXT_TO_TABLE = { '.qmd': 'quarto', '.rmd': 'quarto' };
+const EXT_TO_TABLE = { '.qmd': 'quarto', '.rmd': 'quarto', '.tex': 'latex', '.latex': 'latex' };
 
 /**
  * The table that reads an input: its format's own, or the table of Pandoc's tree. A reader given by
@@ -620,6 +621,34 @@ function displayEnvironment(n) {
   const base = starredMathEnvironment(env.word);
   return base ? { word: base, body: env.body } : null;
 }
+// A display's TeX as LaTeX reads it: what the display rows of the LaTeX table (and Pandoc's `multline` row) see.
+const ANY_ENV = /^\s*\\begin\{([A-Za-z]+)(\*?)\}([\s\S]*)\\end\{\1\2\}\s*$/;
+/** The environment round a display's whole TeX, whatever its name (`{ name, star, body }`), or null. */
+function outerEnvironment(tex) {
+  const m = ANY_ENV.exec(tex);
+  if (!m || m[3].includes(`\\end{${m[1]}${m[2]}}`)) return null;
+  return { name: m[1], star: m[2] === '*', body: m[3] };
+}
+/** The labels a display's TeX holds, in order. */
+const labelsIn = (tex) => [...String(tex).matchAll(/\\label\{([^}]*)\}/g)].map((m) => m[1]);
+const NONUMBER = /\\(?:nonumber|notag)\b/;
+/** A display's rows: its body, split at `\\`. */
+const texRows = (n) => (outerEnvironment(n.c[1])?.body ?? n.c[1]).split(/\\\\/).filter((r) => r.trim() !== '');
+const numberedRows = (n) => texRows(n).filter((r) => !NONUMBER.test(r)).length;
+/** A `multline` display, which the mathematics engine cannot draw (the row `math-display-multline`). */
+const isMultline = (n) => outerEnvironment(n.c[1])?.name === 'multline';
+/** Whether LaTeX numbers a display: its environment, unstarred, is one LaTeX numbers (the engine's table says which), or `multline`. */
+function latexNumbers(n) {
+  const env = outerEnvironment(n.c[1]);
+  return Boolean(env && !env.star && (ENVIRONMENT_TABLE.get(env.name)?.latexNumbers || isMultline(n)));
+}
+/** Whether LaTeX numbers each row: an environment it numbers that is handed over in another form (`align` as `aligned`). */
+function numbersRows(n) {
+  const env = outerEnvironment(n.c[1]);
+  const entry = env && !env.star ? ENVIRONMENT_TABLE.get(env.name) : null;
+  return Boolean(entry?.latexNumbers && entry.tex);
+}
+
 /**
  * LaTeX's `\appendix`, as Pandoc's Markdown reader hands it over: a raw TeX block holding only the
  * command (format `tex` for a line of its own or a `{=tex}` block, `latex` for a `{=latex}` block),
@@ -694,6 +723,14 @@ const plainWords = (inlines) => (inlines ?? []).every((x) => x.t === 'Str' || x.
 
 /** The classes Pandoc gives an autolink of its own (`<https://…>`, `<name@host>`). */
 const AUTOLINK_CLASSES = ['uri', 'email'];
+/**
+ * A block as Pandoc's LaTeX reader gives a theorem-like environment: one class (the environment's name),
+ * and a first paragraph that opens with the name and number Pandoc printed, in bold (or, in amsthm's remark
+ * style, in italics).
+ */
+const theoremShaped = (n) => classesOf(n).length === 1 && (blocksOf(n)[0]?.t === 'Para' || blocksOf(n)[0]?.t === 'Plain') && ['Strong', 'Emph'].includes(blocksOf(n)[0].c[0]?.t);
+/** The key-value attributes Pandoc gives a cross-reference of its own (its kind, and the label it names). */
+const CROSS_REFERENCE_KVS = ['reference-type', 'reference'];
 
 /** A table's parts (pandoc-types 1.23): its attributes, caption, column specs, head, bodies and foot. */
 function tableParts(n) {
@@ -746,6 +783,10 @@ let _takenIn = new WeakMap(); // a list of inlines → the indices of its words 
 let _fieldMarkup = false; // per run: whether `reference-section-title` held formatting (takeInListHeading says it where the field heads the list)
 let _afterAppendix = false; // per run: whether a block the walk has passed took a row of `\appendix` (mapBlocks, APPENDIX_COMMAND)
 let _labelOf = new WeakMap();
+/** Per run: the \label commands a display's TeX holds, where its row takes them in (`latex-math-label`). */
+let _texLabels = new WeakMap();
+/** Per run: a display's first label → the labels of its other rows, which reach the display (`latex-math-labels`). */
+let _otherLabels = new Map();
 /** Take in the word at `i` of `list`: by its place, not its object, since a tree may share one node in two places. */
 function takeIn(list, i) {
   if (!_takenIn.has(list)) _takenIn.set(list, new Set());
@@ -815,7 +856,20 @@ const CASES = {
   'math-display-alone': (n, at) => alone(at),
   'math-display-wrapped': (n, at) => at.wrappers > 0,
   'math-display-environment': (n) => displayEnvironment(n) !== null,
-  'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).length > 0,
+  'math-display-multline': (n) => isMultline(n),
+  // The LaTeX table's displays ("The LaTeX table").
+  'latex-math-unnumbered': (n) => !latexNumbers(n),
+  'latex-math-label': (n) => labelsIn(n.c[1]).length >= 1,
+  'latex-math-labels': (n) => labelsIn(n.c[1]).length > 1,
+  'latex-math-nonumber': (n) => latexNumbers(n) && numberedRows(n) === 0,
+  'latex-math-tag': (n) => /\\tag\*?\{/.test(n.c[1]),
+  'latex-math-rows': (n) => numbersRows(n) && numberedRows(n) > 1,
+  'latex-ref-list': (n) => (kvs(n).find(([k]) => k === 'reference')?.[1] ?? '').includes(','),
+  // A statement titled with markup: one test for every kind, read on the title the format's parts find.
+  ...Object.fromEntries(['theorem', 'lemma', 'definition', 'proof'].map((kind) => [`latex-${kind}-title`, (n) => titleHasMarkup(latexStatementParts(n, kind).title)])),
+  'latex-theorem-unknown': (n) => theoremShaped(n) && !_rows.rowsOf('Div')?.some((r) => r.variant === undefined
+    && r.selectors.from.attrs.length === 0 && r.selectors.from.classes.length === 1 && r.selectors.from.classes[0] === classesOf(n)[0]),
+  'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).some(([k]) => !CROSS_REFERENCE_KVS.includes(k)),
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
   'raw-inline-math-tex': (n, at) => mathEnvironment(n.c[0], n.c[1]) !== null && !alone(at),
@@ -903,6 +957,7 @@ let _onDropped = null; // per-run (#412); convertPandoc is synchronous and non-r
 let _onTaken = null; // per run: (node, { deciding, adding }) for each node the rows map (the guard reads it)
 let _paths = null; // per run: { source, target }, the folders of "Paths an import writes"
 let _rows = PANDOC_ROWS; // per run: the table the input is read by (convertPandoc's `table`)
+let _table = 'pandoc'; // per run: that table's name
 
 /**
  * The loss mark, `<lost what=… | words>` (packages/ehtml/elements/lost.md; #187 item 15): a tag of the
@@ -1013,7 +1068,51 @@ function reportRow(row, n) {
     if (_summarized.has(row.id)) return;
     _summarized.add(row.id);
   }
-  say(row.id, row.message);
+  // A row whose line names what its node is (the environment a LaTeX theorem-like block of no known kind
+  // is) says its message with that name, as a fields line does; the run counts the same line once.
+  const name = NAMED_IN_LINE[row.id]?.(n);
+  say(name ? `${row.id}:${name}` : row.id, name ? statementOfNoKindLine(name) : row.message);
+}
+/** The rows whose line names what their node is, by row id: what the name is. */
+const NAMED_IN_LINE = {
+  'latex-theorem-unknown': (n) => classesOf(n)[0] ?? null,
+};
+
+/**
+ * Rows of different tables that say one line ("…for every format, with the same line"): the importer refuses
+ * to load when two of a group say different things, so the words are one, wherever they are read. A
+ * format's row joins its group (session 29: Quarto's).
+ */
+const SAME_LINE = {
+  'a statement titled with markup': ['latex-theorem-title', 'latex-lemma-title', 'latex-definition-title', 'latex-proof-title'],
+  'a statement of a kind with no element': ['latex-theorem-unknown'],
+};
+const ALL_IMPORT_ROWS = Object.values(INTERCHANGE).flatMap((t) => t.import ?? []);
+/** The groups of SAME_LINE whose rows, of `rows`, say different things, as messages. */
+export function sameLineProblems(rows) {
+  return Object.entries(SAME_LINE).flatMap(([what, ids]) => {
+    const said = new Set(rows.filter((r) => ids.includes(r.id)).map((r) => r.message));
+    const out = said.size > 1 ? [`the rows of one line (${what}) say different things: ${[...said].join(' | ')}`] : [];
+    // A line said for every format names no format (reply 32-6): a row's own note says what is one format's.
+    for (const message of said) {
+      const format = FORMAT_WORDS.find((w) => new RegExp(`\\b${w}\\b`).test(message));
+      if (format) out.push(`the line of ${what} names a format, ${format}: ${message}`);
+    }
+    return out;
+  });
+}
+/** The words that name a format: each table's name's first word (JATS, Pandoc, Quarto, LaTeX). */
+const FORMAT_WORDS = [...new Set(Object.values(INTERCHANGE).map((t) => t.name.split(/[\s']/)[0]))];
+const lineProblems = sameLineProblems(ALL_IMPORT_ROWS);
+if (lineProblems.length) throw new Error(`the importer: ${lineProblems.join('; ')}`);
+
+/**
+ * The line for a statement of a kind Enscribe has no element for, called with the kind's word
+ * (`conjecture`): the words of its rows (SAME_LINE), then the word.
+ */
+export function statementOfNoKindLine(word) {
+  const row = ALL_IMPORT_ROWS.find((r) => SAME_LINE['a statement of a kind with no element'].includes(r.id));
+  return fieldsLine(row.message, [word]);
 }
 
 /** The inlines a node holds, by Pandoc's schema; a line block's lines join with a space. */
@@ -1130,6 +1229,13 @@ const decidingRows = (taken) => [taken.deciding, ...(taken.also ?? [])];
  * is no node's words, and is its node's id.
  */
 const TAKES_IN = {
+  // A display's \label is taken in: its first is the display's id, and every one leaves the TeX (the builder).
+  'latex-math-label': (n) => {
+    const labels = labelsIn(n.c[1]);
+    _labelOf.set(n, labels[0]);
+    _texLabels.set(n, labels);
+    if (labels.length > 1) _otherLabels.set(labels[0], labels.slice(1));
+  },
   'math-display-label': (n, at) => {
     const label = equationLabel(n, at);
     for (let j = label.from; j <= label.to; j++) takeIn(label.list, j);
@@ -1271,8 +1377,11 @@ const BUILDERS = {
   // Display mathematics: built from its TeX, or from a raw LaTeX math environment's body, whose name
   // is the display's environment word.
   'display-math'(n, at, taken, attrs) {
-    // A display that is one environment (its rows give it the word) holds the environment's body.
-    const body = n.t === 'Math' && !attrs.environment ? n.c[1] : displayEnvironment(n).body;
+    // A display that is one environment (its rows give it the word) holds the environment's body; a
+    // \label taken in leaves it (`latex-math-label`), and the labels of its other rows reach the display.
+    let body = n.t !== 'Math' ? displayEnvironment(n).body : attrs.environment ? outerEnvironment(n.c[1]).body : n.c[1];
+    const labels = _texLabels.get(n);
+    if (labels) body = body.replace(/\\label\{[^}]*\}[ \t]*/g, '');
     const node = makeOpaqueTag('display-math', body, { contentHandler: 'math-display', ...placed('display-math', attrs) });
     // The row that takes in the paragraph may decide or add (a display's case adds to the display).
     if ([...decidingRows(taken), ...taken.adding].some((r) => TAKES_IN_PARAGRAPH.has(r.id))) node[STANDS_ALONE] = true;
@@ -1381,6 +1490,7 @@ const BUILDERS = {
   // word, so they stand before it, markup and all, and it prints its number alone (`[Fig. @x]` is "Fig. 1");
   // words written after the key, which Quarto does not print, stand after it, so nothing of them is lost.
   ref(n, at, taken, attrs) {
+    if (n.t === 'Link') return latexReference(n, taken, attrs);
     const inLine = { ...at, wrappers: at.wrappers + 1 };
     return n.c[0].flatMap((it, i) => {
       const target = renameLabel(keyAsLookedUp(it.citationId));
@@ -1409,6 +1519,126 @@ const BUILDERS = {
   library: (n) => bibliographyPaths({ bibliography: n.value })
     .map((p) => ({ ...makeTag('library', [], { kwargs: { src: pathFor(p) } }), selfClosing: true, contentHandler: 'library' })),
 };
+
+/**
+ * A statement's parts as Pandoc's LaTeX reader gives an environment ("The LaTeX table"): its title (inlines,
+ * or null) and its blocks. Pandoc opens the first paragraph with the name and number it printed, in bold,
+ * then the title in parentheses and a point; a proof with "Proof." (or "Proof of …") in italics, and a box
+ * at its end; and wraps each paragraph of a statement in amsthm's plain style in italics. All of that is
+ * taken in here: what is left is the title and the blocks. Finding the title is each format's own
+ * (STATEMENT_PARTS); building the element is shared (buildStatement).
+ */
+export function latexStatementParts(n, element) {
+  const blocks = structuredClone(blocksOf(n));
+  const first = blocks[0];
+  let title = null;
+  if (first && (first.t === 'Para' || first.t === 'Plain')) {
+    const xs = first.c;
+    let i = 0;
+    if (element === 'proof' && xs[0]?.t === 'Emph') {
+      // "Proof." or "Proof of …": the words after "Proof", without the closing point.
+      const inner = [...xs[0].c];
+      if (inner[0]?.t === 'Str' && /^Proof\b/.test(inner[0].c)) {
+        inner[0] = { t: 'Str', c: inner[0].c.replace(/^Proof\b/, '') };
+        if (!inner[0].c) inner.shift();
+      }
+      while (inner[0]?.t === 'Space') inner.shift();
+      const last = inner[inner.length - 1];
+      if (last?.t === 'Str' && /\.$/.test(last.c)) {
+        inner[inner.length - 1] = { t: 'Str', c: last.c.replace(/\.$/, '') };
+        if (!inner[inner.length - 1].c) inner.pop();
+      }
+      title = inner.length ? inner : null;
+      i = 1;
+    } else if (xs[0]?.t === 'Strong' || xs[0]?.t === 'Emph') {
+      // The head: in bold, or in italics in amsthm's remark style.
+      i = 1;
+      let j = i;
+      while (xs[j]?.t === 'Space') j++;
+      let k = j;
+      if (xs[j]?.t === 'Str' && xs[j].c.startsWith('(')) {
+        // The title runs to the parenthesis that closes the first: a title may hold parentheses of its own.
+        let depth = 0;
+        for (; k < xs.length; k++) {
+          if (xs[k].t !== 'Str') continue;
+          for (const ch of xs[k].c) depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+          if (depth <= 0) break;
+        }
+      }
+      // A parenthesis that never closes is no title: the words stay where Pandoc put them.
+      if (xs[j]?.t === 'Str' && xs[j].c.startsWith('(') && k < xs.length) {
+        const inner = xs.slice(j, k + 1).map((x) => ({ ...x }));
+        inner[0] = { t: 'Str', c: inner[0].c.replace(/^\(/, '') };
+        inner[inner.length - 1] = { ...inner[inner.length - 1], c: inner[inner.length - 1].c.replace(/\)\.?$/, '') };
+        title = inner.filter((x) => !(x.t === 'Str' && x.c === ''));
+        i = k + 1;
+        if (xs[i]?.t === 'Str' && xs[i].c === '.') i++;
+      } else if (xs[j]?.t === 'Str' && xs[j].c === '.') i = j + 1;
+    }
+    while (xs[i]?.t === 'Space' || xs[i]?.t === 'SoftBreak') i++;
+    first.c = xs.slice(i);
+  }
+  if (element === 'proof') {
+    const last = blocks[blocks.length - 1];
+    const end = last?.c?.[last.c.length - 1];
+    if (end?.t === 'Str' && /◻$/.test(end.c)) {
+      end.c = end.c.replace(/[\s ]*◻$/, '');
+      if (!end.c) last.c.pop();
+    }
+  }
+  // The italics Pandoc gives a statement in amsthm's plain style, which only its kinds take: an author's own
+  // emphasis in another kind is the author's, and stays.
+  if (PLAIN_STYLE.has(element)) {
+    for (const b of blocks) {
+      if (b.t !== 'Para' && b.t !== 'Plain') continue;
+      const shown = b.c.filter((x) => x.t !== 'Space' && x.t !== 'SoftBreak');
+      if (shown.length === 1 && shown[0].t === 'Emph') b.c = shown[0].c;
+    }
+  }
+  return { title, blocks: blocks.filter((b) => !((b.t === 'Para' || b.t === 'Plain') && b.c.length === 0)) };
+}
+
+/**
+ * amsthm's plain style, whose statements LaTeX sets in italics: the kinds that share the theorem counter, as
+ * amsthm's usual setup has them share it (the engine's numbering states it).
+ */
+const PLAIN_STYLE = new Set([...NUMBERED_TAGNAMES].filter(([, counter]) => counter === 'theorem').map(([element]) => element));
+
+/** How each format gives a statement's parts, by the name of the table that reads the file. */
+const STATEMENT_PARTS = { latex: latexStatementParts };
+
+/** Whether a statement's title holds markup (a reference, mathematics), which its `name` does not keep. */
+export const titleHasMarkup = (title) => Boolean(title?.length) && !plainWords(title);
+
+/**
+ * A theorem-like element or a proof, one builder for every format: from its kind (`element`), its
+ * attributes (its id), its title (inlines, or null) and its blocks, which take rows of their own. Its title
+ * is its `name`, by its words, the same way for every format: markup in it is not kept, and each format's
+ * `…-title` row says so, in one line (SAME_LINE).
+ */
+export function buildStatement(element, attrs, title, blocks) {
+  const name = title ? line(wordsOf(title)) : '';
+  const children = mapBlocks(blocks, { ...FLOW, container: 'theorem' });
+  return { ...makeTag(element, children, placed(element, { ...attrs, ...(name ? { name } : {}) })), form: 'long' };
+}
+
+/**
+ * A reference of LaTeX's, from a link Pandoc marks as one ("The LaTeX table"): one `<ref>` for each label
+ * the link names (`reference`; `\cref{a,b}` names several), joined by commas and a last "and", as cleveref
+ * joins them; its `format` is its row's. Its target is the label as LaTeX wrote it, renamed by its target
+ * once the tree is mapped (`labels: target`). `\eqref` (the row `latex-eqref`) prints in parentheses. A
+ * reference holds no content: its words are made.
+ */
+function latexReference(n, taken, attrs) {
+  const labels = (kvs(n).find(([k]) => k === 'reference')?.[1] ?? '').split(',').map((l) => l.trim()).filter(Boolean);
+  const kwargs = attrs.format ? { format: attrs.format } : {};
+  const out = [];
+  labels.forEach((label, i) => {
+    if (i) out.push(text(i === labels.length - 1 ? ' and ' : ', '));
+    out.push({ ...makeTag('ref', [], { kwargs }), atRefs: [label], content: null });
+  });
+  return decidingRows(taken).some((r) => r.id === 'latex-eqref') ? [text('('), ...out, text(')')] : out;
+}
 
 /**
  * A citation's items in Pandoc's citation syntax, which `<cite>` reads: each its prefix, key and suffix.
@@ -1448,6 +1678,14 @@ function replaceInlines(x, inlines) {
     case 'Link': case 'Image': return [x.c[0], inlines, x.c[2]];
     default: return inlines; // Emph, Strong, Underline, Strikeout, Superscript, Subscript, SmallCaps
   }
+}
+
+// The theorem-like elements and the proof, as the LaTeX table's rows name them.
+for (const name of ['theorem', 'lemma', 'corollary', 'proposition', 'definition', 'example', 'remark', 'proof']) {
+  BUILDERS[name] = (n, at, taken, attrs) => {
+    const parts = STATEMENT_PARTS[_table]?.(n, name) ?? { title: null, blocks: blocksOf(n) };
+    return buildStatement(name, attrs, parts.title, parts.blocks);
+  };
 }
 
 /**
@@ -1518,11 +1756,23 @@ function byRows(n, at, family) {
 }
 
 /**
- * A node that meets two rows the rule cannot tell apart ("A tie at run time", interchange.md) takes
- * neither: its kind's main row maps it, the run names both rows, and a loss mark stands before it.
+ * The line of a tie at run time ("A tie at run time", interchange.md), for an author: what happened in the
+ * document (`what` is marked as both of two kinds, the rows' classes; Enscribe cannot tell which it is;
+ * it is `as`), then the rows' ids in brackets, for whoever debugs. The importer and the exporter say it.
+ */
+export function tieLine(what, tie, as) {
+  const kinds = tie.map((r) => `\`${r.selectors.from.classes[0] ?? r.id}\``);
+  return `${what} is marked as both ${kinds.join(' and ')}, and Enscribe cannot tell which it is; it is ${as}. [rows ${tie.map((r) => r.id).join(', ')}]`;
+}
+
+/**
+ * A node that meets two rows the rule cannot tell apart takes neither: its kind's main row maps it, and
+ * a loss mark before it and a line in the run say so (tieLine).
  */
 function tieMark(n, taken, family) {
-  const message = `A ${n.t} meets two rows that cannot be told apart, ${taken.tie.map((r) => r.id).join(' and ')} (it carries the classes of both); it is imported as a ${n.t} with no row of its own.`;
+  const what = n.t === 'Div' ? 'A block' : n.t === 'Span' ? 'A span' : `A ${n.t}`;
+  const as = taken.deciding?.to === 'text' ? 'imported as plain content' : `imported as ${taken.deciding?.selectors.to.name ?? 'its words'}`;
+  const message = tieLine(what, taken.tie, as);
   say(`tie:${taken.tie.map((r) => r.id).join('+')}`, message);
   return lostMark(n.t, message, family === BLOCKS);
 }
@@ -1723,14 +1973,21 @@ function* tagsOf(node) {
  * mark. Two labels that would become one id are reported, and the second keeps its whole label after
  * the prefix (and a number after that, if that id is given too). `report(message)` hears that.
  */
-export function renameLabelsByTarget(root, report = () => {}) {
+/** The characters an Enscribe identifier never holds: whitespace and the structural delimiters (shorthand-syntax.md). */
+const NOT_IN_AN_ID = /[\s<>|"'\[\],]/g;
+
+export function renameLabelsByTarget(root, report = () => {}, othersOf = new Map()) {
   const renamed = new Map();
   const given = new Set();
   for (const tag of tagsOf(root)) {
     const prefix = tag.id ? idPrefixOf(tag.tagname, tag.kwargs ?? {}) : null;
     if (!prefix) continue;
     const colon = tag.id.indexOf(':');
-    let id = `${prefix}:${colon >= 0 ? tag.id.slice(colon + 1) : tag.id}`;
+    const rest = colon >= 0 ? tag.id.slice(colon + 1) : tag.id;
+    // A character an Enscribe id cannot hold (shorthand-syntax.md, "identifier") is written `-`, and said.
+    const written = rest.replace(NOT_IN_AN_ID, '-');
+    if (written !== rest) report(`The label ${tag.id} holds a character an Enscribe id cannot hold; it is written ${prefix}:${written}.`);
+    let id = `${prefix}:${written}`;
     if (given.has(id)) {
       // The second keeps its whole label after the prefix, and, if that too is given, a number after it.
       const first = [...renamed].find(([, to]) => to === id)?.[0];
@@ -1741,6 +1998,9 @@ export function renameLabelsByTarget(root, report = () => {}) {
     }
     given.add(id);
     renamed.set(tag.id, id);
+    // The labels of a display's other rows reach the display (`latex-math-labels`): `othersOf` maps a
+    // label to them.
+    for (const other of othersOf.get(tag.id) ?? []) if (!renamed.has(other)) renamed.set(other, id);
     tag.id = id;
   }
   const follow = (label) => renamed.get(label) ?? label;
@@ -1764,12 +2024,17 @@ export function convertPandoc(ast, opts = {}) {
   // `table`: the name of the table that reads the tree; `tables`: the tables loaded by loadPandocTables,
   // where they are not the committed ones (a test runs a table changed in memory).
   _rows = (opts.tables ?? PANDOC_TABLES)[opts.table ?? 'pandoc'];
+  _table = opts.table ?? 'pandoc';
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
-  _labels = INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null;
+  // A map of prefixes renames as it reads; `labels: target` renames once the tree is mapped (renameLabelsByTarget).
+  const labels = INTERCHANGE[opts.table ?? 'pandoc'].labels;
+  _labels = labels && typeof labels === 'object' ? labels : null;
   _takenIn = new WeakMap();
   _afterAppendix = false;
   _fieldMarkup = false;
   _labelOf = new WeakMap();
+  _texLabels = new WeakMap();
+  _otherLabels = new Map();
   try {
     const { head, tail } = mapMeta(ast.meta);
     if (_metaFieldsRow) say(_metaFieldsRow.id, fieldsLine(_metaFieldsRow.message, _metaFields));
@@ -1799,7 +2064,7 @@ export function convertPandoc(ast, opts = {}) {
     // The list of references: its heading taken in, once the whole tree is mapped ("The list of references").
     takeInListHeading(root);
     // `labels: target`: each label renamed by the element it names, once the whole tree is mapped.
-    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => say(`labels:${m}`, m));
+    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => say(`labels:${m}`, m), _otherLabels);
     return root;
   } finally {
     _onDropped = null;

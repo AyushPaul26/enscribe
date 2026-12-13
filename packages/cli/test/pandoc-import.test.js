@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, IMPORTER_CASES, bibliographyPaths, renameLabelsByTarget } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -51,14 +51,15 @@ const errorNodes = (tree) => {
 export function run_tests() {
   // ── format detection ─────────────────────────────────────────────────────
   {
-    assert.equal(detectFormat('paper.tex'), 'latex');
+    // A .tex is read by the LaTeX table, with its reader ("The LaTeX table").
+    assert.equal(detectFormat('paper.tex'), 'latex-auto_identifiers');
     // A .qmd is read by the Quarto table, with its reader (notes/specs/interchange.md, "Which table
     // reads a file"; ruled on #187, 2026-12-10: quotes and dashes as typed).
     assert.equal(detectFormat('slides.qmd'), 'quarto.lua-smart');
     assert.equal(detectFormat('slides.qmd'), INTERCHANGE.quarto.reader, 'the reader is the Quarto table\'s own');
     assert.equal(tableFor('slides.qmd'), 'quarto');
     assert.equal(tableFor('notes.md'), 'pandoc', 'a plain Markdown file is read by the table of Pandoc\'s tree');
-    assert.equal(tableFor('paper.tex'), 'pandoc');
+    assert.equal(tableFor('paper.tex'), 'latex');
     assert.equal(tableFor('slides.qmd', 'markdown'), 'pandoc', 'a reader given by hand is read by the table of Pandoc\'s tree');
     assert.equal(detectFormat('slides.qmd', 'markdown'), 'markdown', '--from overrides the table\'s reader');
     assert.equal(detectFormat('report.docx'), 'docx');
@@ -326,6 +327,41 @@ export function run_tests() {
     console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, the section after \\appendix an appendix, one "References" before it, and nothing lost');
   }
 
+  // ── The LaTeX acceptance file (#188, slice L1): an invented paper of my own, with one of each construct an
+  //    ordinary LaTeX paper uses (`import-readback/latex/acceptance/paper.tex`; the read-back guard holds its
+  //    law). Imported by the LaTeX table and rendered: every number is the one LaTeX's PDF prints (sections
+  //    1, 2, 2.1, 3; equations (1) to (3), the unnumbered ones none; Definition 1, Theorem 1, Lemma 2;
+  //    Figure 1; Table 1), every reference resolves but the one the paper makes to a label that exists
+  //    nowhere (LaTeX prints "??" there), and what is lost is exactly this list.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'latex', 'acceptance');
+    const stored = JSON.parse(readFileSync(join(dir, 'paper.tex.pandoc.json'), 'utf8'));
+    assert.equal(stored.from, detectFormat('paper.tex'), 'the acceptance paper is read with the reader for a .tex');
+    const said = [];
+    const tree = convertPandoc(stored.tree, { table: 'latex', onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
+    const html = String(file);
+    const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id).message;
+    const LOST = [
+      message('pandoc', 'figure-image-attributes'), // the figure's placement, [h]: how LaTeX set it, not what it is
+      message('pandoc', 'table-alignment'), // the columns' alignment, lr: the same
+      message('pandoc', 'bullet-list-loose'), // the space between the items Pandoc reads
+    ];
+    assert.deepEqual([...said].sort(), [...LOST].sort(), `the run reports exactly these losses: ${JSON.stringify(said)}`);
+    assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g), ['??ref: sec:nowhere??'], 'one mark on the page: the paper\'s own reference to a label that exists nowhere');
+    assert.deepEqual(file.messages.map((m) => m.reason), ['Reference target not found: sec:nowhere'], 'and rendering says so, and nothing else');
+    assert.ok(!/\\label/.test(html), 'no \\label is left in the mathematics');
+    assert.deepEqual(html.match(/<equation-number>[^<]*/g), ['<equation-number>(1)', '<equation-number>(2)', '<equation-number>(3)'],
+      'three equation numbers, as in the PDF: \\[ … \\] and equation* have none, and the align one');
+    assert.deepEqual(html.match(/<section-number>[^<]*/g), ['<section-number>1', '<section-number>2', '<section-number>2.1', '<section-number>3'], 'the sections are numbered as in the PDF');
+    const text = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    for (const words of ['Definition 1.', 'Theorem 1 (Half-life).', 'Lemma 2.', 'Figure 1.', 'Table 1.', 'Section 2 states the model, and section 3 compares it',
+      'Under (1), the excess temperature', 'By lemma 2 and Theorem 1, see also Equation (3).', 'as equation 1 and equation 3 predict']) {
+      assert.ok(text.includes(words), `the page reads "${words}", as the PDF does (cleveref's "eqs. (1) and (3)" aside)`);
+    }
+    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved but the one to nothing (marked), three losses reported');
+  }
+
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
   //    happened"; notes/specs/interchange.md, "Import loss accounting"). The main row of the metadata
   //    takes every entry with no row of its own, and its one line names those entries, in order.
@@ -504,6 +540,200 @@ export function run_tests() {
     console.log('PASS: pandoc-import — a display that is one whole environment takes its word; one number each, none from the mathematics engine');
   }
 
+  // ── The LaTeX table ("The LaTeX table", notes/specs/interchange.md): a .tex is read by it, with its reader;
+  //    an article numbers its sections; each label is renamed by the element it names (`labels: target`).
+  {
+    const str = (w) => ({ t: 'Str', c: w });
+    const head = (id, words) => ({ t: 'Header', c: [1, [id, [], []], [str(words)]] });
+    assert.equal(tableFor('paper.tex'), 'latex', 'a .tex is read by the LaTeX table');
+    assert.equal(tableFor('paper.latex'), 'latex', 'and a .latex');
+    assert.equal(detectFormat('paper.tex'), 'latex-auto_identifiers', 'with its reader');
+    const tree = convertPandoc({ meta: {}, blocks: [
+      head('intro', 'Intro'),
+      { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [str('the start')], ['#intro', '']] }] },
+      head('0th', 'Zero'),
+    ] }, { table: 'latex', onDropped: () => {} });
+    const config = tree.children.find((c) => c.tagname === 'config');
+    assert.equal(config?.kwargs['number-sections'], 'true', 'an article numbers its sections');
+    const sections = tree.children.filter((c) => c.tagname === 'section');
+    assert.deepEqual(sections.map((c) => c.id), ['sec:intro', 'sec:0th'], 'each section\'s label takes the section\'s prefix');
+    const link = tree.children.find((c) => c.type === 'paragraph').children[0];
+    assert.equal(link.kwargs.href, '#sec:intro', 'a link to a label follows it');
+    console.log('PASS: pandoc-import — the LaTeX table reads a .tex: its reader, an article\'s numbered sections, labels renamed by their target');
+  }
+
+  // ── The LaTeX table's displays ("The LaTeX table"): LaTeX numbers by environment; a \label is the id;
+  //    \nonumber, \tag, several labels, rows; and multline, written as gather (Pandoc's table, Q1).
+  {
+    const M = (tex) => ({ t: 'Para', c: [{ t: 'Math', c: [{ t: 'DisplayMath' }, tex] }] });
+    const said = [];
+    const tree = convertPandoc({ meta: {}, blocks: [
+      M('\\begin{equation}\n\\label{eq:newton}\nE = mc^2\n\\end{equation}'),
+      M('t = 1'),
+      M('\\begin{equation*}\nk = 2\n\\end{equation*}'),
+      M('\\begin{pmatrix} 1 & 2 \\end{pmatrix}'),
+      M('\\begin{align}\nE &= m c u \\label{eq:energy}\\\\\nP &= x \\nonumber\n\\end{align}'),
+      M('\\begin{equation}\na = b \\nonumber\n\\end{equation}'),
+      M('\\begin{equation}\nc = d \\tag{$\\ast$}\\label{eq:tag}\n\\end{equation}'),
+      M('\\begin{gather}\ne = f \\label{eq:g1}\\\\\ng = h \\label{eq:g2}\n\\end{gather}'),
+      M('\\begin{multline}\ni = j \\\\ + k\n\\end{multline}'),
+      M('\\begin{multline*}\nl = m \\\\ + n\n\\end{multline*}'),
+      { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [{ t: 'Str', c: 'row' }], ['#eq:g2', '']] }] },
+    ] }, { table: 'latex', onDropped: (m) => said.push(m) });
+    const maths = tagged(tree, 'display-math');
+    const view = (m) => [m.id ?? null, m.positional[0] ?? null, m.booleans?.numbered === false ? 'unnumbered' : 'numbered'];
+    assert.deepEqual(maths.map(view), [
+      ['eqn:newton', 'equation', 'numbered'],
+      [null, null, 'unnumbered'],
+      [null, 'equation', 'unnumbered'],
+      [null, 'pmatrix', 'unnumbered'],
+      ['eqn:energy', 'align', 'numbered'],
+      [null, 'equation', 'unnumbered'],
+      ['eqn:tag', 'equation', 'unnumbered'],
+      ['eqn:g1', 'gather', 'numbered'],
+      [null, 'gather', 'numbered'],
+      [null, 'gather', 'unnumbered'],
+    ], `each display: its label, its word, numbered as LaTeX numbers it: ${JSON.stringify(maths.map(view))}`);
+    assert.ok(maths.every((m) => !/\\label|\\begin\{multline/.test(m.content)), 'no \\label and no multline is left in the TeX');
+    const link = tree.children.find((c) => c.type === 'paragraph' && c.children[0]?.tagname === 'a').children[0];
+    assert.equal(link.kwargs.href, '#eqn:g1', 'a link to the label of another row of a display reaches the display');
+    const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id).message;
+    for (const [table, id] of [['latex', 'latex-math-tag'], ['latex', 'latex-math-labels'], ['latex', 'latex-math-rows'], ['pandoc', 'math-display-multline']]) {
+      assert.ok(said.includes(message(table, id)), `the loss of ${id} is reported: ${JSON.stringify(said)}`);
+    }
+    const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' }));
+    const numbers = [...html.matchAll(/<equation-number>([^<]*)<\/equation-number>/g)].map((m) => m[1]);
+    assert.deepEqual(numbers, ['(1)', '(2)', '(3)', '(4)'], `four numbers, as LaTeX numbers the displays (rows aside): ${JSON.stringify(numbers)}`);
+    assert.ok(!/color:#cc0000|katex-error/.test(html), 'and nothing the mathematics engine cannot read');
+    console.log('PASS: pandoc-import — LaTeX displays: numbered by environment, the label the id, \\nonumber, \\tag, several labels, rows, multline as gather');
+  }
+
+  // ── The LaTeX table's references ("The LaTeX table"): \ref and \vref the number after the author's word;
+  //    \eqref the number in parentheses; \autoref and \cref Enscribe's word; \cref{a,b} one each; \Cref reported.
+  {
+    const str = (w) => ({ t: 'Str', c: w });
+    const sp = { t: 'Space' };
+    const xref = (type, labels, words) => ({ t: 'Link', c: [['', [], [['reference-type', type], ['reference', labels]]], [str(words)], [`#${labels}`, '']] });
+    const said = [];
+    const tree = convertPandoc({ meta: {}, blocks: [
+      { t: 'Header', c: [1, ['sec:m', [], []], [str('Methods')]] },
+      { t: 'Para', c: [{ t: 'Math', c: [{ t: 'DisplayMath' }, '\\begin{equation}\\label{eq:a}\na = b\n\\end{equation}'] }] },
+      { t: 'Para', c: [str('Section '), xref('ref', 'sec:m', '1'), str(','), sp, xref('eqref', 'eq:a', '[eq:a]'), str(','), sp,
+        xref('ref+label', 'sec:m', '1'), str(','), sp, xref('ref+Label', 'sec:m', '1'), str(','), sp,
+        xref('ref+label', 'sec:m,eq:a', '[sec:m,eq:a]'), str(','), sp, str('Section '), xref('ref', 'sec:nowhere', '[sec:nowhere]'), str('.')] },
+    ] }, { table: 'latex', onDropped: (m) => said.push(m) });
+    const para = tree.children.filter((c) => c.type === 'paragraph').pop();
+    const refs = tagged(para, 'ref').map((r) => [r.atRefs[0], r.kwargs.format ?? null]);
+    assert.deepEqual(refs, [['sec:m', 'number'], ['eqn:a', 'number'], ['sec:m', null], ['sec:m', null], ['sec:m', null], ['eqn:a', null], ['sec:nowhere', 'number']],
+      `each reference: its target renamed with its element, the number alone where the author typed the word: ${JSON.stringify(refs)}`);
+    assert.ok(!tagged(para, 'a').length, 'no reference is left a link with frozen words');
+    const capital = INTERCHANGE.latex.import.find((r) => r.id === 'latex-autoref-capital').message;
+    assert.deepEqual(said, [capital], `the one loss is \\Cref's capital: ${JSON.stringify(said)}`);
+    const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' }));
+    const text = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    assert.ok(text.includes('Section 1, (1), section 1, section 1, section 1 and equation 1, Section ??ref: sec:nowhere??.'),
+      `the page reads as LaTeX prints it, the missing label marked: ${text.slice(text.indexOf('Section 1,'), text.indexOf('Section 1,') + 120)}`);
+    console.log('PASS: pandoc-import — LaTeX references: \\ref, \\eqref, \\autoref, \\cref, \\cref{a,b}, \\Cref reported, a label that names nothing marked');
+  }
+
+  // ── The LaTeX table's theorems and proofs ("The LaTeX table"), as Pandoc's LaTeX reader prints them.
+  {
+    const str = (w) => ({ t: 'Str', c: w });
+    const sp = { t: 'Space' };
+    const words = (...ws) => ws.flatMap((w, i) => (i ? [sp, str(w)] : [str(w)]));
+    const div = (id, classes, blocks) => ({ t: 'Div', c: [[id, classes, []], blocks] });
+    const head = (name, n) => ({ t: 'Strong', c: [str(name), sp, str(String(n))] });
+    const xref = (type, label, w) => ({ t: 'Link', c: [['', [], [['reference-type', type], ['reference', label]]], [str(w)], [`#${label}`, '']] });
+    const said = [];
+    const tree = convertPandoc({ meta: {}, blocks: [
+      div('thm:half', ['theorem'], [{ t: 'Para', c: [head('Theorem', 1), sp, str('(Half-life).'), sp, sp, { t: 'Emph', c: words('It', 'halves.') }] }]),
+      div('lem:mono', ['lemma'], [{ t: 'Para', c: [head('Lemma', 2), str('.'), sp, sp, { t: 'Emph', c: words('It', 'never', 'crosses.') }] }]),
+      div('def:excess', ['definition'], [{ t: 'Para', c: [head('Definition', 1), str('.'), sp, sp, ...words('The', 'excess.')] }]),
+      div('', ['proof'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Proof.')] }, sp, ...words('Substitute', 'it.'), str(' ◻')] }]),
+      div('', ['proof'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Proof'), sp, str('of'), sp, xref('ref+label', 'thm:half', '1'), str('.')] }, sp, ...words('Trivial.'), str(' ◻')] }]),
+      div('conj:a', ['conjecture'], [{ t: 'Para', c: [head('Conjecture', 1), str('.'), sp, { t: 'Emph', c: words('Hard.') }] }]),
+      div('conj:b', ['conjecture'], [{ t: 'Para', c: [head('Conjecture', 2), str('.'), sp, { t: 'Emph', c: words('Harder.') }] }]),
+      div('both', ['theorem', 'lemma'], [{ t: 'Para', c: words('Two', 'kinds.') }]),
+      { t: 'Para', c: [xref('ref', 'thm:half', '1'), sp, xref('ref', 'conj:a', '1')] },
+    ] }, { table: 'latex', onDropped: (m) => said.push(m) });
+    const [thm, lem, def, proof, titled] = tree.children.filter((c) => c.tagname !== 'config');
+    assert.deepEqual([thm.tagname, thm.id, thm.kwargs.name], ['theorem', 'thm:half', 'Half-life'], 'a theorem: its label its id, its title its name');
+    assert.deepEqual([lem.tagname, lem.id, def.tagname, def.id], ['lemma', 'lem:mono', 'definition', 'def:excess'], 'a lemma and a definition');
+    const wordsIn = (node) => JSON.stringify(node.content).match(/"value":"([^"]*)"/g)?.join(' ') ?? '';
+    assert.ok(!/Theorem|Half-life\)/.test(wordsIn(thm)) && !tagged(thm, 'i').length, `what Pandoc printed at its head, and the italics of its style, are taken in: ${wordsIn(thm)}`);
+    assert.ok(!/Definition/.test(wordsIn(def)) && /excess/.test(wordsIn(def)), 'a definition keeps its words, not its printed head');
+    assert.ok(proof.tagname === 'proof' && !/Proof|◻/.test(wordsIn(proof)) && /Substitute/.test(wordsIn(proof)), `a proof: its printed head and its box are taken in: ${wordsIn(proof)}`);
+    assert.deepEqual([titled.tagname, titled.kwargs.name], ['proof', 'of 1'], 'a proof titled with a reference keeps its title\'s words');
+    const message = (id) => INTERCHANGE.latex.import.find((r) => r.id === id).message;
+    assert.ok(said.includes(message('latex-proof-title')), `and says so: ${JSON.stringify(said)}`);
+    // One builder for every format: a title becomes `name` by its words, and markup in it is said in one line
+    // for every kind (and, when another format joins, for every format).
+    assert.ok(['latex-theorem-title', 'latex-lemma-title', 'latex-definition-title'].every((id) => message(id) === message('latex-proof-title')), 'the title rows say one line');
+    const rowsNow = INTERCHANGE.latex.import;
+    assert.deepEqual(sameLineProblems(rowsNow), [], 'the rows of one line say one thing');
+    const falseRows = rowsNow.map((r) => (r.id === 'latex-lemma-title' ? { ...r, message: 'A lemma\'s title is lost.' } : r));
+    assert.equal(sameLineProblems(falseRows).length, 1, 'and the importer refuses a table where one of them says another');
+    // A line said for every format names no format, and nothing only one format has (reply 32-6).
+    const named = rowsNow.map((r) => (r.id === 'latex-theorem-unknown' ? { ...r, message: 'A LaTeX environment of no kind is kept.' } : r));
+    assert.equal(sameLineProblems(named).length, 1, 'the importer refuses a shared line that names a format');
+    const unknown = said.filter((m) => m.startsWith(message('latex-theorem-unknown').replace(/\.$/, '')));
+    assert.deepEqual(unknown, [`${message('latex-theorem-unknown').replace(/\.$/, '')}: \`conjecture\`.`, `${message('latex-theorem-unknown').replace(/\.$/, '')}: \`conjecture\`.`],
+      `an environment of a name no row knows: its line names it, once for each (the run counts them): ${JSON.stringify(said)}`);
+    assert.ok(!tree.children.some((c) => c.id === 'conj:a'), 'its label is not kept');
+    const tie = said.find((m) => m.includes('is marked as both'));
+    assert.equal(tie, 'A block is marked as both `theorem` and `lemma`, and Enscribe cannot tell which it is; it is imported as plain content. [rows latex-theorem, latex-lemma]',
+      'a block of two kinds: the author\'s line, the rows in brackets');
+    assert.ok(tagged(tree, 'lost').some((m) => JSON.stringify(m).includes('is marked as both')), 'and a loss mark where it stood');
+    const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' })).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    assert.ok(/Theorem 1 \(Half-life\)\./.test(html) && /Lemma 2\./.test(html) && /Definition 1\./.test(html), 'they number as LaTeX numbers them (a lemma shares the theorems\' counter)');
+    assert.ok(/1 \?\?ref: conj:a\?\?/.test(html), `a reference to the conjecture shows as missing, as its line said: ${html.slice(-200)}`);
+    // From the review: amsthm's remark style prints its head in italics; only the plain style's italics are
+    // Pandoc's, so an author's own emphasis in another kind stays; a title holding parentheses is read whole.
+    const said2 = [];
+    const more = convertPandoc({ meta: {}, blocks: [
+      div('lem:r', ['lemma'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Lemma'), sp, str('3')] }, sp, str('(Remark'), sp, str('styled).'), sp, sp, ...words('Plain', 'words.')] }]),
+      div('n:a', ['note'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Note'), sp, str('1')] }, str('.'), sp, sp, ...words('A', 'remark.')] }]),
+      div('def:e', ['definition'], [{ t: 'Para', c: [head('Definition', 2), str('.'), sp, sp, { t: 'Emph', c: words('All', 'of', 'it', 'emphasised.') }] }]),
+      div('', ['proof'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Proof.')] }, sp, { t: 'Emph', c: words('An', 'emphasised', 'proof.') }] }]),
+      div('thm:s', ['theorem'], [{ t: 'Para', c: [head('Theorem', 4), sp, ...words('(Theorem', 'of', 'Smith', '(1990)', 'on', 'sums).'), sp, sp, { t: 'Emph', c: words('Sums', 'are', 'finite.') }] }]),
+    ] }, { table: 'latex', onDropped: (m) => said2.push(m) });
+    const [rem, note, defE, proofE, smith] = more.children.filter((c) => c.tagname !== 'config');
+    assert.deepEqual([rem.tagname, rem.id, rem.kwargs.name], ['lemma', 'lem:r', 'Remark styled'], 'a remark-style head (in italics) is taken in, its title the name');
+    assert.ok(!/Lemma/.test(wordsIn(rem)), `and is not left in the body: ${wordsIn(rem)}`);
+    assert.ok(said2.some((m) => m.endsWith('`note`.')), `a remark-style environment of a name no row knows is named: ${JSON.stringify(said2)}`);
+    assert.equal(tagged(defE, 'i').length, 1, 'an author\'s emphasis in a definition (no plain style) is kept');
+    assert.equal(tagged(proofE, 'i').length, 1, 'and in a proof');
+    assert.equal(smith.kwargs.name, 'Theorem of Smith (1990) on sums', 'a title holding parentheses is read whole');
+    assert.ok(/Sums are finite/.test(wordsIn(smith)) && !/on sums\)/.test(wordsIn(smith)), `and the statement is the statement: ${wordsIn(smith)}`);
+    console.log('PASS: pandoc-import — LaTeX theorems and proofs: the label the id, the title the name, the printed head taken in; an unknown environment named; a block of two kinds told');
+  }
+
+  // ── `link-attributes` does not count the two attributes Pandoc gives a cross-reference of its own
+  //    (`reference-type`, `reference`) as lost, as it does not an autolink's classes; any other is lost, and said.
+  {
+    const link = (kvs) => ({ t: 'Para', c: [{ t: 'Link', c: [['', [], kvs], [{ t: 'Str', c: '2' }], ['#sec:m', '']] }] });
+    const run = (kvs) => { const said = []; convertPandoc({ meta: {}, blocks: [link(kvs)] }, { onDropped: (m) => said.push(m) }); return said; };
+    const lost = INTERCHANGE.pandoc.import.find((r) => r.id === 'link-attributes').message;
+    assert.deepEqual(run([['reference-type', 'ref'], ['reference', 'sec:m']]), [], 'a cross-reference\'s own two attributes are not reported as lost');
+    assert.deepEqual(run([['reference-type', 'ref'], ['reference', 'sec:m'], ['data-x', 'y']]), [lost], 'any other attribute is, in the row\'s words');
+    assert.deepEqual(run([['data-x', 'y']]), [lost], 'as on any link');
+    console.log('PASS: pandoc-import — link-attributes: a cross-reference\'s own attributes are not reported as lost; any other is');
+  }
+
+  // ── A tie at run time, told to an author (interchange.md, "A tie at run time"): what happened in the
+  //    document (the block is marked as both of two kinds, Enscribe cannot tell which, it is imported as
+  //    plain content), and the two rows' ids in brackets, for whoever debugs.
+  {
+    const classRow = (id, cls, to) => ({ id, from: `Div.${cls}`, to, disposition: 'maps',
+      selectors: { from: { name: 'Div', classes: [cls], attrs: [] }, to: { name: to, classes: [], attrs: [] } } });
+    const rows = [...INTERCHANGE.pandoc.import, classRow('probe-theorem', 'theorem', 'theorem'), classRow('probe-lemma', 'lemma', 'lemma')];
+    const taken = loadPandocRows(rows, PANDOC_CASES).take({ t: 'Div', c: [['', ['theorem', 'lemma'], []], []] }, null);
+    assert.equal(tieLine('A block', taken.tie, 'imported as plain content'),
+      'A block is marked as both `theorem` and `lemma`, and Enscribe cannot tell which it is; it is imported as plain content. [rows probe-theorem, probe-lemma]',
+      'the line says what happened in the document, then the rows in brackets');
+    console.log('PASS: pandoc-import — a tie at run time is told to an author, the rows in brackets');
+  }
+
   // ── `labels: target` (notes/specs/interchange.md, "`labels: target`"): a label renamed by the element it names ──
   {
     const ref = (target, kwargs = {}) => ({ ...makeTag('ref', [], { kwargs }), atRefs: [target], content: null });
@@ -551,6 +781,20 @@ export function run_tests() {
     assert.equal(new Set(ids).size, 3, `three labels give three ids: ${JSON.stringify(ids)}`);
     assert.deepEqual(three.children[3].children.map((r) => r.atRefs[0]), ids, 'each reference reaches its own label\'s element');
     assert.ok(said.length === 1 && said[0].includes(ids[2]), `the line names the id given: ${JSON.stringify({ said, ids })}`);
+    // A label holding a character an Enscribe id cannot hold (whitespace, `< > | " ' [ ] ,`): the character is
+    // written `-`, the reference follows, and the run says so (the review: `thm:a|b` wrote a broken .emd).
+    const odd = { type: 'root', children: [
+      makeTag('theorem', [{ type: 'text', value: 'One.' }], { id: 'thm:a|b' }),
+      makeOpaqueTag('display-math', 'x', { contentHandler: 'math-display', id: 'eq:a b' }),
+      { type: 'paragraph', children: [ref('thm:a|b'), ref('eq:a b')] },
+    ] };
+    const saidOdd = [];
+    renameLabelsByTarget(odd, (m) => saidOdd.push(m));
+    assert.deepEqual(odd.children.slice(0, 2).map((n) => n.id), ['thm:a-b', 'eqn:a-b'], 'a character an id cannot hold is written -');
+    assert.deepEqual(odd.children[2].children.map((r) => r.atRefs[0]), ['thm:a-b', 'eqn:a-b'], 'and the references follow');
+    assert.equal(saidOdd.length, 2, `each is said: ${JSON.stringify(saidOdd)}`);
+    const back = writeImported(structuredClone(odd), new VFile({ path: 'odd.emd' }), null);
+    assert.ok(back.includes('<theorem #thm:a-b') && back.includes('#eqn:a-b'), `the .emd holds ids that read back: ${back}`);
     console.log('PASS: pandoc-import — labels: target renames each label by the element it names, references and links follow, a collision is reported');
   }
 
@@ -620,11 +864,12 @@ export function run_tests() {
     const titles = (name) => tagged(book.tree, name).map((n) => JSON.stringify(n).match(/"value":"([^"]*)"/)?.[1]);
     assert.deepEqual(titles('sub-sub-section'), ['Echo Section', 'Foxtrot Detail'], 'the level-7 heading of the LaTeX file is a sub-sub-section, as its level-3 heading is');
     assert.deepEqual(book.reports.filter((m) => m === deep.message), [deep.message], 'the LaTeX file\'s level-7 heading is reported once');
-    for (const [id, title] of [['echo-section', 'Echo Section'], ['foxtrot-detail', 'Foxtrot Detail']]) {
-      assert.ok(new RegExp(`<sub-sub-section id="${id}">\\s*<sub-sub-section-title>\\s*<h4>${title}</h4>`).test(book.html),
+    // The LaTeX file's tree is read with the LaTeX table's reader, so its headings carry no id Pandoc made up.
+    for (const title of ['Echo Section', 'Foxtrot Detail']) {
+      assert.ok(new RegExp(`<sub-sub-section>\\s*<sub-sub-section-title>\\s*<h4>${title}</h4>`).test(book.html),
         `the HTML path renders ${title} as a sub-sub-section, inside the part and the chapter`);
     }
-    assert.ok(book.emd.includes('<sub-sub-section #foxtrot-detail | Foxtrot Detail>'), `--emd writes it as a sub-sub-section: ${book.emd}`);
+    assert.ok(book.emd.includes('<sub-sub-section | Foxtrot Detail>'), `--emd writes it as a sub-sub-section: ${book.emd}`);
     console.log('PASS: pandoc-import — a heading at level 4, 7, 9 or 12 (and LaTeX\'s \\subparagraph at level 7) is a third-level section, reported once, on the HTML path and with --emd');
   }
 

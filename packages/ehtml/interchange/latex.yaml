@@ -1,19 +1,30 @@
-# The disposition table of LaTeX (#536, step 2a): the forms LaTeX lays on Pandoc's tree.
+# The disposition table of LaTeX: the forms LaTeX lays on Pandoc's tree, written (#536) and read (#188).
 #
-# The design of record is notes/specs/interchange.md, "Export through Pandoc's tree" and "`extends`".
-# Pandoc writes a `.tex` from its tree with its LaTeX writer, so this table extends the table of
-# Pandoc's tree (`pandoc.yaml`) and holds only LaTeX's own forms; every row of Pandoc's tree applies as
-# it stands. `enscribe export --to latex` writes by it. (The rows of LaTeX's reader, #188, join this
-# file.)
+# The design of record is notes/specs/interchange.md, "Export through Pandoc's tree", "The LaTeX table",
+# "`extends`", "`reader`" and "`labels: target`". This table extends the table of Pandoc's tree
+# (`pandoc.yaml`) and holds only LaTeX's own forms; every row of Pandoc's tree applies as it stands.
+# `enscribe export --to latex` writes by its export rows, and a `.tex` or a `.latex` is read by its import
+# rows, as Pandoc's LaTeX reader (3.10 or later) hands it over. The forms the import rows read are the
+# forms the export rows write (an equation environment with its `\label`, `\ref` after the word Enscribe
+# prints, LaTeX's own theorem environments, ids unchanged).
 #
-# Compiled by packages/ehtml/build/generate-data-module.js with the other tables, and held to the
-# exporter by packages/cli/test/interchange-rows.test.js, which runs this table's own rows through the
-# exporter loaded with them.
+# Compiled by packages/ehtml/build/generate-data-module.js with the other tables, and held by
+# packages/cli/test/interchange-rows.test.js: the export rows through the exporter loaded with them, the
+# import rows from the trees Pandoc made of their examples, read with `reader`
+# (packages/cli/test/make-pandoc-trees.mjs).
 
 format: latex
 name: LaTeX
 
 extends: pandoc
+
+# In LaTeX, quotation marks and dashes are markup, so Pandoc's smart reading is kept; a heading has an id
+# only where the author wrote a \label (a LaTeX author cannot link to any other).
+reader: latex-auto_identifiers
+
+# Each label is renamed by the element it names: that element's prefix, then the label after its own
+# first colon (`eq:newton` on a display is `eqn:newton`).
+labels: target
 
 frames:
   export:
@@ -23,6 +34,23 @@ frames:
       </meta>
 
       {example}
+  import:
+    # A LaTeX document. The environment `example` cannot be declared here: `{example}` is the frame's
+    # placeholder (#648); a row that needs it declares it in its own example.
+    body: |
+      \documentclass{article}
+      \usepackage{amsmath,amsthm,hyperref,cleveref}
+      \newtheorem{theorem}{Theorem}
+      \newtheorem{lemma}[theorem]{Lemma}
+      \theoremstyle{definition}
+      \newtheorem{definition}{Definition}
+      \begin{document}
+      Alpha bravo.
+
+      {example}
+
+      Charlie delta.
+      \end{document}
 
 choices:
   # The document's citation style (`<config citation-style>`), as biblatex's style where TeX Live has one
@@ -538,4 +566,212 @@ export:
     round-trip: maps
     note: "It comes back as a figure placing the same file."
 
-import: []
+import:
+
+  # ── The document ───────────────────────────────────────────────────────────────────────────────────
+  - id: latex-document
+    from: Pandoc
+    example: \section{Methods}
+    disposition: maps
+    to: config[number-sections=true]
+    note: LaTeX's article class numbers its sections. A book's class is the later slice that reads a book (L8).
+
+  # ── Displays: LaTeX numbers a display by its environment ───────────────────────────────────────────
+  - id: latex-math-unnumbered
+    from: Math[type=DisplayMath]
+    variant: that LaTeX does not number (no environment, `\[ … \]`; a starred one, `equation*`; or one that numbers nothing by itself, `pmatrix`)
+    example: \[ a = b \]
+    disposition: maps
+    to: display-math[numbered=false]
+  - id: latex-math-label
+    from: Math[type=DisplayMath]
+    variant: whose TeX holds a `\label{…}`
+    example: |-
+      \begin{equation}\label{eq:one}
+      a = b
+      \end{equation}
+    disposition: maps
+    to: display-math[id]
+    note: The label leaves the TeX and is the display's id, renamed by its target.
+  - id: latex-math-labels
+    from: Math[type=DisplayMath]
+    variant: whose TeX holds more than one `\label{…}` (the rows of an aligned display)
+    example: |-
+      \begin{gather}
+      a = b \label{eq:a}\\
+      c = d \label{eq:c}
+      \end{gather}
+    disposition: degrades
+    to: display-math[id]
+    message: A display has one label, its first; a reference to the label of one of its other rows reaches the display, and prints its number.
+    limit: language
+  - id: latex-math-nonumber
+    from: Math[type=DisplayMath]
+    variant: in an environment LaTeX numbers, each of whose rows carries `\nonumber` or `\notag`
+    example: |-
+      \begin{equation}
+      a = b \nonumber
+      \end{equation}
+    disposition: maps
+    to: display-math[numbered=false]
+  - id: latex-math-tag
+    from: Math[type=DisplayMath]
+    variant: whose TeX holds a `\tag{…}`
+    example: |-
+      \begin{equation}
+      a = b \tag{$\ast$}
+      \end{equation}
+    disposition: degrades
+    to: display-math[numbered=false]
+    message: A display's `\tag` is printed in place of its number; a reference to it prints the display's label, not the tag.
+    limit: language
+  - id: latex-math-rows
+    from: Math[type=DisplayMath]
+    variant: in an environment LaTeX numbers row by row (`align`, `gather`), with more than one numbered row
+    example: |-
+      \begin{align}
+      a &= b \\
+      c &= d
+      \end{align}
+    disposition: degrades
+    to: display-math
+    message: LaTeX numbers each row of this display; Enscribe gives the display one number (#541).
+    limit: language
+
+  # ── References: the command and the label, as Pandoc hands them over ───────────────────────────────
+  # Pandoc gives each reference link its command (`reference-type`) and its label (`reference`). The rows
+  # test both, so that they rank above a link of an autolink's class.
+  - id: latex-ref
+    from: Link[reference-type=ref][reference]
+    example: Section~\ref{sec:m} says so. \section{M}\label{sec:m}
+    disposition: maps
+    to: ref[format=number]
+    note: '`\ref` and `\vref`. The author typed the word before it, which stays as written, so the reference prints its number alone (ruled 2026-12-11, Q3).'
+  - id: latex-eqref
+    from: Link[reference-type=eqref][reference]
+    example: |-
+      See \eqref{eq:one}.
+      \begin{equation}\label{eq:one}
+      a = b
+      \end{equation}
+    disposition: maps
+    to: ref[format=number]
+    note: Written in parentheses, as `\eqref` prints it.
+  - id: latex-autoref
+    from: Link[reference-type=ref+label][reference]
+    example: See \cref{sec:m}. \section{M}\label{sec:m}
+    disposition: maps
+    to: ref
+    note: '`\autoref` and `\cref`, which print the word themselves: the reference prints Enscribe''s word and number, in small letters, as cleveref writes it.'
+  - id: latex-ref-list
+    from: Link[reference-type=ref+label][reference]
+    variant: naming several labels (`\cref{a,b}`)
+    example: See \cref{sec:m,sec:n}. \section{M}\label{sec:m} \section{N}\label{sec:n}
+    disposition: maps
+    to: ref
+    note: One reference for each label, joined by commas and a last "and", as cleveref joins them.
+  - id: latex-autoref-capital
+    from: Link[reference-type=ref+Label][reference]
+    example: \Cref{sec:m} says so. \section{M}\label{sec:m}
+    disposition: degrades
+    to: ref
+    message: The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters (#558).
+    limit: language
+
+  # ── Theorems and proofs (amsthm), as Pandoc's LaTeX reader prints them ─────────────────────────────
+  # A row for each environment name the acceptance input or a corpus document uses (ruled 2026-12-12:
+  # further names join when a document uses them). Pandoc gives the environment as a block whose class
+  # is its name and whose id is its label, and prints its name, number and title at its head.
+  - id: latex-theorem
+    from: Div.theorem
+    example: |-
+      \begin{theorem}[Main]\label{thm:m}
+      $a = a$.
+      \end{theorem}
+    disposition: maps
+    to: theorem[id][name]
+    note: What Pandoc printed at its head (name, number, title) and the italics of amsthm's plain style are taken in.
+  - id: latex-lemma
+    from: Div.lemma
+    example: |-
+      \begin{lemma}[Key]\label{lem:k}
+      $a = a$.
+      \end{lemma}
+    disposition: maps
+    to: lemma[id][name]
+  - id: latex-definition
+    from: Div.definition
+    example: |-
+      \begin{definition}[Excess]\label{def:x}
+      A word.
+      \end{definition}
+    disposition: maps
+    to: definition[id][name]
+  - id: latex-theorem-title
+    from: Div.theorem
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \begin{theorem}[Bound on $x$]\label{thm:b}
+      $a = a$.
+      \end{theorem}
+    disposition: degrades
+    to: theorem[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: latex-lemma-title
+    from: Div.lemma
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \begin{lemma}[Bound on $x$]\label{lem:b}
+      $a = a$.
+      \end{lemma}
+    disposition: degrades
+    to: lemma[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: latex-definition-title
+    from: Div.definition
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \begin{definition}[The set $X$]\label{def:b}
+      A word.
+      \end{definition}
+    disposition: degrades
+    to: definition[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: latex-proof
+    from: Div.proof
+    example: |-
+      \begin{proof}[Of the claim]
+      Trivial.
+      \end{proof}
+    disposition: maps
+    to: proof[name]
+    note: Pandoc's "Proof." and its closing box are taken in.
+  - id: latex-proof-title
+    from: Div.proof
+    variant: whose title holds markup (`\begin{proof}[Proof of \cref{x}]`)
+    example: |-
+      \begin{theorem}\label{thm:t} $a = a$. \end{theorem}
+      \begin{proof}[Proof of \cref{thm:t}]
+      Trivial.
+      \end{proof}
+    disposition: degrades
+    to: proof[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+    note: One line for every format and every kind of statement (the importer holds the rows of this line to one message). In LaTeX, a reference in a title keeps the number Pandoc printed for it.
+  - id: latex-theorem-unknown
+    from: Div
+    variant: a theorem-like environment of a name no row knows (Pandoc prints a name and a number in bold at its head)
+    example: |-
+      \newtheorem{conjecture}{Conjecture}
+      \begin{conjecture}\label{conj:a}
+      Hard.
+      \end{conjecture}
+    disposition: degrades
+    to: text
+    message: A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.
+    limit: language
+    note: The line, shared with every format's row of its kind, names the environment, once for each one; in LaTeX the content kept holds the name and number Pandoc printed at its head (#655 asks how an author could define such a kind).

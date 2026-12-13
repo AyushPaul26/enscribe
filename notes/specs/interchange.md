@@ -901,7 +901,8 @@ prefixes a `<ref>` knows (`ref.md`), since the compiler does not read the engine
 `target`: each label is renamed by the element it names. Its new id is that element's
 prefix (`id_prefix` in the element's entry, the one statement of which prefix an
 element's id takes, `packages/ehtml/SPEC.md`), a colon, and the label after its own
-first colon, or the whole label when it has none: `eq:newton` on a display is
+first colon, or the whole label when it has none, each character an Enscribe id cannot
+hold (whitespace, `< > | " ' [ ] ,`) written `-` and said: `eq:newton` on a display is
 `eqn:newton`, `thm1` on a theorem is `thm:thm1`, `fig:river` on a figure stays
 `fig:river`. Every reference to the label and every link to it (`#eq:newton`) follow.
 The renaming is made once the whole document is mapped, since a reference may stand
@@ -1272,6 +1273,16 @@ holds LaTeX's conventions as Pandoc's LaTeX reader hands them over (Pandoc 3.10)
 they are the forms the LaTeX export writes: an equation environment with its `\label`,
 `\ref` after the word Enscribe prints, LaTeX's own theorem environments, ids unchanged.
 
+**What a thing is, not how LaTeX set it.** LaTeX mixes the two: a theorem environment
+says that a statement is a theorem, and `\vspace`, `\centering`, `\noindent`, a
+figure's `[h]` placement or a column's `lrc` say how LaTeX is to set it on the page.
+Enscribe does not mix them (`DESIGN.md`: the vocabulary holds what a document is; how
+it is displayed is the display ladder's and the themes'). So the import carries what each thing is, and leaves
+how LaTeX was told to set it. A typesetting command that is left is still reported,
+as every loss is: by the row that takes its node (a figure's placement, a table's
+alignment), or, for a command Pandoc skips before its tree, by Pandoc's log (#647, the
+slice after this one: until it is built, such a command vanishes with no line).
+
 - **The document.** An article numbers its sections: the row keyed by the document,
   `Pandoc`, sets `number-sections` in the document's `<config>`.
 - **Displays.** LaTeX numbers a display by its environment. A display with no
@@ -1292,9 +1303,9 @@ they are the forms the LaTeX export writes: an equation environment with its `\l
   reference attributes as lost.
 - **Theorems and proofs.** Pandoc gives a theorem environment as a block whose class is
   the environment's name and whose id is its label, and prints its name, number and
-  title at its head. A row for each name (amsthm's `theorem`, `lemma`, `corollary`,
-  `proposition`, `definition`, `example`, `remark`, and the short names authors use,
-  `thm`, `lem`, …) makes the element: the label its id, the title its `name`; what
+  title at its head (in bold, or in italics in amsthm's remark style). A row for each
+  environment name a document uses (the acceptance input's: `theorem`, `lemma`,
+  `definition`, `proof`) makes the element: the label its id, the title its `name`; what
   Pandoc printed is taken in, and the italics Pandoc gives a statement in amsthm's plain
   style. `proof` is `<proof>`, its title its `name`, and Pandoc's closing box taken in;
   a title holding a reference keeps its words, and says so. An environment of a name no

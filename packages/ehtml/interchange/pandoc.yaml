@@ -907,6 +907,19 @@ import:
     disposition: maps
     to: display-math[environment]
     note: The environment's name is the display's word and its body the display's content (#543), so the mathematics engine is given the form that prints no number of its own and the display has one number, Enscribe's. A Markdown display and an environment that Pandoc's LaTeX reader keeps inside the mathematics are read alike. A word Enscribe has no entry for (`aligned`) stays in the TeX. The word is written without its star, since whether a display is numbered is each format's convention (LaTeX's star, Quarto's label), and a star that is not LaTeX's numbering star (`pmatrix*`) is no word.
+  - id: math-display-multline
+    from: Math[type=DisplayMath]
+    variant: holding one `multline` environment, which the mathematics engine cannot draw
+    example: |-
+      $$\begin{multline}
+      a = b \\
+      + c
+      \end{multline}$$
+    disposition: degrades
+    to: display-math[environment=gather]
+    message: A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.
+    limit: language
+    note: Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.
   - id: link
     from: Link
     example: A [probe link](https://example.org "A title") here.
@@ -920,12 +933,13 @@ import:
     to: a
   - id: link-attributes
     from: Link
-    variant: with classes (an autolink's own excepted) or key-value attributes
+    variant: with classes (an autolink's own excepted) or key-value attributes (a cross-reference's own, `reference-type` and `reference`, excepted)
     example: A [probe link](https://example.org){.external} here.
     disposition: degrades
     to: a
     message: A link's classes and key-value attributes are not kept.
     limit: language
+    note: Pandoc gives a cross-reference (LaTeX's `\ref` and its kin) its kind and its label as two attributes of its own, which the LaTeX table reads; they are not counted here, as an autolink's own classes are not. Read by this table alone (`--from latex`), such a link keeps Pandoc's words, and its kind is not reported.
   - id: link-image
     from: Link
     variant: holding an image

@@ -1,6 +1,6 @@
 {
  "pandoc": "3.10",
- "from": "latex",
+ "from": "latex-auto_identifiers",
  "source-sha256": "bdef0336f8ad91a2c934c5cc84f09675a69c5748951436f6995f81edc38633e7",
  "tree": {
   "pandoc-api-version": [
@@ -16,7 +16,7 @@
     "c": [
      1,
      [
-      "gamma-part",
+      "",
       [],
       []
      ],
@@ -40,7 +40,7 @@
     "c": [
      2,
      [
-      "delta-chapter",
+      "",
       [],
       []
      ],
@@ -80,7 +80,7 @@
     "c": [
      3,
      [
-      "echo-section",
+      "",
       [],
       []
      ],
@@ -120,7 +120,7 @@
     "c": [
      7,
      [
-      "foxtrot-detail",
+      "",
       [],
       []
      ],
