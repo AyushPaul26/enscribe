@@ -165,8 +165,8 @@ export function run_tests() {
     assert.ok(missing.err.includes('input file not found'), 'helpful message for missing input');
 
     // R Markdown is read as Quarto is, by the Quarto table and its reader (#187, slice 4).
-    assert.equal(detectFormat('note.Rmd'), 'markdown-smart', '.Rmd is read with the Quarto table\'s reader');
-    assert.equal(detectFormat('note.rmd'), 'markdown-smart', '.rmd is read with the Quarto table\'s reader');
+    assert.equal(detectFormat('note.Rmd'), 'quarto.lua-smart', '.Rmd is read with the Quarto table\'s reader');
+    assert.equal(detectFormat('note.rmd'), 'quarto.lua-smart', '.rmd is read with the Quarto table\'s reader');
 
     if (hasPandoc()) {
       const html = invoke(['import', TEX_FIXTURE]);

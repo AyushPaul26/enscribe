@@ -93,6 +93,21 @@ as pipe content. `notes/specs/shape-tokens.md` defines it beside the `contains`
 tokens, which record what an element *holds*. `test/data.test.js` holds every
 `inline-formatting` element to declaring it.
 
+### The prefix of an element's id (the `id_prefix` field)
+
+An element that a cross-reference can reach declares `id_prefix`: the prefix an id of
+it is written with (`eqn` for `display-math`, `fig` for `fig`, `sec` for each section
+kind, `thm` for `theorem`). `<ref>` resolves by an id's prefix, and the prefix picks the
+word it prints (`ref.md`), so an author labels a display `#eqn:newton`. This field is
+the one statement of which prefix goes with which element: a converter that has to give
+an element an id the engine resolves (an importer renaming a format's labels,
+`notes/specs/interchange.md`, "`labels: target`") reads it here. Elements that share a
+counter with another kind share its prefix (`svg`, a diagram and a frame are figures:
+`fig`). The words are the engine's (`DEFAULT_PREFIXES`, in
+`packages/enscribe/src/core/ref-prefixes.js`); the engine's tests hold every value of
+this field to a key of that dictionary, every key to some element's field, and every
+element the engine numbers to having the field.
+
 ### Container elements
 
 Three distinct top-level containers, each with front/body/back regions (for articles and books). Following BITS (the JATS sibling for books) precedent, distinct elements are used for distinct structural roles rather than collapsing them under attribute disambiguation.

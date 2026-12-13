@@ -1,6 +1,7 @@
 ---
 semantic_role: figure
 category: frameables
+id_prefix: fig
 semantic_family: exhibit
 html_output:
   element: fig

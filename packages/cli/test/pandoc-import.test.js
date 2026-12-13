@@ -11,7 +11,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, IMPORTER_CASES, bibliographyPaths } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, IMPORTER_CASES, bibliographyPaths, renameLabelsByTarget } from '../src/pandoc-import.js';
+import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
@@ -53,7 +54,7 @@ export function run_tests() {
     assert.equal(detectFormat('paper.tex'), 'latex');
     // A .qmd is read by the Quarto table, with its reader (notes/specs/interchange.md, "Which table
     // reads a file"; ruled on #187, 2026-12-10: quotes and dashes as typed).
-    assert.equal(detectFormat('slides.qmd'), 'markdown-smart');
+    assert.equal(detectFormat('slides.qmd'), 'quarto.lua-smart');
     assert.equal(detectFormat('slides.qmd'), INTERCHANGE.quarto.reader, 'the reader is the Quarto table\'s own');
     assert.equal(tableFor('slides.qmd'), 'quarto');
     assert.equal(tableFor('notes.md'), 'pandoc', 'a plain Markdown file is read by the table of Pandoc\'s tree');
@@ -78,6 +79,103 @@ export function run_tests() {
     assert.equal(tagged(tree, 'section').length, 1, 'the Quarto table takes the rows it inherits');
     assert.throws(() => convertPandoc({ meta: {}, blocks: [] }, { table: 'nowhere' }), /nowhere/, 'a table no file declares is refused');
     console.log('PASS: pandoc-import — every table that reads Pandoc\'s tree is loaded, with its cases');
+  }
+
+  // ── what a row's `to` says is written (notes/specs/interchange.md, "Selectors"): a class it names is
+  //    set on the element. Run on a table changed in memory (the loaded tables may be given as `tables`),
+  //    since no row of a committed table names a class in its `to` yet.
+  {
+    const altered = structuredClone(INTERCHANGE);
+    const row = altered.pandoc.import.find((r) => r.id === 'code-language');
+    row.to = 'code.probe[language]';
+    row.selectors.to.classes = ['probe'];
+    const tables = loadPandocTables(altered, IMPORTER_CASES);
+    const code = { t: 'Code', c: [['', ['python'], []], 'x = 1'] };
+    const [tag] = tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [code] }] }, { tables }), 'code');
+    assert.deepEqual(tag?.classes, ['probe'], 'a class a row\'s `to` names is set on the element it makes');
+    assert.equal(tag?.positional?.[0] ?? tag?.kwargs?.language, 'python', 'and the row\'s other tests still give their values');
+    const [plain] = tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [code] }] }), 'code');
+    assert.deepEqual(plain?.classes, [], 'the committed table names no class, and sets none');
+    console.log('PASS: pandoc-import — a class a row\'s `to` names is set on the element');
+  }
+
+  // ── a presence test in a row's `to` takes the value from the node (interchange.md, "Selectors"): an
+  //    attribute the mapper reads no other way is the node's own key-value attribute of that name, on a
+  //    kind of node that carries attributes. Run on a table changed in memory, as above.
+  {
+    const altered = structuredClone(INTERCHANGE);
+    const code = altered.pandoc.import.find((r) => r.id === 'code-language');
+    code.to = 'code[language][probe-key]';
+    code.selectors.to.attrs.push({ name: 'probe-key', op: 'present' });
+    const emph = altered.pandoc.import.find((r) => r.id === 'emph');
+    emph.to = 'i[probe-key]';
+    emph.selectors.to.attrs.push({ name: 'probe-key', op: 'present' });
+    const tables = loadPandocTables(altered, IMPORTER_CASES);
+    const run = (inline) => convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [inline] }] }, { tables, onDropped: () => {} });
+    const [given] = tagged(run({ t: 'Code', c: [['', ['python'], [['probe-key', 'v']]], 'x = 1'] }), 'code');
+    assert.equal(given?.kwargs?.['probe-key'], 'v', 'a presence test takes the node\'s own attribute of that name');
+    const [absent] = tagged(run({ t: 'Code', c: [['', ['python'], []], 'x = 1'] }), 'code');
+    assert.equal(absent?.kwargs?.['probe-key'], undefined, 'a node without the attribute gives none');
+    const [i] = tagged(run({ t: 'Emph', c: [S('word')] }), 'i');
+    assert.ok(i && i.kwargs?.['probe-key'] === undefined, 'a kind of node that carries no attributes gives none, and is mapped');
+    console.log('PASS: pandoc-import — a presence test in a row\'s `to` takes the node\'s own attribute');
+  }
+
+  // ── a code block keeps its classes: its first class is its language, and `<code-block>` has classes
+  //    (packages/ehtml/elements/code-block.md), so the others are kept on the tag. A block with only a
+  //    language, and no id, is the Markdown fence it was.
+  {
+    const block = (classes, id = '') => convertPandoc({ meta: {}, blocks: [{ t: 'CodeBlock', c: [[id, classes, []], 'x = 1'] }] });
+    const [tag] = tagged(block(['python', 'numberLines', 'probe']), 'code-block');
+    assert.equal(tag?.positional?.[0], 'python', 'the first class is the language');
+    assert.deepEqual(tag?.classes, ['numberLines', 'probe'], 'the other classes are kept');
+    const fence = block(['python']).children[0];
+    assert.equal(fence.type, 'code', 'a code block with only a language is a Markdown fence');
+    assert.equal(fence.lang, 'python');
+    const [withId] = tagged(block(['python'], 'listing-one'), 'code-block');
+    assert.ok(withId?.id === 'listing-one' && withId.classes.length === 0, 'an id still makes the tag, with no class');
+    console.log('PASS: pandoc-import — a code block keeps its classes');
+  }
+
+  // ── the row code-block-attributes: a code block's key-value attributes are not kept, except one a
+  //    row it meets keeps (the Quarto table's `cell` keeps `options`), and the row says so, once, in
+  //    its words. Its classes are kept (above). An attribute from another format whose name an Enscribe
+  //    attribute has (`src`, which reads a stored dataset) is not that attribute (the review, finding 5).
+  {
+    const row = INTERCHANGE.pandoc.import.find((r) => r.id === 'code-block-attributes');
+    const reports = [];
+    const tree = convertPandoc({ meta: {}, blocks: [{ t: 'CodeBlock', c: [['', ['python', 'numberLines'], [['key', 'value'], ['src', '@snippet']]], 'x = 1'] }] },
+      { onDropped: (m) => reports.push(String(m)) });
+    const [tag] = tagged(tree, 'code-block');
+    assert.deepEqual(tag?.kwargs, {}, 'no key-value attribute is kept, `src` included');
+    assert.deepEqual(tag?.classes, ['numberLines'], 'its classes are kept');
+    assert.deepEqual(reports, [row.message], 'the loss is reported once, in the row\'s words');
+    const quiet = [];
+    convertPandoc({ meta: {}, blocks: [{ t: 'CodeBlock', c: [['', ['python', 'numberLines'], []], 'x = 1'] }] }, { onDropped: (m) => quiet.push(String(m)) });
+    assert.deepEqual(quiet, [], 'a code block with classes and no attribute reports nothing');
+    console.log('PASS: pandoc-import — a code block keeps its classes, and no key-value attribute a row does not keep, and says so');
+  }
+
+  // ── `options`: a code cell's label and options, as its header wrote them, kept on `<code-block>`
+  //    (code-block.md) by the Quarto table's `cell`, so that an export can write the cell back. The gate
+  //    keeps it; the page does not show it; the run says only that the cell was not run. Read by the
+  //    table of Pandoc's tree, which has no `cell`, it is not kept, and that is reported.
+  {
+    const cell = INTERCHANGE.quarto.import.find((r) => r.id === 'cell');
+    const lost = INTERCHANGE.pandoc.import.find((r) => r.id === 'code-block-attributes');
+    const ast = { meta: {}, blocks: [{ t: 'CodeBlock', c: [['', ['r', 'cell'], [['options', 'setup, echo=FALSE']]], 'x <- 1'] }] };
+    const reports = [];
+    const [tag] = tagged(convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: (m) => reports.push(String(m)) }), 'code-block');
+    assert.equal(tag?.kwargs?.options, 'setup, echo=FALSE', 'the header\'s options are kept on the tag');
+    assert.deepEqual(reports, [cell.message], 'the run says only that the cell was not run');
+    const file = renderArticleTreeFile(convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: () => {} }));
+    assert.deepEqual(file.messages.map((m) => m.ruleId).filter((r) => /unknown|dropped/.test(String(r))), [], 'the gate keeps them');
+    assert.ok(!String(file).includes('echo=FALSE') && String(file).includes('class="language-r cell"'), 'the page shows the code, not the options');
+    const elsewhere = [];
+    const [plain] = tagged(convertPandoc(structuredClone(ast), { onDropped: (m) => elsewhere.push(String(m)) }), 'code-block');
+    assert.ok(plain && plain.kwargs.options === undefined, 'the table of Pandoc\'s tree does not keep them');
+    assert.deepEqual(elsewhere, [lost.message], 'and says so');
+    console.log('PASS: pandoc-import — a code cell\'s `options` are kept by the Quarto table, not shown, and lost and reported elsewhere');
   }
 
   // ── Quarto's labels and references (notes/specs/interchange.md, "`labels`", "The Quarto table") ──
@@ -141,7 +239,8 @@ export function run_tests() {
 
   // ── Quarto's label written as words after display mathematics, `{#eq-…}` ("What a row takes in",
   //    "The Quarto table", notes/specs/interchange.md). A labelled equation alone in its paragraph meets two
-  //    rows that agree (it stands alone; its label is its id), and takes both.
+  //    rows with a case (it stands alone; its label is its id), and takes both: they add to `math-display`,
+  //    their base ("How rows combine on one node"), which decides.
   {
     const M = (tex) => ({ t: 'Math', c: [{ t: 'DisplayMath' }, tex] });
     const ast = { meta: {}, blocks: [
@@ -154,7 +253,7 @@ export function run_tests() {
     const taken = [];
     const tree = convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: (m) => said.push(m),
       onTaken: (n, t) => { if (n.t === 'Math') taken.push([t.deciding, ...t.also, ...t.adding].map((r) => r.id).sort()); } });
-    assert.deepEqual(taken[0], ['math-display-alone', 'math-display-label'], `a labelled equation alone in its paragraph takes both rows that agree: ${JSON.stringify(taken)}`);
+    assert.deepEqual(taken[0], ['math-display', 'math-display-alone', 'math-display-label'], `a labelled equation alone in its paragraph takes both its rows, and their base: ${JSON.stringify(taken)}`);
     const maths = tagged(tree, 'display-math');
     assert.deepEqual(maths.map((m) => m.id ?? null), ['eqn:one', 'eqn:mid', null, null], `an equation's label is its id, renamed; Quarto reads only {#eq-…} with only spaces before it: ${JSON.stringify(maths.map((m) => m.id))}`);
     const blocks = tree.children.filter((c) => c.tagname !== 'config');
@@ -358,6 +457,97 @@ export function run_tests() {
     assert.ok(/colspan="2"/.test(tbls[1].content), 'complex table keeps colspan');
     assert.equal(errorNodes(tree).length, 0, 'no error nodes');
     console.log('PASS: pandoc table conversion (CSV / raw HTML)');
+  }
+
+  // ── A display that is one whole environment (interchange.md, "The table of Pandoc's tree"; #543) ──
+  // Pandoc 3.10's LaTeX reader keeps a numbered equation's environment inside the mathematics; the display
+  // takes the environment's word and its body, so the page shows one number, Enscribe's, not KaTeX's too.
+  {
+    const para = (...inl) => ({ t: 'Para', c: inl });
+    const math = (tex) => ({ t: 'Math', c: [{ t: 'DisplayMath' }, tex] });
+    const ast = { 'pandoc-api-version': [1, 23, 1, 2], meta: {}, blocks: [
+      para(math('\\begin{equation}\na = b\n\\end{equation}')),
+      para(math('\\begin{align}\nc &= d \\\\\ne &= f\n\\end{align}')),
+      para(math('\\begin{equation*}\ng = h\n\\end{equation*}')),
+      para(math('\\begin{aligned} i &= j \\end{aligned}')),
+      para(math('\\begin{pmatrix*}[r] 1 & -2 \\end{pmatrix*}')),
+    ] };
+    const tree = convertPandoc(ast, { onDropped: () => {} });
+    const [eq, al, star, aligned, mstar] = tree.children;
+    assert.deepEqual([eq.tagname, eq.positional, eq.content.trim()], ['display-math', ['equation'], 'a = b'], 'an equation environment is the display with its word, its body the content');
+    assert.deepEqual([al.positional, al.content.includes('\\begin')], [['align'], false], 'an align environment is the display with the word align');
+    // Whether a display is numbered is each format's convention (LaTeX by environment, Quarto by label), so the
+    // word is written without its star; a star that is not LaTeX's numbering star (mathtools') is no word.
+    assert.deepEqual(star.positional, ['equation'], 'a starred environment takes its word without the star');
+    assert.ok(mstar.content.includes('\\begin{pmatrix*}') && mstar.positional.length === 0, 'a mathtools star (pmatrix*) is no word: the TeX stays as written');
+    assert.ok(aligned.content.includes('\\begin{aligned}') && aligned.positional.length === 0, 'a word Enscribe has no entry for (aligned) stays in the TeX');
+    const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' }));
+    const numbers = [...html.matchAll(/<equation-number>([^<]*)<\/equation-number>/g)].map((m) => m[1]);
+    assert.deepEqual(numbers, ['(1)', '(2)', '(3)', '(4)', '(5)'], `one number each, Enscribe's, by the document's setting as before: ${JSON.stringify(numbers)}`);
+    assert.ok(!/class="tag"/.test(html), 'and the mathematics engine prints no number of its own');
+    const emd = writeImported(structuredClone(tree), new VFile({ path: 'x.emd' }), null);
+    assert.ok(/<\$\$ align \|/.test(emd) && !/-numbered/.test(emd), `the .emd writes the word, and no flag of numbering: ${emd}`);
+    // A labelled Quarto display holding a starred environment: Quarto numbers a labelled equation, so it keeps its
+    // label as its id and its number, and a reference to it its word and number.
+    const q = convertPandoc({ meta: {}, blocks: [
+      para(math('\\begin{gather*} m = n \\end{gather*}'), { t: 'Space' }, { t: 'Str', c: '{#eq-star}' }),
+      para({ t: 'Str', c: 'See' }, { t: 'Space' }, { t: 'Cite', c: [[{ citationId: 'eq-star', citationPrefix: [], citationSuffix: [], citationMode: { t: 'AuthorInText' }, citationNoteNum: 0, citationHash: 0 }], [{ t: 'Str', c: '@eq-star' }]] }),
+    ] }, { table: 'quarto', onDropped: () => {} });
+    const qmath = q.children.find((c) => c.tagname === 'display-math');
+    assert.ok(qmath.id === 'eqn:star' && qmath.positional[0] === 'gather' && qmath.booleans?.numbered !== false, `the labelled starred display keeps its id and is not unnumbered: ${JSON.stringify({ id: qmath.id, positional: qmath.positional, booleans: qmath.booleans })}`);
+    const qhtml = String(renderArticleTreeFile(structuredClone(q), { assetsDir: '.' }));
+    assert.ok(/class="ref"[^>]*>Equation 1</.test(qhtml), `and a reference to it prints its word and number: ${(qhtml.match(/class="ref"[^>]*>[^<]*</) ?? [''])[0]}`);
+    console.log('PASS: pandoc-import — a display that is one whole environment takes its word; one number each, none from the mathematics engine');
+  }
+
+  // ── `labels: target` (notes/specs/interchange.md, "`labels: target`"): a label renamed by the element it names ──
+  {
+    const ref = (target, kwargs = {}) => ({ ...makeTag('ref', [], { kwargs }), atRefs: [target], content: null });
+    const tree = { type: 'root', children: [
+      makeTag('section', [{ type: 'text', value: 'Intro' }], { id: 'intro' }),
+      makeOpaqueTag('display-math', 'a = b', { contentHandler: 'math-display', id: 'eq:newton' }),
+      makeOpaqueTag('display-math', 'c = d', { contentHandler: 'math-display', id: 'eqn:newton' }),
+      makeTag('theorem', [{ type: 'text', value: 'True.' }], { id: 'thm1' }),
+      makeTag('fig', [], { id: 'fig:river', kwargs: { src: 'r.png' } }),
+      makeTag('p', [{ type: 'text', value: 'Kept.' }], { id: 'note-a' }),
+      { type: 'paragraph', children: [
+        ref('eq:newton', { format: 'number' }), ref('thm1'), ref('intro'), ref('nowhere'),
+        makeTag('a', [{ type: 'text', value: 'the theorem' }], { kwargs: { href: '#thm1' } }),
+        makeTag('a', [{ type: 'text', value: 'elsewhere' }], { kwargs: { href: 'https://example.org/#thm1' } }),
+      ] },
+    ] };
+    const reports = [];
+    renameLabelsByTarget(tree, (m) => reports.push(m));
+    const [sec, eq1, eq2, thm, fig, p, para] = tree.children;
+    assert.equal(sec.id, 'sec:intro', 'a section labelled with no colon takes its element\'s prefix');
+    assert.equal(eq1.id, 'eqn:newton', 'a display labelled eq:… takes eqn:, the label after its first colon kept');
+    assert.equal(eq2.id, 'eqn:eqn:newton', 'a label that would become an id already given keeps its whole label after the prefix');
+    assert.equal(reports.length, 1, 'the collision is reported, once');
+    assert.ok(reports[0].includes('eqn:newton') && reports[0].includes('eq:newton'), `the report names both labels: ${reports[0]}`);
+    assert.equal(thm.id, 'thm:thm1', 'a theorem labelled thm1 is thm:thm1');
+    assert.equal(fig.id, 'fig:river', 'a label already in its element\'s form stays as it is');
+    assert.equal(p.id, 'note-a', 'an element with no prefix keeps its id');
+    const [r1, r2, r3, r4, a1, a2] = para.children;
+    assert.deepEqual([r1.atRefs, r2.atRefs, r3.atRefs, r4.atRefs], [['eqn:newton'], ['thm:thm1'], ['sec:intro'], ['nowhere']],
+      'each reference follows its label; one to a label no element has is left as written');
+    assert.equal(r1.kwargs.format, 'number', 'a reference keeps its own attributes');
+    assert.equal(a1.kwargs.href, '#thm:thm1', 'a link to a label follows it');
+    assert.equal(a2.kwargs.href, 'https://example.org/#thm1', 'a link elsewhere is not a link to a label');
+    // A fallback that is itself taken: `w:q:x` is eqn:q:x, `p:x` is eqn:x, so `q:x` can be neither, and
+    // takes a free id; each reference reaches its own label's element.
+    const three = { type: 'root', children: [
+      makeOpaqueTag('display-math', 'a', { contentHandler: 'math-display', id: 'w:q:x' }),
+      makeOpaqueTag('display-math', 'b', { contentHandler: 'math-display', id: 'p:x' }),
+      makeOpaqueTag('display-math', 'c', { contentHandler: 'math-display', id: 'q:x' }),
+      { type: 'paragraph', children: [ref('w:q:x'), ref('p:x'), ref('q:x')] },
+    ] };
+    const said = [];
+    renameLabelsByTarget(three, (m) => said.push(m));
+    const ids = three.children.slice(0, 3).map((n) => n.id);
+    assert.equal(new Set(ids).size, 3, `three labels give three ids: ${JSON.stringify(ids)}`);
+    assert.deepEqual(three.children[3].children.map((r) => r.atRefs[0]), ids, 'each reference reaches its own label\'s element');
+    assert.ok(said.length === 1 && said[0].includes(ids[2]), `the line names the id given: ${JSON.stringify({ said, ids })}`);
+    console.log('PASS: pandoc-import — labels: target renames each label by the element it names, references and links follow, a collision is reported');
   }
 
   console.log('All pandoc-import tests passed.');

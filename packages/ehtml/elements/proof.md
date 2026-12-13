@@ -1,6 +1,7 @@
 ---
 semantic_role: proof
 category: theorem-family
+id_prefix: prf
 semantic_family: formal-statements
 html_output:
   element: proof

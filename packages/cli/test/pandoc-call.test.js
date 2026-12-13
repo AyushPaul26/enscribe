@@ -42,6 +42,7 @@ import { fileURLToPath } from 'node:url';
 import { delimiter, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { run } from '../src/cli.js';
 import * as pandocImport from '../src/pandoc-import.js';
 
@@ -382,6 +383,22 @@ export function run_tests() {
     try { return invoke(argv); } finally { process.env.PATH = saved; }
   };
   const warningsOf = (r) => r.lines.filter((l) => /^\s*warning\s/.test(l));
+
+  // Every stand-in is executable in git's index, not only on disk: a checkout makes a file executable from
+  // the index, and a repository with core.fileMode off records a new file as 100644 whatever the disk says,
+  // so a stand-in that runs here would not run in a clean checkout. Every stand-in on disk is in the index.
+  check('every stand-in Pandoc is executable in git\'s index (a clean checkout can start it)', false, () => {
+    const dir = join(INPUTS, 'stand-in');
+    const git = spawnSync('git', ['ls-files', '-s', '--', '.'], { cwd: dir, encoding: 'utf8' });
+    assert.ok(git.status === 0, `git ls-files must run here, to read the stand-ins' modes in the index: ${git.error?.message ?? git.stderr}`);
+    const indexed = new Map(git.stdout.split('\n').filter(Boolean).map((l) => { const [meta, path] = l.split('\t'); return [path, meta.split(' ')[0]]; }));
+    const onDisk = readdirSync(dir).map((d) => `${d}/pandoc`).filter((f) => existsSync(join(dir, f)));
+    assert.ok(onDisk.length > 0, 'there are stand-ins');
+    for (const f of onDisk) {
+      assert.ok(indexed.has(f), `the stand-in ${f} is not in git's index`);
+      assert.equal(indexed.get(f), '100755', `the stand-in ${f} is ${indexed.get(f)} in git's index, not executable: git update-index --chmod=+x it`);
+    }
+  });
   if (process.platform === 'win32') skipped++;
   else check('a line a kill cut in the middle is not reported (a stand-in Pandoc)', false, () => {
     const input = join(INPUTS, 'include', 'main.tex');
@@ -396,6 +413,35 @@ export function run_tests() {
     assert.equal(finished.code, 0, `exits 0:\n${finished.err}`);
     const fw = warningsOf(finished);
     assert.ok(fw.length === 1 && /part\.tex at doc\.tex line 4 column 1/.test(fw[0]) && !/Could not lo\b/.test(fw[0]), `only the whole warning:\n${fw.join('\n')}`);
+  });
+
+  // The Pandoc it needs (interchange.md, "The Pandoc it needs"): one minimum for every format, import and
+  // export, read through the one place before the first read or write; an older Pandoc stops the run
+  // with one line, and nothing is read or written.
+  assert.equal(pandocImport.PANDOC_MINIMUM, '3.10', 'the project needs Pandoc 3.10');
+  assert.ok(pandocImport.olderPandoc('3.6.3', '3.10') && pandocImport.olderPandoc('3.9.0.1', '3.10')
+    && !pandocImport.olderPandoc('3.10', '3.10') && !pandocImport.olderPandoc('3.10.1', '3.10') && !pandocImport.olderPandoc('4.0', '3.10'),
+    'versions compare part by part, as numbers (3.9.0.1 is older than 3.10, and 3.10.1 is not)');
+  if (process.platform === 'win32') skipped++;
+  else check('an older Pandoc stops an import and an export with one line (a stand-in Pandoc 3.6.3)', false, () => {
+    const line = 'enscribe: Pandoc 3.6.3 was found; Enscribe needs Pandoc 3.10 or later. Install it from https://pandoc.org/installing.html';
+    const input = join(INPUTS, 'include', 'main.tex');
+    const read = withStandIn('old', ['import', input, '--emd']);
+    assert.equal(read.code, 1, `an import exits 1:\n${read.err}`);
+    assert.deepEqual(read.lines, [line], `and says one line:\n${read.err}`);
+    assert.equal(read.out, '', 'and writes nothing');
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-old-pandoc-'));
+    try {
+      const emd = join(dir, 'a.emd');
+      // A document whose export loses something: the line comes before anything is mapped or reported.
+      writeFileSync(emd, 'Alpha <kbd | Ctrl> bravo <abbr title="as soon as possible" | ASAP>.\n');
+      const write = withStandIn('old', ['export', emd, '--to', 'latex']);
+      assert.equal(write.code, 1, `an export exits 1:\n${write.err}`);
+      assert.deepEqual(write.lines, [line], `and says the same one line, and nothing before it:\n${write.err}`);
+      assert.equal(write.out, '', 'and writes nothing');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   check('a warning of several lines stays one message, on a run that failed as on one that finished', true, () => {

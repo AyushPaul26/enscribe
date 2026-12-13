@@ -1,0 +1,46 @@
+Words before.
+
+```{r}
+x <- c(1, 2, 3)
+mean(x)
+```
+
+```{python}
+#| label: fig-wave
+#| echo: false
+counts = [3, 1, 4]
+
+# Totals for each site
+*head, tail = counts
+note = """
+$a + b$ stays as typed
+"""
+```
+
+```{r setup, echo=FALSE}
+library(stats)
+```
+
+```{r, include=FALSE}
+y <- 2
+```
+
+````{python}
+md = """
+```
+not a fence of the document
+```
+"""
+````
+
+1. A step:
+
+   ```{r}
+   z <- 3
+   ```
+
+``` {R}
+w <- 4
+```
+
+Words after.

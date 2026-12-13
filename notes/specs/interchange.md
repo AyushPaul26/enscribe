@@ -62,7 +62,7 @@ states them in a table of its own, which names this one with `extends: pandoc`.
 
 **Which table reads a file.** A file of a format with a table of its own is read by
 that table, with the reader the table names (`reader`, "A file"): a `.qmd` and an
-`.Rmd` by the Quarto table. Any other file is read by the table of Pandoc's tree, with
+`.Rmd` by the Quarto table, a `.tex` and a `.latex` by the LaTeX table. Any other file is read by the table of Pandoc's tree, with
 the reader its extension names (`EXT_TO_FORMAT`, beside the call to Pandoc). A reader
 given by hand (`--from`) is read by the table of Pandoc's tree: the author has chosen
 how the file is read.
@@ -322,7 +322,8 @@ drop is never console-only:
   line holding only the mark, so a paragraph, as for any tag that sits in a line.
   The author sees it on opening the file and deletes it once the loss is dealt
   with. It stands for raw content written for another format (a raw block or a
-  raw inline), a node of a kind no row names (a block or an inline), and, from
+  raw inline), a node of a kind no row names (a block or an inline), a node that meets
+  two rows the rule cannot tell apart ("A tie at run time"), and, from
   the JATS importer, an
   unresolvable or circular footnote body, an empty `table-wrap`, an unknown JATS
   block. Degrades that keep the content
@@ -578,13 +579,17 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
 - **Rank.** A row with a `variant` ranks above every row without one. Between two rows
   that both have a variant, or both have none, the one whose `from` tests more classes
   and attributes (each `.class` and each `[…]` counts one) ranks higher.
-- **Adding and deciding.** A row *adds* when its `to` names the element its kind's
-  main row names, with every test of a value (`[attr=value]`, `.class`) of the main
-  row's `to`, and perhaps more (`section[numbered=false]` against `section`). A
-  presence test (`code[language]`, `fig[width]`) is not compared: it says that the
-  value is the node's, where the node has one. Every other row *decides*: it names
-  another element, or another value, or `text`, or nothing (a `none` row). The main
-  row decides.
+- **Adding and deciding.** A row *adds* when its `to` names the element its *base*
+  names, with every test of a value (`[attr=value]`, `.class`) of the base's `to`, and
+  perhaps more (`section[numbered=false]` against `section`). A row's base is its
+  kind's main row, except that a row with a case whose own `from` has a row with no
+  case, and that row decides, has that row as its base: `math-display-alone` (a display
+  alone in its paragraph) is compared with `math-display` (`Math[type=DisplayMath]`, a
+  display), not with `Math`'s main row (inline mathematics), so a display's other rows
+  (its environment, its label, its numbering) add to it and combine. A presence test
+  (`code[language]`, `fig[width]`) is not compared: it says that the value is the
+  node's, where the node has one. Every other row *decides*: it names another element,
+  or another value, or `text`, or nothing (a `none` row). The main row decides.
 - **The node takes** the deciding rows of highest rank it meets, and every adding row
   it meets. When it meets several deciding rows of that rank, it takes all of them: the
   loader lets two such rows stand together only when they *agree*, that is, when they do
@@ -623,9 +628,21 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
   case cannot be shown to exclude another, so two variants of one kind that decide
   differently must have `from` selectors that exclude each other, whatever their ranks.
-  Classes never exclude each other: a node can carry both. So which rows a node takes
-  never depends on the order of the rows: two deciding rows of one rank that it can meet
-  together either agree, and are taken together, or are refused here.
+  Classes cannot be shown to exclude each other, since a node can carry both. Two
+  deciding rows with no case whose `from` each tests one class and nothing else, a
+  different one (`Div.theorem`, `Div.lemma`), still do not tie at load: a reader that
+  gives such a block one class (Pandoc's LaTeX reader gives a theorem's block the name
+  of its environment) makes no node that meets both.
+- **A tie at run time.** A node that does carry both such classes meets two rows of one
+  rank that disagree. It takes neither: its kind's main row maps it, and a loss mark at
+  its place and a line in the run say what happened in the document, for an author:
+  the block is marked as both of two kinds (its two classes, named), Enscribe cannot
+  tell which it is, and it is imported as plain content. The two rows' ids follow in
+  brackets, for whoever debugs; the export's line says the same of what it writes. No
+  other pair of rows is left to run time,
+  so which rows a node takes never depends on the order of the rows: two deciding rows
+  of one rank that it can meet together agree, and are taken together, or are told
+  apart at run time, or are refused here.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image, a table's cells and
@@ -654,6 +671,12 @@ and ranks higher), `header-unnumbered` (it adds `numbered=false`) and
 degrades). It takes the last three. The heading becomes a `<sub-section>` with
 `numbered=false`, and the lost attribute is reported once; `header`, outranked, is
 neither applied nor reported.
+
+**Not part of the rule.** A proposal on #187 would let two cases that decide
+differently stand when one piece of the converter's code decides between them (a raw
+TeX block holding `\appendix`, beside one holding an equation environment). The base
+above does not make it unnecessary: the base lets a case add to the element its own
+`from` decides, and that proposal is for cases that decide different elements.
 
 ### Choices
 
@@ -705,7 +728,7 @@ once. The rules:
 - `limit: reader` is allowed only in a file that extends another or is extended:
   a format with a direct converter (JATS) has no outside reader;
 - `reader` and `labels` are a file's own: only a file that extends another has them,
-  and neither is inherited.
+  and neither is inherited. `labels` is a map ("`labels`") or the word `target`.
 
 The converter loads the extending file's rows with those it inherits, and decides the
 cases of both: a case is named by a row of a table it loads, and every row with a
@@ -722,6 +745,8 @@ takes it after `-f`. It reads the format's files, and the examples of the file's
 rows in every frame that is read as Markdown ("The table of Pandoc's tree"). Without it,
 the format is read as the table it extends reads (Pandoc's Markdown for an example, the
 extension's reader for a file: `markdown` for a `.qmd`). The Quarto table reads with
+`quarto.lua-smart`: Enscribe's Quarto reader ("The Quarto reader"), which is Pandoc's
+Markdown reader after a pre-pass for cells and shortcodes, given the extensions of
 `markdown-smart` (ruled on #187, 2026-12-10): Pandoc does not turn quotation marks and
 dashes into its own nodes, which Enscribe's typography sets on the page as Quarto's
 does. It keeps the ids Pandoc gives headings the author wrote none for (the
@@ -764,6 +789,23 @@ prefix of the same side; and each of Enscribe's prefixes ends with `:`, the form
 Enscribe label (check 13). The guard holds each of Enscribe's prefixes to the
 prefixes a `<ref>` knows (`ref.md`), since the compiler does not read the engine.
 
+**`labels: target`.** A format whose labels say nothing of their kind (LaTeX's
+`\label{newton}`, `\label{eq:newton}`, `\label{thm1}`) names no map, but the word
+`target`: each label is renamed by the element it names. Its new id is that element's
+prefix (`id_prefix` in the element's entry, the one statement of which prefix an
+element's id takes, `packages/ehtml/SPEC.md`), a colon, and the label after its own
+first colon, or the whole label when it has none: `eq:newton` on a display is
+`eqn:newton`, `thm1` on a theorem is `thm:thm1`, `fig:river` on a figure stays
+`fig:river`. Every reference to the label and every link to it (`#eq:newton`) follow.
+The renaming is made once the whole document is mapped, since a reference may stand
+before its target. A label that names no element of the document (an `\item`'s, or a
+label written nowhere) is left as it stands, so a reference to it is Enscribe's
+missing-target mark. Two labels that would become one id are reported, and the second
+keeps its whole label after the prefix (`eqn:eqn:one` beside `eqn:one`), with a number
+after it when that id is given too (`eqn:q:x-2`); the report names the id given. It is not one
+to one, and need not be: writing the format, Enscribe's ids are written as labels as
+they stand, and read back as themselves.
+
 ### The table of Pandoc's tree
 
 `pandoc.yaml` has an import list and an export list, as the JATS table has. Its
@@ -784,6 +826,20 @@ are kept.
   node of that family whose kind has no row of its own: such a kind appears only when
   Pandoc is newer than the table. An entry of the metadata with no row of its own falls
   to the main `Meta` row.
+- **A display that is one whole environment.** A display whose TeX is one environment
+  Enscribe has a word for (`core/math-environments.js`, #543) is that display with the
+  word, and the environment's body is its content: `$$\begin{align} … \end{align}$$` in
+  Markdown, and an `equation` or `align` as Pandoc's LaTeX reader keeps it inside the
+  mathematics, become `<math align | … >`. The mathematics engine is then given the form
+  that prints no number of its own, so the display has one number, Enscribe's. The word
+  is written without its star: whether a display is numbered is each format's
+  convention (LaTeX numbers by environment, "The LaTeX table"; Quarto by label, "The
+  Quarto table"), not the word's. A star that is not LaTeX's numbering star (mathtools'
+  `pmatrix*`, which the environment table does not name) is no word, and the display's
+  TeX stays as written. A raw TeX block or inline
+  holding one such environment is read the same way (the rows `raw-*-math-*`). `multline`,
+  which the mathematics engine cannot draw, is written as `gather`, and that is reported
+  (ruled 2026-12-12, #188).
 - **Pandoc's text has no row.** `Str`, `Space` and `SoftBreak` are the words, as
   character data is in XML; the importer makes them text, one node for each run of
   text, as the parser does. They are named, with that reason, on a list in the guard,
@@ -800,14 +856,15 @@ are kept.
   itself, as JSON, read as it stands, for the two family rows, whose kinds no reader
   makes, and for a shape only a reader of another format makes (a short caption, which
   Pandoc's LaTeX reader gives); every other frame is read as Markdown, with the
-  `reader` of the file the row is in, where it names one (`markdown-smart`
+  `reader` of the file the row is in, where it names one (`quarto.lua-smart`
   for the Quarto table's rows). `cited` is the body
   of a document that names its bibliography (`probe.bib`, which the guard writes beside
   the example), for the citations' rows: a citation prints from its library. A `tree` frame is valid JSON with its
   example empty, so a `tree` example is a whole list of blocks.
 - **Pandoc makes each example's tree once,** through the one call to Pandoc, and the
   tree is stored beside the guard (`packages/cli/test/interchange-pandoc-trees.json`)
-  with the Pandoc that made it, the reader, and the hash of the framed example: the
+  with the Pandoc that made it, the reader, the hash of the framed example and, for a
+  reader the importer ships, the hash of the reader's file ("The call to Pandoc"): the
   read-back guard's stored trees, keyed by the table and the row (a row of an extending
   file is keyed by that file, so that its tree, read with that file's reader, is not a
   tree of the file it extends). `make-pandoc-trees.mjs` makes and
@@ -896,7 +953,7 @@ are kept.
 ### The Quarto table
 
 `quarto.yaml` extends the table of Pandoc's tree and reads with
-`markdown-smart` (`reader`). It holds Quarto's conventions, each as
+`quarto.lua-smart` (`reader`; "The Quarto reader"). It holds Quarto's conventions, each as
 Quarto's own filters find it in Pandoc's tree (Quarto 1.11.9); a `.qmd` and an `.Rmd`
 are read by it.
 
@@ -933,6 +990,136 @@ are read by it.
 - **Front matter.** `number-sections` and `toc` are the settings of the same name, with
   the author's value (`toc: false` is `toc=false`), in the document's `<config>`. A key
   with no row of its own is reported as the table of Pandoc's tree reports one.
+- **Code cells** (IX-Q2). A cell reaches the importer as a code block with the class
+  `cell` ("The Quarto reader") and becomes a listing: a `<code-block>` with its language,
+  the class `cell`, and its header's label and options as written in `options`; its `#|`
+  lines and its code are the block's text. So an export can write it back as the same
+  cell. Nothing runs: the run says once, with a count, that cells were kept as listings
+  and not run, so what they would print is not on the page, and the page carries no mark
+  for it (ruled on #187, 2026-12-12). A cell its author hid (`echo: false`,
+  `include=FALSE`) is shown like every cell, until running code is designed (ruled the
+  same day). The page shows the code, not `options`.
+- **Inline expressions.** Inline code whose text starts with `r` and a space or `#`
+  (knitr's form) or with a language of letters in braces and a space (`{python} `,
+  Quarto's) is an expression a knitr or Jupyter run would replace with its value. It is
+  kept as inline code, as typed, and the run says once, with a count, that it was not
+  run. Pandoc reads it as ordinary inline code, so the case is the importer's, which
+  reads the code's text.
+- **Shortcodes.** A shortcode reaches the importer as a span with the class `shortcode`
+  holding it as written ("The Quarto reader"). It is kept as written, as text, and the
+  run says once, with a count, that shortcodes are not expanded. Which shortcodes have
+  an Enscribe form (`include` read in place, `meta` and `var` as their values, `kbd` as
+  `<kbd>`) is for rows of their own.
+
+### The Quarto reader
+
+A Quarto or R Markdown file holds two text patterns that Pandoc's Markdown reader cannot
+read. A **code cell's opening fence** holds braces, a language and its options
+(` ```{r setup, echo=FALSE} `), which is not Pandoc's fence syntax: Pandoc reads the cell
+as inline code with its line breaks gone, or, at a blank line inside it, as words, a
+heading and a stray fence that pairs with the next cell's. A **shortcode**
+(`{{< meta title >}}`) is Quarto's, not Pandoc's. Quarto's own reader handles both in a
+pre-pass and then calls Pandoc's Markdown reader (`readqmd.lua` in Quarto 1.8.27, which
+Quarto gives Pandoc as its reader). Enscribe's Quarto reader does the same: a Pandoc
+custom reader the importer ships (`packages/cli/src/readers/quarto.lua`), which the
+Quarto table names (`reader: quarto.lua-smart`). It is the one statement of what a cell
+fence and a shortcode are; what each becomes is a row of the Quarto table.
+
+- **A cell** opens at a line of spaces, three or more backticks, spaces, then braces
+  holding a language of letters and, after a space or a comma, the cell's label and
+  options, with nothing after the braces but spaces. This is the rule Quarto's engines
+  use to find a cell (`breakQuartoMd`, Quarto 1.8.27). Quarto's fallback reader has a
+  narrower rule, which skips a header holding `=`; with no engine run, Quarto's own page
+  damages ` ```{r setup, echo=FALSE} ` as Pandoc does, so that rule would leave every R
+  Markdown cell with options broken. Not cells, as Quarto's engines read them: `{=html}`
+  (raw content, which Pandoc reads), `{.python}` (Pandoc's attributes), `{{python}}`
+  (Quarto's form for showing a cell as an example) and `{python3}` (a language is letters
+  only). A line ends at a line break; a carriage return before it ends the line too.
+- **A shortcode** is `{{< … >}}` on one line, holding no backtick: no shortcode holds one, and
+  text between two code spans that only looks like a shortcode is left to Pandoc.
+  `{{{< … >}}}` and `{{</* … */>}}` are Quarto's two ways to write a shortcode as text.
+- **What Pandoc is handed.** The text with each pattern replaced by a placeholder made of
+  characters of the two supplementary private-use planes (U+F0000 to U+10FFFD), which
+  Pandoc reads as the letters of a word, one column wide, and leaves out of an id. Each
+  character of a placeholder stands for one column of the text it hides, as Pandoc counts
+  columns (a wide character takes two, a combining one none). So a placeholder is as wide as
+  that text, Pandoc reads a table by its columns as it reads the text, and its lines and
+  columns are the source's; and a piece of a placeholder that Pandoc cuts at a table's
+  column is put back as the text Pandoc alone reads there, trimmed as Pandoc trims a cell.
+  No character of a placeholder is one the source holds, so no placeholder is anything the
+  author typed. The same text has the same placeholder, so a reference to a heading by its
+  words (`[Intro {{< var n >}}]`) still names the heading. A document holding more cells
+  and shortcodes than the two planes have characters for (about 131,000 columns of distinct
+  text) stops the read, with one line saying so. A heading that holds a
+  shortcode has the id Quarto gives it, the shortcode left out (`## Results for
+  {{< meta title >}}` has `results-for`, measured with Quarto 1.8.27 and 1.11.9). A cell's placeholder
+  stands where its braces stood, so Pandoc reads the fence as an ordinary fenced code block,
+  which ends where Pandoc ends it. Pandoc's Markdown
+  reader is given every extension of Pandoc's Markdown, on or off as the reader's name
+  says (`-smart`), and the text under the input's name, so Pandoc's messages name the
+  file and the line as they do for any input.
+- **What is put back,** in the tree Pandoc returns, before the tree leaves Pandoc. A
+  cell's placeholder, where it is a code block's first class, gives that block the cell's
+  language as its first class, the class `cell`, and, when the header holds more than the
+  language, the key-value attribute `options`: what follows the language and the spaces
+  or comma after it, as written (`{r setup, echo=FALSE}` gives `setup, echo=FALSE`;
+  `{r, include=FALSE}` gives `include=FALSE`). A shortcode's placeholder in running text
+  is a span with the class `shortcode` holding the shortcode as written; an escaped
+  shortcode's is its text, `{{< … >}}`. Every other placeholder, wherever a string stands
+  (code, mathematics, raw content, an HTML comment, an id, a class, an attribute's value, a
+  link's address or title, a citation's key, a value of the metadata), is the text it hid,
+  as written: an escaped shortcode in code or mathematics keeps its escape.
+- **What it leaves alone.** A file with no cell and no shortcode gives exactly the tree
+  `markdown-smart` gives; the read-back guard's stored trees are made with the reader.
+
+It needs the Pandoc features Quarto's own reader needs (a custom reader that takes
+extensions, and `pandoc.read` given text under a name), as the project's Pandoc, 3.10, has them. What the reader
+does not keep is not Pandoc's and not a row's: the number of backticks of a cell's fence,
+its indentation in a list item, the spaces around its braces, and the space or comma
+after its language. Pandoc keeps none of these for any fence, and knitr and Quarto read
+a cell the same whichever was written.
+
+### The LaTeX table
+
+`latex.yaml` extends the table of Pandoc's tree and reads with `latex-auto_identifiers`
+(`reader`): in LaTeX, quotation marks and dashes are markup, so Pandoc's smart reading is
+kept, and a heading has an id only where the author wrote a `\label` (a LaTeX author
+cannot link to any other). Its labels are renamed by their target (`labels: target`). It
+holds LaTeX's conventions as Pandoc's LaTeX reader hands them over (Pandoc 3.10), and
+they are the forms the LaTeX export writes: an equation environment with its `\label`,
+`\ref` after the word Enscribe prints, LaTeX's own theorem environments, ids unchanged.
+
+- **The document.** An article numbers its sections: the row keyed by the document,
+  `Pandoc`, sets `number-sections` in the document's `<config>`.
+- **Displays.** LaTeX numbers a display by its environment. A display with no
+  environment (`\[ … \]`, `$$ … $$`) or with a starred one (`equation*`, `align*`) has
+  no number. A `\label` in the TeX is the
+  display's id, and leaves the TeX. Every row ending in `\nonumber` or `\notag` makes it
+  unnumbered. These map. A `\tag` is printed by the display, which has no number of
+  Enscribe's, and a reference to it prints its label; several labels give one id, the
+  first, and a reference to another reaches the display; an environment LaTeX numbers
+  row by row (`align`, `gather`), with more than one numbered row, has one number
+  (#541). These degrade.
+- **References.** Pandoc gives each reference link its command (`reference-type`) and
+  its label (`reference`). `\ref` (and `\vref`) is `<ref format=number>`, after the
+  word the author typed; `\eqref` is the same in parentheses, as it prints; `\autoref`
+  and `\cref` are `<ref>`, which prints Enscribe's word; `\cref{a,b}` is one `<ref>`
+  for each label, "and" before the last, as cleveref joins them. These map. `\Cref`'s
+  capital is not kept (#558): it degrades. `link-attributes` does not count Pandoc's two
+  reference attributes as lost.
+- **Theorems and proofs.** Pandoc gives a theorem environment as a block whose class is
+  the environment's name and whose id is its label, and prints its name, number and
+  title at its head. A row for each name (amsthm's `theorem`, `lemma`, `corollary`,
+  `proposition`, `definition`, `example`, `remark`, and the short names authors use,
+  `thm`, `lem`, …) makes the element: the label its id, the title its `name`; what
+  Pandoc printed is taken in, and the italics Pandoc gives a statement in amsthm's plain
+  style. `proof` is `<proof>`, its title its `name`, and Pandoc's closing box taken in;
+  a title holding a reference keeps its words, and says so. An environment of a name no
+  row knows (a theorem-like block: Pandoc prints a name and a number in bold at its
+  head) keeps its printed text, as any block Pandoc's table does not keep, and loses its
+  label; its row's line names the environment (`conjecture`), so a reference to it,
+  which shows Enscribe's missing-target mark, is explained. A row for each further name
+  real papers use joins the table (ruled 2026-12-12).
 
 ### The checks, when the tables are compiled
 
@@ -972,8 +1159,8 @@ The generator refuses to write the module, naming the file and the row, when:
     other than once;
 12. `extends` names a file that does not exist, or one that itself extends another;
 13. `reader` or `labels` is in a file that extends no other; `reader` is not a word
-    Pandoc's `-f` could take (a name, then `+` or `-` extensions); `labels` is not a map
-    of strings, has an empty prefix, gives two of the format's prefixes or two of
+    Pandoc's `-f` could take (a name, then `+` or `-` extensions); `labels` is neither
+    the word `target` nor a map of strings, or, as a map, has an empty prefix, gives two of the format's prefixes or two of
     Enscribe's the same value, has a prefix that begins with another prefix of the same
     side, or has an Enscribe prefix that does not end with `:`.
 
@@ -1048,10 +1235,12 @@ a table with a tie, a row with a case it has no case for, or a case that names n
 ("How rows combine on one node"), each shown it by a table changed to something false.
 The spec's worked example of how rows combine, run through the importer, must take
 the rows the spec says it takes, become the element it says, and report what it says.
-And for every table the importer loads, for every two rows of one kind, the rows a node
-takes when it meets both are the same whichever of the two is listed first; and two
-deciding rows of one rank whose selectors do not exclude each other agree, so a node
-that meets both takes both. A future row cannot bring the order back in.
+And for every table loaded, its import rows and its export rows, for every two rows of
+one kind, the rows a node takes when it meets both are the same whichever of the two is
+listed first; and two deciding rows of one rank whose selectors do not exclude each
+other agree, so a node that meets both takes both, or are two rows of one class each,
+so a node that meets both meets a tie that names both. A future row cannot bring the
+order back in.
 
 **The word rule.** A construct's words are the runs of letters and digits in its
 text, case ignored. Its own words are those every occurrence of which, in the framed
@@ -1129,7 +1318,8 @@ also fails when:
   are Pandoc's own output, so a kind a newer Pandoc adds shows as soon as a tree that
   holds it is made;
 - a row framed for a reader has no stored tree, or its stored tree was made from
-  another framed example (its hash differs), or a stored tree names no row; and,
+  another framed example (its hash differs) or with another version of a reader the
+  importer ships (its reader's hash differs), or a stored tree names no row; and,
   when this machine has the Pandoc that made the trees, that Pandoc gives another
   tree now. With another Pandoc, or none, one line says the trees were not compared;
 - the stored trees, the read-back corpus's and the rows' own, were not all made by one
@@ -1203,7 +1393,11 @@ translates". As designed on #187 (2026-12-10), and built where the table has the
   back on export, is ruled (Q4 on #187) and not built. The structured data block of
   #134 is not needed.
 - **Code cells** and their `#|` options → an inert listing that keeps the cell as
-  written (IX-Q2). Nothing runs. The vocabulary has no execution kwargs.
+  written (IX-Q2): a `<code-block>` with its language, the class `cell` and its header's
+  options (`options`), its `#|` lines in its text ("The Quarto table"). Nothing runs, and
+  the run says so once. The vocabulary has no execution kwargs.
+- **Shortcodes** → kept as written, and reported; those with an Enscribe form are rows
+  of their own, later.
 - **Project model** (`_quarto.yml`, multi-file) → the **master-document** system,
   in a later slice.
 
@@ -1224,7 +1418,9 @@ typographic control. **Export** projects enscribe's structured model to LaTeX
 through Pandoc's tree and Pandoc's LaTeX writer ("Export through Pandoc's tree"),
 LaTeX's own conventions being rows of the LaTeX table, and loses HTML-display features with no
 LaTeX equivalent (interactive previews, scroll-spy, theme styling). The contract
-states the subset; the loss is inherent, not a defect.
+states the subset; the loss is inherent, not a defect. Its terms are the LaTeX table
+("The LaTeX table") and the table of Pandoc's tree it extends, published on the page
+"What translates".
 
 ### DOCX — content in, styling lost (pandoc)
 
@@ -1280,9 +1476,20 @@ It ends as a read does: no Pandoc, Pandoc stopped (`enscribe: Pandoc could not w
 | How it ends | What the caller gets |
 |---|---|
 | done | the tree |
-| no Pandoc | the "pandoc is required" error, known from the read's own failure to start: no `--version` run comes first |
+| no Pandoc | the "pandoc is required" error, known from the version read's failure to start |
+| an older Pandoc | an error naming the Pandoc found and the one needed (below) |
 | Pandoc stopped | an error (`ending: 'stopped'`) with Pandoc's own reason |
 | a limit | an error (`ending: 'limit'`, `limit: 'time'` or `'memory'`) naming the limit |
+
+**The Pandoc it needs.** The project needs Pandoc 3.10 or later, one minimum for every
+format, import and export, stated once beside the one place that starts Pandoc
+(`PANDOC_MINIMUM`): Pandoc 3.10 hands over what the tables read (a LaTeX display's
+environment, from 3.8; a table's label on the table, from 3.10). Before its first read
+or write in a run, the call reads Pandoc's version through the one place, once; an
+older Pandoc stops the run before it reads or writes anything, with one line, the same
+for every format: `enscribe: Pandoc 3.6.3 was found; Enscribe needs Pandoc 3.10 or
+later. Install it from https://pandoc.org/installing.html`. The stored trees' maker
+goes through the same call, so it makes no tree with an older Pandoc.
 
 **The limits.** Some inputs make Pandoc read without end: in LaTeX, a macro that
 names itself after `\@ifnextchar` makes Pandoc's macro expansion grow until memory
@@ -1327,6 +1534,16 @@ rule, for every message whoever produced it (#574), not the call's. One not foun
 passed as given, so Pandoc's own lookup still applies: from its working folder,
 which is the input's, then in its data folder. In that case alone a reader beside the
 input is found too.
+
+**A reader the importer ships.** A custom reader named by a file name alone
+(`quarto.lua-smart`) that is one of the importer's own readers, in its folder of readers
+(`packages/cli/src/readers/`), is that reader: the call gives Pandoc its path. Any other
+custom reader keeps the caller's meaning (above); a reader of one's own with the same file
+name is given with its folder (`./quarto.lua`). So a table names its reader by a name that
+holds on every machine, and a stored tree records that name, with the hash of the
+reader's file. The guards fail on a stored tree whose reader's file has changed since,
+whether or not the machine has Pandoc, so a changed reader is not met by trees it no
+longer makes.
 
 **What Pandoc says.** Pandoc's warnings are read from its stderr and go through the
 diagnostics seam on the run's file, in Pandoc's words (`pandoc-import:pandoc-warning`,
@@ -1377,8 +1594,9 @@ the input or retry, and a feature Pandoc lacks is fixed upstream.
 - **config-as-data (#134)** — Quarto frontmatter maps here.
 - **master-document** — Quarto projects map here.
 - **runnable code (future)** — Quarto code-chunk options map onto the
-  execution/display kwargs; until that ships, imported chunks degrade to inert
-  `<code>` listings (IX-Q2, answered).
+  execution/display kwargs; until that ships, an imported cell is a listing, a
+  `<code-block>` with the class `cell` whose `options` keeps its header for export
+  (IX-Q2, answered).
 - **`<html-passthrough>` (#37)** — not used on import: a raw node Pandoc hands over
   leaves a visible marker and a warning (IX-Q1, ruled on #187), unless the table of
   Pandoc's tree gives it a form (an HTML comment; a LaTeX math environment).
@@ -1392,10 +1610,14 @@ Issues, decided there, not here.
   classed passthrough nor a silent drop. Content always comes through in the nearest
   form that reads back, with a warning; a construct with no content to keep leaves a
   loss mark (`<lost>`) and a warning; a setting is listed once in the run's report. The
-  boundary of the contract is the table.
+  boundary of the contract is the table. Two cases were settled on 2026-12-12: what a
+  code cell would have printed leaves no mark, and the run says once that cells were not
+  run (the finish line asks for a page without error marks and a run that says what was
+  lost); a shortcode is kept as written, and reported.
 - **IX-Q2 — code-chunk mapping before runnable code exists.** *Answered* on #187
   (2026-12-10): an inert listing that keeps the cell as written, its `#|` option lines
-  in its body, written back as a cell on export. An executed mode is not designed.
+  in its body, written back as a cell on export. An executed mode is not designed. Its
+  form, its report, and a hidden cell are in "The Quarto table" (ruled 2026-12-12).
 - **IX-Q3 — export form decisions.** For LaTeX export, which document class /
   template assumptions are baked in vs configurable? For DOCX export, which
   reference styling (a default `reference.docx`) ships? These are projection

@@ -224,6 +224,8 @@ provoke('`labels` giving two of the format\'s prefixes one Enscribe prefix', 13,
 provoke('`labels` with a prefix of the format that begins with another', 13, (f) => { f.ext.labels = { 'fig-': 'fig:', 'fig-sub-': 'sub:' }; }, { file: 'ext' });
 provoke('`labels` with an Enscribe prefix that begins with another', 13, (f) => { f.ext.labels = { 'fig-': 'fig:', 'sub-': 'fig:sub:' }; }, { file: 'ext' });
 provoke('`labels` with an Enscribe prefix that does not end with a colon', 13, (f) => { f.ext.labels = { 'fig-': 'fig' }; }, { file: 'ext' });
+provoke('`labels` that is a word other than `target`', 13, (f) => { f.ext.labels = 'element'; }, { file: 'ext' });
+provoke('`labels: target` in a file that extends no other', 13, (f) => { f.base.labels = 'target'; }, { file: 'base' });
 
 // reader and labels reach the compiled table, and are not inherited.
 {
@@ -232,6 +234,13 @@ provoke('`labels` with an Enscribe prefix that does not end with a colon', 13, (
     tables.ext.reader === 'markdown-smart-auto_identifiers' && tables.ext.labels?.['tbl-'] === 'tab:');
   check('a table that names no `reader` or `labels` has none in its compiled form',
     tables.base.reader === undefined && tables.base.labels === undefined);
+}
+// `labels: target` (a label renamed by the element it names) is accepted, and reaches the compiled table.
+{
+  const files = valid();
+  files.ext.labels = 'target';
+  const { tables, errors } = compile(files);
+  check('`labels: target` is accepted, and the compiled table carries it', errors.length === 0 && tables.ext.labels === 'target');
 }
 
 // extends: the extending file's row overrides the base row with the same `from` and `variant`;

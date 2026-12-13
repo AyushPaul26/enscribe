@@ -1,0 +1,10 @@
+Words before.
+
+```{r}
+cat("```>")
+y <- 2
+```
+
+Words after.
+
+A last paragraph.

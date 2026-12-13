@@ -1,6 +1,7 @@
 {
  "pandoc": "3.10",
- "from": "markdown-smart",
+ "from": "quarto.lua-smart",
+ "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
  "source-sha256": "50e3a9b2bd4af901f6440f7c7d010a2c14780f102c2e57ccd47423b5cacdb7cb",
  "tree": {
   "pandoc-api-version": [
@@ -58,22 +59,36 @@
       "t": "Space"
      },
      {
-      "t": "Str",
-      "c": "{{<"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "pagebreak"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": ">}}"
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "shortcode"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "{{<"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "pagebreak"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": ">}}"
+        }
+       ]
+      ]
      }
     ]
    },
@@ -81,29 +96,43 @@
     "t": "Para",
     "c": [
      {
-      "t": "Str",
-      "c": "{{<"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "include"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "_part.qmd"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": ">}}"
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "shortcode"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "{{<"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "include"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "_part.qmd"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": ">}}"
+        }
+       ]
+      ]
      }
     ]
    },
@@ -132,29 +161,43 @@
       "t": "Space"
      },
      {
-      "t": "Str",
-      "c": "{{<"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "meta"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "title"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": ">}}"
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "shortcode"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "{{<"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "meta"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "title"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": ">}}"
+        }
+       ]
+      ]
      },
      {
       "t": "Space"
@@ -188,29 +231,47 @@
       "t": "Space"
      },
      {
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "shortcode"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "{{<"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "var"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "version"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": ">}}"
+        }
+       ]
+      ]
+     },
+     {
       "t": "Str",
-      "c": "{{<"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "var"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "version"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": ">}}."
+      "c": "."
      }
     ]
    },
@@ -225,29 +286,47 @@
       "t": "Space"
      },
      {
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "shortcode"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "{{<"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "kbd"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "Ctrl-C"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": ">}}"
+        }
+       ]
+      ]
+     },
+     {
       "t": "Str",
-      "c": "{{<"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "kbd"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "Ctrl-C"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": ">}}."
+      "c": "."
      },
      {
       "t": "Space"
@@ -260,29 +339,47 @@
       "t": "Space"
      },
      {
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "shortcode"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "{{<"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "env"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "HOME"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": ">}}"
+        }
+       ]
+      ]
+     },
+     {
       "t": "Str",
-      "c": "{{<"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "env"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "HOME"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": ">}}."
+      "c": "."
      }
     ]
    },
@@ -290,29 +387,43 @@
     "t": "Para",
     "c": [
      {
-      "t": "Str",
-      "c": "{{<"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "video"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "https://example.org/video.mp4"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": ">}}"
+      "t": "Span",
+      "c": [
+       [
+        "",
+        [
+         "shortcode"
+        ],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "{{<"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "video"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "https://example.org/video.mp4"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": ">}}"
+        }
+       ]
+      ]
      }
     ]
    },
@@ -328,7 +439,7 @@
      },
      {
       "t": "Str",
-      "c": "{{{<"
+      "c": "{{<"
      },
      {
       "t": "Space"
@@ -349,7 +460,11 @@
      },
      {
       "t": "Str",
-      "c": ">}}}."
+      "c": ">}}"
+     },
+     {
+      "t": "Str",
+      "c": "."
      }
     ]
    },

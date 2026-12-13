@@ -19847,6 +19847,48 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "code-block-options",
+          "from": "code-block.cell[options]",
+          "example": "Alpha.\n\n<code-block r .cell options=\"setup, echo=FALSE\">\nx <- 1\n</code-block>\n\nBravo.",
+          "disposition": "maps",
+          "to": "CodeBlock.cell[options]",
+          "back": "code-block",
+          "round-trip": "degrades",
+          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it. It is what the author typed on the cell (its label, its settings), not how its source is spelled, so the round trip degrades although the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "code-block",
           "from": "code-block",
           "example": "Alpha.\n\n<code-block python>\nprint(\"hello, world\")\nprint(2)\n</code-block>\n\nBravo.",
@@ -25676,12 +25718,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-attributes",
           "from": "CodeBlock",
-          "variant": "with more classes than its language, or key-value attributes",
+          "variant": "with a key-value attribute that no row it meets keeps",
           "example": "```{.python .numberLines key=\"value\"}\nprobe = 1\n```",
           "disposition": "degrades",
           "to": "code-block",
-          "message": "A code block's classes after its language, and its key-value attributes, are not kept.",
+          "message": "A code block's key-value attributes are not kept; its classes are.",
           "limit": "language",
+          "note": "A row of a table that extends this one may keep one: the Quarto table's `cell` keeps a cell's `options`. An attribute of another format whose name an Enscribe attribute has (`src`, which reads a stored dataset) is not that attribute, and is not kept.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -27131,6 +27174,39 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "math-display-environment",
+          "from": "Math[type=DisplayMath]",
+          "variant": "holding one LaTeX math environment that Enscribe has a word for (`\\begin{align} … \\end{align}`)",
+          "example": "$$\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}$$",
+          "disposition": "maps",
+          "to": "display-math[environment]",
+          "note": "The environment's name is the display's word and its body the display's content (#543), so the mathematics engine is given the form that prints no number of its own and the display has one number, Enscribe's. A Markdown display and an environment that Pandoc's LaTeX reader keeps inside the mathematics are read alike. A word Enscribe has no entry for (`aligned`) stays in the TeX. The word is written without its star, since whether a display is numbered is each format's convention (LaTeX's star, Quarto's label), and a star that is not LaTeX's numbering star (`pmatrix*`) is no word.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "link",
           "from": "Link",
           "example": "A [probe link](https://example.org \"A title\") here.",
@@ -27686,7 +27762,7 @@ export const INTERCHANGE = deepFreeze({
       "format": "quarto",
       "name": "Quarto",
       "extends": "pandoc",
-      "reader": "markdown-smart",
+      "reader": "quarto.lua-smart",
       "labels": {
         "fig-": "fig:",
         "tbl-": "tab:",
@@ -28633,6 +28709,49 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "code-block-options",
+          "from": "code-block.cell[options]",
+          "example": "Alpha.\n\n<code-block r .cell options=\"setup, echo=FALSE\">\nx <- 1\n</code-block>\n\nBravo.",
+          "disposition": "maps",
+          "to": "CodeBlock.cell[options]",
+          "back": "code-block",
+          "round-trip": "degrades",
+          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it. It is what the author typed on the cell (its label, its settings), not how its source is spelled, so the round trip degrades although the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "code-block",
           "from": "code-block",
           "example": "Alpha.\n\n<code-block python>\nprint(\"hello, world\")\nprint(2)\n</code-block>\n\nBravo.",
@@ -34653,12 +34772,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-attributes",
           "from": "CodeBlock",
-          "variant": "with more classes than its language, or key-value attributes",
+          "variant": "with a key-value attribute that no row it meets keeps",
           "example": "```{.python .numberLines key=\"value\"}\nprobe = 1\n```",
           "disposition": "degrades",
           "to": "code-block",
-          "message": "A code block's classes after its language, and its key-value attributes, are not kept.",
+          "message": "A code block's key-value attributes are not kept; its classes are.",
           "limit": "language",
+          "note": "A row of a table that extends this one may keep one: the Quarto table's `cell` keeps a cell's `options`. An attribute of another format whose name an Enscribe attribute has (`src`, which reads a stored dataset) is not that attribute, and is not kept.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -36168,6 +36288,40 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "math-display-environment",
+          "from": "Math[type=DisplayMath]",
+          "variant": "holding one LaTeX math environment that Enscribe has a word for (`\\begin{align} … \\end{align}`)",
+          "example": "$$\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}$$",
+          "disposition": "maps",
+          "to": "display-math[environment]",
+          "note": "The environment's name is the display's word and its body the display's content (#543), so the mathematics engine is given the form that prints no number of its own and the display has one number, Enscribe's. A Markdown display and an environment that Pandoc's LaTeX reader keeps inside the mathematics are read alike. A word Enscribe has no entry for (`aligned`) stays in the TeX. The word is written without its star, since whether a display is numbered is each format's convention (LaTeX's star, Quarto's label), and a star that is not LaTeX's numbering star (`pmatrix*`) is no word.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "link",
           "from": "Link",
           "example": "A [probe link](https://example.org \"A title\") here.",
@@ -36911,6 +37065,81 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "cite",
               "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "cell",
+          "from": "CodeBlock.cell",
+          "example": "```{r setup, echo=FALSE}\nx <- 1\n```",
+          "disposition": "degrades",
+          "to": "code-block.cell[options]",
+          "message": "A code cell is kept as a listing of its code and not run, so what it would print is not on the page.",
+          "limit": "language",
+          "note": "Its `#|` lines and its code are the listing's text, and `options` keeps its header's label and options as written, so that an export writes the cell back. The page shows the code, not `options`. A cell its author hid (`echo: false`) is shown, until running code is designed (#642).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "CodeBlock",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "code-block",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "code-expression",
+          "from": "Code",
+          "variant": "an inline expression, whose text starts with `r` and a space or `#` (knitr's form), or with a language in braces and a space (Quarto's)",
+          "example": "The mean is `r mean(x)` here.",
+          "disposition": "degrades",
+          "to": "inline-code",
+          "message": "An inline expression is kept as code, as typed, and not run, so its value is not on the page.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Code",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "inline-code",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "shortcode",
+          "from": "Span.shortcode",
+          "example": "Press {{< kbd Ctrl-C >}} to stop.",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A Quarto shortcode is not expanded; it is kept as written.",
+          "limit": "language",
+          "note": "The reader gives a shortcode in running text as a span with the class `shortcode`, holding it as written. Those with an Enscribe form (`include`, `meta`, `var`, `kbd`) are for rows of their own; a shortcode in an address or an attribute is kept as typed, and not reported yet (#642).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [
+                "shortcode",
+              ],
               "attrs": [],
             },
           },
