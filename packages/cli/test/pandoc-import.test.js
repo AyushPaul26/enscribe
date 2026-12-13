@@ -472,6 +472,18 @@ export function run_tests() {
     console.log('PASS: pandoc-import — LaTeX displays: numbered by environment, the label the id, \\nonumber, \\tag, several labels, rows, multline as gather');
   }
 
+  // ── `link-attributes` does not count the two attributes Pandoc gives a cross-reference of its own
+  //    (`reference-type`, `reference`) as lost, as it does not an autolink's classes; any other is lost, and said.
+  {
+    const link = (kvs) => ({ t: 'Para', c: [{ t: 'Link', c: [['', [], kvs], [{ t: 'Str', c: '2' }], ['#sec:m', '']] }] });
+    const run = (kvs) => { const said = []; convertPandoc({ meta: {}, blocks: [link(kvs)] }, { onDropped: (m) => said.push(m) }); return said; };
+    const lost = INTERCHANGE.pandoc.import.find((r) => r.id === 'link-attributes').message;
+    assert.deepEqual(run([['reference-type', 'ref'], ['reference', 'sec:m']]), [], 'a cross-reference\'s own two attributes are not reported as lost');
+    assert.deepEqual(run([['reference-type', 'ref'], ['reference', 'sec:m'], ['data-x', 'y']]), [lost], 'any other attribute is, in the row\'s words');
+    assert.deepEqual(run([['data-x', 'y']]), [lost], 'as on any link');
+    console.log('PASS: pandoc-import — link-attributes: a cross-reference\'s own attributes are not reported as lost; any other is');
+  }
+
   // ── A tie at run time, told to an author (interchange.md, "A tie at run time"): what happened in the
   //    document (the block is marked as both of two kinds, Enscribe cannot tell which, it is imported as
   //    plain content), and the two rows' ids in brackets, for whoever debugs.

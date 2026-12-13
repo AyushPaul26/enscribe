@@ -643,6 +643,8 @@ const plainWords = (inlines) => (inlines ?? []).every((x) => x.t === 'Str' || x.
 
 /** The classes Pandoc gives an autolink of its own (`<https://…>`, `<name@host>`). */
 const AUTOLINK_CLASSES = ['uri', 'email'];
+/** The key-value attributes Pandoc gives a cross-reference of its own (its kind, and the label it names). */
+const CROSS_REFERENCE_KVS = ['reference-type', 'reference'];
 
 /** A table's parts (pandoc-types 1.23): its attributes, caption, column specs, head, bodies and foot. */
 function tableParts(n) {
@@ -754,7 +756,7 @@ const CASES = {
   'latex-math-nonumber': (n) => latexNumbers(n) && numberedRows(n) === 0,
   'latex-math-tag': (n) => /\\tag\*?\{/.test(n.c[1]),
   'latex-math-rows': (n) => numbersRows(n) && numberedRows(n) > 1,
-  'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).length > 0,
+  'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).some(([k]) => !CROSS_REFERENCE_KVS.includes(k)),
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
   'raw-inline-math-tex': (n, at) => mathEnvironment(n.c[0], n.c[1]) !== null && !alone(at),

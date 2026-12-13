@@ -840,7 +840,7 @@ Each label is renamed by the element it names: that element's prefix (a display'
 | `Math[type=DisplayMath]` | holding one `multline` environment, which the mathematics engine cannot draw | `display-math[environment=gather]` | degrades | A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right. (a limit of Enscribe) | each time |
 | `Link` |  | `a[href][title]` | maps |  |  |
 | `Link.uri` |  | `a` | maps |  |  |
-| `Link` | with classes (an autolink's own excepted) or key-value attributes | `a` | degrades | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
+| `Link` | with classes (an autolink's own excepted) or key-value attributes (a cross-reference's own, `reference-type` and `reference`, excepted) | `a` | degrades | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
 | `Link` | holding an image | `a` | degrades | An image inside a link is imported as its description, which becomes the link's words; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
 | `Image` |  | `a` | degrades | An image in running text is imported as a link to the image; Enscribe has no image inside a line. (a limit of Enscribe) | each time |
 | `Image` | alone in a paragraph or a tight block | `fig[numbered=false][width]` | maps |  |  |

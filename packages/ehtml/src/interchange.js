@@ -17834,12 +17834,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "link-attributes",
           "from": "Link",
-          "variant": "with classes (an autolink's own excepted) or key-value attributes",
+          "variant": "with classes (an autolink's own excepted) or key-value attributes (a cross-reference's own, `reference-type` and `reference`, excepted)",
           "example": "A [probe link](https://example.org){.external} here.",
           "disposition": "degrades",
           "to": "a",
           "message": "A link's classes and key-value attributes are not kept.",
           "limit": "language",
+          "note": "Pandoc gives a cross-reference (LaTeX's `\\ref` and its kin) its kind and its label as two attributes of its own, which the LaTeX table reads; they are not counted here, as an autolink's own classes are not. Read by this table alone (`--from latex`), such a link keeps Pandoc's words, and its kind is not reported.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -26262,12 +26263,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "link-attributes",
           "from": "Link",
-          "variant": "with classes (an autolink's own excepted) or key-value attributes",
+          "variant": "with classes (an autolink's own excepted) or key-value attributes (a cross-reference's own, `reference-type` and `reference`, excepted)",
           "example": "A [probe link](https://example.org){.external} here.",
           "disposition": "degrades",
           "to": "a",
           "message": "A link's classes and key-value attributes are not kept.",
           "limit": "language",
+          "note": "Pandoc gives a cross-reference (LaTeX's `\\ref` and its kin) its kind and its label as two attributes of its own, which the LaTeX table reads; they are not counted here, as an autolink's own classes are not. Read by this table alone (`--from latex`), such a link keeps Pandoc's words, and its kind is not reported.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -34712,12 +34714,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "link-attributes",
           "from": "Link",
-          "variant": "with classes (an autolink's own excepted) or key-value attributes",
+          "variant": "with classes (an autolink's own excepted) or key-value attributes (a cross-reference's own, `reference-type` and `reference`, excepted)",
           "example": "A [probe link](https://example.org){.external} here.",
           "disposition": "degrades",
           "to": "a",
           "message": "A link's classes and key-value attributes are not kept.",
           "limit": "language",
+          "note": "Pandoc gives a cross-reference (LaTeX's `\\ref` and its kin) its kind and its label as two attributes of its own, which the LaTeX table reads; they are not counted here, as an autolink's own classes are not. Read by this table alone (`--from latex`), such a link keeps Pandoc's words, and its kind is not reported.",
           "frame": "body",
           "selectors": {
             "from": {
