@@ -9,9 +9,11 @@
 // The engine renders ONE page in isolation, so it cannot resolve slug → URL here; it records intent.
 //
 // Everything else — an external/absolute/relative href (`https://…`, `foo.html`, `./x`, `#frag`) or a
-// bare <a> with no href — is the ordinary anchor, rendered byte-identically via the schema dispatch.
+// bare <a> with no href — is the ordinary anchor, rendered via the schema dispatch; with no words, it
+// shows its address.
 
 import { schemaDispatch } from '../interpret-plugin.js';
+import { isEmptyLabel } from '../../master-document/cross-page-links.js';
 
 // A bare page slug: slugifyPage's output. Any `:`/`/`/`.`/`#` means a real URL/path/fragment, not a slug.
 const PAGE_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -25,6 +27,11 @@ export function aHandler(state, node, vocab) {
     // record the slug as a marker; keep every other property (id, classes, …) and the label children.
     const { href: _dropped, ...rest } = el.properties || {};
     el.properties = { ...rest, 'data-page-slug': href };
+  } else if (typeof href === 'string' && href !== '' && isEmptyLabel(el)) {
+    // A link with no words shows its address; an email's without `mailto:`, as a typed address
+    // shows (RUL-12; a.md). Made here, when the page is rendered: the document keeps the link as
+    // written. (A page link with no words takes its page's title, in the builder, above.)
+    el.children = [{ type: 'text', value: href.replace(/^mailto:/, '') }];
   }
   return el;
 }

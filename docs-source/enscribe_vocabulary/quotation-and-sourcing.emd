@@ -34,28 +34,49 @@ See <a https://example.com/docs | https://example.com/docs>.
 words, so this is one link.*
 
 <code #code:sh-a-3>
-<a href=https://example.com | the example site>
+See <a https://example.com/docs> for more.
 </code>
 
 <minipage #mp:sh-a-3>
-<a href=https://example.com | the example site>
+See <a https://example.com/docs> for more.
 </minipage>
 
+*A link with no words shows its address (also the slash form,
+&lt;a https://example.com/docs /&gt;).*
+
 <code #code:sh-a-4>
-<a href=https://example.com target=_blank rel=noopener | external link>
+Write to <a mailto:jane@example.org> today.
 </code>
 
 <minipage #mp:sh-a-4>
+Write to <a mailto:jane@example.org> today.
+</minipage>
+
+*An email link with no words shows the address without mailto:.*
+
+<code #code:sh-a-5>
+<a href=https://example.com | the example site>
+</code>
+
+<minipage #mp:sh-a-5>
+<a href=https://example.com | the example site>
+</minipage>
+
+<code #code:sh-a-6>
+<a href=https://example.com target=_blank rel=noopener | external link>
+</code>
+
+<minipage #mp:sh-a-6>
 <a href=https://example.com target=_blank rel=noopener | external link>
 </minipage>
 
-<code-block #code:sh-a-5>
+<code-block #code:sh-a-7>
 <a href=#section-2 | jump to Section 2>
 
 <section #section-2 | Section 2>
 </code-block>
 
-<minipage #mp:sh-a-5>
+<minipage #mp:sh-a-7>
 <a href=#section-2 | jump to Section 2>
 
 <section #section-2 | Section 2>

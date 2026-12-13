@@ -73,9 +73,9 @@ export function rewriteCrossPageHrefs(
   });
 }
 
-/** A page-slug `<a>` has an empty label (→ auto-label from the target's title) when it has no
- *  element children and no non-whitespace text. */
-function isEmptyLabel(node) {
+/** An `<a>` has an empty label when it has no element children and no non-whitespace text: a page-slug
+ *  link then takes its target's title, any other link its address (the <a> handler; a.md). */
+export function isEmptyLabel(node) {
   return !(node.children || []).some(
     (c) => c.type === 'element' || (c.type === 'text' && c.value.trim() !== ''),
   );

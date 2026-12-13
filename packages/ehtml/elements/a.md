@@ -71,6 +71,15 @@ shorthand_examples:
     notes: |
       A link's words hold no link: an address typed as a link's words is
       words, so this is one link.
+  - source: 'See <a https://example.com/docs> for more.'
+    ehtml: '<p>See <a href="https://example.com/docs">https://example.com/docs</a> for more.</p>'
+    notes: |
+      A link with no words shows its address (also the slash form,
+      <a https://example.com/docs />).
+  - source: 'Write to <a mailto:jane@example.org> today.'
+    ehtml: '<p>Write to <a href="mailto:jane@example.org">jane@example.org</a> today.</p>'
+    notes: |
+      An email link with no words shows the address without mailto:.
   - source: '<a href=https://example.com | the example site>'
     ehtml: '<p><a href="https://example.com">the example site</a></p>'
   - source: '<a href=https://example.com target=_blank rel=noopener | external link>'

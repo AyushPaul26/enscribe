@@ -4,7 +4,8 @@
 //   - a link's words hold no link: an address the reader finds in the words of a link is words;
 //   - an <email> shows its address as a mailto: link, however the field is written;
 //   - it is read once, as the text is read: a backslash before the character that makes it an
-//     address keeps it as words.
+//     address keeps it as words;
+//   - a link with no words shows its address (an email's without mailto:).
 import assert from 'node:assert';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 
@@ -76,4 +77,21 @@ export function run() {
     assert.strictEqual(links(html), 0, `${typed} is not a link: ${html}`);
   }
   console.log('PASS: a backslash before ":", "." after www or "@" keeps an address as words');
+
+  // ── A link with no words shows its address ──────────────────────────────────
+  for (const typed of ['see <a https://example.org/page> here.', 'see <a https://example.org/page /> here.', 'see <a href=https://example.org/page /> here.']) {
+    const html = render(typed);
+    assert.ok(html.includes('<p>see <a href="https://example.org/page">https://example.org/page</a> here.</p>'),
+      `${typed} shows its address, and the space after it stays: ${html}`);
+  }
+  {
+    const html = render('Write <a mailto:jg@gombe.example> now.');
+    assert.ok(html.includes('<p>Write <a href="mailto:jg@gombe.example">jg@gombe.example</a> now.</p>'), html);
+  }
+  {
+    // A link with no target has nothing to show: it is left as it is.
+    const html = render('see <a #anchor-here /> here.');
+    assert.ok(/<a id="anchor-here"><\/a>/.test(html), `an anchor with no href stays empty: ${html}`);
+  }
+  console.log('PASS: a link with no words shows its address (an email without mailto:)');
 }
