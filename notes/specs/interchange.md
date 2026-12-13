@@ -835,14 +835,21 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   (raw content, which Pandoc reads), `{.python}` (Pandoc's attributes), `{{python}}`
   (Quarto's form for showing a cell as an example) and `{python3}` (a language is letters
   only). A line ends at a line break; a carriage return before it ends the line too.
-- **A shortcode** is `{{< … >}}` on one line; `{{{< … >}}}` is Quarto's way to write one
-  as text.
-- **What Pandoc is handed.** The text with each pattern replaced by a placeholder: a word
-  of letters and digits made from a stem the text does not hold (lengthened until the text
-  holds no copy of it), a number, and a closing letter, so no placeholder is a word the
-  author typed. A cell's placeholder stands where its braces stood, so Pandoc reads the
-  fence as an ordinary fenced code block, which ends where Pandoc ends it. No line is
-  added, removed or joined, so Pandoc's line numbers are the source's. Pandoc's Markdown
+- **A shortcode** is `{{< … >}}` on one line, holding no backtick: no shortcode holds one, and
+  text between two code spans that only looks like a shortcode is left to Pandoc.
+  `{{{< … >}}}` and `{{</* … */>}}` are Quarto's two ways to write a shortcode as text.
+- **What Pandoc is handed.** The text with each pattern replaced by a placeholder made of
+  private-use characters (U+E000 to U+F8FF), which Pandoc reads as the letters of a word and
+  leaves out of an id. A placeholder has as many characters as the text it hides, so Pandoc
+  reads a table by its columns as it reads the text, and its lines and columns are the
+  source's. It is a first character of its own and then a filler, so no placeholder holds
+  another; none of its characters is one the source holds, so no placeholder is anything
+  the author typed. The same text has the same placeholder, so a reference to a heading by
+  its words (`[Intro {{< var n >}}]`) still names the heading. A heading that holds a
+  shortcode has the id Quarto gives it, the shortcode left out (`## Results for
+  {{< meta title >}}` has `results-for`, measured with Quarto 1.8.27). A cell's placeholder
+  stands where its braces stood, so Pandoc reads the fence as an ordinary fenced code block,
+  which ends where Pandoc ends it. Pandoc's Markdown
   reader is given every extension of Pandoc's Markdown, on or off as the reader's name
   says (`-smart`), and the text under the input's name, so Pandoc's messages name the
   file and the line as they do for any input. A Pandoc that takes no named text (3.6.3
@@ -855,8 +862,9 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   or comma after it, as written (`{r setup, echo=FALSE}` gives `setup, echo=FALSE`;
   `{r, include=FALSE}` gives `include=FALSE`). A shortcode's placeholder in running text
   is a span with the class `shortcode` holding the shortcode as written; an escaped
-  shortcode's is its text, `{{< … >}}`. Every other placeholder (in code, raw content, an
-  HTML comment, a link's address or title, an attribute's value) is the text it hid.
+  shortcode's is its text, `{{< … >}}`. Every other placeholder, wherever a string stands
+  (code, mathematics, raw content, an HTML comment, an id, a class, an attribute's value, a
+  link's address or title, a citation's key, the metadata), is the text it hid.
 - **What it leaves alone.** A file with no cell and no shortcode gives exactly the tree
   `markdown-smart` gives; the read-back guard's stored trees are made with the reader.
 

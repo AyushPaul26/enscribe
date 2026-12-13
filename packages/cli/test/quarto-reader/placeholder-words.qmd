@@ -1,9 +1,9 @@
-Words that look like the reader's own: enscribecell1e, enscribecellq, enscribeshortcode2e and enscribeshortcodeq.
+Words that look like a reader's placeholder: enscribecell1e, and private-use characters  in text.
 
-`enscribecell1e` in code.
+`` in code.
 
 ```{r}
-x <- 1 # enscribecell1e
+x <- 1 # 
 ```
 
-A shortcode {{< meta title >}} beside enscribeshortcode1e.
+A shortcode {{< meta title >}} beside .

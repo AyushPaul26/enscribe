@@ -4,13 +4,14 @@
 -- what a cell's fence and a shortcode are; what each becomes is a row of the Quarto table
 -- (packages/ehtml/interchange/quarto.yaml), which names this reader: `reader: quarto.lua-smart`.
 --
--- Each pattern is hidden behind a placeholder word that Pandoc reads as it reads any word. When Pandoc
--- has read the text, and before its tree leaves this run, each placeholder is put back:
+-- Each pattern is hidden behind a placeholder that Pandoc reads as it reads the letters of a word.
+-- When Pandoc has read the text, and before its tree leaves this run, each placeholder is put back:
 --   - a cell's, where it is a code block's first class: the block's language, the class `cell`, and
 --     what followed the language in the header, as written, in the attribute `options`;
 --   - a shortcode's, where it stands in running text: a span with the class `shortcode` holding it as
---     written; an escaped shortcode's (`{{{< … >}}}`) is its text, `{{< … >}}`;
---   - any other (in code, raw content, a comment, an address, a title, an attribute): the text it hid.
+--     written; an escaped shortcode's (`{{{< … >}}}`, `{{</* … */>}}`) is its text, `{{< … >}}`;
+--   - any other, wherever a string stands (code, math, raw content, a comment, an id, a class, an
+--     attribute, an address, a title, the metadata): the text it hid.
 -- It runs inside the one call to Pandoc (packages/cli/src/pandoc-import.js), in the source's folder and
 -- under its limits, and writes no file.
 
@@ -31,23 +32,38 @@ local function cell_opener(line)
   return before, braces, after, lang, (rest:gsub('^ *,? *', ''))
 end
 
--- A placeholder stem the text does not hold, so that no placeholder is a word the author typed: the
--- stem, lengthened until the text holds no copy of it. A placeholder is the stem, a number and `e`.
-local function free_stem(text, stem)
-  while text:find(stem, 1, true) do stem = stem .. 'q' end
-  return stem
-end
+-- A shortcode: `{{<` … `>}}` on one line, holding no backtick (no shortcode does; text between two code
+-- spans that only looks like one is left to Pandoc). `{{{< … >}}}` and `{{</* … */>}}` are Quarto's two
+-- ways to write a shortcode as text.
+local SHORTCODE = '{{<[^\n`]->}}'
+local ESCAPED = { { '{{{<([^\n`]-)>}}}', '{{{<', '>}}}' }, { '{{</%*([^\n`]-)%*/>}}', '{{</*', '*/>}}' } }
+
+-- Placeholders are private-use characters (U+E000 to U+F8FF), which Pandoc reads as the letters of a
+-- word and leaves out of an id, as Quarto's id leaves out a shortcode. A placeholder has as many
+-- characters as the text it hides, so that Pandoc reads a table by its columns as it reads the text,
+-- and its lines and columns are the source's. It is a first character of its own and then a filler, so
+-- that no placeholder holds another, and none of its characters is one the source holds. The same text
+-- has the same placeholder, so that `[Intro {{< var n >}}]` still names the heading
+-- `## Intro {{< var n >}}`.
+local PRIVATE = '[\238\239]' -- the first byte of every character from U+E000 to U+F8FF
 
 function Reader(inputs, opts)
   local whole = tostring(inputs)
-  local cell_stem = free_stem(whole, 'enscribecell')
-  local code_stem = free_stem(whole, 'enscribeshortcode')
-  local cells, shortcodes, escaped, hidden = {}, {}, {}, {}
-  local n = 0
-  local function placeholder(stem, text)
-    n = n + 1
-    local ph = stem .. n .. 'e'
-    hidden[ph] = text
+  local used = {}
+  for _, cp in utf8.codes(whole, true) do
+    if cp >= 0xE000 and cp <= 0xF8FF then used[cp] = true end
+  end
+  local filler = 0xF8FF
+  while used[filler] do filler = filler - 1 end
+  local next_first = 0xE000
+  local by_text, hidden, kind_of, cells = {}, {}, {}, {}
+  local function placeholder(kind, written, text)
+    local key = kind .. '\0' .. written
+    if by_text[key] then return by_text[key] end
+    while used[next_first] or next_first == filler do next_first = next_first + 1 end
+    local ph = utf8.char(next_first) .. string.rep(utf8.char(filler), (utf8.len(written) or #written) - 1)
+    next_first = next_first + 1
+    by_text[key], hidden[ph], kind_of[ph] = ph, text, kind
     return ph
   end
 
@@ -57,23 +73,19 @@ function Reader(inputs, opts)
     for line in (text .. '\n'):gmatch('(.-)\n') do
       local before, braces, after, lang, options = cell_opener(line)
       if before then
-        local ph = placeholder(cell_stem, braces)
+        local ph = placeholder('cell', braces, braces)
         cells[ph] = { lang = lang, options = options }
         line = before .. ph .. after
       end
       lines[#lines + 1] = line
     end
     text = table.concat(lines, '\n')
-    text = text:gsub('{{{<([^\n]-)>}}}', function(inner)
-      local ph = placeholder(code_stem, '{{<' .. inner .. '>}}')
-      escaped[ph] = true
-      return ph
-    end)
-    return (text:gsub('{{<[^\n]->}}', function(sc)
-      local ph = placeholder(code_stem, sc)
-      shortcodes[ph] = true
-      return ph
-    end))
+    for _, form in ipairs(ESCAPED) do
+      text = text:gsub(form[1], function(inner)
+        return placeholder('escaped', form[2] .. inner .. form[3], '{{<' .. inner .. '>}}')
+      end)
+    end
+    return (text:gsub(SHORTCODE, function(sc) return placeholder('shortcode', sc, sc) end))
   end
   local sources, texts = {}, {}
   for i, source in ipairs(inputs) do
@@ -95,15 +107,39 @@ function Reader(inputs, opts)
   local ok, doc = pcall(pandoc.read, sources, flavor, opts)
   if not ok then doc = pandoc.read(table.concat(texts), flavor, opts) end
 
-  local stems = { cell_stem .. '%d+e', code_stem .. '%d+e' }
-  local function restore(s)
-    for _, p in ipairs(stems) do s = s:gsub(p, hidden) end
-    return s
+  -- Where each placeholder stands in a string, in order: { first byte, last byte, placeholder }.
+  local function found_in(s)
+    local found = {}
+    if not s:find(PRIVATE) then return found end
+    for ph in pairs(hidden) do
+      local at = 1
+      while true do
+        local a, b = s:find(ph, at, true)
+        if not a then break end
+        found[#found + 1] = { a, b, ph }
+        at = b + 1
+      end
+    end
+    table.sort(found, function(x, y) return x[1] < y[1] end)
+    return found
   end
-  local function restore_attributes(el)
+  local function restore(s)
+    local out, at = {}, 1
+    for _, f in ipairs(found_in(s)) do
+      out[#out + 1] = s:sub(at, f[1] - 1) .. hidden[f[3]]
+      at = f[2] + 1
+    end
+    if at == 1 then return s end
+    out[#out + 1] = s:sub(at)
+    return table.concat(out)
+  end
+  local function restore_attr(el)
+    el.identifier = restore(el.identifier)
+    el.classes = el.classes:map(restore)
     for k, v in pairs(el.attributes) do el.attributes[k] = restore(v) end
     return el
   end
+  local function restore_text(el) el.text = restore(el.text); return el end
   -- A string of the metadata (a value Pandoc does not read as Markdown), in a map or a list at any depth.
   local function restore_meta(value)
     local kind = pandoc.utils.type(value)
@@ -117,19 +153,22 @@ function Reader(inputs, opts)
   -- A word of running text that holds a placeholder: a shortcode's is its span, an escaped one's its
   -- words, a cell's (a fence Pandoc did not open) its text, each between the words around it.
   local function str(el)
-    if not (el.text:find(code_stem, 1, true) or el.text:find(cell_stem, 1, true)) then return nil end
+    local found = found_in(el.text)
+    if #found == 0 then return nil end
     local out, at = pandoc.Inlines{}, 1
-    local function plain(s) if #s > 0 then out:insert(pandoc.Str(restore(s))) end end
-    for s, ph, e in el.text:gmatch('()(' .. code_stem .. '%d+e)()') do
-      plain(el.text:sub(at, s - 1))
-      if shortcodes[ph] then
-        out:insert(pandoc.Span(pandoc.Inlines(hidden[ph]), pandoc.Attr('', { 'shortcode' })))
+    for _, f in ipairs(found) do
+      if f[1] > at then out:insert(pandoc.Str(el.text:sub(at, f[1] - 1))) end
+      local kind, text = kind_of[f[3]], hidden[f[3]]
+      if kind == 'shortcode' then
+        out:insert(pandoc.Span(pandoc.Inlines(text), pandoc.Attr('', { 'shortcode' })))
+      elseif kind == 'escaped' then
+        out:extend(pandoc.Inlines(text))
       else
-        out:extend(pandoc.Inlines(hidden[ph]))
+        out:insert(pandoc.Str(text))
       end
-      at = e
+      at = f[2] + 1
     end
-    plain(el.text:sub(at))
+    if at <= #el.text then out:insert(pandoc.Str(el.text:sub(at))) end
     return out
   end
 
@@ -139,20 +178,21 @@ function Reader(inputs, opts)
     CodeBlock = function(el)
       local cell = cells[el.classes[1]]
       el.text = restore(el.text)
+      restore_attr(el)
       if cell then
         el.classes = { cell.lang, 'cell' }
         if cell.options ~= '' then el.attributes.options = cell.options end
-      else
-        el.classes = el.classes:map(restore)
       end
-      return restore_attributes(el)
+      return el
     end,
-    Code = function(el) el.text = restore(el.text); return restore_attributes(el) end,
-    RawBlock = function(el) el.text = restore(el.text); return el end,
-    RawInline = function(el) el.text = restore(el.text); return el end,
-    Link = function(el) el.target = restore(el.target); el.title = restore(el.title); return restore_attributes(el) end,
-    Image = function(el) el.src = restore(el.src); el.title = restore(el.title); return restore_attributes(el) end,
-    Header = restore_attributes, Div = restore_attributes, Span = restore_attributes,
-    Table = restore_attributes, Figure = restore_attributes,
+    Code = function(el) return restore_attr(restore_text(el)) end,
+    Math = restore_text, RawBlock = restore_text, RawInline = restore_text,
+    Link = function(el) el.target = restore(el.target); el.title = restore(el.title); return restore_attr(el) end,
+    Image = function(el) el.src = restore(el.src); el.title = restore(el.title); return restore_attr(el) end,
+    Cite = function(el)
+      for _, c in ipairs(el.citations) do c.id = restore(c.id) end
+      return el
+    end,
+    Header = restore_attr, Div = restore_attr, Span = restore_attr, Table = restore_attr, Figure = restore_attr,
   }
 end

@@ -35,6 +35,8 @@ function nodes(tree, t) {
 }
 const codeBlocks = (tree) => nodes(tree, 'CodeBlock').map((n) => ({ classes: n.c[0][1], attrs: n.c[0][2], text: n.c[1] }));
 const words = (tree) => nodes(tree, 'Str').map((n) => n.c);
+/** The text of a list of inlines as Pandoc writes it plain: its words and its spaces. */
+const textOf = (inlines) => inlines.map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' || x.t === 'SoftBreak' ? ' ' : textOf(x.t === 'Span' ? x.c[1] : []))).join('');
 
 export function run_tests() {
   const version = pandocVersion?.() ?? (hasPandoc() ? 'unknown version' : null);
@@ -95,12 +97,37 @@ export function run_tests() {
   });
 
   check('a word of the author\'s that looks like a placeholder arrives as typed', true, () => {
+    // The placeholders are private-use characters; the author's own are left alone, and so is a word
+    // like the earlier placeholders.
+    const pua = '\ue000\ue001\uf8ff';
     const tree = read('placeholder-words.qmd');
     const typed = words(tree).join(' ');
-    for (const w of ['enscribecell1e,', 'enscribecellq,', 'enscribeshortcode2e', 'enscribeshortcodeq.', 'enscribeshortcode1e.']) assert.ok(typed.includes(w), `"${w}" as typed: ${typed}`);
-    assert.equal(nodes(tree, 'Code')[0].c[1], 'enscribecell1e', 'in inline code, as typed');
-    assert.deepEqual(codeBlocks(tree), [{ classes: ['r', 'cell'], attrs: [], text: 'x <- 1 # enscribecell1e' }], 'the cell is a cell, its text as typed');
+    for (const w of ['enscribecell1e,', pua, `${pua}.`]) assert.ok(typed.includes(w), `"${w}" as typed: ${typed}`);
+    assert.equal(nodes(tree, 'Code')[0].c[1], pua, 'in inline code, as typed');
+    assert.deepEqual(codeBlocks(tree), [{ classes: ['r', 'cell'], attrs: [], text: `x <- 1 # ${pua}` }], 'the cell is a cell, its text as typed');
     assert.equal(nodes(tree, 'Span').filter((s) => s.c[0][1].includes('shortcode')).length, 1, 'the shortcode is one');
+  });
+
+  check('a shortcode in a table, in math, in a heading, and text between two code spans', true, () => {
+    const tree = read('shortcode-places.qmd');
+    const plain = read('shortcode-places.qmd', 'markdown-smart');
+    const shortcodeWords = (x) => nodes(x, 'Span').filter((s) => s.c[0][1].includes('shortcode')).map((s) => words(s.c[1]).join(' '));
+    // Tables Pandoc reads by column: a placeholder as long as the shortcode keeps the columns.
+    const tables = nodes(tree, 'Table');
+    assert.equal(tables.length, 2, 'two tables, as Pandoc reads the text alone');
+    assert.deepEqual(tables.map((t) => JSON.stringify(t.c[2])), nodes(plain, 'Table').map((t) => JSON.stringify(t.c[2])), 'the same columns');
+    assert.deepEqual(tables.map(shortcodeWords), [['{{< fa x >}}'], ['{{< fa check >}}']], 'each shortcode in its cell, as written');
+    assert.deepEqual(tables.map((t) => words(t.c[4]).filter((w) => /Export|Status/.test(w))), [['Export'], ['Status']], 'the cells beside it as they were');
+    // Math holds text: the shortcode, as typed.
+    assert.deepEqual(nodes(tree, 'Math').map((m) => m.c[1]), nodes(plain, 'Math').map((m) => m.c[1]), 'in math, as typed');
+    // A heading's id leaves the shortcode out, as Quarto's does (measured: `results-for`, `#intro`).
+    assert.deepEqual(nodes(tree, 'Header').map((h) => h.c[1][0]), ['results-for', 'intro'], 'the ids Quarto gives');
+    assert.deepEqual(nodes(tree, 'Link').map((l) => l.c[2][0]), ['#results-for', '#intro'], 'a link, and Pandoc\'s short form, reach them');
+    // Quarto's second escape, {{</* … */>}}, is a shortcode written as text.
+    assert.ok(nodes(tree, 'Para').some((p) => textOf(p.c) === "Quarto's other escape: {{< var n >}}."), 'the second escape is its text');
+    // Text that only looks like a shortcode, between two code spans, is left to Pandoc.
+    assert.deepEqual(nodes(tree, 'Code').map((c) => c.c[1]), ['{{<', '>}}'], 'two code spans, as Pandoc reads them');
+    for (const w of ['enscribeshortcode', '\ue000']) assert.ok(!JSON.stringify(tree).includes(w), `no placeholder is left: ${w}`);
   });
 
   check('a cell\'s fence in an HTML comment, or in a code block that shows Markdown, arrives as typed', true, () => {

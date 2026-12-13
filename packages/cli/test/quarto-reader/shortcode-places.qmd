@@ -1,0 +1,25 @@
+## Results for {{< meta title >}}
+
+See [the results](#results-for), and [Intro {{< var n >}}].
+
+## Intro {{< var n >}}
+
+Math $x = {{< var n >}}$ and
+
+$$
+y = {{< var m >}}
+$$
+
+  Icon          Feature
+  ------------  -------
+  {{< fa x >}}  Export
+
++--------------------+---------+
+| Icon               | Feature |
++====================+=========+
+| {{< fa check >}}   | Status  |
++--------------------+---------+
+
+Quarto's other escape: {{</* var n */>}}.
+
+Shortcodes open with `{{<` and close with `>}}`.
