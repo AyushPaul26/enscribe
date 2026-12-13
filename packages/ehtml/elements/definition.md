@@ -1,6 +1,7 @@
 ---
 semantic_role: definition
 category: theorem-family
+id_prefix: def
 semantic_family: formal-statements
 html_output:
   element: definition

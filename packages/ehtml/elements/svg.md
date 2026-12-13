@@ -1,6 +1,7 @@
 ---
 semantic_role: svg
 category: frameables
+id_prefix: fig
 semantic_family: exhibit
 html_output:
   element: svg

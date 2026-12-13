@@ -602,6 +602,7 @@ const _article = Object.freeze({
 const _aside = Object.freeze({
     "semantic_role": "aside",
     "category": "block-prose",
+    "id_prefix": "box",
     "semantic_family": "aside",
     "html_output": {
       "element": "aside",
@@ -1334,6 +1335,13 @@ const _book_part_title = Object.freeze({
 const _book_part = Object.freeze({
     "semantic_role": "book-part",
     "category": "document-containers",
+    "id_prefix": {
+      "type": {
+        "chapter": "chapter",
+        "appendix": "app",
+        "part": "part",
+      },
+    },
     "semantic_family": "structural-scaffolding",
     "requires-context": "book",
     "html_output": {
@@ -1878,6 +1886,7 @@ const _cite = Object.freeze({
 const _code_block = Object.freeze({
     "semantic_role": "code-block",
     "category": "code",
+    "id_prefix": "code",
     "semantic_family": "notation",
     "html_output": {
       "element": "code-block",
@@ -2062,6 +2071,7 @@ const _config = Object.freeze({
 const _corollary = Object.freeze({
     "semantic_role": "corollary",
     "category": "theorem-family",
+    "id_prefix": "cor",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "corollary",
@@ -2424,6 +2434,7 @@ const _dd = Object.freeze({
 const _definition = Object.freeze({
     "semantic_role": "definition",
     "category": "theorem-family",
+    "id_prefix": "def",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "definition",
@@ -2563,6 +2574,7 @@ const _details = Object.freeze({
 const _diagram = Object.freeze({
     "semantic_role": "diagram",
     "category": "frameables",
+    "id_prefix": "fig",
     "semantic_family": "exhibit",
     "html_output": {
       "element": "diagram",
@@ -2634,6 +2646,7 @@ const _diagram = Object.freeze({
 const _display_math = Object.freeze({
     "semantic_role": "display-math",
     "category": "math",
+    "id_prefix": "eqn",
     "semantic_family": "notation",
     "html_output": {
       "element": "display-math",
@@ -3204,6 +3217,7 @@ const _endnotes = Object.freeze({
 const _example = Object.freeze({
     "semantic_role": "example",
     "category": "theorem-family",
+    "id_prefix": "ex",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "example",
@@ -3270,6 +3284,7 @@ const _example = Object.freeze({
 const _fig = Object.freeze({
     "semantic_role": "figure",
     "category": "frameables",
+    "id_prefix": "fig",
     "semantic_family": "exhibit",
     "html_output": {
       "element": "fig",
@@ -3410,6 +3425,7 @@ const _fig = Object.freeze({
 const _frame = Object.freeze({
     "semantic_role": "frame",
     "category": "frameables",
+    "id_prefix": "fig",
     "semantic_family": "exhibit",
     "html_output": {
       "element": "frame",
@@ -4035,6 +4051,7 @@ const _lang = Object.freeze({
 const _lemma = Object.freeze({
     "semantic_role": "lemma",
     "category": "theorem-family",
+    "id_prefix": "lem",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "lemma",
@@ -4452,6 +4469,7 @@ const _meta = Object.freeze({
 const _minipage = Object.freeze({
     "semantic_role": "minipage",
     "category": "frameables",
+    "id_prefix": "mp",
     "semantic_family": "exhibit",
     "html_output": {
       "element": "minipage",
@@ -4746,6 +4764,7 @@ const _note_list = Object.freeze({
 const _note = Object.freeze({
     "semantic_role": "note",
     "category": "block-prose",
+    "id_prefix": "note",
     "source_position": "inline",
     "semantic_family": "aside",
     "html_output": {
@@ -5016,6 +5035,7 @@ const _p = Object.freeze({
 const _proof = Object.freeze({
     "semantic_role": "proof",
     "category": "theorem-family",
+    "id_prefix": "prf",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "proof",
@@ -5085,6 +5105,7 @@ const _proof = Object.freeze({
 const _proposition = Object.freeze({
     "semantic_role": "proposition",
     "category": "theorem-family",
+    "id_prefix": "prop",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "proposition",
@@ -5396,6 +5417,7 @@ const _ref = Object.freeze({
 const _remark = Object.freeze({
     "semantic_role": "remark",
     "category": "theorem-family",
+    "id_prefix": "rem",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "remark",
@@ -5642,6 +5664,7 @@ const _section_title = Object.freeze({
 const _section = Object.freeze({
     "semantic_role": "section",
     "category": "sections",
+    "id_prefix": "sec",
     "semantic_family": "structural-scaffolding",
     "html_output": {
       "element": "section",
@@ -5891,6 +5914,7 @@ const _sub_section_title = Object.freeze({
 const _sub_section = Object.freeze({
     "semantic_role": "sub-section",
     "category": "sections",
+    "id_prefix": "sec",
     "semantic_family": "structural-scaffolding",
     "html_output": {
       "element": "sub-section",
@@ -6080,6 +6104,7 @@ const _sub_sub_section_title = Object.freeze({
 const _sub_sub_section = Object.freeze({
     "semantic_role": "sub-sub-section",
     "category": "sections",
+    "id_prefix": "sec",
     "semantic_family": "structural-scaffolding",
     "html_output": {
       "element": "sub-sub-section",
@@ -6450,6 +6475,7 @@ const _sup = Object.freeze({
 const _svg = Object.freeze({
     "semantic_role": "svg",
     "category": "frameables",
+    "id_prefix": "fig",
     "semantic_family": "exhibit",
     "html_output": {
       "element": "svg",
@@ -6539,6 +6565,7 @@ const _svg = Object.freeze({
 const _table = Object.freeze({
     "semantic_role": "table",
     "category": "frameables",
+    "id_prefix": "tab",
     "semantic_family": "exhibit",
     "html_output": {
       "element": "table",
@@ -6707,6 +6734,7 @@ const _term = Object.freeze({
 const _theorem = Object.freeze({
     "semantic_role": "theorem",
     "category": "theorem-family",
+    "id_prefix": "thm",
     "semantic_family": "formal-statements",
     "html_output": {
       "element": "theorem",

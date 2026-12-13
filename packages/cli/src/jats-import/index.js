@@ -63,6 +63,7 @@ import { SaxesParser } from 'saxes';
 import { MathMLToLaTeX } from 'mathml-to-latex';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { idPrefixOf } from '@enscribejs/ehtml';
 import { escapeXmlAttr, escapeXmlText } from '../lib/xml-escape.js';
 // #105: serialize converted table-cell content (math / cite / note / formatting)
 // to Enscribe inline source, which the cell goes on to carry so #21's cell-parse
@@ -775,7 +776,7 @@ function convertFormula(formula, display) {
       const node = makeOpaqueTag('display-math', latex, { contentHandler: 'math-display' });
       // Prefix the id (`eqn:`) so equation cross-references resolve and the
       // equation is numbered (only colon-ids are indexed).
-      const id = prefixId(formula.attributes.id, 'eqn');
+      const id = prefixId(formula.attributes.id, idPrefixOf('display-math'));
       return id ? { ...node, id } : node;
     }
     return makeOpaqueTag('inline-math', latex, { contentHandler: 'math' });
@@ -797,14 +798,14 @@ function prefixId(rawId, prefix) {
   return rawId.startsWith(`${prefix}:`) ? rawId : `${prefix}:${rawId}`;
 }
 
-// `<xref ref-type="…">` → the colon-prefix of its Enscribe target id. `bibr` and
-// `fn` are handled separately (citation / inlined note); `statement` (theorem
-// family) lands in Slice 5.
+// `<xref ref-type="…">` → the colon-prefix of its Enscribe target id: the prefix of the element the
+// target becomes, from the vocabulary (`id_prefix`). `bibr` and `fn` are handled separately
+// (citation / inlined note); `statement` (theorem family) lands in Slice 5.
 const XREF_TYPE_TO_PREFIX = {
-  fig: 'fig',
-  table: 'tab',
-  'disp-formula': 'eqn',
-  sec: 'sec',
+  fig: idPrefixOf('fig'),
+  table: idPrefixOf('table'),
+  'disp-formula': idPrefixOf('display-math'),
+  sec: idPrefixOf('section'),
 };
 
 /** A `<ref @target>` node (parser shape: atRefs holds the target, content null). */
@@ -842,7 +843,7 @@ function captionInline(el) {
  * caption is preserved either way; `<label>` is dropped (Enscribe numbers itself).
  */
 function convertFigure(fig) {
-  const id = prefixId(fig.attributes.id, 'fig');
+  const id = prefixId(fig.attributes.id, idPrefixOf('fig'));
 
   const dsl = detectDsl(fig);
   if (dsl) {
@@ -866,7 +867,7 @@ function convertFigure(fig) {
  * (with a warning), preserving content at the cost of Enscribe styling.
  */
 function convertTableWrap(tw) {
-  const id = prefixId(tw.attributes.id, 'tab');
+  const id = prefixId(tw.attributes.id, idPrefixOf('table'));
   const caption = captionText(tw);
   const innerTable = collectEls(tw, 'table')[0];
   if (!innerTable) { noteDropped('table-wrap(no <table>)', tw); return makeImportError('table-wrap', 'no <table> inside — the table was dropped', tw, true); }
@@ -1080,19 +1081,14 @@ function inlineFootnote(xref) {
 // ─── theorem family + DSL blocks ────────────────────────────────────────────────
 
 // JATS `<statement content-type="…">` → Enscribe theorem-family element + the
-// colon-prefix its cross-references use. The six numbered kinds have prefixes in
-// the resolver's DEFAULT_PREFIXES; remark is numbered too; proof is unnumbered
-// (no cross-reference prefix → id, if any, kept verbatim).
-const STATEMENT_TYPE = {
-  theorem:     { tag: 'theorem',     prefix: 'thm' },
-  lemma:       { tag: 'lemma',       prefix: 'lem' },
-  corollary:   { tag: 'corollary',   prefix: 'cor' },
-  proposition: { tag: 'proposition', prefix: 'prop' },
-  definition:  { tag: 'definition',  prefix: 'def' },
-  example:     { tag: 'example',     prefix: 'ex' },
-  remark:      { tag: 'remark',      prefix: 'rem' },
-  proof:       { tag: 'proof',       prefix: null },
-};
+// colon-prefix its cross-references use, the element's own (`id_prefix`, from the vocabulary).
+// A proof's id is kept verbatim, with no prefix: JATS gives a proof no cross-reference type here
+// (#648 asks whether it should take the vocabulary's `prf`).
+const STATEMENT_TYPE = Object.fromEntries(
+  ['theorem', 'lemma', 'corollary', 'proposition', 'definition', 'example', 'remark']
+    .map((tag) => [tag, { tag, prefix: idPrefixOf(tag) }]),
+);
+STATEMENT_TYPE.proof = { tag: 'proof', prefix: null };
 
 // DSL frameables whose source Enscribe preserves verbatim (opaque content).
 const KNOWN_DSLS = new Set(['mermaid', 'abc']);
@@ -1114,7 +1110,7 @@ function collectStatements(el) {
 /** Resolve an `<xref ref-type="statement">` rid to its Enscribe-prefixed target. */
 function resolveStatementTarget(rid) {
   if (!rid) return null;
-  return _statements.get(rid) || (rid.includes(':') ? rid : prefixId(rid, 'thm'));
+  return _statements.get(rid) || (rid.includes(':') ? rid : prefixId(rid, idPrefixOf('theorem')));
 }
 
 /**
@@ -1183,7 +1179,7 @@ function convertSec(sec, depth) {
   const titleEl = childEl(sec, 'title');
   const titleInline = titleEl ? convertInline(titleEl.children) : [{ type: 'text', value: '' }];
   // Prefix the id so section cross-references resolve and the section is indexed.
-  const id = prefixId(sec.attributes.id, 'sec');
+  const id = prefixId(sec.attributes.id, idPrefixOf('section'));
   const sectionTag = makeTag(tag, [{ type: 'paragraph', children: titleInline }], { id });
 
   const bodyChildren = sec.children.filter((c) => c !== titleEl);

@@ -1,6 +1,7 @@
 ---
 semantic_role: theorem
 category: theorem-family
+id_prefix: thm
 semantic_family: formal-statements
 html_output:
   element: theorem

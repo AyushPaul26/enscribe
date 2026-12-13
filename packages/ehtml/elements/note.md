@@ -1,6 +1,7 @@
 ---
 semantic_role: note
 category: block-prose
+id_prefix: note
 source_position: inline
 semantic_family: aside
 html_output:

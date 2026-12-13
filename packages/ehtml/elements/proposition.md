@@ -1,6 +1,7 @@
 ---
 semantic_role: proposition
 category: theorem-family
+id_prefix: prop
 semantic_family: formal-statements
 html_output:
   element: proposition
