@@ -134,7 +134,10 @@ paper.emd
   computes: the words each `<ref>` prints, from the one function that makes them
   (`computeRefText`); whether it numbered each construct (`computedNumber`, the one
   decision of numbering.js, read by the node's place in the source, which both trees
-  are parsed from; a node it cannot be matched to counts as numbered, so a loss is
+  are parsed from; what a tag holds counts its places from its own start, so the nodes
+  that share a place are paired in the order of the document; an error node the run
+  made in place of a node keeps its span and its arguments; a node it cannot be
+  matched to counts as numbered, so a loss is
   said rather than missed); a table's cells, as its handler reads them (the cells the
   gate or the cell parser carries, or the data its format word names, read by the
   handler's own function); a picture's address, as the run resolves it (an asset of the
