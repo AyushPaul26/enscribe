@@ -12485,7 +12485,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "config",
           "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
-          "message": "Enscribe's settings are not written, but those a choice of the format's table writes (the numbering of sections; LaTeX's citation style): Pandoc's tree has none of the others.",
+          "message": "Enscribe's settings are not written, but those a choice of the format's table writes (whether sections are numbered; LaTeX's citation style): Pandoc's tree has none of the others.",
           "report": "summary",
           "limit": "format",
           "round-trip": "none",
@@ -12724,40 +12724,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "sub-section",
-          "from": "sub-section",
-          "example": "<section | Methods>\n\nText.\n\n<sub-section | Quantitative analysis>\n\nSub-section content.",
-          "disposition": "maps",
-          "to": "Header[level=2]",
-          "back": "sub-section",
-          "round-trip": "maps",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "2",
-                },
-              ],
-            },
-            "back": {
-              "name": "sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "sub-section-unnumbered",
           "from": "sub-section[numbered=false]",
           "example": "<section | Methods>\n\nText.\n\n<sub-section -numbered | Aside>\n\nMore.",
@@ -12975,40 +12941,6 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "p",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "sub-sub-section",
-          "from": "sub-sub-section",
-          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section | Regression>\n\nDetail.",
-          "disposition": "maps",
-          "to": "Header[level=3]",
-          "back": "sub-sub-section",
-          "round-trip": "maps",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "sub-sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "3",
-                },
-              ],
-            },
-            "back": {
-              "name": "sub-sub-section",
               "classes": [],
               "attrs": [],
             },
@@ -15222,7 +15154,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "RawBlock[format=latex]",
           "back": "book-part[type=appendix]",
           "round-trip": "maps",
-          "note": "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which the Quarto import reads a level up, as the appendix's section (#187, part 5b). A book's appendices are a book's (step 2c).",
+          "note": "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix or list of references, is in it, as on the page: a section after it is a heading one level down, which the Quarto import reads a level up, as the appendix's section (#187, part 5b). A book's appendices are a book's (step 2c).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15705,6 +15637,76 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section",
+          "from": "sub-section",
+          "example": "<sub-section | Quantitative analysis>\n\nSub-section content.",
+          "disposition": "choice",
+          "choice": "section-numbering",
+          "to": "Header[level=2]",
+          "back": "sub-section",
+          "round-trip": "maps",
+          "note": "Its numbering is the document's section numbering, the format's setting (`numbersections`), which the choice `section-numbering` writes, whatever level of heading the document has.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section",
+          "from": "sub-sub-section",
+          "example": "<sub-sub-section | Regression>\n\nDetail.",
+          "disposition": "choice",
+          "choice": "section-numbering",
+          "to": "Header[level=3]",
+          "back": "sub-sub-section",
+          "round-trip": "maps",
+          "note": "Its numbering is the document's section numbering, the format's setting (`numbersections`), which the choice `section-numbering` writes, whatever level of heading the document has.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
               "classes": [],
               "attrs": [],
             },
@@ -23184,7 +23186,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "config",
           "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
-          "message": "Enscribe's settings are not written, but those a choice of the format's table writes (the numbering of sections; LaTeX's citation style): Pandoc's tree has none of the others.",
+          "message": "Enscribe's settings are not written, but those a choice of the format's table writes (whether sections are numbered; LaTeX's citation style): Pandoc's tree has none of the others.",
           "report": "summary",
           "limit": "format",
           "round-trip": "none",
@@ -26969,7 +26971,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "RawBlock[format=latex]",
           "back": "book-part[type=appendix]",
           "round-trip": "maps",
-          "note": "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which the Quarto import reads a level up, as the appendix's section (#187, part 5b). A book's appendices are a book's (step 2c).",
+          "note": "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix or list of references, is in it, as on the page: a section after it is a heading one level down, which the Quarto import reads a level up, as the appendix's section (#187, part 5b). A book's appendices are a book's (step 2c).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -32864,7 +32866,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "config",
           "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
-          "message": "Enscribe's settings are not written, but those a choice of the format's table writes (the numbering of sections; LaTeX's citation style): Pandoc's tree has none of the others.",
+          "message": "Enscribe's settings are not written, but those a choice of the format's table writes (whether sections are numbered; LaTeX's citation style): Pandoc's tree has none of the others.",
           "report": "summary",
           "limit": "format",
           "round-trip": "none",
@@ -33103,40 +33105,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "sub-section",
-          "from": "sub-section",
-          "example": "<section | Methods>\n\nText.\n\n<sub-section | Quantitative analysis>\n\nSub-section content.",
-          "disposition": "maps",
-          "to": "Header[level=2]",
-          "back": "sub-section",
-          "round-trip": "maps",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "2",
-                },
-              ],
-            },
-            "back": {
-              "name": "sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "sub-section-unnumbered",
           "from": "sub-section[numbered=false]",
           "example": "<section | Methods>\n\nText.\n\n<sub-section -numbered | Aside>\n\nMore.",
@@ -33354,40 +33322,6 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "p",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "sub-sub-section",
-          "from": "sub-sub-section",
-          "example": "<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section | Regression>\n\nDetail.",
-          "disposition": "maps",
-          "to": "Header[level=3]",
-          "back": "sub-sub-section",
-          "round-trip": "maps",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "sub-sub-section",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "3",
-                },
-              ],
-            },
-            "back": {
-              "name": "sub-sub-section",
               "classes": [],
               "attrs": [],
             },
@@ -34709,78 +34643,6 @@ export const INTERCHANGE = deepFreeze({
                 "minipage",
               ],
               "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "remark-name",
-          "from": "remark[name]",
-          "example": "<remark name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.remark[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "remark",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "remark",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "proof-name",
-          "from": "proof[name]",
-          "example": "<proof name=\"of parity\">\nLet a and b be even.\n</proof>",
-          "disposition": "maps",
-          "to": "Div.proof[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "proof",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "proof",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
             },
           },
           "inherited": "pandoc",
@@ -36236,7 +36098,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "RawBlock[format=latex]",
           "back": "book-part[type=appendix]",
           "round-trip": "maps",
-          "note": "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which the Quarto import reads a level up, as the appendix's section (#187, part 5b). A book's appendices are a book's (step 2c).",
+          "note": "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix or list of references, is in it, as on the page: a section after it is a heading one level down, which the Quarto import reads a level up, as the appendix's section (#187, part 5b). A book's appendices are a book's (step 2c).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -36642,6 +36504,76 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section",
+          "from": "sub-section",
+          "example": "<sub-section | Quantitative analysis>\n\nSub-section content.",
+          "disposition": "choice",
+          "choice": "section-numbering",
+          "to": "Header[level=2]",
+          "back": "sub-section",
+          "round-trip": "maps",
+          "note": "Its numbering is the document's section numbering, the format's setting (`number-sections`), which the choice `section-numbering` writes, whatever level of heading the document has.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section",
+          "from": "sub-sub-section",
+          "example": "<sub-sub-section | Regression>\n\nDetail.",
+          "disposition": "choice",
+          "choice": "section-numbering",
+          "to": "Header[level=3]",
+          "back": "sub-sub-section",
+          "round-trip": "maps",
+          "note": "Its numbering is the document's section numbering, the format's setting (`number-sections`), which the choice `section-numbering` writes, whatever level of heading the document has.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
               "classes": [],
               "attrs": [],
             },
@@ -37478,6 +37410,51 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "proof-name",
+          "from": "proof[name]",
+          "example": "<proof name=\"of parity\">\nLet a and b be even.\n</proof>",
+          "disposition": "maps",
+          "to": "Div.proof[name]",
+          "back": "proof[name]",
+          "round-trip": "maps",
+          "note": "Its name is the block's `name`, which Quarto prints as its title.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "remark",
           "from": "remark",
           "example": "<remark | The sum of two even integers is even.>",
@@ -37536,6 +37513,51 @@ export const INTERCHANGE = deepFreeze({
               "name": "remark",
               "classes": [],
               "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "remark-name",
+          "from": "remark[name]",
+          "example": "<remark name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.remark[name]",
+          "back": "remark[name]",
+          "round-trip": "maps",
+          "note": "Its name is the block's `name`, which Quarto prints as its title.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
             },
           },
         },

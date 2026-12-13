@@ -77,6 +77,8 @@ export const KNOWN_FAILURES = {
   'latex export bibliography-auto': { 'round trip': ['D1'] },
   'latex export cite': { 'round trip': ['D1'] },
   'latex export section': { 'round trip': ['S1'] },
+  'latex export sub-section': { 'round trip': ['S1'] },
+  'latex export sub-sub-section': { 'round trip': ['S1'] },
   'latex export svg-bare': { back: ['U1'] },
   'latex export fig-svg': { 'round trip': ['U1', 'D1'] },
   'latex export theorem': { 'round trip': ['L1', 'D1'] },

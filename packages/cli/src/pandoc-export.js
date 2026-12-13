@@ -17,6 +17,7 @@ import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theo
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { BACK_MATTER_TAGS } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { KNOWN_CITATION_STYLES, DEFAULT_CITATION_STYLE } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
@@ -101,9 +102,11 @@ const CASES = {
   // A proof the render numbers (`+numbered`): amsthm's proof, and Quarto's, have no number.
   'proof-numbered': (n, at) => at.doc.numbered(n),
   // A reference in Quarto (decided together, "Cases decided together"): to an id that does not exist, or
-  // to a statement Quarto numbers (quartoNumbers), which is a citation of its label.
+  // to a statement Quarto numbers (quartoNumbers), which is a citation of its label. One the page shows
+  // as words with no link (`-link`) is neither: Quarto's citation is a link (Pandoc's `ref-unlinked`).
   'ref-unresolved-quarto ref-statement': (n, at) => {
     if (at.doc.refWords(n) === null) return 'ref-unresolved-quarto';
+    if (valueOf(n, 'link') === 'false') return null;
     const target = at.doc.targetOf(String(n.atRefs?.[0] ?? n.kwargs?.target ?? ''));
     return target && quartoNumbers(target, at) ? 'ref-statement' : null;
   },
@@ -498,7 +501,7 @@ function latexAppendix(n, at, a, taken) {
   // `\\appendix` stands only in the flow of the document, which is where the import reads it.
   if (at.nested) throw new ExportRefusal('export: an <appendix> inside another construct cannot be exported: LaTeX\'s \\appendix stands only in the flow of the document.');
   for (const c of children(n)) refuseAppendixMeta(c);
-  // What follows it, up to the next appendix, is the appendix's (sectionLevel).
+  // What follows it, up to the next appendix or list, is the appendix's (sectionLevel; inPageOrder).
   at.doc.appendixOpen = true;
   // The heading is the kind's main row's, with what the rows that add to it give it (`.unnumbered`,
   // `.unlisted`) and the node's own id and classes, as any node's attributes are made.
@@ -506,9 +509,7 @@ function latexAppendix(n, at, a, taken) {
   const heading = BUILDERS.Header(n, at, attributesFor(n, { deciding: main, also: [], adding: taken.adding }, 'Header', at.doc.rows));
   if (at.doc.once.has('appendix')) return { nodes: [heading], anchored: true };
   at.doc.once.add('appendix');
-  const open = { t: 'RawBlock', c: ['latex', '\\appendix'] };
-  APPENDIX_OPENS.add(open);
-  return { nodes: [open, heading], anchored: true };
+  return { nodes: [{ t: 'RawBlock', c: ['latex', '\\appendix'] }, heading], anchored: true };
 }
 
 /** A title, a subtitle, an author or a `<meta>` written for an appendix (the render's isMetaBearing): it stops the export, since it has no form yet and would be the paper's. */
@@ -516,6 +517,31 @@ function refuseAppendixMeta(n) {
   if (n?.type === 'enscribeTag' && (isMetaBearing(n) || n.tagname === 'meta')) {
     throw new ExportRefusal(`export: a <${n.tagname}> written for an <appendix> is not exported yet (#536): an appendix's own metadata has no form, and it would be the paper's.`);
   }
+}
+
+/**
+ * An article's top-level content in the order the page sets it (the render's article structuring:
+ * article-structuring.js, with book-structuring's assembleBookPartContents): the body, then the back
+ * matter in the order the author wrote it. The back matter is each list of references (and of notes),
+ * wherever the author placed it, and each appendix with what follows it up to the next appendix, list or
+ * the document's `<meta>`; what follows a list and is no appendix is the body's again. Settings and data make no block
+ * and end nothing (interchange.md, "An appendix" and "A citation").
+ */
+function inPageOrder(children) {
+  const body = [];
+  const back = [];
+  const tagOf = (node) => (node?.type === 'enscribeTag' ? node.tagname : null);
+  // The document's `<meta>` (the first; a later one written after an appendix is the appendix's).
+  const metaNode = (children ?? []).find((node) => tagOf(node) === 'meta');
+  let inAppendix = false;
+  for (const node of children ?? []) {
+    const tag = tagOf(node);
+    if (tag === 'book-part' && node.kwargs?.type === 'appendix') { inAppendix = true; back.push(node); continue; }
+    if (BACK_MATTER_TAGS.has(tag)) { inAppendix = false; back.push(node); continue; }
+    if (node === metaNode) inAppendix = false;
+    (inAppendix ? back : body).push(node);
+  }
+  return [...body, ...back];
 }
 
 /** A section's heading level: one down after an article's appendix, which holds it (interchange.md, "An appendix"). */
@@ -666,8 +692,8 @@ function refCitation(n, at) {
 const REF_CITES = new WeakSet();
 /** The headings a list of references is written under, which move with it. */
 const LIST_HEADINGS = new WeakSet();
-/** The `\\appendix` that opens an article's appendices, before which the list of references the author wrote before them stands. */
-const APPENDIX_OPENS = new WeakSet();
+/** The blocks a list of references is written as (the block the format fills), known by what made them, not by their id, which an author's element may carry too. */
+const LIST_BLOCKS = new WeakSet();
 
 /** Whether Quarto numbers a target as the page does: a statement it marks by its label, which the render numbers. */
 function quartoNumbers(target, at) {
@@ -715,8 +741,9 @@ function prepareLabels(canonical, doc, table) {
     if (statement && labelMarked(n.tagname, at)) {
       if (!doc.numbered(n)) continue;
       if (!n.id) {
+        // Free in both spellings: an id the author wrote in Quarto's (`thm-1`) is written as it is.
         let k = (fresh.get(kindPrefix) ?? 0) + 1;
-        while (ids.has(`${kindPrefix}${k}`)) k++;
+        while (ids.has(`${kindPrefix}${k}`) || ids.has(`${theirs.get(kindPrefix)}${k}`)) k++;
         fresh.set(kindPrefix, k);
         n.id = `${kindPrefix}${k}`;
         ids.add(n.id);
@@ -730,8 +757,17 @@ function prepareLabels(canonical, doc, table) {
       renamed.set(id, `${theirs.get(kindPrefix)}${rest}`);
       continue;
     }
+    // An element of the kind its prefix names (`<fig #fig:a>`): another's id keeps its spelling, since
+    // Quarto would take an element whose label has a kind's prefix for one of that kind.
     const ours = [...theirs.keys()].find((p) => id.startsWith(p));
-    if (ours) renamed.set(id, `${theirs.get(ours)}${id.slice(ours.length)}`);
+    if (ours && ours === kindPrefix) renamed.set(id, `${theirs.get(ours)}${id.slice(ours.length)}`);
+  }
+  // Two ids written the same would be one label: the export stops, naming them.
+  const written = new Map();
+  for (const id of ids) {
+    const as = renamed.get(id) ?? id;
+    if (written.has(as)) throw new ExportRefusal(`export: the ids "${written.get(as)}" and "${id}" would both be written "${as}" in ${INTERCHANGE[table].name}, whose labels carry their kind: give one another id.`);
+    written.set(as, id);
   }
   return renamed;
 }
@@ -896,7 +932,9 @@ const BUILDERS = {
     // A list of references whose row makes its heading (Quarto's): the heading, then the empty block the
     // format fills, which the list's placement moves together (exportPandocTree).
     if (n.tagname === 'bibliography') {
-      const heading = { t: 'Header', c: [Number(a.fields.level ?? 1), attr(a), textInlines(at.doc.headingOf(n) ?? '')] };
+      // The block carries `refs`, which the format needs: an author's id `refs` is the block's alone.
+      const own = attr(a);
+      const heading = { t: 'Header', c: [Number(a.fields.level ?? 1), own[0] === 'refs' ? ['', own[1], own[2]] : own, textInlines(at.doc.headingOf(n) ?? '')] };
       LIST_HEADINGS.add(heading);
       return [heading, { t: 'Div', c: [['refs', [], []], []] }];
     }
@@ -1306,6 +1344,7 @@ function mapNode(n, at) {
   const inner = n.type === 'enscribeTag' && !at.within ? { ...at, within: n } : at;
   const made = d.to === 'text' ? mapNodes(contentOf(n, inner), inner)
     : [].concat(BUILDERS[d.selectors.to.name](n, inner, attributesFor(n, taken, d.selectors.to.name, at.doc.rows), taken));
+  if (n.tagname === 'bibliography') for (const b of made) if (b?.t === 'Div') LIST_BLOCKS.add(b);
   const placed = anchored(n, made, at);
   // A display standing as a block is a paragraph of its own ("Where a node stands", interchange.md): its
   // form is of Pandoc's inline family, and displays side by side would otherwise share one paragraph.
@@ -1603,24 +1642,17 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   const top = { doc, inline: false, inMeta: false };
   // Quarto's labels: each element's id as the format writes it (prepareLabels), renamed after the mapping.
   const renamed = prepareLabels(canonical, doc, table);
-  const blocks = asBlocks(mapNode(canonical, top));
-  // The list of references stands where the page puts it: in the back matter, after the body, wherever
-  // the author placed it in the body, and among the appendices in the order the author wrote them (the
-  // render's article structuring); a list the page leaves empty (one after the first) is nothing, as on
-  // the page (interchange.md, "A citation").
-  // A list written under a heading of its own (Quarto's) moves with its heading.
-  const withHeading = (i) => (i > 0 && LIST_HEADINGS.has(blocks[i - 1]) ? i - 1 : i);
-  const listAt = blocks.findIndex((b) => carriesWithin([b], 'refs'));
-  if (listAt >= 0) {
-    for (let i = blocks.length - 1; i > listAt; i--) {
-      if (carriesWithin([blocks[i]], 'refs') && !textOfBlocks(blocks[i])) { const f = withHeading(i); blocks.splice(f, i - f + 1); i = f; }
-    }
-    // A list written after the appendices open is in the back matter already, where it stands.
-    const from = withHeading(listAt);
-    const openAt = blocks.findIndex((b) => APPENDIX_OPENS.has(b));
-    if (openAt < 0 || from < openAt) {
-      const list = blocks.splice(from, listAt - from + 1);
-      blocks.splice(openAt < 0 ? blocks.length : openAt - list.length, 0, ...list);
+  // The document's content in the order the page sets it (inPageOrder): the list of references and the
+  // appendices stand where the page puts them.
+  const blocks = asBlocks(mapNode({ ...canonical, children: inPageOrder(canonical.children) }, top));
+  // A list the page leaves empty (one after the first) is nothing, as on the page (interchange.md, "A
+  // citation"), with the heading it is written under (Quarto's).
+  const listAt = blocks.findIndex((b) => LIST_BLOCKS.has(b));
+  for (let i = blocks.length - 1; i > listAt && listAt >= 0; i--) {
+    if (LIST_BLOCKS.has(blocks[i]) && !textOfBlocks(blocks[i])) {
+      const from = LIST_HEADINGS.has(blocks[i - 1]) ? i - 1 : i;
+      blocks.splice(from, i - from + 1);
+      i = from;
     }
   }
   // The list the page adds at the end of a document that cites and places none: where the page adds it.

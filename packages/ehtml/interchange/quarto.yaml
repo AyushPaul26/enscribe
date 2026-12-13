@@ -106,6 +106,30 @@ export:
     back: section
     round-trip: maps
     note: "The document's section numbering is the format's setting (`number-sections`), which the choice `section-numbering` writes."
+  - id: sub-section
+    from: sub-section
+    example: |-
+      <sub-section | Quantitative analysis>
+
+      Sub-section content.
+    disposition: choice
+    choice: section-numbering
+    to: Header[level=2]
+    back: sub-section
+    round-trip: maps
+    note: "Its numbering is the document's section numbering, the format's setting (`number-sections`), which the choice `section-numbering` writes, whatever level of heading the document has."
+  - id: sub-sub-section
+    from: sub-sub-section
+    example: |-
+      <sub-sub-section | Regression>
+
+      Detail.
+    disposition: choice
+    choice: section-numbering
+    to: Header[level=3]
+    back: sub-sub-section
+    round-trip: maps
+    note: "Its numbering is the document's section numbering, the format's setting (`number-sections`), which the choice `section-numbering` writes, whatever level of heading the document has."
 
 
   # ── Statements: Quarto's blocks, marked by a label (a theorem's kind) or a class (a proof, a remark) ─
@@ -375,6 +399,17 @@ export:
     limit: format
     back: proof
     round-trip: degrades
+  - id: proof-name
+    from: proof[name]
+    example: |-
+      <proof name="of parity">
+      Let a and b be even.
+      </proof>
+    disposition: maps
+    to: Div.proof[name]
+    back: proof[name]
+    round-trip: maps
+    note: "Its name is the block's `name`, which Quarto prints as its title."
   - id: remark
     from: remark
     example: |-
@@ -395,6 +430,15 @@ export:
     limit: format
     back: remark
     round-trip: degrades
+  - id: remark-name
+    from: remark[name]
+    example: |-
+      <remark name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div.remark[name]
+    back: remark[name]
+    round-trip: maps
+    note: "Its name is the block's `name`, which Quarto prints as its title."
 
   # ── References: a citation of a statement's label, with the words the page prints ─────────────
   - id: ref-statement

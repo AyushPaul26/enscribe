@@ -231,8 +231,10 @@ paper.emd
   or `raw-block-appendix-tex` where Pandoc's Markdown writer puts it on a line of its
   own; `header-appendix`), so in Quarto too it is written as that raw line, which
   Quarto hands to LaTeX and leaves out of HTML. What the page puts in an appendix is
-  written in it: everything after it, up to the next appendix, so a section after an
-  appendix is a heading one level down (a `<section>` second-level, as the page numbers
+  written in it: everything after it up to the next appendix, list of references or of
+  notes, or the document's `<meta>` (what follows a list and is no appendix is the
+  body's, and is written before the appendices, as the page sets it: "A citation"), so a
+  section after an appendix is a heading one level down (a `<section>` second-level, as the page numbers
   it A.1), which LaTeX letters as the appendix's, where the document numbers its
   sections (section numbering, below). The Quarto import reads a heading under an
   appendix a level up, so the section comes back the appendix's `<section>` (#187,
@@ -267,10 +269,12 @@ paper.emd
   file only where none is, or where the one there is the export's own (its first line
   says so); otherwise it stops with one line naming the file, and writes nothing. A
   library in another format is converted, and keeps the keys the document cites. **The
-  list of references** stands where the page puts it: after the body, wherever the
-  author placed `<bibliography>` in it, and among an article's appendices in the order
-  the author wrote them, so a list written before an appendix stands before it (the
-  page's back matter). It is the block Pandoc fills (`refs`),
+  list of references** stands where the page puts it: the export writes an article's
+  top-level content in the order the page sets it, the body first, then the back
+  matter (each list of references or of notes, wherever the author placed it, and each
+  appendix, in the order the author wrote them), so a list written before an appendix
+  stands before it. It is the block Pandoc fills (`refs`), known by what made it, not by
+  its id, which an author's element may carry too,
   holding the heading the page gives it; the importer keeps no such block, so the
   heading comes back as a section (a gap of the import, #637). The list the page adds
   to a document that cites and places none is left to the format's tool, which adds it
@@ -352,35 +356,49 @@ paper.emd
     #663, reply 28-10).
 - **Section numbering** is a choice of each format's table that follows the
   document's `number-sections` (the render's: false unless the document sets it), named
-  by the row of a section: Quarto's `number-sections` and Pandoc's `numbersections` for
-  LaTeX, in the metadata, so the format numbers the sections the page numbers, and a
-  LaTeX appendix is lettered. The import reads Quarto's back as the setting.
+  by the row of each level of heading (`section`, `sub-section`, `sub-sub-section`), so
+  that a document whose headings are all of one lower level writes it too: Quarto's
+  `number-sections` and Pandoc's `numbersections` for LaTeX, in the metadata, so the
+  format numbers the sections the page numbers, and a LaTeX appendix is lettered. The
+  import reads Quarto's back as the setting. How deep the page numbers
+  (`number-depth`) is not written: the run says so with Enscribe's other settings.
 - **Quarto's own forms** (Quarto's table; the forms session 29's Quarto import reads,
   "The Quarto table").
   - **Labels.** Every id the export writes, the target of every reference and the
     address of every link to an id are renamed by `labels`, read the other way
     (`tab:otters` is `tbl-otters`), so Quarto knows a figure's, a table's or a
-    statement's kind by its label, and the import renames it back.
+    statement's kind by its label, and the import renames it back. An id is renamed
+    where the element is of the kind its prefix names (`<fig #fig:a>`, the
+    vocabulary's `id_prefix`); another element's id keeps its spelling
+    (`<aside #thm:sketch>`), since Quarto takes an element whose label has a kind's
+    prefix for one of that kind. Two ids that would be written the same (`thm:a` and a
+    theorem's `a`, both `thm-a`) stop the export in one line naming them.
   - **A theorem, lemma, corollary, proposition, definition or example** is Quarto's
-    block marked by its label, `::: {#thm-x}`, its name a heading that is the block's
-    first block (`## T`), then its content. Its label is its id with Quarto's prefix for
+    block marked by its label, `::: {#thm-x name="T"}`, then its content. Its name is
+    the block's `name`, which Quarto prints as its title and the import reads back: the
+    page's name is an attribute, words with no markup, so the attribute keeps all of
+    it. Its label is its id with Quarto's prefix for
     its kind (`labels`, by the element's own prefix): an id that does not begin with that
     prefix takes it (`<lemma #half>` is `lem-half`), and comes back with Enscribe's. One
     with no id is given a label of its kind, `thm-1` and so on, since Quarto knows a kind
-    only by its label; one the page does not number is written with no label, so Quarto
-    shows its content alone, as the page shows it, since Quarto has no theorem without a
-    number. Each says so once in the run. **A proof** is `::: {.proof}`, **a remark**
-    `::: {.remark}`, each with its label where it has an id (`{#prf-x}`, `{#rem-x}`) and
-    its name as the first block's heading.
+    only by its label, free in both spellings (an author's `thm-1` is not given again);
+    one the page does not number is written with no label, so Quarto shows its content
+    alone, as the page shows it, since Quarto has no theorem without a number. Each says
+    so once in the run. **A proof** is `::: {.proof}`, **a remark**
+    `::: {.remark}`, each with its label where it has an id (`{#prf-x .proof}`,
+    `{#rem-x .remark}`) and its name as the block's `name`.
   - **A reference** to a statement Quarto numbers is a citation of its label holding
     the words the render prints before the number (`[theorem @thm-x]`, "theorem 1"), or
     the label alone where the render prints the number alone (`-@thm-x`): Quarto prints
     the number, by its own count (each kind on its own, #528), and the import reads the
     words back as the reference's word. A reference to any other target is its words
-    linked to the renamed id, as in Pandoc's table.
+    linked to the renamed id, as in Pandoc's table, and a reference the page shows with
+    no link (`-link`) is its words alone, as there (`ref-unlinked`), since Quarto's
+    citation is a link.
   - **The list of references** under a heading is that heading, `.unnumbered`, with the
     list's id, then the empty block Quarto fills, `::: {#refs}`, where the marker stands
-    (`# Works cited {#references .unnumbered}`); the list the page adds at the end, with
+    (`# Works cited {#references .unnumbered}`); an id `refs` is the block's alone, and
+    the heading has none, so the file holds it once. The list the page adds at the end, with
     no marker, is the front matter's `reference-section-title`. The heading is never
     written inside the block, which reads back as two headings.
 - **What Enscribe could not read** is written as the page shows it, as the author

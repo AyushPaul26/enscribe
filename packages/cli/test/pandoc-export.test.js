@@ -1101,17 +1101,67 @@ function quartoForms() {
     const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
     const before = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<bibliography #references />\n\nAfter the list.\n\n<appendix | Data>\n\nThe tables.\n\n${LIBRARY}`).tree;
     assert.deepEqual(shape(before), ['Para', 'Para', 'H:Works cited', 'Div:refs', '\\appendix', 'H:Data', 'Para']);
+    // What follows a list is the body's again, written before the appendices (the review's case 2).
     const after = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography #references />\n\nThe end.\n\n${LIBRARY}`).tree;
-    assert.deepEqual(shape(after), ['Para', '\\appendix', 'H:Data', 'Para', 'H:Works cited', 'Div:refs', 'Para']);
+    assert.deepEqual(shape(after), ['Para', 'Para', '\\appendix', 'H:Data', 'Para', 'H:Works cited', 'Div:refs']);
   });
 
   assert.equal(failures.length, 0, `${failures.length} of Quarto's forms fail:\n    - ${failures.join('\n    - ')}`);
   console.log('PASS: pandoc-export — Quarto\'s own forms: labels, statements, references to them, the list of references; section numbering');
 }
 
+/** The review of Quarto's own forms (reply 28-12, section 4): each finding, a case. */
+function theReviewOfQuartoForms() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+  const quarto = (body) => exportOf(ARTICLE(body), 'probe.emd', 'quarto');
+  const idsOf = (tree) => { const out = []; (function walk(x) { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { x.forEach(walk); return; } if (x.t === 'Header' && x.c[1][0]) out.push(x.c[1][0]); else if (['Div', 'Span', 'CodeBlock', 'Code', 'Table', 'Figure'].includes(x.t) && Array.isArray(x.c?.[0]) && x.c[0][0]) out.push(x.c[0][0]); for (const v of Object.values(x)) if (v && typeof v === 'object') walk(v); })(tree.blocks); return out; };
+  const shape = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H${b.c[0]}:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? b.c[1] : b.t === 'Div' ? `Div:${b.c[0][0]}` : b.t));
+
+  check('1. a list whose id is `refs`: the block holds it, the heading none; a section whose id is `refs` is not taken for the list', () => {
+    const own = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<bibliography #refs />\n\n${LIBRARY}`).tree;
+    assert.deepEqual(shape(own), ['Para', 'H1:Works cited', 'Div:refs']);
+    assert.deepEqual(idsOf(own).filter((i) => i === 'refs'), ['refs']);
+    const section = quarto(`<section #refs | Sources>\n\nCite <cite @g24>.\n\n<bibliography />\n\nMore.\n\n${LIBRARY}`).tree;
+    assert.deepEqual(shape(section), ['H1:Sources', 'Para', 'Para', 'H1:References', 'Div:refs']);
+  });
+  check('2. a section after a list that follows an appendix is the body\'s, before the appendix, at its own level', () => {
+    const { tree } = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography #references />\n\n# Afterword\n\nClosing.\n\n${LIBRARY}`);
+    assert.deepEqual(shape(tree), ['Para', 'H1:Afterword', 'Para', '\\appendix', 'H1:Data', 'Para', 'H1:Works cited', 'Div:refs']);
+  });
+  check('3. a reference with no link to a statement Quarto numbers: its words, no citation, no link', () => {
+    const { tree } = quarto('<theorem #thm:main | A.>\n\nSee <ref @thm:main -link>.');
+    assert.equal(nodesNamed(tree, 'Cite').length, 0, JSON.stringify(nodesNamed(tree, 'Cite')));
+    assert.equal(nodesNamed(tree, 'Link').length, 0);
+    assert.match(textOf(tree.blocks[tree.blocks.length - 1].c), /See theorem 1/i);
+  });
+  check('4. section numbering written for a document whose headings are all sub-sections, in both formats', () => {
+    const body = '<config number-sections=true />\n\n## Intro\n\nText.';
+    assert.deepEqual(quarto(body).tree.meta['number-sections'], { t: 'MetaBool', c: true });
+    assert.deepEqual(exportOf(ARTICLE(body), 'probe.emd', 'latex').tree.meta.numbersections, { t: 'MetaBool', c: true });
+  });
+  check('6. Quarto\'s own rows for a proof\'s and a remark\'s name: kept, and read back', () => {
+    for (const id of ['proof-name', 'remark-name']) {
+      const row = INTERCHANGE.quarto.export.find((r) => r.id === id);
+      assert.ok(row && row['round-trip'] === 'maps', `${id}: ${JSON.stringify(row)}`);
+    }
+  });
+  check('7. labels: another element\'s id keeps its spelling; a fresh label is free in both spellings; two ids written the same stop the export', () => {
+    const aside = quarto('<aside #thm:sketch | A sketch.>').tree;
+    assert.ok(idsOf(aside).includes('thm:sketch'), JSON.stringify(idsOf(aside)));
+    const fresh = quarto('<theorem | A.>\n\nSee <span #thm-1 | this>.').tree;
+    assert.deepEqual(idsOf(fresh).sort(), ['thm-1', 'thm-2']);
+    assert.throws(() => quarto('<theorem #thm:a | A.>\n\n<theorem #a | B.>'), (e) => e.name === 'ExportRefusal' && /"thm:a" and "a"|"a" and "thm:a"/.test(e.message) && /thm-a/.test(e.message) && !e.message.includes('\n'));
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of the review's cases of Quarto's forms fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — the review of Quarto\'s own forms: the list\'s id, the page\'s order, an unlinked reference, numbering by any heading, the name rows, labels by kind');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theReviewOfQuartoForms, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

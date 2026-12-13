@@ -681,7 +681,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `abstract[word-limit]` |  | `Meta[key=abstract]` | degrades | An abstract's word limit is not written. (a limit of Pandoc's tree) | `abstract` (degrades) |
 | `abstract[type]` |  | `Meta[key=abstract]` | degrades | An abstract's type is not written. (a limit of Pandoc's tree) | `abstract` (degrades) |
 | `abstract` |  | `Meta[key=abstract]` | maps |  | `abstract` (degrades) |
-| `config` |  | — | does not translate | Enscribe's settings are not written, but those a choice of the format's table writes (the numbering of sections; LaTeX's citation style): Pandoc's tree has none of the others. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `config` |  | — | does not translate | Enscribe's settings are not written, but those a choice of the format's table writes (whether sections are numbered; LaTeX's citation style): Pandoc's tree has none of the others. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `section-title` |  | `Header` | maps |  | `section-title` (maps) |
 | `section-subtitle` |  | `Para` | degrades | A section's subtitle is written as a paragraph under its heading. (a limit of Pandoc's tree) | `p` (degrades) |
 | `sub-section-title` |  | `Header` | maps |  | `sub-section-title` (maps) |
@@ -965,6 +965,8 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps); **not working yet (#188)** |
+| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (maps); **not working yet (#188)** |
+| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (maps); **not working yet (#188)** |
 
 <sub-sub-section | Constructs with no vocabulary file>
 
@@ -1016,7 +1018,7 @@ The choice `citation-style` (for `cite`) follows the document's `citation-style`
 | `numbered` | biblatex's own numeric style (`numeric`) |
 | any other | biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load, and the run says: The document's citation style has no style of biblatex's in TeX Live: biblatex's author-year style is written. |
 
-The choice `section-numbering` (for `section`) follows the document's `number-sections`: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
+The choice `section-numbering` (for `section`, `sub-section`, `sub-sub-section`) follows the document's `number-sections`: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
 
 | The document's `number-sections` | What Enscribe writes |
 |---|---|
@@ -1089,14 +1091,18 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `example` | not numbered by the render | `Div.example` | degrades | A example the page does not number is written with no label, as its content alone: Quarto has no example without a number. (a limit of Quarto) | its words only (degrades) |
 | `proof` |  | `Div.proof` | maps |  | `proof` (maps) |
 | `proof` | numbered by the render | `Div.proof` | degrades | A proof's number is not written: Quarto's proof has none. (a limit of Quarto) | `proof` (degrades) |
+| `proof[name]` |  | `Div.proof[name]` | maps |  | `proof[name]` (maps) |
 | `remark` |  | `Div.remark` | maps |  | `remark` (maps) |
 | `remark` | numbered by the render | `Div.remark` | degrades | A remark's number is not written: Quarto's remark has none. (a limit of Quarto) | `remark` (degrades) |
+| `remark[name]` |  | `Div.remark[name]` | maps |  | `remark[name]` (maps) |
 
 <sub-sub-section | Structural scaffolding>
 
 | Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps) |
+| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (maps) |
+| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (maps) |
 
 <sub-section | From Quarto to Enscribe>
 
@@ -1159,7 +1165,7 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 
 <sub-section | Choices>
 
-The choice `section-numbering` (for `section`) follows the document's `number-sections`: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
+The choice `section-numbering` (for `section`, `sub-section`, `sub-sub-section`) follows the document's `number-sections`: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
 
 | The document's `number-sections` | What Enscribe writes |
 |---|---|
