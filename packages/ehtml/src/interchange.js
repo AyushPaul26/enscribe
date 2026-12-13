@@ -21149,6 +21149,36 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "latex-remark-numbered",
+          "from": "Div.remark",
+          "variant": "not starred, which LaTeX numbers (Enscribe's remark is unnumbered unless told)",
+          "example": "\\theoremstyle{remark}\n\\newtheorem{remark}{Remark}\n\\begin{remark}\\label{rem:n}\nA word.\n\\end{remark}",
+          "disposition": "maps",
+          "to": "remark[numbered=true]",
+          "note": "LaTeX numbers an environment of a name with no star, and Pandoc prints its number (ruled 2026-12-11, numbering comes from Pandoc). Pandoc gives `\\newtheorem*{remark}` the same tree (measured), so an author's unnumbered remark under that name comes back numbered. Decided together with the starred rows.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "latex-remark-starred",
           "from": "Div.remark",
           "variant": "starred, which LaTeX does not number (`\\begin{remark*}`)",

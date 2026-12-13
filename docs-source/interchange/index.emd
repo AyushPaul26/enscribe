@@ -1015,6 +1015,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `Div.proposition` | starred, which LaTeX does not number (`\begin{proposition*}`) | `proposition[numbered=false]` | maps |  |  |
 | `Div.definition` | starred, which LaTeX does not number (`\begin{definition*}`) | `definition[numbered=false]` | maps |  |  |
 | `Div.example` | starred, which LaTeX does not number (`\begin{example*}`) | `example[numbered=false]` | maps |  |  |
+| `Div.remark` | not starred, which LaTeX numbers (Enscribe's remark is unnumbered unless told) | `remark[numbered=true]` | maps |  |  |
 | `Div.remark` | starred, which LaTeX does not number (`\begin{remark*}`) | `remark[numbered=false]` | maps |  |  |
 | `Div.proof` |  | `proof[name]` | maps |  |  |
 | `Div.proof` | whose title holds markup (`\begin{proof}[Proof of \cref{x}]`) | `proof[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |

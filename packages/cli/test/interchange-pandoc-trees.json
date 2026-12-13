@@ -4746,6 +4746,149 @@
    ]
   }
  },
+ "latex row latex-remark-numbered": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "macros-sha256": "461d1e0b69bdfda5cf800f35e54dc2899320a23e84b25afa057804ffb9ba5b66",
+  "source-sha256": "b30458f3e66b3e630762cb7423e1fe81b74dc72cb4eda40556189e0ceb735638",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "rem:n",
+       [
+        "remark"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Emph",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Remark"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "1"
+           }
+          ]
+         },
+         {
+          "t": "Str",
+          "c": "."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "word."
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ],
+   "log": [
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "amsmath.sty",
+     "source": "probe.md",
+     "line": 2,
+     "column": 46,
+     "pretty": "Could not load include file amsmath.sty at probe.md line 2 column 46"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "amsthm.sty",
+     "source": "probe.md",
+     "line": 2,
+     "column": 46,
+     "pretty": "Could not load include file amsthm.sty at probe.md line 2 column 46"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "hyperref.sty",
+     "source": "probe.md",
+     "line": 2,
+     "column": 46,
+     "pretty": "Could not load include file hyperref.sty at probe.md line 2 column 46"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "cleveref.sty",
+     "source": "probe.md",
+     "line": 2,
+     "column": 46,
+     "pretty": "Could not load include file cleveref.sty at probe.md line 2 column 46"
+    }
+   ]
+  }
+ },
  "latex row latex-remark-starred": {
   "pandoc": "3.10",
   "from": "latex-auto_identifiers",
