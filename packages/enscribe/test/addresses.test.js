@@ -157,5 +157,13 @@ export function run() {
     const html = render('Write to jg@gombe.example today.');
     assert.ok(html.includes('<p>Write to <a href="mailto:jg@gombe.example">jg@gombe.example</a> today.</p>'), html);
   }
+  {
+    // Where an address starts is GitHub's reading (idioms.md): an email address does not follow a
+    // character an email address can hold, `_` among them, so in `_…_` it is words (as written with
+    // `*…*` it is a link). Enscribe's own reading of where an address starts and ends is left for
+    // later ("Found while building autolinks").
+    const html = render('A _jg@gombe.example_ and *jg@gombe.example* here.');
+    assert.ok(html.includes('<p>A <i>jg@gombe.example</i> and <i><a href="mailto:jg@gombe.example">jg@gombe.example</a></i> here.</p>'), html);
+  }
   console.log('PASS: www. and email addresses are links showing what was typed');
 }
