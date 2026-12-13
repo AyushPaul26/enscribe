@@ -769,7 +769,8 @@ const givenAsBlocks = (maps) => (n) => metaItems(n.value).some((v) => (v.t === '
 let _labels = null; // per run: the labels of the table the input is read by
 /** An id with its format's prefix renamed to Enscribe's; an id with no prefix of the labels as it stands. */
 function renameLabel(id) {
-  for (const [theirs, ours] of Object.entries(_labels ?? {})) if (id.startsWith(theirs)) return ours + id.slice(theirs.length);
+  // A prefix that maps to nothing (a kind with no element, `'cnj-': ~`) leaves the id as written.
+  for (const [theirs, ours] of Object.entries(_labels ?? {})) if (id.startsWith(theirs)) return ours === null ? id : ours + id.slice(theirs.length);
   return id;
 }
 /** A citation key as Quarto looks it up: its first letter small (`@Fig-x` is `@fig-x`). */
@@ -813,6 +814,9 @@ function equationLabel(n, at) {
 /** A citation each of whose keys is a label of the table: a reference. */
 const allLabels = (n) => n.c[0].length > 0
   && n.c[0].every((it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(it.citationId).startsWith(p)));
+
+/** The Quarto table's statements with an element, by the name in their rows' ids (`quarto-thm`, `quarto-thm-title`). */
+const QUARTO_STATEMENT_KINDS = ['thm', 'lem', 'cor', 'prp', 'def', 'exm', 'rem', 'prf', 'proof', 'remark'];
 
 const CASES = {
   // The Quarto table (quarto.yaml): a citation of labels is a reference.
@@ -876,6 +880,8 @@ const CASES = {
   'latex-ref-list': (n) => (kvs(n).find(([k]) => k === 'reference')?.[1] ?? '').includes(','),
   // A statement titled with markup: one test for every kind, read on the title the format's parts find.
   ...Object.fromEntries(['theorem', 'lemma', 'definition', 'proof'].map((kind) => [`latex-${kind}-title`, (n) => titleHasMarkup(latexStatementParts(n, kind).title)])),
+  // The Quarto table's: a statement whose title holds markup (its heading's, or Markdown typed in name=).
+  ...Object.fromEntries(QUARTO_STATEMENT_KINDS.map((kind) => [`quarto-${kind}-title`, quartoTitleMarkup])),
   'latex-theorem-unknown': (n) => theoremShaped(n) && !_rows.rowsOf('Div')?.some((r) => r.variant === undefined
     && r.selectors.from.attrs.length === 0 && r.selectors.from.classes.length === 1 && r.selectors.from.classes[0] === classesOf(n)[0]),
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).some(([k]) => !CROSS_REFERENCE_KVS.includes(k)),
@@ -1085,6 +1091,8 @@ function reportRow(row, n) {
 /** The rows whose line names what their node is, by row id: what the name is. */
 const NAMED_IN_LINE = {
   'latex-theorem-unknown': (n) => classesOf(n)[0] ?? null,
+  // A row of a kind with no element names its kind by its `word` (the Quarto table's).
+  ...Object.fromEntries(Object.values(INTERCHANGE).flatMap((t) => t.import ?? []).filter((r) => r.word).map((r) => [r.id, () => r.word])),
 };
 
 /**
@@ -1093,8 +1101,9 @@ const NAMED_IN_LINE = {
  * format's row joins its group (session 29: Quarto's).
  */
 const SAME_LINE = {
-  'a statement titled with markup': ['latex-theorem-title', 'latex-lemma-title', 'latex-definition-title', 'latex-proof-title'],
-  'a statement of a kind with no element': ['latex-theorem-unknown'],
+  'a statement titled with markup': ['latex-theorem-title', 'latex-lemma-title', 'latex-definition-title', 'latex-proof-title',
+    ...QUARTO_STATEMENT_KINDS.map((k) => `quarto-${k}-title`)],
+  'a statement of a kind with no element': ['latex-theorem-unknown', 'quarto-cnj', 'quarto-exr', 'quarto-alg', 'quarto-sol', 'quarto-solution'],
 };
 const ALL_IMPORT_ROWS = Object.values(INTERCHANGE).flatMap((t) => t.import ?? []);
 /** The groups of SAME_LINE whose rows, of `rows`, say different things, as messages. */
@@ -1612,8 +1621,42 @@ export function latexStatementParts(n, element) {
  */
 const PLAIN_STYLE = new Set([...NUMBERED_TAGNAMES].filter(([, counter]) => counter === 'theorem').map(([element]) => element));
 
+/**
+ * A statement's parts as Quarto writes a theorem-like block ("The Quarto table"): its title is `name=`, read
+ * as its words (`typed`, as the author typed it, for the markup test), or else a heading that is the block's
+ * first block, which is taken in and opens no section; with both, `name=` is the title and the heading stays
+ * in the blocks. No head is printed in Pandoc's tree, so nothing else is taken in.
+ */
+export function quartoStatementParts(n) {
+  const blocks = blocksOf(n);
+  const typed = kvs(n).find(([k]) => k === 'name')?.[1];
+  if (typed) return { title: [{ t: 'Str', c: typed }], blocks, typed };
+  if (blocks[0]?.t === 'Header') return { title: blocks[0].c[2], blocks: blocks.slice(1) };
+  return { title: null, blocks };
+}
+/** Markdown typed in a Quarto `name=` (mathematics, emphasis, code, a reference, a link): markup the title does not keep. */
+const MARKDOWN_IN_NAME = /[$*_`@\\[\]<]/;
+/** Whether a Quarto statement's title holds markup: its heading's, or Markdown typed in `name=`. */
+function quartoTitleMarkup(n) {
+  const parts = quartoStatementParts(n);
+  return parts.typed !== undefined ? MARKDOWN_IN_NAME.test(parts.typed) : titleHasMarkup(parts.title);
+}
+
 /** How each format gives a statement's parts, by the name of the table that reads the file. */
-const STATEMENT_PARTS = { latex: latexStatementParts };
+const STATEMENT_PARTS = { latex: latexStatementParts, quarto: quartoStatementParts };
+
+/**
+ * The blocks of a statement of a kind Enscribe has no element for, as the Quarto table keeps them: its text,
+ * headed by its kind's word and its title in bold ("**Conjecture (A guess).**"), with no number. The word is
+ * its row's (`word`); the title is the format's step's, taken in.
+ */
+function headedByItsWord(n, word) {
+  const parts = STATEMENT_PARTS[_table]?.(n) ?? { title: null, blocks: blocksOf(n) };
+  const head = { t: 'Strong', c: [{ t: 'Str', c: word }, ...(parts.title ? [{ t: 'Space' }, { t: 'Str', c: '(' }, ...parts.title, { t: 'Str', c: ').' }] : [{ t: 'Str', c: '.' }])] };
+  const [first, ...rest] = parts.blocks;
+  if (first && (first.t === 'Para' || first.t === 'Plain')) return [{ t: first.t, c: [head, { t: 'Space' }, ...first.c] }, ...rest];
+  return [{ t: 'Para', c: [head] }, ...parts.blocks];
+}
 
 /** Whether a statement's title holds markup (a reference, mathematics), which its `name` does not keep. */
 export const titleHasMarkup = (title) => Boolean(title?.length) && !plainWords(title);
@@ -1775,6 +1818,7 @@ export function tieLine(what, tie, as) {
     const [a] = r.selectors.from.attrs;
     if (cls) return cls;
     if (a?.name === 'id' && a.op === '=') return `#${a.value}`;
+    if (a?.name === 'id' && a.op === '^=') return `#${a.value}…`;
     return a ? `[${a.name}${a.op === 'present' ? '' : `${a.op}${a.value}`}]` : r.id;
   };
   const kinds = tie.map((r) => `\`${markOf(r)}\``);
@@ -1823,6 +1867,8 @@ function buildByRows(n, at, taken, family) {
     return lostMark(what, row.message, family === BLOCKS);
   }
   if (row.to === 'text') {
+    // A statement of a kind with no element: its text under its word and title in bold (`word`).
+    if (row.word) return mapBlocks(headedByItsWord(n, row.word), at);
     // Its content stands in its place: no element is made, so the node wraps nothing.
     const holdsBlocks = (PANDOC_CONTENT[n.t]?.(n.c) ?? []).some(([family]) => family === BLOCKS);
     return holdsBlocks ? mapBlocks(blocksOf(n), at) : mapInlines(inlinesOf(n), at);

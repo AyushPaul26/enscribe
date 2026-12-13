@@ -24,13 +24,27 @@ reader: quarto.lua-smart
 
 # Quarto's label prefixes, and Enscribe's: `fig-river` is written `fig:river`. Every id the import writes,
 # every reference's target and every link to an id is renamed by it; the export reads it the other way
-# ("`labels`"). A kind Quarto names that Enscribe gives no target here yet (thm-, nte-, lst-, …) joins with
+# ("`labels`"). A kind Quarto names that Enscribe gives no target here yet (nte-, lst-, …) joins with
 # the rows that make its target.
 labels:
   'fig-': 'fig:'
   'tbl-': 'tab:'
   'eq-': 'eqn:'
   'sec-': 'sec:'
+  # Quarto's theorems and proofs (part 5b): each kind Enscribe has, to its element's prefix; a kind with no
+  # element maps to nothing, so a reference to it is a <ref> that shows as missing ("`labels`").
+  'thm-': 'thm:'
+  'lem-': 'lem:'
+  'cor-': 'cor:'
+  'prp-': 'prop:'
+  'def-': 'def:'
+  'exm-': 'ex:'
+  'prf-': 'prf:'
+  'rem-': 'rem:'
+  'cnj-': ~
+  'exr-': ~
+  'alg-': ~
+  'sol-': ~
 
 frames:
   import:
@@ -67,7 +81,7 @@ import:
     from: Pandoc
     example: A plain paragraph of the probe.
     disposition: maps
-    to: config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]
+    to: config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section][ref-prefix-thm=Theorem][ref-prefix-lem=Lemma][ref-prefix-cor=Corollary][ref-prefix-prop=Proposition][ref-prefix-def=Definition][ref-prefix-ex=Example][ref-prefix-prf=Proof][ref-prefix-rem=Remark]
     note: The words are the default of the choice of reference words (ruled on #187, 2026-12-10; `source`), which the slice `quarto-choices` makes a flag and a pin.
   - id: meta-number-sections
     from: Meta[key=number-sections]
@@ -165,3 +179,297 @@ import:
     message: A Quarto shortcode is not expanded; it is kept as written.
     limit: language
     note: The reader gives a shortcode in running text as a span with the class `shortcode`, holding it as written. Those with an Enscribe form (`include`, `meta`, `var`, `kbd`) are for rows of their own; a shortcode in an address or an attribute is kept as typed, and not reported yet (#642).
+  # ── Theorems and proofs (part 5b): a kind Enscribe has, by its label's prefix or its class, with the builder
+  # every format shares (buildStatement); the title is name=, or else a first heading, taken in ──
+  - id: quarto-thm
+    from: Div[id^=thm-]
+    example: |-
+      ::: {#thm-line}
+      ## Straight lines
+
+      Through two points passes one line.
+      :::
+    disposition: maps
+    to: theorem[id][name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph). Quarto counts each kind on its own; Enscribe counts theorem, lemma, corollary and proposition as one (#528)."
+  - id: quarto-lem
+    from: Div[id^=lem-]
+    example: |-
+      ::: {#lem-helper name="A helper"}
+      Every line has two points.
+      :::
+    disposition: maps
+    to: lemma[id][name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph). Quarto counts each kind on its own; Enscribe counts theorem, lemma, corollary and proposition as one (#528)."
+  - id: quarto-cor
+    from: Div[id^=cor-]
+    example: |-
+      ::: {#cor-plain name="Plain lines"}
+      A corollary.
+      :::
+    disposition: maps
+    to: corollary[id][name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph). Quarto counts each kind on its own; Enscribe counts theorem, lemma, corollary and proposition as one (#528)."
+  - id: quarto-prp
+    from: Div[id^=prp-]
+    example: |-
+      ::: {#prp-deep}
+      ### A title one level down
+
+      A proposition.
+      :::
+    disposition: maps
+    to: proposition[id][name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph). Quarto counts each kind on its own; Enscribe counts theorem, lemma, corollary and proposition as one (#528)."
+  - id: quarto-def
+    from: Div[id^=def-]
+    example: |-
+      ::: {#def-line}
+      ## Lines
+
+      A line is straight.
+      :::
+    disposition: maps
+    to: definition[id][name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph)."
+  - id: quarto-exm
+    from: Div[id^=exm-]
+    example: |-
+      ::: {#exm-two}
+      ## Two points
+
+      And a line.
+      :::
+    disposition: maps
+    to: example[id][name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph)."
+  - id: quarto-rem
+    from: Div[id^=rem-]
+    example: |-
+      ::: {#rem-note}
+      ## On lines
+
+      A remark with a label.
+      :::
+    disposition: maps
+    to: remark[id][name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph)."
+  - id: quarto-prf
+    from: Div[id^=prf-]
+    example: |-
+      ::: {#prf-main name="Of the theorem"}
+      A proof with a label.
+      :::
+    disposition: maps
+    to: proof[id][name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph)."
+  - id: quarto-proof
+    from: Div.proof
+    example: |-
+      ::: {.proof name="Of the lemma"}
+      Take the two points.
+      :::
+    disposition: maps
+    to: proof[name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph)."
+  - id: quarto-remark
+    from: Div.remark
+    example: |-
+      ::: {.remark}
+      ## In passing
+
+      A remark.
+      :::
+    disposition: maps
+    to: remark[name]
+    note: "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph)."
+  - id: quarto-thm-title
+    from: Div[id^=thm-]
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {#thm-bound}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: theorem[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-lem-title
+    from: Div[id^=lem-]
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {#lem-bound}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: lemma[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-cor-title
+    from: Div[id^=cor-]
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {#cor-bound}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: corollary[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-prp-title
+    from: Div[id^=prp-]
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {#prp-bound}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: proposition[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-def-title
+    from: Div[id^=def-]
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {#def-bound}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: definition[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-exm-title
+    from: Div[id^=exm-]
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {#exm-bound}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: example[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-rem-title
+    from: Div[id^=rem-]
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {#rem-bound}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: remark[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-prf-title
+    from: Div[id^=prf-]
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {#prf-bound}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: proof[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-proof-title
+    from: Div.proof
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {.proof}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: proof[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-remark-title
+    from: Div.remark
+    variant: whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)
+    example: |-
+      ::: {.remark}
+      ## Bound on $x$
+
+      A statement.
+      :::
+    disposition: degrades
+    to: remark[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: quarto-cnj
+    from: Div[id^=cnj-]
+    example: |-
+      ::: {#cnj-guess}
+      Every circle is round.
+      :::
+    disposition: degrades
+    to: text
+    word: Conjecture
+    message: A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.
+    limit: language
+    note: "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word."
+  - id: quarto-exr
+    from: Div[id^=exr-]
+    example: |-
+      ::: {#exr-count}
+      Count the otters.
+      :::
+    disposition: degrades
+    to: text
+    word: Exercise
+    message: A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.
+    limit: language
+    note: "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word."
+  - id: quarto-alg
+    from: Div[id^=alg-]
+    example: |-
+      ::: {#alg-walk}
+      Walk the river.
+      :::
+    disposition: degrades
+    to: text
+    word: Algorithm
+    message: A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.
+    limit: language
+    note: "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word."
+  - id: quarto-sol
+    from: Div[id^=sol-]
+    example: |-
+      ::: {#sol-count}
+      Three otters.
+      :::
+    disposition: degrades
+    to: text
+    word: Solution
+    message: A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.
+    limit: language
+    note: "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word."
+  - id: quarto-solution
+    from: Div.solution
+    example: |-
+      ::: {.solution}
+      Three otters.
+      :::
+    disposition: degrades
+    to: text
+    word: Solution
+    message: A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.
+    limit: language
+    note: "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word."
