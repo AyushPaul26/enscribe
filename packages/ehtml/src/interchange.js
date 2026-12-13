@@ -20428,6 +20428,24 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "latex-skipped-environment",
+          "from": "SkippedContent",
+          "variant": "the opening of an environment whose content Pandoc keeps",
+          "frame": "plain",
+          "example": "\\begin{landscape}\nWide words.\n\\end{landscape}",
+          "disposition": "none",
+          "message": "An environment Enscribe does not read is not kept, and what it holds is imported as it stands.",
+          "limit": "reader",
+          "note": "Pandoc keeps the content as a block of the environment's class, and logs the environment's `\\begin{…}` and `\\end{…}`; the `\\end{…}` is part of this line. One line for each environment, with how many times and the lines of its `\\begin{…}`. An environment Pandoc reads as verbatim (`tikzpicture`) is one entry, holding it whole, and `latex-skipped` says it.",
+          "selectors": {
+            "from": {
+              "name": "SkippedContent",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "latex-skipped-preamble",
           "from": "SkippedContent",
           "variant": "in the preamble",
@@ -20535,11 +20553,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "latex-appendix",
           "from": "Span[id=enscribe:appendix]",
-          "example": "\\appendix\n\n\\section{Notation}\n\nAppendix text.",
+          "example": "\\section*{Appendices}\n\\appendix\n\n\\section{Notation}\n\nAppendix text.",
           "disposition": "maps",
           "to": "book-part[type=appendix]",
-          "macro": "\\renewcommand{\\appendix}{\\label{enscribe:appendix}}",
-          "note": "The mark `\\appendix` leaves, by the macro file's line beside this row. It stands nowhere; each first-level heading after it is an appendix (`header-appendix`).",
+          "macro": "\\renewcommand{\\appendix}{{}\\label{enscribe:appendix}}",
+          "note": "The mark `\\appendix` leaves, by the macro file's line beside this row. It stands nowhere; each first-level heading after it is an appendix (`header-appendix`). The line's body begins with an empty group, so that a heading written just before `\\appendix` does not take the mark as its id (Pandoc's reader looks ahead after a heading for a `\\label`).",
           "frame": "body",
           "selectors": {
             "from": {

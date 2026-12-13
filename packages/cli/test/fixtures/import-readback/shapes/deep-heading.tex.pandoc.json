@@ -1,7 +1,7 @@
 {
  "pandoc": "3.10",
  "from": "latex-auto_identifiers",
- "macros-sha256": "d7deba47f30c9c37ee768a413a80404561076e520fd1a74b4b28c04a17f6df3a",
+ "macros-sha256": "461d1e0b69bdfda5cf800f35e54dc2899320a23e84b25afa057804ffb9ba5b66",
  "source-sha256": "bdef0336f8ad91a2c934c5cc84f09675a69c5748951436f6995f81edc38633e7",
  "tree": {
   "pandoc-api-version": [
