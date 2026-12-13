@@ -1441,8 +1441,9 @@ export function convertPandoc(ast, opts = {}) {
   _onDropped = opts.onDropped ?? null; // #412: complete drop account via the CLI's file.message
   _onTaken = opts.onTaken ?? null;
   _paths = opts.paths ?? null;
-  // `table`: a table's name, or a table loaded by loadPandocTables (a test runs a table changed in memory).
-  _rows = typeof opts.table === 'object' && opts.table !== null ? opts.table : PANDOC_TABLES[opts.table ?? 'pandoc'];
+  // `table`: the name of the table that reads the tree; `tables`: the tables loaded by loadPandocTables,
+  // where they are not the committed ones (a test runs a table changed in memory).
+  _rows = (opts.tables ?? PANDOC_TABLES)[opts.table ?? 'pandoc'];
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   _labels = INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null;
   _takenIn = new WeakMap();

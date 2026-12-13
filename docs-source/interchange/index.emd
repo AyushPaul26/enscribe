@@ -607,6 +607,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `code` |  | `Code` | maps |  | `code` (maps) |
 | `code[src]` |  | `Code` | maps; **not working yet (#536)** |  | `code` (maps) |
 | `code-block[src]` |  | `CodeBlock` | maps; **not working yet (#536)** |  | `code-block` (maps) |
+| `code-block.cell[options]` |  | `CodeBlock.cell[options]` | maps |  | `code-block` (degrades) |
 | `code-block` |  | `CodeBlock` | maps |  | `code-block` (maps) |
 | `inline-math` |  | `Math[type=InlineMath]` | maps |  | `inline-math` (maps) |
 | `display-math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
@@ -757,7 +758,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Plain` |  | `p` | maps |  |  |
 | `LineBlock` |  | `p` | degrades | A line block's line breaks are not kept; its lines join into one paragraph. (a limit of Enscribe) | each time |
 | `CodeBlock` |  | `code-block[id]` | maps |  |  |
-| `CodeBlock` | with more classes than its language, or key-value attributes | `code-block` | degrades | A code block's classes after its language, and its key-value attributes, are not kept. (a limit of Enscribe) | each time |
+| `CodeBlock` | with a key-value attribute that no row it meets keeps | `code-block` | degrades | A code block's key-value attributes are not kept; its classes are. (a limit of Enscribe) | each time |
 | `RawBlock` |  | — | does not translate | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
 | `RawBlock[format=html]` | holding only an HTML comment | `comment` | maps |  |  |
 | `RawBlock[format=latex]` | holding one LaTeX math environment | `display-math[environment]` | maps |  |  |
@@ -847,7 +848,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 <section | Quarto>
 
-Quarto is read through Pandoc's tree (every format Pandoc reads and writes): every row of that table applies, and the rows below are Quarto's own. Pandoc reads it with the reader `markdown-smart`.
+Quarto is read through Pandoc's tree (every format Pandoc reads and writes): every row of that table applies, and the rows below are Quarto's own. Pandoc reads it with the reader `quarto.lua-smart`.
 
 A label's prefix is renamed, on ids, on the targets of references and on links to an id: Quarto's on the left, Enscribe's on the right.
 
@@ -878,3 +879,6 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `Cite` | each of whose keys is a label | `ref` | maps |  |  |
 | `Cite` | with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma | `cite` | degrades | The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are. (a limit of Enscribe) | each time |
 | `Cite` | whose items have different forms | `cite` | degrades | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) | each time |
+| `CodeBlock.cell` |  | `code-block.cell[options]` | degrades | A code cell is kept as a listing of its code and not run, so what it would print is not on the page. (a limit of Enscribe) | each time |
+| `Code` | an inline expression, whose text starts with `r` and a space or `#` (knitr's form), or with a language in braces and a space (Quarto's) | `inline-code` | degrades | An inline expression is kept as code, as typed, and not run, so its value is not on the page. (a limit of Enscribe) | each time |
+| `Span.shortcode` |  | its words only | degrades | A Quarto shortcode is not expanded; it is kept as written. (a limit of Enscribe) | each time |

@@ -81,16 +81,16 @@ export function run_tests() {
   }
 
   // ── what a row's `to` says is written (notes/specs/interchange.md, "Selectors"): a class it names is
-  //    set on the element. Run on a table changed in memory (a loaded table may be given as `table`),
+  //    set on the element. Run on a table changed in memory (the loaded tables may be given as `tables`),
   //    since no row of a committed table names a class in its `to` yet.
   {
     const altered = structuredClone(INTERCHANGE);
     const row = altered.pandoc.import.find((r) => r.id === 'code-language');
     row.to = 'code.probe[language]';
     row.selectors.to.classes = ['probe'];
-    const tables = loadPandocTables(altered, PANDOC_CASES);
+    const tables = loadPandocTables(altered, IMPORTER_CASES);
     const code = { t: 'Code', c: [['', ['python'], []], 'x = 1'] };
-    const [tag] = tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [code] }] }, { table: tables.pandoc }), 'code');
+    const [tag] = tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [code] }] }, { tables }), 'code');
     assert.deepEqual(tag?.classes, ['probe'], 'a class a row\'s `to` names is set on the element it makes');
     assert.equal(tag?.positional?.[0] ?? tag?.kwargs?.language, 'python', 'and the row\'s other tests still give their values');
     const [plain] = tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [code] }] }), 'code');
@@ -109,8 +109,8 @@ export function run_tests() {
     const emph = altered.pandoc.import.find((r) => r.id === 'emph');
     emph.to = 'i[probe-key]';
     emph.selectors.to.attrs.push({ name: 'probe-key', op: 'present' });
-    const tables = loadPandocTables(altered, PANDOC_CASES);
-    const run = (inline) => convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [inline] }] }, { table: tables.pandoc, onDropped: () => {} });
+    const tables = loadPandocTables(altered, IMPORTER_CASES);
+    const run = (inline) => convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [inline] }] }, { tables, onDropped: () => {} });
     const [given] = tagged(run({ t: 'Code', c: [['', ['python'], [['probe-key', 'v']]], 'x = 1'] }), 'code');
     assert.equal(given?.kwargs?.['probe-key'], 'v', 'a presence test takes the node\'s own attribute of that name');
     const [absent] = tagged(run({ t: 'Code', c: [['', ['python'], []], 'x = 1'] }), 'code');
