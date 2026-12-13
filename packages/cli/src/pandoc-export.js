@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE, loadRows, isMainRow, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, loadRows, isMainRow, namedRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
 import { referenceText, referenceAroundNumber } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
@@ -17,6 +17,7 @@ import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theo
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { BACK_MATTER_TAGS } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { KNOWN_CITATION_STYLES, DEFAULT_CITATION_STYLE } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
@@ -98,8 +99,17 @@ const CASES = {
   },
   // Whether the render numbered it: the one decision (numbering.js), read from the render's own run.
   'display-math-numbered': (n, at) => at.doc.numbered(n),
-  // A proof the render numbers (`+numbered`): amsthm's proof has no number.
+  // A proof the render numbers (`+numbered`): amsthm's proof, and Quarto's, have no number.
   'proof-numbered': (n, at) => at.doc.numbered(n),
+  // A reference in Quarto (decided together, "Cases decided together"): to an id that does not exist, or
+  // to a statement Quarto numbers (quartoNumbers), which is a citation of its label. One the page shows
+  // as words with no link (`-link`) is neither: Quarto's citation is a link (Pandoc's `ref-unlinked`).
+  'ref-unresolved-quarto ref-statement': (n, at) => {
+    if (at.doc.refWords(n) === null) return 'ref-unresolved-quarto';
+    if (valueOf(n, 'link') === 'false') return null;
+    const target = at.doc.targetOf(String(n.atRefs?.[0] ?? n.kwargs?.target ?? ''));
+    return target && quartoNumbers(target, at) ? 'ref-statement' : null;
+  },
   // A display whose word is no display of LaTeX's: an environment LaTeX does not number (cases, a matrix).
   'display-math-inner': (n) => !MATH_ENVIRONMENTS.get(valueOf(n, 'environment'))?.latexNumbers,
   'title-id': (n, at) => at.inMeta && Boolean(n.id),
@@ -137,6 +147,17 @@ function isHtmlTable(n, at) {
   return !r.positional?.[0] && !r._parsedCells && !r._htmlTable && !n._parsedCells;
 }
 
+// The cases of a statement's rows in Quarto (Quarto's own forms): one given a label, which Quarto needs to
+// know its kind; one the render does not number; a remark the render numbers. Each kind's, where a table
+// has the row (the kinds are the render's, THEOREM_PREFIXES).
+const EXPORT_ROW_IDS = new Set(Object.values(INTERCHANGE).flatMap((t) => (t.export ?? []).map((r) => r.id)));
+for (const kind of THEOREM_PREFIXES.keys()) {
+  for (const [suffix, test] of [['unlabelled', (n, at) => at.doc.freshLabels.has(n)], ['unnumbered', (n, at) => !at.doc.numbered(n)], ['numbered', (n, at) => at.doc.numbered(n)]]) {
+    const id = `${kind}-${suffix}`;
+    if (EXPORT_ROW_IDS.has(id) && !CASES[id]) CASES[id] = test;
+  }
+}
+
 // LIFESPAN: pandoc-export part 2 (#536) builds these rows and deletes this list. Until then a node that
 // takes one stops the export with one line naming it, so nothing is written in a form the table does
 // not say.
@@ -152,16 +173,18 @@ const NOT_EXPORTED_YET = new Set(['bib-entry',
 export function loadExportTables(interchange, cases) {
   const names = Object.keys(interchange).filter((n) => n === 'pandoc' || interchange[n].extends === 'pandoc');
   const cased = (rows) => new Set(rows.filter((r) => r.variant !== undefined).map((r) => r.id));
-  for (const id of Object.keys(cases)) {
-    if (!names.some((n) => cased(interchange[n].export ?? []).has(id))) {
-      throw new Error(`the exporter has a case named ${id}, and no table that writes Pandoc's tree has a row with a case of that id`);
+  // A case names one row; a decider several (their ids, a space between them, "Cases decided together"):
+  // a table is given every case and decider that names a row of its own.
+  for (const key of Object.keys(cases)) {
+    if (!names.some((n) => namedRows(key).some((id) => cased(interchange[n].export ?? []).has(id)))) {
+      throw new Error(`the exporter has a ${namedRows(key).length > 1 ? 'decider' : 'case'} named ${key}, and no table that writes Pandoc's tree has a row with a case of that id`);
     }
   }
   return Object.fromEntries(names.map((n) => {
     const rows = interchange[n].export ?? [];
     const own = cased(rows);
     return [n, loadRows(rows, {
-      cases: Object.fromEntries(Object.entries(cases).filter(([id]) => own.has(id))),
+      cases: Object.fromEntries(Object.entries(cases).filter(([key]) => namedRows(key).some((id) => own.has(id)))),
       view: enscribeView, from: ENSCRIBE_SIDE, to: PANDOC_SIDE,
       table: n === 'pandoc' ? "the table of Pandoc's tree" : `the ${interchange[n].name} table`, converter: 'the exporter',
     })];
@@ -478,7 +501,7 @@ function latexAppendix(n, at, a, taken) {
   // `\\appendix` stands only in the flow of the document, which is where the import reads it.
   if (at.nested) throw new ExportRefusal('export: an <appendix> inside another construct cannot be exported: LaTeX\'s \\appendix stands only in the flow of the document.');
   for (const c of children(n)) refuseAppendixMeta(c);
-  // What follows it, up to the next appendix, is the appendix's (sectionLevel).
+  // What follows it, up to the next appendix or list, is the appendix's (sectionLevel; inPageOrder).
   at.doc.appendixOpen = true;
   // The heading is the kind's main row's, with what the rows that add to it give it (`.unnumbered`,
   // `.unlisted`) and the node's own id and classes, as any node's attributes are made.
@@ -494,6 +517,31 @@ function refuseAppendixMeta(n) {
   if (n?.type === 'enscribeTag' && (isMetaBearing(n) || n.tagname === 'meta')) {
     throw new ExportRefusal(`export: a <${n.tagname}> written for an <appendix> is not exported yet (#536): an appendix's own metadata has no form, and it would be the paper's.`);
   }
+}
+
+/**
+ * An article's top-level content in the order the page sets it (the render's article structuring:
+ * article-structuring.js, with book-structuring's assembleBookPartContents): the body, then the back
+ * matter in the order the author wrote it. The back matter is each list of references (and of notes),
+ * wherever the author placed it, and each appendix with what follows it up to the next appendix, list or
+ * the document's `<meta>`; what follows a list and is no appendix is the body's again. Settings and data make no block
+ * and end nothing (interchange.md, "An appendix" and "A citation").
+ */
+function inPageOrder(children) {
+  const body = [];
+  const back = [];
+  const tagOf = (node) => (node?.type === 'enscribeTag' ? node.tagname : null);
+  // The document's `<meta>` (the first; a later one written after an appendix is the appendix's).
+  const metaNode = (children ?? []).find((node) => tagOf(node) === 'meta');
+  let inAppendix = false;
+  for (const node of children ?? []) {
+    const tag = tagOf(node);
+    if (tag === 'book-part' && node.kwargs?.type === 'appendix') { inAppendix = true; back.push(node); continue; }
+    if (BACK_MATTER_TAGS.has(tag)) { inAppendix = false; back.push(node); continue; }
+    if (node === metaNode) inAppendix = false;
+    (inAppendix ? back : body).push(node);
+  }
+  return [...body, ...back];
 }
 
 /** A section's heading level: one down after an article's appendix, which holds it (interchange.md, "An appendix"). */
@@ -600,7 +648,11 @@ function writeChoices(tree, table, doc) {
 }
 
 /** The settings of the render a choice can follow: the values it accepts, and its default. */
-const RENDER_SETTINGS = { 'citation-style': { accepts: KNOWN_CITATION_STYLES, default: DEFAULT_CITATION_STYLE } };
+const RENDER_SETTINGS = {
+  'citation-style': { accepts: KNOWN_CITATION_STYLES, default: DEFAULT_CITATION_STYLE },
+  // A boolean, false unless the document sets it (numbering.js, resolveNumberSections).
+  'number-sections': { accepts: new Set(['true', 'false']), default: 'false' },
+};
 // A choice follows a setting the render has, and its default is the option for the render's default.
 for (const table of Object.values(INTERCHANGE)) {
   for (const [key, choice] of Object.entries(table.choices ?? {})) {
@@ -617,7 +669,121 @@ function writeOption(tree, option) {
   const key = sel.attrs.find((a) => a.name === 'key' && a.op === '=')?.value;
   const value = sel.attrs.find((a) => a.name === key && a.op === '=')?.value;
   if (sel.name !== 'Meta' || !key || value === undefined) throw new Error(`the exporter cannot write ${option.writes}: an option it writes is an entry of the metadata, Meta[key=K][K=V]`);
-  tree.meta[key] = { t: 'MetaString', c: value };
+  // A setting that is true or false is the format's boolean: a template reads the word "false" as set.
+  tree.meta[key] = value === 'true' || value === 'false' ? { t: 'MetaBool', c: value === 'true' } : { t: 'MetaString', c: value };
+}
+
+/**
+ * A reference to a statement Quarto numbers, in Quarto (interchange.md, "Quarto's own forms"): a citation
+ * of its label holding the words the render prints before the number (`[theorem @thm-x]`), or the label
+ * alone where the render prints the number alone (`-@thm-x`); words after the number follow it. The
+ * label is the target's id, renamed with the others (renameLabels).
+ */
+function refCitation(n, at) {
+  const id = String(n.atRefs?.[0] ?? n.kwargs?.target ?? '');
+  const parts = at.doc.refParts(n) ?? { before: '', after: '' };
+  const before = parts.before.trim();
+  const citation = { citationId: id, citationPrefix: textInlines(before), citationSuffix: [], citationMode: { t: before ? 'NormalCitation' : 'SuppressAuthor' }, citationNoteNum: 0, citationHash: 0 };
+  const cite = { t: 'Cite', c: [[citation], textInlines(`${parts.before}${id}${parts.after}`)] };
+  REF_CITES.add(cite);
+  return [cite, ...textInlines(parts.after)];
+}
+/** The citations the export makes of a reference: their keys are ids, which renameLabels renames. */
+const REF_CITES = new WeakSet();
+/** The headings a list of references is written under, which move with it. */
+const LIST_HEADINGS = new WeakSet();
+/** The blocks a list of references is written as (the block the format fills), known by what made them, not by their id, which an author's element may carry too. */
+const LIST_BLOCKS = new WeakSet();
+
+/** Whether Quarto numbers a target as the page does: a statement it marks by its label, which the render numbers. */
+function quartoNumbers(target, at) {
+  return target.type === 'enscribeTag' && labelMarked(target.tagname, at) && at.doc.numbered(target);
+}
+/** Whether the table writes a kind as a block Quarto knows by its label (its main row's block has no class). */
+function labelMarked(kind, at) {
+  const main = at.doc.rows.rowsOf(kind)?.find(isMainRow);
+  return Boolean(THEOREM_PREFIXES.has(kind) && main?.selectors.to?.name === 'Div' && main.selectors.to.classes.length === 0);
+}
+
+/**
+ * Quarto's labels, before the mapping (interchange.md, "Quarto's own forms"): for a table whose `labels`
+ * is a map, each element's id renamed by it the other way. A statement Quarto knows by its label takes
+ * its kind's prefix (`<lemma #half>` is `lem-half`); one with no id, which the render numbers, is given
+ * one (`thm:1`, said by its row); one the render does not number keeps its id as it stands, so Quarto
+ * shows it as its content. Returns the renaming, by the id the export writes.
+ */
+function prepareLabels(canonical, doc, table) {
+  const labels = INTERCHANGE[table]?.labels;
+  if (!labels || typeof labels !== 'object') return null;
+  const theirs = new Map(Object.entries(labels).filter(([, ours]) => ours).map(([fmt, ours]) => [ours, fmt]));
+  const renamed = new Map();
+  const ids = new Set();
+  const nodes = [];
+  const walk = (x) => {
+    if (!x || typeof x !== 'object') return;
+    if (Array.isArray(x)) { for (const y of x) walk(y); return; }
+    if (x.type === 'enscribeTag') { nodes.push(x); if (x.id) ids.add(String(x.id)); }
+    for (const k of ['children', 'content']) if (Array.isArray(x[k])) walk(x[k]);
+    if (x._parsedCells) walkCells(x._parsedCells);
+  };
+  // A table's cells as the gate read them: what they hold are nodes, under whatever key.
+  const walkCells = (x) => {
+    if (!x || typeof x !== 'object') return;
+    if (x.type) { walk(x); return; }
+    for (const v of Object.values(x)) walkCells(v);
+  };
+  walk(canonical);
+  const fresh = new Map();
+  const at = { doc, inline: false, inMeta: false };
+  for (const n of nodes) {
+    const kindPrefix = VOCABULARY[n.tagname]?.id_prefix ? `${VOCABULARY[n.tagname].id_prefix}:` : null;
+    const statement = kindPrefix && theirs.has(kindPrefix) && THEOREM_PREFIXES.has(n.tagname);
+    if (statement && labelMarked(n.tagname, at)) {
+      if (!doc.numbered(n)) continue;
+      if (!n.id) {
+        // Free in both spellings: an id the author wrote in Quarto's (`thm-1`) is written as it is.
+        let k = (fresh.get(kindPrefix) ?? 0) + 1;
+        while (ids.has(`${kindPrefix}${k}`) || ids.has(`${theirs.get(kindPrefix)}${k}`)) k++;
+        fresh.set(kindPrefix, k);
+        n.id = `${kindPrefix}${k}`;
+        ids.add(n.id);
+        doc.freshLabels.add(n);
+      }
+    }
+    if (!n.id) continue;
+    const id = String(n.id);
+    if (statement) {
+      const rest = id.startsWith(kindPrefix) ? id.slice(kindPrefix.length) : id;
+      renamed.set(id, `${theirs.get(kindPrefix)}${rest}`);
+      continue;
+    }
+    // An element of the kind its prefix names (`<fig #fig:a>`): another's id keeps its spelling, since
+    // Quarto would take an element whose label has a kind's prefix for one of that kind.
+    const ours = [...theirs.keys()].find((p) => id.startsWith(p));
+    if (ours && ours === kindPrefix) renamed.set(id, `${theirs.get(ours)}${id.slice(ours.length)}`);
+  }
+  // Two ids written the same would be one label: the export stops, naming them.
+  const written = new Map();
+  for (const id of ids) {
+    const as = renamed.get(id) ?? id;
+    if (written.has(as)) throw new ExportRefusal(`export: the ids "${written.get(as)}" and "${id}" would both be written "${as}" in ${INTERCHANGE[table].name}, whose labels carry their kind: give one another id.`);
+    written.set(as, id);
+  }
+  return renamed;
+}
+
+/** Each id the tree carries, the target of each link to an id and each reference's key, renamed. */
+function renameLabels(tree, renamed) {
+  const to = (id) => renamed.get(id) ?? id;
+  (function walk(x) {
+    if (!x || typeof x !== 'object') return;
+    if (Array.isArray(x)) { for (const y of x) walk(y); return; }
+    if (x.t === 'Header') x.c[1][0] = to(x.c[1][0]);
+    else if (PANDOC_ATTR_KINDS.has(x.t) && Array.isArray(x.c?.[0])) x.c[0][0] = to(x.c[0][0]);
+    if ((x.t === 'Link' || x.t === 'Image') && String(x.c[2][0]).startsWith('#')) x.c[2][0] = `#${to(x.c[2][0].slice(1))}`;
+    if (x.t === 'Cite' && REF_CITES.has(x)) for (const c of x.c[0]) c.citationId = to(c.citationId);
+    for (const v of Object.values(x)) if (v && typeof v === 'object') walk(v);
+  })(tree);
 }
 
 /** amsthm's style of each environment of the theorem family, as amsthm's own documentation sets them. */
@@ -762,7 +928,18 @@ const BUILDERS = {
   },
   // A paragraph: its line, which ends at a block made in it (the block stands between its two parts).
   Para: (n, at) => asBlocks(lineWith(lineNodes(n, at), inLine(at)).made),
-  Header: (n, at, a) => ({ t: 'Header', c: [sectionLevel(n, at, Number(a.fields.level ?? 1)), attr(a), lineOf(n, at)] }),
+  Header(n, at, a) {
+    // A list of references whose row makes its heading (Quarto's): the heading, then the empty block the
+    // format fills, which the list's placement moves together (exportPandocTree).
+    if (n.tagname === 'bibliography') {
+      // The block carries `refs`, which the format needs: an author's id `refs` is the block's alone.
+      const own = attr(a);
+      const heading = { t: 'Header', c: [Number(a.fields.level ?? 1), own[0] === 'refs' ? ['', own[1], own[2]] : own, textInlines(at.doc.headingOf(n) ?? '')] };
+      LIST_HEADINGS.add(heading);
+      return [heading, { t: 'Div', c: [['refs', [], []], []] }];
+    }
+    return { t: 'Header', c: [sectionLevel(n, at, Number(a.fields.level ?? 1)), attr(a), lineOf(n, at)] };
+  },
   Emph: wrap('Emph'), Strong: wrap('Strong'), Underline: wrap('Underline'), Strikeout: wrap('Strikeout'),
   Superscript: wrap('Superscript'), Subscript: wrap('Subscript'), SmallCaps: wrap('SmallCaps'),
   Quoted: (n, at, a) => marked(n, at, (c) => ({ t: 'Quoted', c: [{ t: a.fields.type ?? 'DoubleQuote' }, c] })),
@@ -833,6 +1010,7 @@ const BUILDERS = {
   // readers hold beside the items is the citation as typed. An item the render cannot read follows
   // it as typed; the render says why.
   Cite(n, at, a) {
+    if (n.tagname === 'ref') return refCitation(n, at);
     const { items, malformed } = citeItemsOf(n);
     const asTyped = (text) => { const words = textInlines(text); for (const w of words) if (w.t === 'Str') at.doc.literal.add(w); return words; };
     const out = [];
@@ -1166,6 +1344,7 @@ function mapNode(n, at) {
   const inner = n.type === 'enscribeTag' && !at.within ? { ...at, within: n } : at;
   const made = d.to === 'text' ? mapNodes(contentOf(n, inner), inner)
     : [].concat(BUILDERS[d.selectors.to.name](n, inner, attributesFor(n, taken, d.selectors.to.name, at.doc.rows), taken));
+  if (n.tagname === 'bibliography') for (const b of made) if (b?.t === 'Div') LIST_BLOCKS.add(b);
   const placed = anchored(n, made, at);
   // A display standing as a block is a paragraph of its own ("Where a node stands", interchange.md): its
   // form is of Pandoc's inline family, and displays side by side would otherwise share one paragraph.
@@ -1425,6 +1604,8 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     once: new Set(),
     // Whether an article's appendix has begun: what follows is in it (sectionLevel).
     appendixOpen: false,
+    // The statements given a label, which Quarto needs to know their kind (prepareLabels).
+    freshLabels: new WeakSet(),
     refWords: (n) => referenceText(n, registry, config),
     // The words of a reference round its number, for a form that prints the number itself (LaTeX's \\ref).
     refParts: (n) => referenceAroundNumber(n, registry, config),
@@ -1459,21 +1640,27 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     },
   };
   const top = { doc, inline: false, inMeta: false };
-  const blocks = asBlocks(mapNode(canonical, top));
-  // The list of references stands where the page puts it, at the end of the document, wherever the
-  // author placed it; a list the page leaves empty (one after the first) is nothing, as on the page
-  // (interchange.md, "A citation").
-  const listAt = blocks.findIndex((b) => carriesWithin([b], 'refs'));
-  if (listAt >= 0) {
-    const list = blocks.splice(listAt, 1);
-    for (let i = blocks.length - 1; i >= 0; i--) if (carriesWithin([blocks[i]], 'refs') && !textOfBlocks(blocks[i])) blocks.splice(i, 1);
-    blocks.push(...list);
+  // Quarto's labels: each element's id as the format writes it (prepareLabels), renamed after the mapping.
+  const renamed = prepareLabels(canonical, doc, table);
+  // The document's content in the order the page sets it (inPageOrder): the list of references and the
+  // appendices stand where the page puts them.
+  const blocks = asBlocks(mapNode({ ...canonical, children: inPageOrder(canonical.children) }, top));
+  // A list the page leaves empty (one after the first) is nothing, as on the page (interchange.md, "A
+  // citation"), with the heading it is written under (Quarto's).
+  const listAt = blocks.findIndex((b) => LIST_BLOCKS.has(b));
+  for (let i = blocks.length - 1; i > listAt && listAt >= 0; i--) {
+    if (LIST_BLOCKS.has(blocks[i]) && !textOfBlocks(blocks[i])) {
+      const from = LIST_HEADINGS.has(blocks[i - 1]) ? i - 1 : i;
+      blocks.splice(from, i - from + 1);
+      i = from;
+    }
   }
   // The list the page adds at the end of a document that cites and places none: where the page adds it.
   if (lists.length === 0 && headings.length > 0) {
     blocks.push(...asBlocks(mapNode({ type: 'enscribeTag', tagname: 'bibliography', positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content: [], auto: true }, top)));
   }
   const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
+  if (renamed) renameLabels(tree, renamed);
   // The document as the rule's root: its metadata's values and its blocks, each a block of its own.
   educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));
   // What the choices that rows named write (LaTeX's citation style).
