@@ -1377,7 +1377,13 @@ are read by it.
   print, stand after the reference, so nothing is lost. Pandoc's rows that say a
   citation loses its words' markup (`cite-markup`) or its keys' different forms
   (`cite-mixed`) are said in the Quarto table of a citation of works only, which loses
-  them; a reference keeps them. A citation that mixes labels and works stays a citation.
+  them; a reference keeps them. A citation that mixes labels and works (#638) is both,
+  in the order written: one row (`ref-and-cite`), each label a `<ref>` built as above,
+  each run of works written next to each other one `<cite>`, built as a citation of
+  works is, and `;` and a space between the parts, as typed (`[@fig-a; @smith2020]` is
+  "Figure 1; (Smith 2020)"). Nothing is lost, so nothing is said: Quarto itself prints
+  the references and drops the works without a word. `cite-markup` and `cite-mixed` are
+  said of its works only.
 - **A label written as words.** `{#eq-x}` after display mathematics, with only space
   between (Quarto reads only an id that starts `eq-` there), is the equation's id, taken
   in ("How rows combine on one node"). A table's label is not written as words: Pandoc's
