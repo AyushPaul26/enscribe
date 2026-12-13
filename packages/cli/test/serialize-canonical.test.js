@@ -416,6 +416,28 @@ function aBareTagThatSitsInALineReadsBack() {
   return inputs.length;
 }
 
+// Content that holds raw HTML is written in the long form (#624; lift-lower-round-trip.md, "Pipe
+// content or the long form"): raw HTML is written as it stands, so its `>` cannot be escaped, and in
+// pipe content it would end the tag. Every input written for #624: as an author writes them, and the
+// tree an importer builds for #624's own line (an italic holding a comment), under the law.
+function contentHoldingRawHtmlTakesTheLongForm() {
+  const sources = [
+    'Alpha *bravo <!-- charlie --> delta* echo.\n',
+    'Foxtrot <b>golf <!-- hotel --> india</b> juliet.\n',
+    'Kilo <i>lima <b>mike <!-- november --> oscar</b> papa</i> quebec.\n',
+    '## Methods <!-- draft --> and data\n\nBody.\n',
+    '<aside>\nSome <!-- d --> words.\n</aside>\n',
+  ];
+  for (const source of sources) for (const target of TARGETS) sourceHolds(source, target);
+  const text = (value) => ({ type: 'text', value });
+  const italic = makeTag('i', [text('bravo '), { type: 'html', value: '<!-- charlie -->' }, text(' delta')]);
+  const tree = { type: 'root', children: [{ type: 'paragraph', children: [text('Alpha '), italic, text(' echo.')] }] };
+  for (const target of TARGETS) treeHolds(tree, target, "#624's line as an importer builds it");
+  const written = serializeCanonical(tree, { target: 'canonical' });
+  assert.ok(written.includes('<i>bravo <!-- charlie --> delta</i>'), `the italic is written in the long form: ${JSON.stringify(written)}`);
+  return sources.length + 1;
+}
+
 // Inside a paragraph a tag's content is pipe content even when it holds blocks (#562): the
 // paragraph is held while the tag is open, across blank lines, and a multi-line long form is read
 // at block position only. A note of two paragraphs inside a sentence is the case Quarto imports.
@@ -791,6 +813,8 @@ export function run_tests() {
   console.log(`PASS: a tag that sits in a line, bare at block position (the multi-line long form), reads back (${bare} inputs × 3 targets)`);
   pipeContentInsideAParagraphHoldsBlocks();
   console.log('PASS: inside a paragraph, tag content that holds blocks is written as pipe content, and reads back');
+  const rawHtml = contentHoldingRawHtmlTakesTheLongForm();
+  console.log(`PASS: tag content that holds raw HTML is written in the long form, and reads back (${rawHtml} inputs × 3 targets)`);
   errorNodesKeepTheirSource();
   console.log('PASS: error nodes are written back as their source');
   everyTargetIsReadInEveryStrictMode();
