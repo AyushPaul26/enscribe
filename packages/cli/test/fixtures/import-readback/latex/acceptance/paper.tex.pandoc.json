@@ -1,6 +1,7 @@
 {
  "pandoc": "3.10",
  "from": "latex-auto_identifiers",
+ "macros-sha256": "d7deba47f30c9c37ee768a413a80404561076e520fd1a74b4b28c04a17f6df3a",
  "source-sha256": "ba7608416635a86e23764efb7ffbb84618627f4312e73d3733558a33749914ba",
  "tree": {
   "pandoc-api-version": [
@@ -2227,6 +2228,98 @@
       "c": "kitchen."
      }
     ]
+   }
+  ],
+  "log": [
+   {
+    "type": "CouldNotLoadIncludeFile",
+    "verbosity": "INFO",
+    "path": "amsmath.sty",
+    "source": "paper.tex",
+    "line": 2,
+    "column": 62,
+    "pretty": "Could not load include file amsmath.sty at paper.tex line 2 column 62"
+   },
+   {
+    "type": "CouldNotLoadIncludeFile",
+    "verbosity": "INFO",
+    "path": "amsthm.sty",
+    "source": "paper.tex",
+    "line": 2,
+    "column": 62,
+    "pretty": "Could not load include file amsthm.sty at paper.tex line 2 column 62"
+   },
+   {
+    "type": "CouldNotLoadIncludeFile",
+    "verbosity": "INFO",
+    "path": "graphicx.sty",
+    "source": "paper.tex",
+    "line": 2,
+    "column": 62,
+    "pretty": "Could not load include file graphicx.sty at paper.tex line 2 column 62"
+   },
+   {
+    "type": "CouldNotLoadIncludeFile",
+    "verbosity": "INFO",
+    "path": "natbib.sty",
+    "source": "paper.tex",
+    "line": 2,
+    "column": 62,
+    "pretty": "Could not load include file natbib.sty at paper.tex line 2 column 62"
+   },
+   {
+    "type": "CouldNotLoadIncludeFile",
+    "verbosity": "INFO",
+    "path": "hyperref.sty",
+    "source": "paper.tex",
+    "line": 2,
+    "column": 62,
+    "pretty": "Could not load include file hyperref.sty at paper.tex line 2 column 62"
+   },
+   {
+    "type": "CouldNotLoadIncludeFile",
+    "verbosity": "INFO",
+    "path": "cleveref.sty",
+    "source": "paper.tex",
+    "line": 2,
+    "column": 62,
+    "pretty": "Could not load include file cleveref.sty at paper.tex line 2 column 62"
+   },
+   {
+    "type": "SkippedContent",
+    "verbosity": "INFO",
+    "contents": "\\maketitle",
+    "source": "paper.tex",
+    "line": 11,
+    "column": 11,
+    "pretty": "Skipped '\\maketitle' at paper.tex line 11 column 11"
+   },
+   {
+    "type": "SkippedContent",
+    "verbosity": "INFO",
+    "contents": "\\centering",
+    "source": "paper.tex",
+    "line": 56,
+    "column": 11,
+    "pretty": "Skipped '\\centering' at paper.tex line 56 column 11"
+   },
+   {
+    "type": "SkippedContent",
+    "verbosity": "INFO",
+    "contents": "\\centering",
+    "source": "paper.tex",
+    "line": 61,
+    "column": 11,
+    "pretty": "Skipped '\\centering' at paper.tex line 61 column 11"
+   },
+   {
+    "type": "SkippedContent",
+    "verbosity": "INFO",
+    "contents": "\\bibliographystyle{plainnat}",
+    "source": "paper.tex",
+    "line": 82,
+    "column": 29,
+    "pretty": "Skipped '\\bibliographystyle{plainnat}' at paper.tex line 82 column 29"
    }
   ]
  }

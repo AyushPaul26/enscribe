@@ -746,7 +746,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 <sub-section | From Pandoc's tree to Enscribe>
 
-"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run.
+"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run; what a reader leaves out of its tree, once for each name, with where it stood.
 
 <sub-sub-section | Front matter>
 
@@ -952,7 +952,15 @@ Each label is renamed by the element it names: that element's prefix (a display'
 
 <sub-section | From LaTeX to Enscribe>
 
-"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run.
+"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run; what a reader leaves out of its tree, once for each name, with where it stood.
+
+<sub-sub-section | Front matter>
+
+| LaTeX | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `SkippedContent` | in the preamble | — | does not translate | A setting in the preamble, which tells LaTeX how to set the document, is not carried. (a limit of Enscribe) | once per run, in one line |
+| `CouldNotLoadIncludeFile` | a package or a class (`.sty`, `.cls`) | — | does not translate | A package or class the document loads is not read; a command of it that Enscribe does not read is said where the document uses it. (a limit of the outside reader) | once per run, in one line |
+| `MacroAlreadyDefined` | of a command Enscribe defines before the document (`\appendix`) | — | does not translate | The document's own definition of a command Enscribe reads itself is not used. | in one line for each name, with its lines |
 
 <sub-sub-section | Body>
 
@@ -979,6 +987,11 @@ Each label is renamed by the element it names: that element's prefix (a display'
 | `Div.proof` |  | `proof[name]` | maps |  |  |
 | `Div.proof` | whose title holds markup (`\begin{proof}[Proof of \cref{x}]`) | `proof[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
 | `Div` | a theorem-like environment of a name no row knows (Pandoc prints a name and a number in bold at its head) | its words only | degrades | A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing. (a limit of Enscribe) | each time |
+| `SkippedContent` |  | — | does not translate | A command Enscribe does not read is left out, with all it holds. (a limit of the outside reader) | in one line for each name, with its lines |
+| `CouldNotLoadIncludeFile` |  | — | does not translate | A file the document reads in is not found, and nothing of it is imported. | in one line for each name, with its lines |
+| `MacroAlreadyDefined` |  | — | does not translate | A command the document defines twice keeps its first definition; the second is not used. | in one line for each name, with its lines |
+| `Comment` |  | — | does not translate | A comment is not kept. (a limit of the outside reader) | once per run, in one line |
+| `Span[id=enscribe:appendix]` |  | `book-part[type=appendix]` | maps |  |  |
 
 <sub-section | Choices>
 
@@ -1008,7 +1021,7 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 
 <sub-section | From Quarto to Enscribe>
 
-"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run.
+"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run; what a reader leaves out of its tree, once for each name, with where it stood.
 
 <sub-sub-section | Front matter>
 

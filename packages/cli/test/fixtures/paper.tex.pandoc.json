@@ -1,6 +1,7 @@
 {
  "pandoc": "3.10",
  "from": "latex-auto_identifiers",
+ "macros-sha256": "d7deba47f30c9c37ee768a413a80404561076e520fd1a74b4b28c04a17f6df3a",
  "source-sha256": "e5cffa3a81addcee5602e1f3e67a4c39aecaefc96780d0b491e6ecf3b06aaeb4",
  "tree": {
   "pandoc-api-version": [
@@ -278,6 +279,17 @@
       }
      ]
     ]
+   }
+  ],
+  "log": [
+   {
+    "type": "SkippedContent",
+    "verbosity": "INFO",
+    "contents": "\\maketitle",
+    "source": "paper.tex",
+    "line": 5,
+    "column": 11,
+    "pretty": "Skipped '\\maketitle' at paper.tex line 5 column 11"
    }
   ]
  }
