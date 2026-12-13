@@ -1,0 +1,3 @@
+# Results {#sec-results}
+
+The rate in @eq-rate gave three fish a night, as planned in @sec-methods.

@@ -329,6 +329,29 @@ export function run_tests() {
     console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, the section after \\appendix an appendix, one "References" before it, and nothing lost');
   }
 
+  // ── The split acceptance document (#665, reply 29-13): a paper of three files, written here, joined by
+  //    `{{< include >}}` as Quarto joins them (the Quarto reader pastes the parts; its stored tree holds them).
+  //    Every heading, every reference across the files resolved, and one list of references.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'quarto', 'acceptance-split');
+    const stored = JSON.parse(readFileSync(join(dir, 'paper.qmd.pandoc.json'), 'utf8'));
+    const said = [];
+    const tree = convertPandoc(stored.tree, { table: 'quarto', onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
+    const html = String(file);
+    const headings = [...html.matchAll(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>/g)].map((m) => m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+    for (const h of ['Introduction', 'Methods', 'Results', 'References']) {
+      assert.equal(headings.filter((x) => x.endsWith(h)).length, 1, `the heading ${h}, once: ${JSON.stringify(headings)}`);
+    }
+    assert.deepEqual([...html.matchAll(/<a [^>]*class="ref"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]), ['Section 2', 'Section 3', 'Section 1', 'Equation 1', 'Section 2'],
+      'every reference across the files resolves, numbered across them');
+    assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [], [], 'no mark on the page');
+    assert.equal((html.match(/<bibliography/g) ?? []).length, 1, 'one list of references');
+    assert.ok(html.includes('Rivers at night') && html.includes('Watching rivers'), 'which lists the works cited in each file');
+    assert.deepEqual(said, [], `nothing is lost: ${JSON.stringify(said)}`);
+    console.log('PASS: pandoc-import — the split acceptance document: three files, every heading, every reference across them, one list of references');
+  }
+
   // ── The LaTeX acceptance file (#188, slice L1): an invented paper of my own, with one of each construct an
   //    ordinary LaTeX paper uses (`import-readback/latex/acceptance/paper.tex`; the read-back guard holds its
   //    law). Imported by the LaTeX table and rendered: every number is the one LaTeX's PDF prints (sections
