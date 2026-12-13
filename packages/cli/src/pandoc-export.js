@@ -600,7 +600,11 @@ function writeChoices(tree, table, doc) {
 }
 
 /** The settings of the render a choice can follow: the values it accepts, and its default. */
-const RENDER_SETTINGS = { 'citation-style': { accepts: KNOWN_CITATION_STYLES, default: DEFAULT_CITATION_STYLE } };
+const RENDER_SETTINGS = {
+  'citation-style': { accepts: KNOWN_CITATION_STYLES, default: DEFAULT_CITATION_STYLE },
+  // A boolean, false unless the document sets it (numbering.js, resolveNumberSections).
+  'number-sections': { accepts: new Set(['true', 'false']), default: 'false' },
+};
 // A choice follows a setting the render has, and its default is the option for the render's default.
 for (const table of Object.values(INTERCHANGE)) {
   for (const [key, choice] of Object.entries(table.choices ?? {})) {
@@ -617,7 +621,8 @@ function writeOption(tree, option) {
   const key = sel.attrs.find((a) => a.name === 'key' && a.op === '=')?.value;
   const value = sel.attrs.find((a) => a.name === key && a.op === '=')?.value;
   if (sel.name !== 'Meta' || !key || value === undefined) throw new Error(`the exporter cannot write ${option.writes}: an option it writes is an entry of the metadata, Meta[key=K][K=V]`);
-  tree.meta[key] = { t: 'MetaString', c: value };
+  // A setting that is true or false is the format's boolean: a template reads the word "false" as set.
+  tree.meta[key] = value === 'true' || value === 'false' ? { t: 'MetaBool', c: value === 'true' } : { t: 'MetaString', c: value };
 }
 
 /** amsthm's style of each environment of the theorem family, as amsthm's own documentation sets them. */

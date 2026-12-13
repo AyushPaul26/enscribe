@@ -47,6 +47,13 @@ labels:
   'sol-': ~
 
 frames:
+  export:
+    body: |
+      <meta type=article>
+      <title | Probe>
+      </meta>
+
+      {example}
   import:
     body: |
       Alpha bravo.
@@ -70,6 +77,37 @@ frames:
       {example}
 
       Charlie delta.
+
+choices:
+  # The document's section numbering (`<config number-sections>`), which the format numbers by its own
+  # setting (reply 28-12): the render's value, false unless the document sets it.
+  section-numbering:
+    follows: number-sections
+    default: unnumbered
+    unmatched: unnumbered
+    message: "The document's section numbering is a value the render does not take: the sections are written unnumbered."
+    options:
+      unnumbered: { description: "the sections unnumbered (`number-sections: false`)", for: ["false"], writes: "Meta[key=number-sections][number-sections=false]" }
+      numbered: { description: "the sections numbered, as the page numbers them (`number-sections: true`)", for: ["true"], writes: "Meta[key=number-sections][number-sections=true]" }
+
+# Quarto's own forms (#536, reply 28-12): what a Quarto export writes in Quarto's own form, the forms this
+# table's import rows read back. Every other export row is the table of Pandoc's tree's.
+export:
+  # ── A section: its heading, and the document's section numbering, a choice ───────────────────
+  - id: section
+    from: section
+    example: |-
+      <section | Introduction>
+
+      The paper begins here.
+    disposition: choice
+    choice: section-numbering
+    to: Header[level=1]
+    back: section
+    round-trip: maps
+    note: "The document's section numbering is the format's setting (`number-sections`), which the choice `section-numbering` writes."
+
+
 
 import:
 

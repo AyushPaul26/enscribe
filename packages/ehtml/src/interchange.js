@@ -10040,6 +10040,64 @@ export const INTERCHANGE = deepFreeze({
             },
           },
         },
+        "section-numbering": {
+          "follows": "number-sections",
+          "default": "unnumbered",
+          "unmatched": "unnumbered",
+          "message": "The document's section numbering is a value the render does not take: the sections are written unnumbered.",
+          "options": {
+            "unnumbered": {
+              "description": "the sections unnumbered (`numbersections: false`)",
+              "for": [
+                "false",
+              ],
+              "writes": "Meta[key=numbersections][numbersections=false]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "numbersections",
+                    },
+                    {
+                      "name": "numbersections",
+                      "op": "=",
+                      "value": "false",
+                    },
+                  ],
+                },
+              },
+            },
+            "numbered": {
+              "description": "the sections numbered, as the page numbers them (`numbersections: true`)",
+              "for": [
+                "true",
+              ],
+              "writes": "Meta[key=numbersections][numbersections=true]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "numbersections",
+                    },
+                    {
+                      "name": "numbersections",
+                      "op": "=",
+                      "value": "true",
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
       },
       "export": [
         {
@@ -12427,7 +12485,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "config",
           "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
-          "message": "A setting is not written: Pandoc's tree has none of Enscribe's settings.",
+          "message": "Enscribe's settings are not written, but those a choice of the format's table writes (the numbering of sections; LaTeX's citation style): Pandoc's tree has none of the others.",
           "report": "summary",
           "limit": "format",
           "round-trip": "none",
@@ -12435,41 +12493,6 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "config",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "section",
-          "from": "section",
-          "example": "<section | Introduction>\n\nThe paper begins here.",
-          "disposition": "maps",
-          "to": "Header[level=1]",
-          "back": "section",
-          "round-trip": "maps",
-          "note": "Its id is kept.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "section",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "1",
-                },
-              ],
-            },
-            "back": {
-              "name": "section",
               "classes": [],
               "attrs": [],
             },
@@ -15647,6 +15670,41 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "section",
+          "from": "section",
+          "example": "<section | Introduction>\n\nThe paper begins here.",
+          "disposition": "choice",
+          "choice": "section-numbering",
+          "to": "Header[level=1]",
+          "back": "section",
+          "round-trip": "maps",
+          "note": "The document's section numbering is the format's setting (`numbersections`), which the choice `section-numbering` writes.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
               "classes": [],
               "attrs": [],
             },
@@ -23126,7 +23184,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "config",
           "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
-          "message": "A setting is not written: Pandoc's tree has none of Enscribe's settings.",
+          "message": "Enscribe's settings are not written, but those a choice of the format's table writes (the numbering of sections; LaTeX's citation style): Pandoc's tree has none of the others.",
           "report": "summary",
           "limit": "format",
           "round-trip": "none",
@@ -30351,13 +30409,75 @@ export const INTERCHANGE = deepFreeze({
         "sol-": null,
       },
       "frames": {
+        "export": {
+          "body": "<meta type=article>\n<title | Probe>\n</meta>\n\n{example}\n",
+        },
         "import": {
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",
           "meta": "---\n{example}\n---\n\nAlpha bravo.\n",
           "cited": "---\nbibliography: probe.bib\n---\n\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n",
         },
       },
-      "choices": {},
+      "choices": {
+        "section-numbering": {
+          "follows": "number-sections",
+          "default": "unnumbered",
+          "unmatched": "unnumbered",
+          "message": "The document's section numbering is a value the render does not take: the sections are written unnumbered.",
+          "options": {
+            "unnumbered": {
+              "description": "the sections unnumbered (`number-sections: false`)",
+              "for": [
+                "false",
+              ],
+              "writes": "Meta[key=number-sections][number-sections=false]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "number-sections",
+                    },
+                    {
+                      "name": "number-sections",
+                      "op": "=",
+                      "value": "false",
+                    },
+                  ],
+                },
+              },
+            },
+            "numbered": {
+              "description": "the sections numbered, as the page numbers them (`number-sections: true`)",
+              "for": [
+                "true",
+              ],
+              "writes": "Meta[key=number-sections][number-sections=true]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "number-sections",
+                    },
+                    {
+                      "name": "number-sections",
+                      "op": "=",
+                      "value": "true",
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
       "export": [
         {
           "id": "a",
@@ -32744,7 +32864,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "config",
           "example": "<config number-sections />\n\n<section | One>\n\nText of one.",
           "disposition": "none",
-          "message": "A setting is not written: Pandoc's tree has none of Enscribe's settings.",
+          "message": "Enscribe's settings are not written, but those a choice of the format's table writes (the numbering of sections; LaTeX's citation style): Pandoc's tree has none of the others.",
           "report": "summary",
           "limit": "format",
           "round-trip": "none",
@@ -32752,41 +32872,6 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "config",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "section",
-          "from": "section",
-          "example": "<section | Introduction>\n\nThe paper begins here.",
-          "disposition": "maps",
-          "to": "Header[level=1]",
-          "back": "section",
-          "round-trip": "maps",
-          "note": "Its id is kept.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "section",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Header",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "level",
-                  "op": "=",
-                  "value": "1",
-                },
-              ],
-            },
-            "back": {
-              "name": "section",
               "classes": [],
               "attrs": [],
             },
@@ -37024,6 +37109,41 @@ export const INTERCHANGE = deepFreeze({
             },
           },
           "inherited": "pandoc",
+        },
+        {
+          "id": "section",
+          "from": "section",
+          "example": "<section | Introduction>\n\nThe paper begins here.",
+          "disposition": "choice",
+          "choice": "section-numbering",
+          "to": "Header[level=1]",
+          "back": "section",
+          "round-trip": "maps",
+          "note": "The document's section numbering is the format's setting (`number-sections`), which the choice `section-numbering` writes.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
         },
       ],
       "import": [

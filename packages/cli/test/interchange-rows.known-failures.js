@@ -57,6 +57,11 @@ export const CLASSES = {
     root: 'packages/cli/src/pandoc-import.js — the empty date Pandoc\'s LaTeX template writes for a document that has none (`\\date{}`, LaTeX\'s way to print no date) is read back by Pandoc\'s LaTeX reader as an empty date, and imported as an empty `<date>`, which the page shows',
     owner: 'the LaTeX reader (#188)',
   },
+  // The export's own (#536, reply 28-12), registered beside session 32's classes, which it does not change.
+  S1: {
+    root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import marks every article\'s sections numbered (its row keyed by the document) and reads neither Pandoc\'s `numbersections` nor the template\'s `\\setcounter{secnumdepth}{-\\maxdimen}`, so an article whose page does not number its sections comes back numbered; and the empty date Pandoc\'s template writes comes back as an empty <date>',
+    owner: 'the LaTeX reader (#188)',
+  },
   U1: {
     root: 'Pandoc 3.10 — its LaTeX reader, reading a file its LaTeX writer made, expands the template\'s own `\\pandocbounded` (round every picture with no size) and loses the picture inside it: nothing of it comes back, and nothing says so',
     owner: 'pictures lost on import (#661): the LaTeX reader (#188); upstream, on the list of #654',
@@ -71,6 +76,7 @@ export const KNOWN_FAILURES = {
   'latex export display-math-environment': { 'round trip': ['L1', 'D1'] },
   'latex export bibliography-auto': { 'round trip': ['D1'] },
   'latex export cite': { 'round trip': ['D1'] },
+  'latex export section': { 'round trip': ['S1'] },
   'latex export svg-bare': { back: ['U1'] },
   'latex export fig-svg': { 'round trip': ['U1', 'D1'] },
   'latex export theorem': { 'round trip': ['L1', 'D1'] },

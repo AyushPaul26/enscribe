@@ -892,7 +892,7 @@ function stepTwoB() {
     const doc = (config, cite = 'Cite <cite @g24>.') => ARTICLE(`${config}${cite}\n\n${LIBRARY}`);
     const style = (config, table = 'latex', cite) => {
       const { tree, reports } = exportOf(doc(config, cite), 'probe.emd', table);
-      return { value: tree.meta['biblio-style'], reports: reports.filter((r) => /style/i.test(r)), tree };
+      return { value: tree.meta['biblio-style'], reports: reports.filter((r) => /biblatex/.test(r)), tree };
     };
     const choice = INTERCHANGE.latex.choices?.['citation-style'];
     assert.equal(choice?.follows, 'citation-style', 'LaTeX\'s table declares the choice, following the document\'s setting');
@@ -1046,9 +1046,27 @@ function stepTwoC() {
   console.log('PASS: pandoc-export — step 2c: an article\'s appendices');
 }
 
+/** Quarto's own forms and section numbering (reply 28-12; interchange.md, "Quarto's own forms"). */
+function quartoForms() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+  const quarto = (body) => exportOf(ARTICLE(body), 'probe.emd', 'quarto');
+  const divs = (tree) => nodesNamed(tree, 'Div').map((d) => `${d.c[0][0]}|${d.c[0][1].join('.')}|${d.c[0][2].map(([k, v]) => `${k}=${v}`).join(',')}`);
+
+  check('section numbering: the document\'s number-sections, as Quarto\'s and as LaTeX\'s setting', () => {
+    const body = '<config number-sections=true />\n\n# Intro\n\nText.';
+    assert.deepEqual(quarto(body).tree.meta['number-sections'], { t: 'MetaBool', c: true });
+    assert.deepEqual(exportOf(ARTICLE(body), 'probe.emd', 'latex').tree.meta.numbersections, { t: 'MetaBool', c: true });
+    assert.deepEqual(quarto('# Intro\n\nText.').tree.meta['number-sections'], { t: 'MetaBool', c: false }, 'the render\'s default');
+  });
+  assert.equal(failures.length, 0, `${failures.length} of Quarto's forms fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — section numbering, as each format\'s setting');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

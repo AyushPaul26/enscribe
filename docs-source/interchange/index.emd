@@ -681,7 +681,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `abstract[word-limit]` |  | `Meta[key=abstract]` | degrades | An abstract's word limit is not written. (a limit of Pandoc's tree) | `abstract` (degrades) |
 | `abstract[type]` |  | `Meta[key=abstract]` | degrades | An abstract's type is not written. (a limit of Pandoc's tree) | `abstract` (degrades) |
 | `abstract` |  | `Meta[key=abstract]` | maps |  | `abstract` (degrades) |
-| `config` |  | — | does not translate | A setting is not written: Pandoc's tree has none of Enscribe's settings. (a limit of Pandoc's tree) | nothing (does not translate) |
+| `config` |  | — | does not translate | Enscribe's settings are not written, but those a choice of the format's table writes (the numbering of sections; LaTeX's citation style): Pandoc's tree has none of the others. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `section-title` |  | `Header` | maps |  | `section-title` (maps) |
 | `section-subtitle` |  | `Para` | degrades | A section's subtitle is written as a paragraph under its heading. (a limit of Pandoc's tree) | `p` (degrades) |
 | `sub-section-title` |  | `Header` | maps |  | `sub-section-title` (maps) |
@@ -960,6 +960,12 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `display-math[environment]` |  | `RawInline[format=latex]` | maps |  | `display-math` (maps); **not working yet (#188)** |
 | `display-math[environment]` | whose word is no display of LaTeX's (cases, a matrix) | `RawInline[format=latex]` | maps |  | `display-math` (degrades) |
 
+<sub-sub-section | Structural scaffolding>
+
+| Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps); **not working yet (#188)** |
+
 <sub-sub-section | Constructs with no vocabulary file>
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
@@ -1010,6 +1016,14 @@ The choice `citation-style` (for `cite`) follows the document's `citation-style`
 | `numbered` | biblatex's own numeric style (`numeric`) |
 | any other | biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load, and the run says: The document's citation style has no style of biblatex's in TeX Live: biblatex's author-year style is written. |
 
+The choice `section-numbering` (for `section`) follows the document's `number-sections`: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
+
+| The document's `number-sections` | What Enscribe writes |
+|---|---|
+| `false` (the default) | the sections unnumbered (`numbersections: false`) |
+| `true` | the sections numbered, as the page numbers them (`numbersections: true`) |
+| any other | the sections unnumbered (`numbersections: false`), and the run says: The document's section numbering is a value the render does not take: the sections are written unnumbered. |
+
 <section | Quarto>
 
 Quarto is read through Pandoc's tree (every format Pandoc reads and writes): every row of that table applies, and the rows below are Quarto's own. Pandoc reads it with the reader `quarto.lua-smart`.
@@ -1034,6 +1048,14 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `exr-` | nothing: a kind Enscribe has no element for, so a reference to it shows as missing |
 | `alg-` | nothing: a kind Enscribe has no element for, so a reference to it shows as missing |
 | `sol-` | nothing: a kind Enscribe has no element for, so a reference to it shows as missing |
+
+<sub-section | From Enscribe to Quarto>
+
+<sub-sub-section | Structural scaffolding>
+
+| Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps) |
 
 <sub-section | From Quarto to Enscribe>
 
@@ -1093,3 +1115,13 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `Div[id^=prf-]` | with classes or attributes other than its own and `name=` | `proof` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
 | `Div.proof` | with classes or attributes other than its own and `name=` | `proof` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
 | `Div.remark` | with classes or attributes other than its own and `name=` | `remark` | degrades | A statement's classes and attributes other than its title are not kept. (a limit of Enscribe) | each time |
+
+<sub-section | Choices>
+
+The choice `section-numbering` (for `section`) follows the document's `number-sections`: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
+
+| The document's `number-sections` | What Enscribe writes |
+|---|---|
+| `false` (the default) | the sections unnumbered (`number-sections: false`) |
+| `true` | the sections numbered, as the page numbers them (`number-sections: true`) |
+| any other | the sections unnumbered (`number-sections: false`), and the run says: The document's section numbering is a value the render does not take: the sections are written unnumbered. |
