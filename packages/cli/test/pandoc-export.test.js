@@ -701,6 +701,30 @@ function theSecondReviewsCases() {
     assert.deepEqual(all(tree, 'Code').map((x) => x.c[1]), ['import math print(math.pi)']);
   });
 
+  check('13. the alt text made from a caption is the caption\'s words in the caption\'s state; the .qmd writes Quarto\'s own figure (reply 28-7)', () => {
+    const body = ARTICLE('<fig #fig:b src=river.png | The river\'s bank -- "wide".>\n\n<fig #fig:c src=river.png alt="A grey -- river" | The bank -- "wide".>');
+    const { tree } = inDir(body, { 'river.png': 'x' });
+    const [made, given] = all(tree, 'Figure');
+    const words = (inlines) => inlines.map((x) => (x.t === 'Str' ? x.c : ' ')).join('');
+    const imageOf = (f) => [...nodesOf(f.c[2])].find((x) => x.t === 'Image');
+    assert.equal(words(imageOf(made).c[1]), words(made.c[1][1][0].c), 'made from the caption: the same words as the caption');
+    assert.equal(words(made.c[1][1][0].c), 'The river’s bank – “wide”.', 'the caption, set as the page sets it');
+    assert.equal(words(imageOf(given).c[1]), 'A grey -- river', 'alt= as the author gave it, as today');
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-caption-'));
+    try {
+      writeFileSync(join(dir, 'river.png'), 'x');
+      writeFileSync(join(dir, 'paper.emd'), body);
+      const r = invoke(['export', join(dir, 'paper.emd'), '--to', 'quarto', '-o', join(dir, 'paper.qmd')]);
+      assert.equal(r.code, 0, r.err);
+      const qmd = readFileSync(join(dir, 'paper.qmd'), 'utf8');
+      assert.ok(/!\[[^\]]*\]\(river\.png\)\{#fig:b/.test(qmd), `the figure made from its caption is Quarto's own:\n${qmd}`);
+      assert.ok(!/<figure id="fig:b"/.test(qmd), 'and not raw HTML');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of the second review's cases fail:\n    - ${failures.join('\n    - ')}`);
   console.log('PASS: pandoc-export — the second review\'s cases: pictures, HTML tables, keys, citations, the lookup, unresolved code, LaTeX\'s blocks, ids, and five smaller');
 }

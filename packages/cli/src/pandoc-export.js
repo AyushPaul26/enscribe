@@ -623,7 +623,10 @@ function pictureOf(n, at, captionBlocks) {
   if (at.doc.renderedError(n)) { at.doc.sayError(n, at, `the picture "${n.kwargs?.src}"`); return null; }
   const src = PICTURE_OF[n.tagname]?.(n) ?? at.doc.rendered(n)?.kwargs?.src ?? n.kwargs?.src;
   if (src == null || src === '') return null;
-  const alt = n.kwargs?.alt != null ? textInlines(String(n.kwargs.alt)) : structuredClone(lineOfBlocks(captionBlocks));
+  // Alt text made from the caption is the caption's words themselves (the same nodes), so the two stay
+  // equal through whatever the tree goes through (the typography sets them once); an author's `alt=` is
+  // its own words. A picture whose alt text is its caption is the format's own figure.
+  const alt = n.kwargs?.alt != null ? textInlines(String(n.kwargs.alt)) : lineOfBlocks(captionBlocks);
   const kv = n.kwargs?.width != null ? [['width', String(n.kwargs.width)]] : [];
   return { t: 'Image', c: [['', [], kv], alt, [pictureAddress(String(src), n, at), '']] };
 }
