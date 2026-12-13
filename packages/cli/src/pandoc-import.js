@@ -1364,11 +1364,23 @@ function byRows(n, at, family) {
 }
 
 /**
- * A node that meets two rows the rule cannot tell apart ("A tie at run time", interchange.md) takes
- * neither: its kind's main row maps it, the run names both rows, and a loss mark stands before it.
+ * The line of a tie at run time ("A tie at run time", interchange.md), for an author: what happened in the
+ * document (`what` is marked as both of two kinds, the rows' classes; Enscribe cannot tell which it is;
+ * it is `as`), then the rows' ids in brackets, for whoever debugs. The importer and the exporter say it.
+ */
+export function tieLine(what, tie, as) {
+  const kinds = tie.map((r) => `\`${r.selectors.from.classes[0] ?? r.id}\``);
+  return `${what} is marked as both ${kinds.join(' and ')}, and Enscribe cannot tell which it is; it is ${as}. [rows ${tie.map((r) => r.id).join(', ')}]`;
+}
+
+/**
+ * A node that meets two rows the rule cannot tell apart takes neither: its kind's main row maps it, and
+ * a loss mark before it and a line in the run say so (tieLine).
  */
 function tieMark(n, taken, family) {
-  const message = `A ${n.t} meets two rows that cannot be told apart, ${taken.tie.map((r) => r.id).join(' and ')} (it carries the classes of both); it is imported as a ${n.t} with no row of its own.`;
+  const what = n.t === 'Div' ? 'A block' : n.t === 'Span' ? 'A span' : `A ${n.t}`;
+  const as = taken.deciding?.to === 'text' ? 'imported as plain content' : `imported as ${taken.deciding?.selectors.to.name ?? 'its words'}`;
+  const message = tieLine(what, taken.tie, as);
   say(`tie:${taken.tie.map((r) => r.id).join('+')}`, message);
   return lostMark(n.t, message, family === BLOCKS);
 }

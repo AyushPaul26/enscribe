@@ -9,7 +9,7 @@ import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from
 import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
-import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION } from './pandoc-import.js';
+import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, tieLine } from './pandoc-import.js';
 import { runArticleFile } from './render-document.js';
 
 // ─── The canonical tree, as the tables' selectors see it ────────────────────
@@ -391,7 +391,7 @@ function mapNode(n, at) {
   }
   // A node that meets two rows the rule cannot tell apart takes neither: its kind's main row maps it,
   // and the run names both rows ("A tie at run time", interchange.md).
-  if (taken.tie) at.doc.onDropped?.(`${describe(n)} meets two rows that cannot be told apart, ${taken.tie.map((r) => r.id).join(' and ')} (it carries the classes of both); it is exported as ${describe(n)} with no row of its own.`);
+  if (taken.tie) at.doc.onDropped?.(tieLine(describe(n), taken.tie, `exported as ${describe(n)}, as neither kind`));
   const rows = [taken.deciding, ...(taken.also ?? []), ...taken.adding];
   if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
   at.doc.onTaken?.(n, taken);

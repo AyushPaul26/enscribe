@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, IMPORTER_CASES, bibliographyPaths, renameLabelsByTarget } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -401,6 +401,20 @@ export function run_tests() {
     const qhtml = String(renderArticleTreeFile(structuredClone(q), { assetsDir: '.' }));
     assert.ok(/class="ref"[^>]*>Equation 1</.test(qhtml), `and a reference to it prints its word and number: ${(qhtml.match(/class="ref"[^>]*>[^<]*</) ?? [''])[0]}`);
     console.log('PASS: pandoc-import — a display that is one whole environment takes its word; one number each, none from the mathematics engine');
+  }
+
+  // ── A tie at run time, told to an author (interchange.md, "A tie at run time"): what happened in the
+  //    document (the block is marked as both of two kinds, Enscribe cannot tell which, it is imported as
+  //    plain content), and the two rows' ids in brackets, for whoever debugs.
+  {
+    const classRow = (id, cls, to) => ({ id, from: `Div.${cls}`, to, disposition: 'maps',
+      selectors: { from: { name: 'Div', classes: [cls], attrs: [] }, to: { name: to, classes: [], attrs: [] } } });
+    const rows = [...INTERCHANGE.pandoc.import, classRow('probe-theorem', 'theorem', 'theorem'), classRow('probe-lemma', 'lemma', 'lemma')];
+    const taken = loadPandocRows(rows, PANDOC_CASES).take({ t: 'Div', c: [['', ['theorem', 'lemma'], []], []] }, null);
+    assert.equal(tieLine('A block', taken.tie, 'imported as plain content'),
+      'A block is marked as both `theorem` and `lemma`, and Enscribe cannot tell which it is; it is imported as plain content. [rows probe-theorem, probe-lemma]',
+      'the line says what happened in the document, then the rows in brackets');
+    console.log('PASS: pandoc-import — a tie at run time is told to an author, the rows in brackets');
   }
 
   // ── `labels: target` (notes/specs/interchange.md, "`labels: target`"): a label renamed by the element it names ──
