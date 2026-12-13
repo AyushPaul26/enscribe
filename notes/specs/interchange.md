@@ -563,8 +563,12 @@ keyed.
 | `round-trip` | export | `maps`, `degrades`, `none` | when the format has an import list |
 | `vocabulary` | export | why `from` names no vocabulary element, or the issue that adds one | exactly when `from` names none |
 | `note` | both | anything a reader of the table should know | no |
+| `word` | import | the word a reader knows a kind by, in the format's own language (`Conjecture`), where the format's tree holds no head that prints it | no; only on a row whose kind has no Enscribe element (`to: text`): the loader refuses it on a row that maps to an element, whose word is the engine's |
 
-A field not in this list is refused, so no format grows a field of its own.
+A field not in this list is refused, so no format grows a field of its own. A row with
+a `word` names it in the line the run says for its kind (`statementOfNoKindLine`), and
+"What translates" shows it in the row's own sentence: after the row's message, "It
+comes in as a paragraph headed *word*, without a number." No column is added for it.
 
 "Today's converter loses it" is not a `limit`. A loss that a converter could avoid
 is an unkept promise (below), not a limit of anyone's format.
@@ -701,7 +705,12 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   one attribute with `=` for different values (`Header[level=2]`, `Header[level=3]`), or
   one tests it with `>=` and the other with `=` for a value that is not a whole number of
   at least that one (`Header[level>=4]`, `Header[level=3]`). A `>=` test does not exclude
-  an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
+  an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. Two
+  "starts with" tests (`^=`) of one attribute exclude each other when neither value starts
+  with the other (`Div[id^=thm-]`, `Div[id^=lem-]`), and a `^=` test excludes an `=` test
+  whose value does not start with its own (`Div[id^=thm-]`, `Div[id=refs]`): computed from
+  the two values, a fact about strings (ruled 2026-12-13, reply 29-11); where one value
+  starts with the other (`[id^=thm-]`, `[id^=thm-x]`), the two still tie. A
   case cannot be shown to exclude another, so two variants of one kind that decide
   differently must have `from` selectors that exclude each other, whatever their ranks.
   Classes cannot be shown to exclude each other, since a node can carry both, nor can a
@@ -716,7 +725,7 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   rank that disagree. It takes neither: its kind's main row maps it, and a loss mark at
   its place and a line in the run say what happened in the document, for an author:
   the block is marked as both of two kinds (its two marks, named as written: a class
-  by its name, an id as `#id`), Enscribe cannot
+  by its name, an id as `#id`, a prefix of an id as `#thm-…`), Enscribe cannot
   tell which it is, and it is imported as plain content. The two rows' ids follow in
   brackets, for whoever debugs; the export's line says the same of what it writes. No
   other pair of rows is left to run time,
@@ -900,6 +909,12 @@ are different from one another, and so are Enscribe's; no prefix begins with ano
 prefix of the same side; and each of Enscribe's prefixes ends with `:`, the form of an
 Enscribe label (check 13). The guard holds each of Enscribe's prefixes to the
 prefixes a `<ref>` knows (`ref.md`), since the compiler does not read the engine.
+
+A format's prefix may map to nothing (`'cnj-': ~`): a kind the format names and Enscribe
+has no element for. A key with that prefix is a reference whose id is written as it
+stands, and the prefix maps nothing back. Such a kind's block keeps no label, so the
+reference shows Enscribe's missing-target mark, as LaTeX's does for a label no element
+carries.
 
 **`labels: target`.** A format whose labels say nothing of their kind (LaTeX's
 `\label{newton}`, `\label{eq:newton}`, `\label{thm1}`) names no map, but the word
@@ -1163,9 +1178,35 @@ are read by it.
   `ref-prefix-fig=Figure` and the same for tables, equations and sections. The words are
   the default of the choice of reference words (ruled on #187, 2026-12-10; its value
   `source` since 2026-12-11), which the `quarto-choices` slice turns into a flag and a pin.
-- **Labels.** `labels` renames Quarto's prefixes `fig-`, `tbl-`, `eq-` and `sec-`. A kind
-  Quarto names that Enscribe gives no target here yet (a theorem, a callout, a listing)
-  joins the map with the rows that make its target.
+- **Labels.** `labels` renames Quarto's prefixes `fig-`, `tbl-`, `eq-` and `sec-`, and
+  those of its theorems and proofs (below). A kind Quarto names that Enscribe gives no
+  target here yet (a callout, a listing) joins the map with the rows that make its target.
+- **Theorems and proofs.** Quarto marks a theorem-like block by its label's prefix
+  (`::: {#thm-x}`) and a proof or a remark by its class (`.proof`, `.remark`) or its
+  prefix (`prf-`, `rem-`), as Quarto 1.11.9's filter reads them. A row for each kind
+  Enscribe has makes its element (`thm-` a theorem, `lem-` a lemma, `cor-` a corollary,
+  `prp-` a proposition, `def-` a definition, `exm-` an example, `prf-` and `.proof` a
+  proof, `rem-` and `.remark` a remark), with the builder every format shares
+  (`buildStatement`): the label is its id, renamed by `labels` (`thm-` to `thm:`, `lem-`
+  to `lem:`, `cor-` to `cor:`, `prp-` to `prop:`, `def-` to `def:`, `exm-` to `ex:`,
+  `prf-` to `prf:`, `rem-` to `rem:`), and its title is its `name`. Quarto's own step
+  finds the title (`STATEMENT_PARTS.quarto`): `name=`, or else a heading that is the
+  block's first block, which is taken in and opens no section. With both, `name=` is the
+  title and the heading stays in the statement, as Quarto shows (measured, Quarto
+  1.11.9); there it is a paragraph, and `header-nested` says so in one line. A title with
+  markup (a heading's mathematics or reference, or Markdown typed in `name=`) keeps its
+  words, and its row says the line of every format (`quarto-…-title`). **A kind Enscribe
+  has no element for** (`cnj-` a conjecture, `exr-` an exercise, `alg-` an algorithm,
+  `sol-` and `.solution` a solution) keeps its text, headed by its kind's `word`
+  (Quarto's English word) and its title in bold ("**Conjecture (A guess).**"), with no
+  number, and loses its label: `labels` maps its prefix to nothing, so a reference to it
+  shows as missing and a link to it finds no target. Its row says the line of every
+  format for a statement of a kind with no element, naming the kind by its `word`. **A
+  block marked as two kinds** (`::: {#thm-x .proof}`, where Quarto prints both heads) is a
+  tie at run time: plain content, a mark, and a line naming both marks as the author
+  wrote them (`#thm-…`, `proof`). **Numbering differs**: Quarto counts each kind on its
+  own, and Enscribe one count across theorem, lemma, corollary and proposition (#528);
+  the rows' notes say so (reply 29-7).
 - **References.** A citation each of whose keys is a label (its prefix is one of the
   map's; a key written with a capital, `@Fig-x`, is read with a small letter, as Quarto
   looks it up) is a reference: one row (`ref`), one `<ref>` for each key, separated by
