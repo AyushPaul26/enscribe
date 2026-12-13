@@ -558,7 +558,6 @@ export const MARKDOWN_TABLE_SRC =
 export function tableHandler(state, node, _vocab, options) {
   const format = node.positional?.[0] ?? null;
   const id = node.id ?? null;
-  const hasHeaders = readBoolKwarg(node, 'headers', null, null, true);
 
   // Properties for the outer <table> element.
   const tableProps = {};
@@ -596,11 +595,7 @@ export function tableHandler(state, node, _vocab, options) {
   // raw HTML and controls the entire output). Preserves slice 2a's
   // behavior.
   if (!format) {
-    const rawContent = typeof node.content === 'string' ? node.content.trim() : '';
-    return {
-      type: 'raw',
-      value: `<table${id ? ` id="${id}"` : ''}>\n${rawContent}\n</table>`,
-    };
+    return { type: 'raw', value: rawTableHtml(node) };
   }
 
   // Carried cells. Either the gate read a Markdown table's rows (#280, #478), or the
@@ -623,52 +618,8 @@ export function tableHandler(state, node, _vocab, options) {
     });
   }
 
-  // Load content: src= takes precedence over inline pipe content.
-  let rawData;
-  const srcPath = node.kwargs?.src ?? null;
-  if (srcPath) {
-    // #195: source-agnostic. A pre-loaded src (browser fetch / CLI async preload, on
-    // file.data[ENSCRIBE_LOADED_SOURCES], threaded here via options.loadedSources) is
-    // used first; otherwise a filesystem path is read synchronously (CLI / processSync).
-    // Mirrors plugins/library-load.js.
-    const loaded = options?.loadedSources ?? null;
-    if (loaded && Object.prototype.hasOwnProperty.call(loaded, srcPath)) {
-      const entry = loaded[srcPath];
-      if (entry?.error != null) {
-        return makeErrorTable(`cannot load "${srcPath}": ${entry.error}`, id);
-      }
-      rawData = typeof entry?.content === 'string' ? entry.content : '';
-    } else {
-      const assetsDir = options?.assetsDir ?? null;
-      if (!assetsDir) {
-        return makeErrorTable(
-          `src="${srcPath}" was not pre-loaded and no assetsDir is set — a path-style src needs an async render (renderAsync / the CLI render command)`,
-          id,
-        );
-      }
-      try {
-        rawData = readFileSync(join(assetsDir, srcPath), 'utf8');
-      } catch (err) {
-        return makeErrorTable(`cannot read file "${srcPath}": ${err.message}`, id);
-      }
-    }
-  } else {
-    rawData = typeof node.content === 'string' ? node.content : '';
-  }
-
-  // Parse data according to format (TABLE_LANGUAGES is the module-scope format
-  // map; its keys are the host's accept-set, exported as TABLE_FORMATS).
-  const parserFn = TABLE_LANGUAGES[format]?.parse;
-  if (!parserFn) {
-    return makeErrorTable(`unknown format "${format}"`, id);
-  }
-
-  let parsed;
-  try {
-    parsed = parserFn(rawData, { hasHeaders });
-  } catch (err) {
-    return makeErrorTable(err.message, id);
-  }
+  const parsed = readTableData(node, options);
+  if (parsed.error !== undefined) return makeErrorTable(parsed.error, id);
 
   const bodyHast = buildTableBodyHast(parsed);
 
@@ -682,6 +633,77 @@ export function tableHandler(state, node, _vocab, options) {
     computedNumber: node.computedNumber ?? null,
     scope: node._scope ?? null,
   });
+}
+
+/**
+ * A table written in HTML (no format word): the escape-hatch form, as the page holds it. Shared with
+ * the Pandoc export (#536), which writes it as raw HTML.
+ *
+ * @param {object} node - enscribeTag with tagname 'table' and no format word
+ * @returns {string}
+ */
+export function rawTableHtml(node) {
+  const id = node.id ?? null;
+  const rawContent = typeof node.content === 'string' ? node.content.trim() : '';
+  return `<table${id ? ` id="${id}"` : ''}>\n${rawContent}\n</table>`;
+}
+
+/**
+ * The rows of a data table, as this handler reads them: its content, or the file its `src=` names,
+ * parsed by its format word. Shared with the Pandoc export (#536), so that a table is read in one
+ * place. A table that cannot be read gives the reason the page shows, as `{ error }`.
+ *
+ * @param {object} node      - enscribeTag with tagname 'table' and a data format word
+ * @param {object} [options] - options.assetsDir / options.loadedSources, as for the handler
+ * @returns {{ headers: string[]|null, rows: any[][] } | { error: string }}
+ */
+export function readTableData(node, options) {
+  const format = node.positional?.[0] ?? null;
+  const hasHeaders = readBoolKwarg(node, 'headers', null, null, true);
+  // Load content: src= takes precedence over inline pipe content.
+  let rawData;
+  const srcPath = node.kwargs?.src ?? null;
+  if (srcPath) {
+    // #195: source-agnostic. A pre-loaded src (browser fetch / CLI async preload, on
+    // file.data[ENSCRIBE_LOADED_SOURCES], threaded here via options.loadedSources) is
+    // used first; otherwise a filesystem path is read synchronously (CLI / processSync).
+    // Mirrors plugins/library-load.js.
+    const loaded = options?.loadedSources ?? null;
+    if (loaded && Object.prototype.hasOwnProperty.call(loaded, srcPath)) {
+      const entry = loaded[srcPath];
+      if (entry?.error != null) {
+        return { error: `cannot load "${srcPath}": ${entry.error}` };
+      }
+      rawData = typeof entry?.content === 'string' ? entry.content : '';
+    } else {
+      const assetsDir = options?.assetsDir ?? null;
+      if (!assetsDir) {
+        return {
+          error: `src="${srcPath}" was not pre-loaded and no assetsDir is set — a path-style src needs an async render (renderAsync / the CLI render command)`,
+        };
+      }
+      try {
+        rawData = readFileSync(join(assetsDir, srcPath), 'utf8');
+      } catch (err) {
+        return { error: `cannot read file "${srcPath}": ${err.message}` };
+      }
+    }
+  } else {
+    rawData = typeof node.content === 'string' ? node.content : '';
+  }
+
+  // Parse data according to format (TABLE_LANGUAGES is the module-scope format
+  // map; its keys are the host's accept-set, exported as TABLE_FORMATS).
+  const parserFn = TABLE_LANGUAGES[format]?.parse;
+  if (!parserFn) {
+    return { error: `unknown format "${format}"` };
+  }
+
+  try {
+    return parserFn(rawData, { hasHeaders });
+  } catch (err) {
+    return { error: err.message };
+  }
 }
 
 /**
