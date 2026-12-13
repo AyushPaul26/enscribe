@@ -389,6 +389,8 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
       }
       return sigilForm(node, ` ${serializeInline(titleContent, SIGIL_TITLE)} `);
     }
+    // A title that holds raw HTML is written in the long form, as any content that holds it is (#624, isPipeContent).
+    if (holdsRawHtml(titleContent)) return `${opener(node)}>${serializeInline(titleContent, TAG_CONTENT, '>', '<')}</${tag}>`;
     return `${opener(node)} | ${serializeInline(titleContent, TAG_CONTENT)}>`;
   }
 
@@ -414,7 +416,19 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
     const blocks = content.some((n) => BLOCK_TYPES.has(n?.type)) && !(content.length === 1 && content[0].type === 'paragraph');
     return `${opener(node)} | ${blocks ? serializeBlocks(content, TAG_CONTENT) : serializeInline(unwrapParagraph(content), TAG_CONTENT)}>`;
   }
-  return `${opener(node)}>\n${serializeBlocks(content, where)}\n</${tag}>`;
+  // The long form (lift-lower-round-trip.md, "Pipe content or the long form"). Inside a paragraph (here only
+  // for content that holds raw HTML, #624) its content follows the opener on its line and the closer follows
+  // the content; at block position, opener and closer stand on lines of their own.
+  if (!block) {
+    const holdsBlocks = content.some((n) => BLOCK_TYPES.has(n?.type)) && !(content.length === 1 && content[0].type === 'paragraph');
+    return holdsBlocks
+      ? `${opener(node)}>${serializeBlocks(content, TAG_CONTENT)}\n</${tag}>`
+      : `${opener(node)}>${serializeInline(unwrapParagraph(content), TAG_CONTENT, '>', '<')}</${tag}>`;
+  }
+  // Phrasing that the long form holds only because of the raw HTML in it is written as one paragraph,
+  // which the tag's content reads as its own (as bareLongForm writes phrasing).
+  const blocks = holdsPhrasing(content, tag) ? [{ type: 'paragraph', children: content }] : content;
+  return `${opener(node)}>\n${serializeBlocks(blocks, where)}\n</${tag}>`;
 }
 
 /**
@@ -698,7 +712,10 @@ function hasNonEmptyContent(node) {
  * form with each child on its own lines? Read from the content itself and from where the
  * tag sits (lift-lower-round-trip.md, "Pipe content or the long form"); no list of tag names
  * is kept here:
- *   - inside a paragraph it is always pipe content. The paragraph is held while a tag in it
+ *   - content that holds raw HTML, anywhere in it (a comment among it), is never pipe content:
+ *     raw HTML is written as it stands, so its `>` cannot be escaped, and would end the pipe
+ *     content (#624). It goes in the long form, inside a paragraph as at block position;
+ *   - otherwise, inside a paragraph it is always pipe content. The paragraph is held while a tag in it
  *     is open, across blank lines (#562; shorthand-syntax.md, "A tag holds its paragraph
  *     open"), and a multi-line long form is read at block position only, so pipe content is
  *     the one form that reads back there, whether it holds blocks or not;
@@ -715,11 +732,27 @@ function hasNonEmptyContent(node) {
  *     child goes on its own line, where it reads back as that same direct child.
  */
 function isPipeContent(content, atBlockPosition, tag) {
+  if (holdsRawHtml(content)) return false;
   if (!atBlockPosition) return true;
   if (content.length === 0) return true;
   if (content.length === 1 && content[0].type === 'paragraph') return true;
+  return holdsPhrasing(content, tag);
+}
+
+/** Content that holds no block and holds phrasing: a run of words, which one paragraph holds. */
+function holdsPhrasing(content, tag) {
   if (content.some((n) => BLOCK_TYPES.has(n?.type))) return false;
   return content.some((n) => PHRASING_TYPES.has(n?.type) || (sitsInALine(n) && !FLOW_TAGNAMES.has(tag)));
+}
+
+/**
+ * Does this content hold raw HTML anywhere in it, a nested tag's content included? A nested tag that
+ * holds it is written in the long form, and inside pipe content that form's own `>` would end it.
+ */
+function holdsRawHtml(nodes) {
+  return (nodes ?? []).some((n) => n?.type === 'html'
+    || (Array.isArray(n?.children) && holdsRawHtml(n.children))
+    || (n?.type === 'enscribeTag' && Array.isArray(n.content) && holdsRawHtml(n.content)));
 }
 
 /** A tag that sits in a line of text (`source_position: inline`): phrasing wherever it stands. */
