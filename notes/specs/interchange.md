@@ -147,7 +147,7 @@ paper.emd
   code states no mapping. A node's view is what a selector sees of a canonical node
   (`enscribeView`): a tag by its name, its classes and its attributes; any tag the
   vocabulary does not hold as one construct, `unknown-tag`; and by a name of its own
-  each node of the parser's that is no tag (`link-reference`, `parse-error`,
+  each node of the parser's that is no tag (`parse-error`,
   `tag-error`, beside `comment`). The node takes rows as "How rows combine on one
   node" says, the case of a row with a `variant` decided in code that names the row by
   its `id`. A
@@ -187,8 +187,9 @@ paper.emd
 - **Quotation marks and dashes** are written as the page shows them. The render's own
   rule (`smart-typography.js`, #54) runs over Pandoc's tree, as it runs over the page:
   curly quotation marks, the dashes, the ellipsis and the arrows, in text, with the
-  same exemptions (code, math, raw content) and the same reading of where a quotation
-  opens. The module holds the rule once; what a node of each tree is to it (text, a
+  same exemptions (code, math, raw content, and the words of a link that shows its
+  own address, which the `<a>` handler's own test names: `keepAddressAsTyped`) and the
+  same reading of where a quotation opens. The module holds the rule once; what a node of each tree is to it (text, a
   line, a block, a verbatim span) is said beside each tree. Each writer then writes the
   marks in its format's way (`"…"` and `--` in a `.qmd`, which Quarto sets again;
   ` ``…'' ` and `--` in a `.tex`). The page's rule has no switch a document can set
@@ -256,8 +257,7 @@ paper.emd
   theorem environment, step 2b).
 - **What Enscribe could not read** is written as the page shows it, as the author
   typed it, and its row says so: a tag the vocabulary does not hold (its opener, what
-  it holds, its closer: the page's echo), a reference link (`[words][label]`, which
-  the page shows as typed), what the parser could not read in a tag
+  it holds, its closer: the page's echo), what the parser could not read in a tag
   (`??parse: …??` on the page), and the opener of a tag that is never closed, after
   which what it would have held is read as the render reads it (the render's
   recovery, which the export's reading of the document runs: `lift` does not, since it
