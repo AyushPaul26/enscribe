@@ -54,7 +54,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { runPandoc, detectFormat, tableFor, macroFileText, pandocVersion, shippedReader, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
+import { runPandoc, detectFormat, tableFor, macroFileText, pandocVersion, shippedReader, writePandoc, pandocSaid, PANDOC_WRITERS } from '../src/pandoc-import.js';
 import { exportPandocTree, writerOptions } from '../src/pandoc-export.js';
 
 // The version of the Pandoc on this machine (`3.10`), or null when there is none: read by the
@@ -101,16 +101,30 @@ export function treeTable(source, from) {
   return from === detectFormat(source) ? tableFor(source) : tableFor(source, from);
 }
 
-/** The stored-tree record of `source`, made now. Needs Pandoc. */
+// The line the Quarto reader gives when it has pasted files in (src/readers/quarto.lua, paste_includes):
+// the files, each in backticks, the source's own first.
+const PASTED_LINE = /^This document is pasted together from several files, as Quarto pastes them \((.*)\); the split into files is not kept\.$/;
+
+/** The stored-tree record of `source`, made now. Needs Pandoc. Pandoc's messages are printed, as the importer prints them. */
 export function makeTree(source, from) {
   const table = treeTable(source, from);
+  const pasted = [];
+  const tree = runPandoc(resolve(source), from, {
+    table,
+    onMessage: (message) => {
+      const line = PASTED_LINE.exec(message.text);
+      if (line) pasted.push(...[...line[1].matchAll(/`([^`]+)`/g)].slice(1).map((m) => m[1]));
+      console.warn(`[pandoc-import] Pandoc ${message.level.toLowerCase()}: ${pandocSaid(message)}`);
+    },
+  });
   return {
     'pandoc': pandocVersion(),
     'from': from,
     ...readerField(from),
     ...macrosField(table),
     'source-sha256': sourceSha256(source),
-    'tree': runPandoc(resolve(source), from, { table }),
+    ...includedField(source, pasted),
+    'tree': tree,
   };
 }
 
