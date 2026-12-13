@@ -12,8 +12,9 @@
 --     written; an escaped shortcode's (`{{{< … >}}}`, `{{</* … */>}}`) is its text, `{{< … >}}`;
 --   - any other, wherever a string stands (code, math, raw content, a comment, an id, a class, an
 --     attribute, an address, a title, the metadata): the text it hid.
+-- Before the pre-pass, the files `{{< include … >}}` lines name are pasted in, as Quarto pastes them.
 -- It runs inside the one call to Pandoc (packages/cli/src/pandoc-import.js), in the source's folder and
--- under its limits, and writes no file.
+-- under its limits; it reads the files it pastes, and writes none.
 
 -- The extensions of Pandoc's Markdown, so the reader is named with them (`quarto.lua-smart`).
 Extensions = pandoc.format.extensions 'markdown'
@@ -48,8 +49,100 @@ local ESCAPED = { { '{{{<([^\n`]-)>}}}', '{{{<', '>}}}' }, { '{{</%*([^\n`]-)%*/
 -- placeholder, so that `[Intro {{< var n >}}]` still names the heading `## Intro {{< var n >}}`.
 local HANDED = '[\243\244]' -- the first byte of every character from U+C0000 up
 
+-- Included files (notes/specs/interchange.md, "The Quarto reader", #665), as Quarto 1.11.9 pastes them:
+-- a line that holds only `{{< include path >}}` (spaces around it allowed, one space inside each brace,
+-- the path maybe quoted), wherever it stands, is replaced by the file's text before anything reads it. A
+-- path is read from the main file's folder (the run's), in an included file too, and so is one that
+-- starts with `/`. A file already in the chain is a loop, a file not there is said, and at most
+-- INCLUDE_CAP files are pasted; each such line stays as typed. The lines the run says are Pandoc's
+-- warnings, in the words of Enscribe's own `<include>` (#630).
+local INCLUDE_CAP = 64
+local function include_target(line)
+  local inner = line:match('^%s*{{< (.-) >}}%s*$')
+  if not inner or inner:match('^/%*') then return nil end
+  local name, rest = inner:match('^(%S+)%s*(.*)$')
+  if name ~= 'include' then return nil end
+  return rest:match('^"(.-)"') or rest:match("^'(.-)'") or rest:match('^(%S+)')
+end
+local function read_file(path)
+  local f = io.open(path, 'rb')
+  if not f then return nil end
+  local text = f:read('a')
+  f:close()
+  return text
+end
+-- A line for the run, in the form Pandoc gives its own messages (`[WARNING] …`), which the importer reads
+-- (pandoc-import.js, readStderr): pandoc.log.warn would put the reader's own path and line before it.
+local function say(text)
+  io.stderr:write('[WARNING] ' .. text .. '\n')
+end
+local function paste_includes(sources)
+  local count, capped, files, merged = 0, false, {}, {}
+  local function seen(path) for _, f in ipairs(files) do if f == path then return true end end return false end
+  local function expand(text, chain)
+    if not text:find('{{< include', 1, true) then return text end
+    local out = {}
+    local ends = text:sub(-1) == '\n'
+    for line in (ends and text or text .. '\n'):gmatch('(.-)\n') do
+      local target = include_target(line)
+      local path = target and pandoc.path.normalize((target:gsub('^/+', '')))
+      local looped = false
+      for _, c in ipairs(chain) do if path and c == path then looped = true end end
+      if not target then
+        out[#out + 1] = line
+      elseif looped then
+        local names = {}
+        for _, c in ipairs(chain) do names[#names + 1] = c end
+        names[#names + 1] = path
+        say('include: cycle detected — the include is skipped: `' .. table.concat(names, ' → ') .. '`')
+        out[#out + 1] = line
+      elseif count >= INCLUDE_CAP then
+        if not capped then
+          say('include: more than ' .. INCLUDE_CAP .. ' files are included in one document, the cap; the include lines past it are kept as typed.')
+          capped = true
+        end
+        out[#out + 1] = line
+      else
+        local body = read_file(path)
+        if not body then
+          say('include: could not load `' .. target .. '`: no such file; the line is kept as typed.')
+          out[#out + 1] = line
+        else
+          count = count + 1
+          if not seen(path) then files[#files + 1] = path end
+          if body:match('^%-%-%-[ \t]*\r?\n') and not merged[path] then
+            merged[path] = true
+            say('include: the front matter of `' .. path .. '` is merged into the document\'s.')
+          end
+          chain[#chain + 1] = path
+          local pasted = expand(body, chain)
+          chain[#chain] = nil
+          -- Quarto ends what it pastes with a line break and a blank line.
+          out[#out + 1] = (pasted:gsub('\n$', '')) .. '\n'
+        end
+      end
+    end
+    local joined = table.concat(out, '\n')
+    return ends and joined .. '\n' or joined
+  end
+  local out = {}
+  for i, source in ipairs(sources) do
+    out[i] = { name = source.name, text = expand(source.text, { pandoc.path.normalize(source.name) }) }
+  end
+  if #files > 0 then
+    local names = {}
+    for _, source in ipairs(sources) do names[#names + 1] = '`' .. source.name .. '`' end
+    for _, f in ipairs(files) do names[#names + 1] = '`' .. f .. '`' end
+    say('This document is pasted together from several files, as Quarto pastes them (' .. table.concat(names, ', ') .. '); the split into files is not kept.')
+  end
+  return out
+end
+
 function Reader(inputs, opts)
-  local whole = tostring(inputs)
+  local pasted = paste_includes(inputs)
+  local texts = {}
+  for i, source in ipairs(pasted) do texts[i] = source.text end
+  local whole = table.concat(texts, '\n')
   local used = {}
   for _, cp in utf8.codes(whole, true) do
     if cp >= 0xF0000 then used[cp] = true end
@@ -116,7 +209,7 @@ function Reader(inputs, opts)
     return (text:gsub(SHORTCODE, function(sc) return placeholder('shortcode', sc, sc) end))
   end
   local sources = {}
-  for i, source in ipairs(inputs) do
+  for i, source in ipairs(pasted) do
     sources[i] = { name = source.name, text = prepass(source.text) }
   end
 

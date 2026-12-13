@@ -40471,7 +40471,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "text",
           "message": "A Quarto shortcode is not expanded; it is kept as written.",
           "limit": "language",
-          "note": "The reader gives a shortcode in running text as a span with the class `shortcode`, holding it as written. Those with an Enscribe form (`include`, `meta`, `var`, `kbd`) are for rows of their own; a shortcode in an address or an attribute is kept as typed, and not reported yet (#642).",
+          "note": "The reader gives a shortcode in running text as a span with the class `shortcode`, holding it as written. An `include` on a line of its own never reaches this row: the reader pastes the file before anything reads the text (#665); one in a list item or a quotation is kept here, as Quarto keeps it. Those with an Enscribe form (`meta`, `var`, `kbd`) are for rows of their own; a shortcode in an address or an attribute is kept as typed, and not reported yet (#642).",
           "frame": "body",
           "selectors": {
             "from": {
