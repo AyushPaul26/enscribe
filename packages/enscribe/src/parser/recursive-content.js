@@ -29,6 +29,11 @@
  * `enscribeParseError` with subtype `max-recursion-depth`. In practice,
  * documents never approach this limit; it guards against malformed input.
  *
+ * Option `inlineTags`: the tags that sit in a line of text, the one set the parser is handed
+ * (`enscribeParser({ inlineTags })`). In a content array that is already built and holds no bare
+ * words, a tag stands where the parser puts a tag that fills its line: one of these in a paragraph,
+ * any other as a block (#666). No tag is named here.
+ *
  * Option `recover`: a function `(tree, processor)` run on each tree the inner pipeline parses,
  * before its nodes are placed. The render pipeline passes the always-render recovery
  * (interpreter/plugins/recover-unclosed-tags.js `recoverUnclosed`), so an unclosed tag inside a
@@ -36,7 +41,7 @@
  * level (#562). Without it (the lift path), an unclosed tag keeps its whole source, as it is written
  * back.
  *
- * @param {{ processor: import('unified').Processor, recover?: (tree: object, processor: import('unified').Processor) => void }} options
+ * @param {{ processor: import('unified').Processor, inlineTags?: ReadonlySet<string>, recover?: (tree: object, processor: import('unified').Processor) => void }} options
  * @returns {(tree: import('mdast').Root) => void}
  */
 
@@ -47,7 +52,7 @@ import { ENSCRIBE_STRICT_MODE } from '../core/file-data-keys.js'
 const MAX_DEPTH = 10
 
 export default function remarkRecursiveContent(options = {}) {
-  const { processor, processorSigil, processorCanonical, flowTagnames, recover } = options
+  const { processor, processorSigil, processorCanonical, flowTagnames, inlineTags, recover } = options
   if (!processor) {
     throw new Error(
       'remarkRecursiveContent requires a { processor } option — ' +
@@ -68,7 +73,7 @@ export default function remarkRecursiveContent(options = {}) {
     const parser = recover
       ? { parse: (source) => { const parsed = proc.parse(source); recover(parsed, proc); return parsed } }
       : proc
-    processNodes(tree, parser, 0, flowTagnames)
+    processNodes(tree, parser, 0, flowTagnames, inlineTags)
   }
 }
 
@@ -82,7 +87,7 @@ export default function remarkRecursiveContent(options = {}) {
  *   (a <p> is valid inside): their single-paragraph pipe body KEEPS its <p>
  *   wrapper (#326). Absent/non-member tagnames unwrap, the prior behavior.
  */
-function processNodes(subtree, processor, depth, flowTagnames) {
+function processNodes(subtree, processor, depth, flowTagnames, inlineTags) {
   visit(subtree, 'enscribeTag', (node) => {
     if (node.contentHandler !== 'default') return SKIP
     if (node.content === null) return SKIP
@@ -110,7 +115,7 @@ function processNodes(subtree, processor, depth, flowTagnames) {
     // children. This parse-time central unwrap is the single seam — the
     // per-handler unwrap calls downstream do not re-decide it.
     const keepParagraph = flowTagnames ? flowTagnames.has(node.tagname) : false
-    const { content, paragraphUnwrapped } = parseContent(node.content, processor, keepParagraph)
+    const { content, paragraphUnwrapped } = parseContent(node.content, processor, keepParagraph, inlineTags)
     node.content = content
     node.isOpaqueContent = false
     // The one place the parser records what happened to a tag's content (#506): it was one
@@ -126,6 +131,7 @@ function processNodes(subtree, processor, depth, flowTagnames) {
       processor,
       depth + 1,
       flowTagnames,
+      inlineTags,
     )
 
     return SKIP
@@ -142,7 +148,7 @@ function processNodes(subtree, processor, depth, flowTagnames) {
  * @returns {{ content: Array, paragraphUnwrapped: boolean }} the flat array of mdast
  *   nodes (and preserved error nodes), and whether a lone paragraph was unwrapped
  */
-function parseContent(content, processor, keepParagraph) {
+function parseContent(content, processor, keepParagraph, inlineTags) {
   if (typeof content === 'string') {
     return extractFromRoot(processor.parse(content), keepParagraph)
   }
@@ -158,7 +164,7 @@ function parseContent(content, processor, keepParagraph) {
   // inline content across the boundaries, then apply the content-model decision
   // ONCE to the whole — so the run stays a single <p> (flow) or bare inline
   // (phrasing), exactly as the all-string case does.
-  return applyContentModel(assembleMixedContent(content, processor), keepParagraph)
+  return applyContentModel(assembleMixedContent(content, processor, inlineTags), keepParagraph)
 }
 
 /**
@@ -176,10 +182,17 @@ function parseContent(content, processor, keepParagraph) {
  *
  * @param {Array} content - the `(string | node)[]` mixed content
  * @param {import('unified').Processor} processor
+ * @param {ReadonlySet<string>} [inlineTags] - the tags that sit in a line of text (the parser's set)
  * @returns {import('mdast').Content[]} block nodes (paragraphs + any block passthrough)
  */
-function assembleMixedContent(content, processor) {
+function assembleMixedContent(content, processor, inlineTags) {
   const blocks = []
+  // A content array all built, with no bare words, is the container's list of blocks (an importer's, or
+  // what a parse left): there a tag stands where the parser puts a tag that fills its line, by the set
+  // the parser is handed (#666; recursive-content-spec.md, "A tag that is already built stands where the
+  // parser would put it"). Where built words stand, it is a run, and every tag joins it.
+  const blockList = !!inlineTags && content.every((item) => typeof item !== 'string' && !isBuiltWords(item))
+  const standsAsBlock = (item) => isBuiltBlock(item) || (blockList && item.type === 'enscribeTag' && !inlineTags.has(item.tagname))
   let run = null
   const closeRun = () => {
     if (run) {
@@ -198,7 +211,7 @@ function assembleMixedContent(content, processor) {
     const item = content[idx]
     if (typeof item !== 'string') {
       // A block that is already built ends the run of words before it, and stands as a block.
-      if (isBuiltBlock(item)) {
+      if (standsAsBlock(item)) {
         closeRun()
         blocks.push(item)
         continue
@@ -297,6 +310,27 @@ function isBuiltBlock(node) {
       return false
     default:
       return !phrasing(node)
+  }
+}
+
+/**
+ * Whether an already-built node is words: phrasing content by Markdown's own answer (text that is not
+ * only whitespace, emphasis, inline code, …). A tag, an error mark and raw HTML are not (#666).
+ *
+ * @param {object} node
+ * @returns {boolean}
+ */
+function isBuiltWords(node) {
+  switch (node?.type) {
+    case 'enscribeTag':
+    case 'enscribeParseError':
+    case 'enscribeTagError':
+    case 'html':
+      return false
+    case 'text':
+      return node.value.trim() !== ''
+    default:
+      return phrasing(node)
   }
 }
 
