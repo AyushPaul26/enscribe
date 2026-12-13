@@ -48,15 +48,7 @@ export const CLASSES = {
     root: 'packages/cli/src/jats-import — a footnote in <back> that no marker points at is not imported',
     owner: '#119',
   },
-  // LaTeX's export rows write LaTeX's own forms (#536, step 2b); LaTeX's import rows read them back.
-  L1: {
-    root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import rows read back a display\'s `\\label` as its id, its environment and its number, a theorem, a lemma, a definition and a proof, and `\\ref` after the word as `<ref format=number>` (#188, slice L1); what they do not read back yet: corollary, proposition, example and remark, and any starred environment (`remark*`), which have no row and come back as their words; a proof\'s title `Proof (X)`, whose name comes back as `(X)`, the parentheses kept; an id of another prefix than its element\'s, renamed by its target (`eq:sum` comes back `eqn:sum`); and the word the export writes before `\\ref`, which comes back as text outside the link',
-    owner: 'the LaTeX reader\'s import rows (#188)',
-  },
-  D1: {
-    root: 'packages/cli/src/pandoc-import.js — the empty date Pandoc\'s LaTeX template writes for a document that has none (`\\date{}`, LaTeX\'s way to print no date) is read back by Pandoc\'s LaTeX reader as an empty date, and imported as an empty `<date>`, which the page shows',
-    owner: 'the LaTeX reader (#188)',
-  },
+  // LaTeX's export rows write LaTeX's own forms (#536, step 2b); LaTeX's import rows read them back (#188, L4).
   U1: {
     root: 'Pandoc 3.10 — its LaTeX reader, reading a file its LaTeX writer made, expands the template\'s own `\\pandocbounded` (round every picture with no size) and loses the picture inside it: nothing of it comes back, and nothing says so',
     owner: 'pictures lost on import (#661): the LaTeX reader (#188); upstream, on the list of #654',
@@ -67,29 +59,8 @@ export const CLASSES = {
 export const KNOWN_FAILURES = {
   // The export rows of Pandoc's tree (#536).
   // LaTeX's own rows, run through the file Pandoc's LaTeX writer makes and the tree its reader reads back.
-  'latex export display-math-numbered': { 'round trip': ['L1', 'D1'] },
-  'latex export display-math-environment': { 'round trip': ['L1', 'D1'] },
-  'latex export bibliography-auto': { 'round trip': ['D1'] },
-  'latex export cite': { 'round trip': ['D1'] },
   'latex export svg-bare': { back: ['U1'] },
-  'latex export fig-svg': { 'round trip': ['U1', 'D1'] },
-  'latex export theorem': { 'round trip': ['L1', 'D1'] },
-  'latex export lemma': { 'round trip': ['L1', 'D1'] },
-  'latex export corollary': { 'round trip': ['L1', 'D1'], back: ['L1'] },
-  'latex export proposition': { 'round trip': ['L1', 'D1'], back: ['L1'] },
-  'latex export definition': { 'round trip': ['L1', 'D1'] },
-  'latex export example': { 'round trip': ['L1', 'D1'], back: ['L1'] },
-  'latex export remark': { 'round trip': ['L1', 'D1'], back: ['L1'] },
-  'latex export theorem-name': { 'round trip': ['L1', 'D1'] },
-  'latex export lemma-name': { 'round trip': ['L1', 'D1'] },
-  'latex export corollary-name': { 'round trip': ['L1', 'D1'], back: ['L1'] },
-  'latex export proposition-name': { 'round trip': ['L1', 'D1'], back: ['L1'] },
-  'latex export definition-name': { 'round trip': ['L1', 'D1'] },
-  'latex export example-name': { 'round trip': ['L1', 'D1'], back: ['L1'] },
-  'latex export remark-name': { 'round trip': ['L1', 'D1'], back: ['L1'] },
-  'latex export proof': { 'round trip': ['L1', 'D1'] },
-  'latex export proof-name': { 'round trip': ['L1', 'D1'] },
-  'latex export ref': { 'round trip': ['L1', 'D1'] },
+  'latex export fig-svg': { 'round trip': ['U1'] },
   'pandoc export code-block-src': { 'round trip': ['G1'] },
   'pandoc export bib-entry': { from: ['B1'] },
   'pandoc export minipage': { converter: ['E1'] },
