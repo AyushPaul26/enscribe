@@ -197,7 +197,10 @@ paper.emd
   has none.
 - **A figure** becomes Pandoc's figure: its id, its caption (its `<caption>`, or what
   it holds, as the render reads it), and its picture where it names one, with the alt
-  text the render gives it (`alt=`, or the caption's words). A picture's address is
+  text the render gives it (`alt=`, or the caption's words). Alt text made from the
+  caption is the caption's words in the caption's own state, so the two stay equal,
+  and a writer writes the format's own figure (Quarto's `![caption](picture)`); an
+  author's `alt=` is its own words. A picture's address is
   the page's: a path is written relative to the folder the output is written to (the
   current folder for standard output), so that it names the same file; an address
   (`https:`, `data:`) is written as it is. A picture the export cannot find is said,
