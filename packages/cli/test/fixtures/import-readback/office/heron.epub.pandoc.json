@@ -1,0 +1,281 @@
+{
+ "pandoc": "3.10",
+ "from": "epub",
+ "source-sha256": "43953833e7492482a71272f191cb4a0fdc3696936d54c1abba327a4a6ca009a7",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1,
+   2
+  ],
+  "meta": {
+   "date": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "2026-12-13T21:06:37Z"
+     }
+    ]
+   },
+   "identifier": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "urn:uuid:4282f6d4-dbb2-4330-864d-06d8dd81e9a6"
+     }
+    ]
+   },
+   "language": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "C"
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A Heron"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Span",
+      "c": [
+       [
+        "title_page.xhtml",
+        [],
+        []
+       ],
+       []
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Span",
+      "c": [
+       [
+        "ch001.xhtml",
+        [],
+        []
+       ],
+       []
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "ch001.xhtml_a-heron",
+      [
+       "section",
+       "level1",
+       "unnumbered"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Header",
+       "c": [
+        1,
+        [
+         "",
+         [
+          "unnumbered"
+         ],
+         []
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Heron"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "heron"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "by"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "weir:"
+        }
+       ]
+      },
+      {
+       "t": "Figure",
+       "c": [
+        [
+         "",
+         [],
+         []
+        ],
+        [
+         null,
+         [
+          {
+           "t": "Plain",
+           "c": [
+            {
+             "t": "Str",
+             "c": "A"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "grey"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "heron"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "standing."
+            }
+           ]
+          }
+         ]
+        ],
+        [
+         {
+          "t": "Plain",
+          "c": [
+           {
+            "t": "Image",
+            "c": [
+             [
+              "",
+              [],
+              []
+             ],
+             [
+              {
+               "t": "Str",
+               "c": "A"
+              },
+              {
+               "t": "Space"
+              },
+              {
+               "t": "Str",
+               "c": "grey"
+              },
+              {
+               "t": "Space"
+              },
+              {
+               "t": "Str",
+               "c": "heron"
+              },
+              {
+               "t": "Space"
+              },
+              {
+               "t": "Str",
+               "c": "standing."
+              }
+             ],
+             [
+              "media/file0.png",
+              ""
+             ]
+            ]
+           }
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "After"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "picture."
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  ],
+  "log": []
+ }
+}

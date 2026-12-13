@@ -77,6 +77,44 @@ check('a frame and a box place the same input the same way', () => {
     '<aside id="asd" class="frameable-border"><p>Aside body.</p><p class="caption">Aside cap</p></aside>', 'the box');
 });
 
+// ─── #668: a <caption> written inside an opaque body is flagged, where the caption shows ────────
+// frameable.md, "What a frameable holds beside its caption": such a member takes its caption only from
+// caption=, so a <caption> at the start of its body is flagged on both channels, as a Markdown table flags
+// content beside its rows. Every input written for #668.
+
+const run = (src) => buildEnscribePipeline({ embedResources: false }).processSync(src);
+const insideWarnings = (src) => run(src).messages.filter((m) => m.ruleId === 'caption-inside' && m.source === 'frameable');
+const FLAG = 'written inside is not its caption (write its caption in the caption attribute)';
+const flagIn = (html, el) => new RegExp(`<${el}[^>]*>(?:(?!</${el}>).)*${FLAG.replace(/[()]/g, '\\$&')}(?:(?!</${el}>).)*</${el}>`).test(html);
+
+check('a <caption> at the start of a drawing is flagged in its caption, and warned about', () => {
+  const src = '<svg #s1 | <caption | Svg cap><circle r="4" />>\n';
+  const page = body(src);
+  if (!flagIn(page, 'figcaption')) throw new Error(`no flag in the drawing's caption: ${page}`);
+  equal(insideWarnings(src).length, 1, 'one warning');
+});
+check('a <caption> at the start of a data table, a diagram and a minipage is flagged in its caption', () => {
+  const table = body('<table #t1 csv |\n<caption | Csv cap>\na,b\n1,2\n>\n');
+  if (!flagIn(table, 'caption')) throw new Error(`no flag in the table's caption: ${table}`);
+  const diagram = body('<diagram mermaid #d1>\n<caption | Diagram cap>\ngraph TD\n  A --> B\n</diagram>\n');
+  if (!flagIn(diagram, 'figcaption')) throw new Error(`no flag in the diagram's caption: ${diagram}`);
+  const minipage = body('<minipage #m1 |\n<caption | Mini cap>\nMini words.\n>\n');
+  if (!flagIn(minipage, 'figcaption')) throw new Error(`no flag in the minipage's caption: ${minipage}`);
+});
+check('a caption given as caption= still shows, with the flag after it', () => {
+  const page = body('<svg #s2 caption="Given cap" | <caption | Inner cap><circle r="4" />>\n');
+  if (!/<figcaption>.*Given cap.*written inside is not its caption.*<\/figcaption>/.test(page)) throw new Error(`the caption, then the flag: ${page}`);
+});
+check('a drawing with its caption given as caption= alone is not flagged', () => {
+  equal(insideWarnings('<svg #s3 caption="Cap" | <circle r="4" />>\n').length, 0, 'no warning');
+});
+check('a table written in HTML keeps its own <caption>, unflagged; a Markdown table keeps only its own flag', () => {
+  equal(insideWarnings('<table #t3 |\n<caption>HTML cap</caption>\n<tr><td>a</td></tr>\n>\n').length, 0, 'the HTML table: no warning');
+  const md = '<table md #t4 |\n<caption | Md cap>\n| a | b |\n|---|---|\n| 1 | 2 |\n>\n';
+  equal(insideWarnings(md).length, 0, 'the Markdown table: not this flag');
+  equal(run(md).messages.filter((m) => m.ruleId === 'content-beside-rows').length, 1, 'the Markdown table: its own flag');
+});
+
 if (failures.length) {
   console.error(`FAIL: ${failures.length} of ${passed + failures.length} frameable-body (#653) checks do not hold:\n  ${failures.join('\n  ')}`);
   process.exit(1);

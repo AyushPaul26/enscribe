@@ -30,9 +30,10 @@ enscribe_attributes:
     caption:
       handled_by: handler
       notes: |
-        Optional caption text rendered in a sibling <figcaption>.
-        The caption= kwarg lifts to a <caption> child tag at the
-        normalize-to-canonical gate, matching the frameable convention.
+        Optional caption text rendered in a <figcaption>. Given as
+        caption= only: the drawing's content is kept as written, so a
+        <caption> written inside it is not its caption, and is flagged
+        where the caption shows, with a warning (#668).
   booleans:
     numbered:
       handled_by: handler

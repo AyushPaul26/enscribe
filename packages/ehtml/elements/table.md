@@ -60,7 +60,10 @@ enscribe_attributes:
       notes: |
         Short-form caption as a kwarg string. Renders as <caption> inside
         the table element. When numbered, a "Table N." label span is
-        prepended. Long-form caption (<caption | ...> nested tag) is deferred.
+        prepended. It is a table's one form of caption: a <caption> written
+        inside a data table or a Markdown table is flagged, with a warning
+        (#668); in a table written in HTML (no format word), <caption> is
+        HTML's own.
     src:
       notes: |
         Where the table's data comes from. Either a path to an external data

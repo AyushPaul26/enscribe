@@ -74,7 +74,7 @@ import {
   CONFIG_KWARGS, isConfigKwarg, isBooleanConfigKwarg,
 } from '../lib/apparatus-allowlists.js';
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
-import { FLOW_TAGNAMES } from '../lib/content-model.js';
+import { FLOW_TAGNAMES, INLINE_TAGNAMES } from '../lib/content-model.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
 import { DEFAULT_MATH_ENVIRONMENT, MATH_ENVIRONMENT_TAGS, starredMathEnvironment } from '../../core/math-environments.js';
 import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
@@ -876,7 +876,7 @@ function liftStructuredKwargs(node, file) {
 // matters less than for structured-elements (the renderFrameable helper
 // extracts the caption/title child from anywhere in content), but the
 // prepend keeps ordering consistent across both lift flows.
-function liftFrameableKwargs(node, _file) {
+function liftFrameableKwargs(node, file) {
   const spec = getFrameableLiftSpec(node.tagname);
   if (!spec) return node; // defensive; gate's predicate should filter
 
@@ -892,6 +892,7 @@ function liftFrameableKwargs(node, _file) {
   // tag exists, so the handler-side code path is uniform regardless of
   // whether the lift fired.
   if (typeof node.content === 'string') {
+    flagCaptionInside(node, file);
     return node;
   }
 
@@ -925,6 +926,22 @@ function liftFrameableKwargs(node, _file) {
     node.content = [...liftedChildren, ...existingContent];
   }
   return node;
+}
+
+// #668: a <caption> written at the start of an opaque body is not the frameable's caption (frameable.md,
+// "What a frameable holds beside its caption"). Flagged on both channels, as a Markdown table flags content
+// beside its rows: the warning here, and the mark the shared caption step places where the caption shows
+// (lib/frameable.js extractFrameableChildren). The body is kept as written. Plain words: a flag is
+// rendered as text.
+const CAPTION_INSIDE = 'a <caption> written inside is not its caption (write its caption in the caption attribute)';
+const CAPTION_INSIDE_RULE = 'frameable:caption-inside';
+const CAPTION_OPENER_FIRST = /^\s*<caption[\s|>/]/;
+function flagCaptionInside(node, file) {
+  if (!CAPTION_OPENER_FIRST.test(node.content)) return;
+  if (node._parsedCells) return;                                  // a Markdown table: its own flag
+  if (node.tagname === 'table' && !node.positional?.[0]) return;  // a table written in HTML: <caption> is HTML's
+  file?.message?.(`<${node.tagname}>: ${CAPTION_INSIDE}.`, node, CAPTION_INSIDE_RULE);
+  node._captionFlag = { type: 'enscribeTagError', source: `<${node.tagname}>`, error: CAPTION_INSIDE, warnedAs: CAPTION_INSIDE_RULE };
 }
 
 function liftConfigKwargs(node, file) {
@@ -1467,7 +1484,7 @@ export function enscribeNormalizeToCanonical(options = {}) {
   // remarkRecursiveContent itself, on the same parser and with the document's content model.
   const run = {
     processor,
-    parseTagContent: processor ? remarkRecursiveContent({ processor, flowTagnames: FLOW_TAGNAMES }) : null,
+    parseTagContent: processor ? remarkRecursiveContent({ processor, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES }) : null,
   };
   return function normalizeToCanonical(tree, file) {
     // Phase 4 slice 4a (2026-05-29): set per-document book-context flag
