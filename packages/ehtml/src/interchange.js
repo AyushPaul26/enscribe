@@ -13464,38 +13464,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "glossary",
-          "from": "glossary",
-          "example": "<glossary>\n<glossary-entry #term:enscribe>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
-          "disposition": "degrades",
-          "to": "Div.glossary",
-          "message": "Pandoc's tree has no glossary: it is written as a block marked `glossary`, holding its terms and their definitions.",
-          "limit": "format",
-          "back": "dl",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "glossary",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "glossary",
-              ],
-              "attrs": [],
-            },
-            "back": {
-              "name": "dl",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "glossary-entry",
           "from": "glossary-entry",
           "example": "<glossary>\n<glossary-entry #term:enscribe>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
@@ -13607,33 +13575,6 @@ export const INTERCHANGE = deepFreeze({
             "to": {
               "name": "LineBreak",
               "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "details",
-          "from": "details",
-          "example": "<details>\n<summary | More background>\nAdditional context for the curious reader.\n</details>",
-          "disposition": "degrades",
-          "to": "Div.details",
-          "message": "Pandoc's tree has no disclosure: it is written as a block marked `details`, always open.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "details",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "details",
-              ],
               "attrs": [],
             },
           },
@@ -13923,132 +13864,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "aside",
-          "from": "aside",
-          "example": "<aside | A side note about the elephant.>",
-          "disposition": "degrades",
-          "to": "Div.aside",
-          "message": "Pandoc's tree has no aside: it is written as a block marked `aside`, with its id; its frame, its border and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "aside",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "aside",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "aside-type",
-          "from": "aside[type]",
-          "example": "<aside type=note | Remember this.>",
-          "disposition": "maps",
-          "to": "Div.aside[type]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `type` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "aside",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "aside",
-              ],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "frame",
-          "from": "frame",
-          "example": "<frame | A short callout.>",
-          "disposition": "degrades",
-          "to": "Div.frame",
-          "message": "Pandoc's tree has no frame: it is written as a block marked `frame`, with its id; its frame, its border and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "frame",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "frame",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "frame-type",
-          "from": "frame[type]",
-          "example": "<frame type=note | Make sure to read this carefully.>",
-          "disposition": "maps",
-          "to": "Div.frame[type]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `type` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "frame",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "frame",
-              ],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "minipage",
           "from": "minipage",
           "example": "<minipage | Two panels side by side.>",
@@ -14071,510 +13886,6 @@ export const INTERCHANGE = deepFreeze({
                 "minipage",
               ],
               "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "theorem",
-          "from": "theorem",
-          "example": "<theorem | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.theorem",
-          "message": "Pandoc's tree has no theorem: it is written as a block marked `theorem`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "theorem",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "theorem",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "theorem-name",
-          "from": "theorem[name]",
-          "example": "<theorem name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.theorem[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "theorem",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "theorem",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "lemma",
-          "from": "lemma",
-          "example": "<lemma | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.lemma",
-          "message": "Pandoc's tree has no lemma: it is written as a block marked `lemma`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "lemma",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "lemma",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "lemma-name",
-          "from": "lemma[name]",
-          "example": "<lemma name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.lemma[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "lemma",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "lemma",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "corollary",
-          "from": "corollary",
-          "example": "<corollary | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.corollary",
-          "message": "Pandoc's tree has no corollary: it is written as a block marked `corollary`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "corollary",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "corollary",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "corollary-name",
-          "from": "corollary[name]",
-          "example": "<corollary name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.corollary[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "corollary",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "corollary",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "proposition",
-          "from": "proposition",
-          "example": "<proposition | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.proposition",
-          "message": "Pandoc's tree has no proposition: it is written as a block marked `proposition`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "proposition",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "proposition",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "proposition-name",
-          "from": "proposition[name]",
-          "example": "<proposition name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.proposition[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "proposition",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "proposition",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "definition",
-          "from": "definition",
-          "example": "<definition | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.definition",
-          "message": "Pandoc's tree has no definition: it is written as a block marked `definition`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "definition",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "definition",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "definition-name",
-          "from": "definition[name]",
-          "example": "<definition name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.definition[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "definition",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "definition",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "example",
-          "from": "example",
-          "example": "<example | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.example",
-          "message": "Pandoc's tree has no example: it is written as a block marked `example`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "example",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "example",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "example-name",
-          "from": "example[name]",
-          "example": "<example name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.example[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "example",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "example",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "remark",
-          "from": "remark",
-          "example": "<remark | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.remark",
-          "message": "Pandoc's tree has no remark: it is written as a block marked `remark`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "remark",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "remark",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "remark-name",
-          "from": "remark[name]",
-          "example": "<remark name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.remark[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "remark",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "remark",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "proof",
-          "from": "proof",
-          "example": "<theorem | The sum of two even integers is even.>\n\n<proof>\nLet a and b be even. Then a + b is even.\n</proof>",
-          "disposition": "degrades",
-          "to": "Div.proof",
-          "message": "Pandoc's tree has no proof: it is written as a block marked `proof`, with its id; its label is not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "proof",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "proof",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "proof-name",
-          "from": "proof[name]",
-          "example": "<proof name=\"of parity\">\nLet a and b be even.\n</proof>",
-          "disposition": "maps",
-          "to": "Div.proof[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "proof",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "proof",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
             },
           },
           "inherited": "pandoc",
@@ -14926,8 +14237,44 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "cite-narrative-group",
+          "from": "cite[style=narrative]",
+          "example": "As <cite @goodall2024; @goodall2024b style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n@article{goodall2024b,\n  author = {Goodall, Jane},\n  title = {Bonobos},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite",
+          "back": "cite",
+          "round-trip": "degrades",
+          "note": "A narrative citation names one work: the render writes a group parenthetical, and says so; so does the export.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "style",
+                  "op": "=",
+                  "value": "narrative",
+                },
+              ],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "cite-narrative",
           "from": "cite[style=narrative]",
+          "variant": "of one work, which the render writes narrative",
           "example": "As <cite @goodall2024 style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Cite[mode=AuthorInText]",
@@ -16127,8 +15474,8 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "table-html",
           "from": "table",
-          "variant": "written in HTML (no format word)",
-          "example": "<table>\n<tr><td>Quebec</td></tr>\n</table>",
+          "variant": "written in HTML (no format word) that is no grid of rows",
+          "example": "<table>\n<p>Quebec, in no row.</p>\n</table>",
           "disposition": "none",
           "message": "A table written in HTML is not written: LaTeX takes no HTML.",
           "limit": "format",
@@ -16206,13 +15553,12 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "bibliography-not-last",
-          "from": "bibliography",
-          "variant": "with more of the document after it",
-          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\nAlpha bravo.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "id": "bibliography-id",
+          "from": "bibliography[id]",
+          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography #mylist />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "degrades",
           "to": "Meta[key=biblio-title]",
-          "message": "The list of references is printed by biblatex at the end of the document, after what follows it in Enscribe.",
+          "message": "The id of a list of references is not written: biblatex's list has none.",
           "limit": "format",
           "round-trip": "none",
           "frame": "body",
@@ -16220,7 +15566,12 @@ export const INTERCHANGE = deepFreeze({
             "from": {
               "name": "bibliography",
               "classes": [],
-              "attrs": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
             },
             "to": {
               "name": "Meta",
@@ -16230,6 +15581,683 @@ export const INTERCHANGE = deepFreeze({
                   "name": "key",
                   "op": "=",
                   "value": "biblio-title",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "glossary",
+          "from": "glossary",
+          "example": "<glossary>\n<glossary-entry #term:enscribe>\n<dt | enscribe>\n<dd | An academic publishing system.>\n</glossary-entry>\n</glossary>",
+          "disposition": "degrades",
+          "to": "Div.glossary",
+          "message": "Pandoc's tree has no glossary, and Pandoc's LaTeX writer writes no block's mark: it is written as its terms and their definitions, a description list.",
+          "limit": "format",
+          "back": "dl",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "glossary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "glossary",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "dl",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "details",
+          "from": "details",
+          "example": "<details>\n<summary | More background>\nAdditional context for the curious reader.\n</details>",
+          "disposition": "degrades",
+          "to": "Div.details",
+          "message": "Pandoc's tree has no disclosure, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, always shown.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "details",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "details",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "aside",
+          "from": "aside",
+          "example": "<aside | A side note about the elephant.>",
+          "disposition": "degrades",
+          "to": "Div.aside",
+          "message": "Pandoc's tree has no aside, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "aside",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "aside",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "aside-type",
+          "from": "aside[type]",
+          "example": "<aside type=note | Remember this.>",
+          "disposition": "degrades",
+          "to": "Div.aside[type]",
+          "message": "An aside's type is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "aside",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "aside",
+              ],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "frame",
+          "from": "frame",
+          "example": "<frame | A short callout.>",
+          "disposition": "degrades",
+          "to": "Div.frame",
+          "message": "Pandoc's tree has no frame, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "frame",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "frame",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "frame-type",
+          "from": "frame[type]",
+          "example": "<frame type=note | Make sure to read this carefully.>",
+          "disposition": "degrades",
+          "to": "Div.frame[type]",
+          "message": "A frame's type is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "frame",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "frame",
+              ],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "theorem",
+          "from": "theorem",
+          "example": "<theorem | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.theorem",
+          "message": "Pandoc's tree has no theorem, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "theorem-name",
+          "from": "theorem[name]",
+          "example": "<theorem name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.theorem[name]",
+          "message": "A theorem's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "lemma",
+          "from": "lemma",
+          "example": "<lemma | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.lemma",
+          "message": "Pandoc's tree has no lemma, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "lemma-name",
+          "from": "lemma[name]",
+          "example": "<lemma name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.lemma[name]",
+          "message": "A lemma's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "corollary",
+          "from": "corollary",
+          "example": "<corollary | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.corollary",
+          "message": "Pandoc's tree has no corollary, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "corollary-name",
+          "from": "corollary[name]",
+          "example": "<corollary name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.corollary[name]",
+          "message": "A corollary's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "proposition",
+          "from": "proposition",
+          "example": "<proposition | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.proposition",
+          "message": "Pandoc's tree has no proposition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "proposition-name",
+          "from": "proposition[name]",
+          "example": "<proposition name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.proposition[name]",
+          "message": "A proposition's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "definition",
+          "from": "definition",
+          "example": "<definition | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.definition",
+          "message": "Pandoc's tree has no definition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "definition-name",
+          "from": "definition[name]",
+          "example": "<definition name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.definition[name]",
+          "message": "A definition's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "example",
+          "from": "example",
+          "example": "<example | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.example",
+          "message": "Pandoc's tree has no example, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "example-name",
+          "from": "example[name]",
+          "example": "<example name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.example[name]",
+          "message": "An example's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "remark",
+          "from": "remark",
+          "example": "<remark | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.remark",
+          "message": "Pandoc's tree has no remark, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "remark-name",
+          "from": "remark[name]",
+          "example": "<remark name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.remark[name]",
+          "message": "A remark's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "proof",
+          "from": "proof",
+          "example": "<theorem | The sum of two even integers is even.>\n\n<proof>\nLet a and b be even. Then a + b is even.\n</proof>",
+          "disposition": "degrades",
+          "to": "Div.proof",
+          "message": "Pandoc's tree has no proof, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label is not written.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "proof-name",
+          "from": "proof[name]",
+          "example": "<proof name=\"of parity\">\nLet a and b be even.\n</proof>",
+          "disposition": "degrades",
+          "to": "Div.proof[name]",
+          "message": "A proof's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
                 },
               ],
             },
@@ -23879,8 +23907,43 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "cite-narrative-group",
+          "from": "cite[style=narrative]",
+          "example": "As <cite @goodall2024; @goodall2024b style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n@article{goodall2024b,\n  author = {Goodall, Jane},\n  title = {Bonobos},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite",
+          "back": "cite",
+          "round-trip": "degrades",
+          "note": "A narrative citation names one work: the render writes a group parenthetical, and says so; so does the export.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "style",
+                  "op": "=",
+                  "value": "narrative",
+                },
+              ],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "cite-narrative",
           "from": "cite[style=narrative]",
+          "variant": "of one work, which the render writes narrative",
           "example": "As <cite @goodall2024 style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Cite[mode=AuthorInText]",
@@ -24521,8 +24584,8 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "table-html",
           "from": "table",
-          "variant": "written in HTML (no format word)",
-          "example": "<table>\n<tr><td>Quebec</td></tr>\n</table>",
+          "variant": "written in HTML (no format word) that is no grid of rows",
+          "example": "<table>\n<p>Quebec, in no row.</p>\n</table>",
           "disposition": "maps",
           "to": "RawBlock[format=html]",
           "round-trip": "none",
@@ -32770,8 +32833,44 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "cite-narrative-group",
+          "from": "cite[style=narrative]",
+          "example": "As <cite @goodall2024; @goodall2024b style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n@article{goodall2024b,\n  author = {Goodall, Jane},\n  title = {Bonobos},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Cite",
+          "back": "cite",
+          "round-trip": "degrades",
+          "note": "A narrative citation names one work: the render writes a group parenthetical, and says so; so does the export.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "style",
+                  "op": "=",
+                  "value": "narrative",
+                },
+              ],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "cite-narrative",
           "from": "cite[style=narrative]",
+          "variant": "of one work, which the render writes narrative",
           "example": "As <cite @goodall2024 style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Cite[mode=AuthorInText]",
@@ -33433,8 +33532,8 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "table-html",
           "from": "table",
-          "variant": "written in HTML (no format word)",
-          "example": "<table>\n<tr><td>Quebec</td></tr>\n</table>",
+          "variant": "written in HTML (no format word) that is no grid of rows",
+          "example": "<table>\n<p>Quebec, in no row.</p>\n</table>",
           "disposition": "maps",
           "to": "RawBlock[format=html]",
           "round-trip": "none",

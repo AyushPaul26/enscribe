@@ -3,6 +3,7 @@
 // disposition tables, and Pandoc's own writer writes the file.
 
 import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
@@ -10,8 +11,10 @@ import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from
 import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
 import { readTableData, rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
+import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
+import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION } from './pandoc-import.js';
@@ -94,23 +97,25 @@ const CASES = {
   'svg-bare': (n, at) => !at.doc.numbered(n) && !frameParts(n).hasCaption && !frameParts(n).title,
   'svg-unnumbered': (n, at) => !at.doc.numbered(n) && (frameParts(n).hasCaption || Boolean(frameParts(n).title)),
   'svg-uncaptioned': (n, at) => at.doc.numbered(n) && !frameParts(n).hasCaption,
-  // A table with no format word, as the render's run holds it, is written in HTML (the escape hatch).
+  // A table with no format word that the render's run holds as no grid of rows is written in HTML (the
+  // escape hatch, which the page passes through).
   'table-html': (n, at) => isHtmlTable(n, at),
   'table-unnumbered': (n, at) => !isHtmlTable(n, at) && !at.doc.numbered(n),
   'table-uncaptioned': (n, at) => !isHtmlTable(n, at) && at.doc.numbered(n) && !frameParts(n).hasCaption,
   // The list of references the page adds to a document that cites and places none (the exporter adds
   // it where the page does); and, for biblatex's list, printed at the end, one with more after it.
   'bibliography-auto': (n) => n.auto === true,
-  'bibliography-not-last': (n, at) => n.auto !== true && !at.doc.last.has(n),
   // A library the render's loader read in a format other than BibTeX.
   'library-converted': (n, at) => at.doc.librarySource(n)?.bibtex === false,
   'date-beside-publication-date': (n, at) => at.doc.publicationDate,
+  // A narrative citation the render writes narrative: one work (citationForm).
+  'cite-narrative': (n) => citationForm(n.kwargs?.style, citeItemsOf(n).items.length).form === 'narrative',
 };
 
 /** Whether a table is written in HTML: no format word and no cells, in the render's run (a table that places a dataset has its word there). */
 function isHtmlTable(n, at) {
   const r = at.doc.rendered(n) ?? n;
-  return !r.positional?.[0] && !r._parsedCells && !n._parsedCells;
+  return !r.positional?.[0] && !r._parsedCells && !r._htmlTable && !n._parsedCells;
 }
 
 // LIFESPAN: pandoc-export part 2 (#536) builds these rows and deletes this list. Until then a node that
@@ -259,7 +264,8 @@ function marked(n, at, make) {
   const out = [];
   let run = [];
   const piece = (c) => make(c, out.length === 0);
-  const flush = () => { if (run.length) out.push(piece(run)); run = []; };
+  // A piece holds no space at its ends: the block between two pieces stands for it.
+  const flush = () => { const line = tidy(run); if (line.length) out.push(piece(line)); run = []; };
   for (const x of made) {
     if (inlineFamily(x)) { run.push(x); continue; }
     flush();
@@ -283,6 +289,8 @@ function contentOf(n, at) {
     return echo.whole !== undefined ? [typed(echo.whole)] : [typed(echo.open), ...children(n), typed(echo.close)];
   }
   if (n.type === 'enscribeParseError') return [typed(String(n.source ?? ''))];
+  // A loss mark's words are shown as typed on the page (handlers/lost.js).
+  if (n.type === 'enscribeTag' && n.tagname === 'lost') return children(n).map((c) => (c.type === 'text' ? typed(c.value) : c));
   if (n.type === 'enscribeTagError') return [typed(String(n.source ?? `<${n.tagname}${n.rawArgs?.trim() ? ` ${n.rawArgs.trim()}` : ''}>`))];
   // A reference link, as Markdown spells one: its words in brackets, then its label's.
   if (n.type === 'linkReference') {
@@ -434,13 +442,13 @@ const BUILDERS = {
   // render's: a dataset it places (`src="@id"`) is read there. Code the render could not read (a file a
   // path names, which it does not read) is none, and the render says why.
   Code(n, at, a) {
-    if (at.doc.renderedError(n)) return [];
+    if (at.doc.renderedError(n)) { at.doc.sayError(n, at, `the code "${n.kwargs?.src ?? ''}"`); return []; }
     const r = at.doc.rendered(n) ?? n;
     const lang = codeLanguage(r);
     return { t: 'Code', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(r).trim()] };
   },
   CodeBlock(n, at, a) {
-    if (at.doc.renderedError(n)) return [];
+    if (at.doc.renderedError(n)) { at.doc.sayError(n, at, `the code "${n.kwargs?.src ?? ''}"`); return []; }
     const r = at.doc.rendered(n) ?? n;
     const lang = codeLanguage(r);
     return { t: 'CodeBlock', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(r).replace(/\n$/, '')] };
@@ -490,15 +498,16 @@ const BUILDERS = {
   // readers hold beside the items is the citation as typed. An item the render cannot read follows
   // it as typed; the render says why.
   Cite(n, at, a) {
-    const read = n.rawArgs ? parseCiteInterior(n.rawArgs) : { kind: 'legacy', keys: n.atRefs ?? [] };
-    const items = read.kind === 'legacy' ? read.keys.map((key) => ({ key })) : mergeKwargLocators(read.items, n.kwargs).items;
-    const malformed = read.kind === 'legacy' ? [] : read.malformed;
+    const { items, malformed } = citeItemsOf(n);
     const asTyped = (text) => { const words = textInlines(text); for (const w of words) if (w.t === 'Str') at.doc.literal.add(w); return words; };
     const out = [];
+    // A narrative citation names one work, and its prefix stands before it, as on the page.
+    const lead = a.fields.mode === 'AuthorInText' && items[0]?.prefix ? items[0].prefix : '';
+    if (lead) out.push(...textInlines(lead), { t: 'Space' });
     if (items.length) {
-      const citations = items.map((it) => ({
+      const citations = items.map((it, i) => ({
         citationId: it.key,
-        citationPrefix: it.prefix ? textInlines(it.prefix) : [],
+        citationPrefix: it.prefix && !(lead && i === 0) ? textInlines(it.prefix) : [],
         citationSuffix: textInlines(writeCiteInterior([{ ...it, prefix: '' }]).slice(`@${it.key}`.length)),
         citationMode: { t: a.fields.mode ?? 'NormalCitation' },
         citationNoteNum: 0,
@@ -523,32 +532,36 @@ const BUILDERS = {
     const block = { ...at, inline: false, inMeta: false };
     const before = title ? asBlocks(mapNodes([title], block)) : [];
     const captionBlocks = asBlocks(mapNodes(caption, block), true);
-    const carried = rendered._parsedCells ?? n._parsedCells;
-    let grid;
-    if (carried) {
-      const cell = (c) => (Array.isArray(c?.inline) ? tidy(asInlines(mapNodes(c.inline, inLine(at)), n)) : textInlines(c?.text ?? ''));
-      grid = { headers: carried.headers?.map(cell) ?? null, rows: carried.rows.map((row) => row.map(cell)) };
-    } else {
-      const read = readTableData(rendered, { assetsDir: at.doc.folder });
-      if (read.error !== undefined) {
-        // The page shows the reason in place of the rows: it is said, and the caption is kept.
-        at.doc.say(`the table: ${read.error}`, n, at, 'table-unread');
-        return [...before, ...captionBlocks.map((b) => ({ t: 'Para', c: b.c }))];
-      }
-      const cell = (c) => textInlines(c == null ? '' : String(c));
-      grid = { headers: read.headers?.map(cell) ?? null, rows: read.rows.map((row) => row.map(cell)) };
+    // The cells as the render reads them, before it resolves what they hold: the gate's (a Markdown
+    // table), or the render's own cell readers run again on the table as its run holds it (a dataset
+    // it places, read; its grid, where it is written as HTML rows).
+    // A table the render could not read shows the reason in place of its rows: it is said, and its
+    // caption is kept.
+    if (at.doc.renderedError(n)) {
+      at.doc.sayError(n, at, 'the table');
+      return [...before, ...captionBlocks.map((b) => ({ t: 'Para', c: b.c }))];
     }
-    const width = Math.max(grid.headers?.length ?? 0, ...grid.rows.map((r) => r.length), 1);
-    const noAttr = ['', [], []];
-    const cellOf = (inlines) => [noAttr, { t: 'AlignDefault' }, 1, 1, inlines.length ? [{ t: 'Plain', c: inlines }] : []];
-    const rowOf = (cells) => [noAttr, Array.from({ length: width }, (_, i) => cellOf(cells[i] ?? []))];
-    return [...before, { t: 'Table', c: [
-      attr(a), [null, captionBlocks],
-      Array.from({ length: width }, () => [{ t: 'AlignDefault' }, { t: 'ColWidthDefault' }]),
-      [noAttr, grid.headers ? [rowOf(grid.headers)] : []],
-      [[noAttr, 0, [], grid.rows.map(rowOf)]],
-      [noAttr, []],
-    ] }];
+    const cells = tableCells(n, rendered, at);
+    const markup = (c) => tidy(asInlines(mapNodes(c.inline, inLine(at)), n));
+    const cellOf = (c) => (Array.isArray(c?.inline) ? markup(c) : textInlines(c?.text == null ? '' : String(c.text)));
+    let rows;
+    if (cells.grid) {
+      rows = cells.grid.rows.map((r) => ({ head: r.section === 'head', cells: r.cells.map((c) => ({ inlines: cellOf(c), rowspan: c.rowspan ?? 1, colspan: c.colspan ?? 1 })) }));
+    } else {
+      let read = cells.carried;
+      if (!read) {
+        read = readTableData(rendered, { assetsDir: at.doc.folder });
+        if (read.error !== undefined) {
+          // The page shows the reason in place of the rows: it is said, and the caption is kept.
+          at.doc.say(`the table: ${read.error}`, n, at, 'table-unread');
+          return [...before, ...captionBlocks.map((b) => ({ t: 'Para', c: b.c }))];
+        }
+        read = { headers: read.headers?.map((text) => ({ text })) ?? null, rows: read.rows.map((r) => r.map((text) => ({ text }))) };
+      }
+      const one = (c) => ({ inlines: cellOf(c), rowspan: 1, colspan: 1 });
+      rows = [...(read.headers ? [{ head: true, cells: read.headers.map(one) }] : []), ...read.rows.map((r) => ({ head: false, cells: r.map(one) }))];
+    }
+    return [...before, pandocTable(attr(a), captionBlocks, rows)];
   },
   // A figure (a `<fig>`, or a drawing the page frames): its caption, its title, its picture where it
   // has one, and what else it holds (interchange.md, "A figure"). The id of an asset's first
@@ -608,14 +621,65 @@ const PICTURE_OF = { svg: (n) => `data:image/svg+xml;base64,${Buffer.from(svgFil
  * picture the render could not resolve is said in its words, and there is none.
  */
 function pictureOf(n, at, captionBlocks) {
-  const failed = at.doc.renderedError(n);
   // The render's reason, framed as the export frames a picture it cannot find.
-  if (failed) { at.doc.say(`the picture "${n.kwargs?.src}": ${failed.kwargs?.message ?? 'not resolved'}`, n, at, 'picture-unresolved'); return null; }
+  if (at.doc.renderedError(n)) { at.doc.sayError(n, at, `the picture "${n.kwargs?.src}"`); return null; }
   const src = PICTURE_OF[n.tagname]?.(n) ?? at.doc.rendered(n)?.kwargs?.src ?? n.kwargs?.src;
   if (src == null || src === '') return null;
   const alt = n.kwargs?.alt != null ? textInlines(String(n.kwargs.alt)) : structuredClone(lineOfBlocks(captionBlocks));
   const kv = n.kwargs?.width != null ? [['width', String(n.kwargs.width)]] : [];
   return { t: 'Image', c: [['', [], kv], alt, [pictureAddress(String(src), n, at), '']] };
+}
+
+/**
+ * A table's cells, as the render reads them and before it resolves what they hold: a Markdown table's,
+ * which the gate carries (`_parsedCells`); else the render's own readers (table-cell-parse: the cells a
+ * data table opts into markup, `_parsedCells`; the grid of a table written as HTML rows, `_htmlTable`),
+ * run again on a copy of the table as the render's run holds it.
+ */
+function tableCells(n, rendered, at) {
+  if (n._parsedCells) return { carried: n._parsedCells };
+  const copy = structuredClone({ ...rendered, _parsedCells: undefined, _htmlTable: undefined });
+  enscribeTableCellParse({ assetsDir: at.doc.folder })({ type: 'root', children: [copy] }, { data: { [ENSCRIBE_CONFIG]: at.doc.config } });
+  return { carried: copy._parsedCells ?? null, grid: copy._htmlTable ?? null };
+}
+
+/**
+ * Pandoc's table: its head rows and body rows, each cell with its spans; its width, the columns its
+ * widest row covers, a cell spanning rows covering the rows below.
+ */
+function pandocTable(attribute, captionBlocks, rows) {
+  const noAttr = ['', [], []];
+  const covered = [];
+  let width = 1;
+  rows.forEach((row, r) => {
+    let col = 0;
+    for (const c of row.cells) {
+      while (covered[r]?.[col]) col++;
+      for (let i = 0; i < c.rowspan; i++) for (let j = 0; j < c.colspan; j++) ((covered[r + i] ??= [])[col + j] = true);
+      col += c.colspan;
+    }
+    width = Math.max(width, covered[r]?.length ?? 0);
+  });
+  const cellOf = (c) => [noAttr, { t: 'AlignDefault' }, c.rowspan, c.colspan, c.inlines.length ? [{ t: 'Plain', c: c.inlines }] : []];
+  const rowOf = (row) => [noAttr, row.cells.map(cellOf)];
+  return { t: 'Table', c: [
+    attribute, [null, captionBlocks],
+    Array.from({ length: width }, () => [{ t: 'AlignDefault' }, { t: 'ColWidthDefault' }]),
+    [noAttr, rows.filter((r) => r.head).map(rowOf)],
+    [[noAttr, 0, [], rows.filter((r) => !r.head).map(rowOf)]],
+    [noAttr, []],
+  ] };
+}
+
+/**
+ * A citation's items as the render reads them (cite-resolution.js): the item grammar where it has `@`
+ * keys, else its keys; the long form (`page=`, `prefix=`, `suffix=`) merged onto them; and what it
+ * could not read, as typed.
+ */
+function citeItemsOf(n) {
+  const read = n.rawArgs?.trim() ? parseCiteInterior(n.rawArgs) : { kind: 'legacy', keys: n.atRefs ?? [] };
+  const items = read.kind === 'legacy' ? read.keys.map((key) => ({ key, prefix: '', locator: '', label: '', suffix: '' })) : read.items;
+  return { items: mergeKwargLocators(items, n.kwargs).items, malformed: read.kind === 'legacy' ? [] : read.malformed };
 }
 
 /** The words of blocks as one line (a caption's, for a picture's alt text). */
@@ -624,11 +688,14 @@ function lineOfBlocks(blocks) {
 }
 
 /**
- * A picture's address as the output names it (interchange.md, "A figure"): a path, from the folder
- * the output is written to; an address with a scheme (`https:`, `data:`) as it is. A path to no file
- * is said, at the line of the construct it stands in.
+ * A picture's address as the output names it (interchange.md, "A figure"): a picture the document
+ * holds (a `data:` address), a file the export writes beside the output, named from its bytes; a path,
+ * from the folder the output is written to; any other address as it is. A path to no file is said, at
+ * the line of the construct it stands in.
  */
 function pictureAddress(src, n, at) {
+  const held = /^data:([^;,]+);base64,(.*)$/is.exec(src);
+  if (held) return at.doc.hold(held[1], Buffer.from(held[2], 'base64'));
   if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
   const file = resolve(at.doc.folder, src);
   if (!existsSync(file)) at.doc.say(`the picture "${src}": file not found`, n, at, 'file-not-found');
@@ -671,6 +738,20 @@ function reportRow(row, doc) {
   doc.onDropped?.(row.message);
 }
 
+/** Whether a block holds any words (a list the page fills holds its heading). */
+const textOfBlocks = (x) => JSON.stringify(x).includes('"t":"Str"');
+
+/** Whether a Pandoc node, or one it holds, carries this id. */
+function carriesWithin(nodes, id) {
+  let found = false;
+  (function walk(x) {
+    if (found || !x || typeof x !== 'object') return;
+    if (typeof x.t === 'string' && carries(x, id)) { found = true; return; }
+    for (const v of Array.isArray(x) ? x : Object.values(x)) if (v && typeof v === 'object') walk(v);
+  })(nodes);
+  return found;
+}
+
 /** Whether a Pandoc node carries this id (in its `Attr`). */
 const carries = (x, id) => (x.t === 'Header' ? x.c[1][0] : PANDOC_ATTR_KINDS.has(x.t) ? x.c[0][0] : null) === id;
 
@@ -682,8 +763,11 @@ function anchored(n, made, at) {
   const id = n.id ? String(n.id) : '';
   const classes = n.classes ?? [];
   if ((!id && classes.length === 0) || made.length === 0) return made;
-  // A node that became one node of a kind holding an Attr carries them already (attributesFor).
+  // A node that became one node of a kind holding an Attr carries them already (attributesFor); one
+  // that made more, one of which carries its id (a table after its title, a link's first piece), keeps
+  // it there: an id is written once.
   if (made.length === 1 && PANDOC_ATTR_KINDS.has(made[0].t) && (!id || carries(made[0], id))) return made;
+  if (id && carriesWithin(made, id)) return made;
   // A node in a line that became blocks is anchored as a block; the line ends at it.
   if (made.every(inlineFamily)) return [{ t: 'Span', c: [[id, classes, []], made] }];
   return [{ t: 'Div', c: [[id, classes, []], asBlocks(made)] }];
@@ -706,9 +790,10 @@ function mapNode(n, at) {
   const rows = [taken.deciding, ...taken.adding];
   if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
   at.doc.onTaken?.(n, taken);
-  // A node says each message once, though two rows it takes say the same words.
+  // A node says each message once, though two rows it takes say the same words. A node the render could
+  // not read is said in the render's words (its builder), and its rows say nothing of a form not written.
   const said = new Set();
-  for (const r of rows) {
+  for (const r of at.doc.renderedError(n) ? [] : rows) {
     if (r.message && said.has(r.message)) continue;
     if (r.message) said.add(r.message);
     reportRow(r, at.doc);
@@ -786,8 +871,10 @@ export const LIBRARY_MARK = '@comment{Written by enscribe export';
  * loader read, in order; a BibTeX library as typed, any other converted by its reading (citation-js).
  */
 function libraryText(sources, from) {
-  // A converted entry keeps the key the document cites it by, its id (citation-js otherwise makes one).
-  const converted = (cite) => new cite.constructor(cite.data.map((e) => ({ ...e, 'citation-key': e['citation-key'] ?? e.id }))).format('biblatex');
+  // A converted entry keeps the key the document cites it by, its id: citation-js makes a label of its
+  // own for a key it finds unsafe (one with `-`, `:`, `.`, `/`), so each entry is written alone, its
+  // label then made its id.
+  const converted = (cite) => cite.data.map((e) => String(new cite.constructor([e]).format('biblatex')).trim().replace(/^(@\w+\{)[^,\n]*,/, `$1${e.id},`)).join('\n\n');
   const parts = sources.map((x) => (x.bibtex ? x.content.trim() : String(converted(x.cite)).trim()));
   return `${LIBRARY_MARK} from ${from}; each export writes it again.}\n\n${parts.join('\n\n')}\n`;
 }
@@ -800,30 +887,19 @@ function textOfHtml(html) {
 
 // ─── The writer's options a document needs ──────────────────────────────────
 
-/** Whether a tree places a picture it holds (a `data:` address): Pandoc writes each as a file. */
-function holdsPicture(tree) {
-  let found = false;
-  (function walk(x) {
-    if (found || !x || typeof x !== 'object') return;
-    if (x.t === 'Image' && /^data:/i.test(x.c?.[2]?.[0] ?? '')) { found = true; return; }
-    for (const v of Array.isArray(x) ? x : Object.values(x)) if (v && typeof v === 'object') walk(v);
-  })(tree.blocks);
-  return found;
+/**
+ * The options of Pandoc's writer that a document needs beyond its format's (PANDOC_WRITERS)
+ * (interchange.md, "A citation"): one that cites is written with its format's citation options
+ * (`citations`: LaTeX's, biblatex's). The pictures a document holds are files the export writes
+ * itself, not Pandoc (`--extract-media` would copy, fetch or drop the other pictures too).
+ */
+export function documentWriterOptions(tree, { citations = [] } = {}) {
+  return cites(tree) ? citations : [];
 }
 
-/**
- * The options of Pandoc's writer that a document needs beyond its format's (PANDOC_WRITERS), the
- * output named by `stem` (interchange.md, "A figure", "A citation"): a document that holds pictures has
- * them written as files, into `<stem>-media/` beside the output, each named from its bytes; one that
- * cites is written with its format's citation options (`citations`: LaTeX's, biblatex's).
- */
-export function documentWriterOptions(tree, { stem, citations = [] }) {
-  return [
-    ...(holdsPicture(tree) ? [`--extract-media=${stem}-media`] : []),
-    // A document that cites, or names a library, is written with the format's citation options.
-    ...(cites(tree) ? citations : []),
-  ];
-}
+/** A picture's file name, from its bytes and its kind: the same picture is one file. */
+const PICTURE_EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
+const pictureName = (mime, bytes) => `${createHash('sha1').update(bytes).digest('hex')}.${PICTURE_EXTENSIONS[mime.toLowerCase()] ?? 'bin'}`;
 
 /** Whether a tree cites, names a library, or holds a list of references. */
 function cites(tree) {
@@ -845,8 +921,8 @@ function cites(tree) {
  * run fills some in (a table that places a dataset).
  */
 const placeOf = (n, bare = false) => `${n.tagname}:${n.position?.start?.offset}:${n.position?.end?.offset}:${n.rawArgs ?? ''}${bare ? '' : `:${typeof n.content === 'string' ? n.content : ''}`}`;
-/** A node's span alone: where the render's run turned it into an error node in place. */
-const spanAt = (n) => `${n.position?.start?.offset}:${n.position?.end?.offset}`;
+/** A node's span and its arguments as typed: where the render's run turned it into an error node in place (keeping them). */
+const spanAt = (n) => `${n.position?.start?.offset}:${n.position?.end?.offset}:${n.rawArgs ?? ''}`;
 
 const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own file', website: 'a website' };
 
@@ -861,14 +937,19 @@ const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own fi
  * @param {object} [opts]
  * @param {string} [opts.table] - the table the format is written by (exportTableFor), Pandoc's by default
  * @param {string} [opts.outDir] - the folder the output is written to (a path is written from it): the current one by default
- * @param {string} [opts.libraryName] - the name of the BibTeX file beside the output (the document's name, `.bib`, by default)
+ * @param {string} [opts.name] - the output's name, without its extension, which what is written beside it
+ *   takes (`<name>.bib`, `<name>-media/`): the document's name by default
  * @param {(message: string) => void} [opts.onDropped] - each loss, in its row's words
  * @param {(node: object, taken: object) => void} [opts.onTaken] - the rows each node takes (the guard reads them)
- * @returns {{ tree: object, file: import('vfile').VFile, library: string|null }} the tree, the render's file, and the
- *   BibTeX file's text where the document holds a library the render read (the metadata names it)
+ * @returns {{ tree: object, file: import('vfile').VFile, library: string|null, media: Array<{ name: string, bytes: Buffer }> }}
+ *   the tree, the render's file, the BibTeX file's text where the document holds a library the render
+ *   read (the metadata names it, `<name>.bib`), and the pictures the document holds, each a file the
+ *   output names (`<name>-media/…`), all beside the output
  * @throws {ExportRefusal} for a document the export does not write yet, naming what
  */
-export function exportPandocTree(source, path, { table = 'pandoc', outDir, libraryName, onDropped, onTaken } = {}) {
+export function exportPandocTree(source, path, { table = 'pandoc', outDir, name, onDropped, onTaken } = {}) {
+  // What is written beside the output is named after it: its library, the folder of its pictures.
+  const stem = name ?? basename(path).replace(/\.[^.]*$/, '');
   const rows = EXPORT_TABLES[table];
   if (!rows) throw new Error(`the exporter has no table ${table}: it writes by ${Object.keys(EXPORT_TABLES).join(', ')}`);
   // LIFESPAN: pandoc-export part 2 (#536) reads a master document assembled, and a book.
@@ -887,26 +968,36 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, libra
   const { tree: rendered, file } = runArticleFile({ value: source, path }, { assetsDir: folder });
   const registry = ensureRegistry(file);
   const config = file.data[ENSCRIBE_CONFIG];
-  // The render's node at each place in the source (both trees are parsed from it); a place two of its
-  // nodes share is no one's. An error node the run made in place of a node, by its span.
-  const renderedAt = new Map();
-  const shared = new Set();
-  const errorsAt = new Map();
-  const place = (key, x) => {
-    if (renderedAt.has(key) && renderedAt.get(key) !== x) shared.add(key);
-    renderedAt.set(key, x);
+  // The render's node at each place in the source (both trees are parsed from it). What a tag holds
+  // counts its places from its own start, so two nodes can share one: the nodes of a place are paired
+  // in the order of the document, the n-th of the export's with the n-th of the render's, where the two
+  // trees hold as many there (else only where each holds one). An error node the run made in place of
+  // a node keeps its span and its arguments.
+  const byKey = (tree, key, keep) => {
+    const map = new Map();
+    (function walk(x) {
+      if (!x || typeof x !== 'object') return;
+      if (x.type === 'enscribeTag' && x.position && keep(x)) {
+        const k = key(x);
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(x);
+      }
+      for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
+    })(tree);
+    return map;
   };
-  (function walk(x) {
-    if (!x || typeof x !== 'object') return;
-    if (x.type === 'enscribeTag' && x.position) {
-      place(placeOf(x), x);
-      place(placeOf(x, true), x);
-      if (/^__.+-error$/.test(x.tagname)) errorsAt.set(spanAt(x), x);
-    }
-    for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
-  })(rendered);
-  const at1 = (key) => (shared.has(key) ? null : renderedAt.get(key) ?? null);
-  const renderedOf = (n) => at1(placeOf(n)) ?? at1(placeOf(n, true));
+  const any = () => true;
+  const isError = (x) => /^__.+-error$/.test(x.tagname);
+  const pair = (mine, theirs) => (n, key) => {
+    const r = theirs.get(key) ?? [];
+    const c = mine.get(key) ?? [];
+    if (r.length === c.length) return r[c.indexOf(n)] ?? null;
+    return r.length === 1 && c.length === 1 ? r[0] : null;
+  };
+  const atPlace = pair(byKey(canonical, (x) => placeOf(x), any), byKey(rendered, (x) => placeOf(x), any));
+  const atBarePlace = pair(byKey(canonical, (x) => placeOf(x, true), any), byKey(rendered, (x) => placeOf(x, true), any));
+  const errorAt = pair(byKey(canonical, spanAt, any), byKey(rendered, spanAt, isError));
+  const renderedOf = (n) => (n.position ? atPlace(n, placeOf(n)) ?? atBarePlace(n, placeOf(n, true)) : null);
   // The nodes inside `<data>`: what they declare is the render's store.
   const inData = new WeakSet();
   (function walk(x, inside) {
@@ -922,27 +1013,36 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, libra
     if (x.type === 'enscribeTag' && x.tagname === '__bibliography') headings.push(textOfHtml(String(x.kwargs?.headingHtml ?? '')));
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
-  // The lists the document places, in order; and those with nothing shown after them.
+  // The lists the document places, in order.
   const lists = [];
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.tagname === 'bibliography') lists.push(x);
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(canonical);
-  const last = new Set();
-  const body = canonical.children ?? [];
-  const unseen = (c) => (c.type === 'text' && /^\s*$/.test(c.value)) || c.type === 'html' || (c.type === 'enscribeTag' && ['data', 'config', 'meta', 'bibliography'].includes(c.tagname));
-  body.forEach((c, i) => { if (c.type === 'enscribeTag' && c.tagname === 'bibliography' && body.slice(i + 1).every(unseen)) last.add(c); });
   // The libraries the render's loader read, in the document's order (library-load.js: sources).
   const sources = file.data[ENSCRIBE_CITATIONS]?.sources ?? [];
   const doc = {
-    meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData, last,
+    meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData, lists, config,
+    // The pictures the document holds, written beside the output: the path the output names them by.
+    media: new Map(),
+    hold(mime, bytes) {
+      const file = `${stem}-media/${pictureName(mime, bytes)}`;
+      if (!this.media.has(file)) this.media.set(file, bytes);
+      return file;
+    },
     publicationDate: (canonical.children ?? []).some((c) => c.type === 'enscribeTag' && c.tagname === 'meta' && children(c).some((x) => x.type === 'enscribeTag' && x.tagname === 'publication-date')),
     headingOf: (n) => (n.auto ? headings[headings.length - 1] : headings[lists.indexOf(n)]) ?? null,
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),
     rendered: renderedOf,
-    renderedError: (n) => errorsAt.get(spanAt(n)) ?? null,
+    renderedError: (n) => (n.position ? errorAt(n, spanAt(n)) : null),
+    // What the render shows in place of a node it could not read is said in its words, framed by what
+    // the node is, unless the render's run said those words already.
+    sayError(n, at, what) {
+      const words = String(this.renderedError(n)?.kwargs?.message ?? 'not read');
+      if (!file.messages.some((m) => String(m.reason).includes(words))) this.say(`${what}: ${words}`, n, at, 'not-read');
+    },
     // What the export says of a place, on the render's file, with the export's messages.
     say: (text, n, at, rule) => file.message(`pandoc-export: ${text}`, (at.within ?? n).position, `pandoc-export:${rule}`),
     // Words written as typed (an echoed tag, what the parser could not read): the rule leaves them.
@@ -954,6 +1054,15 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, libra
   };
   const top = { doc, inline: false, inMeta: false };
   const blocks = asBlocks(mapNode(canonical, top));
+  // The list of references stands where the page puts it, at the end of the document, wherever the
+  // author placed it; a list the page leaves empty (one after the first) is nothing, as on the page
+  // (interchange.md, "A citation").
+  const listAt = blocks.findIndex((b) => carriesWithin([b], 'refs'));
+  if (listAt >= 0) {
+    const list = blocks.splice(listAt, 1);
+    for (let i = blocks.length - 1; i >= 0; i--) if (carriesWithin([blocks[i]], 'refs') && !textOfBlocks(blocks[i])) blocks.splice(i, 1);
+    blocks.push(...list);
+  }
   // The list the page adds at the end of a document that cites and places none: where the page adds it.
   if (lists.length === 0 && headings.length > 0) {
     blocks.push(...asBlocks(mapNode({ type: 'enscribeTag', tagname: 'bibliography', positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content: [], auto: true }, top)));
@@ -963,6 +1072,6 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, libra
   educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));
   // The libraries, as one BibTeX file beside the output, which the metadata names.
   const library = sources.length ? libraryText(sources, basename(path)) : null;
-  if (library !== null) tree.meta.bibliography = { t: 'MetaInlines', c: [{ t: 'Str', c: libraryName ?? `${basename(path).replace(/\.[^.]*$/, '')}.bib` }] };
-  return { tree, file, library };
+  if (library !== null) tree.meta.bibliography = { t: 'MetaInlines', c: [{ t: 'Str', c: `${stem}.bib` }] };
+  return { tree, file, library, media: [...doc.media].map(([file, bytes]) => ({ name: file, bytes })) };
 }

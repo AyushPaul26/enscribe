@@ -710,28 +710,38 @@ function doExport(opts, diag) {
     const losses = lossAccount('pandoc-export');
     let made;
     try {
-      made = exportPandocTree(source, opts.input, { table: exportTableFor(opts.to), outDir, libraryName: `${stem}.bib`, onDropped: losses.onDropped });
+      made = exportPandocTree(source, opts.input, { table: exportTableFor(opts.to), outDir, name: stem, onDropped: losses.onDropped });
     } catch (e) {
       if (e instanceof ExportRefusal) throw new CliError(e.message);
       throw e;
     }
-    const { tree, file, library } = made;
-    // The library's file replaces only one the export wrote (its first line says so): else the export
-    // stops, and writes nothing.
+    const { tree, file, library, media } = made;
+    // The library's file replaces only one the export wrote (its first line says so); a picture's file
+    // is named from its bytes, so one of that name holds them. Else the export stops, and writes nothing.
     const libraryPath = library === null ? null : join(outDir, `${stem}.bib`);
     if (libraryPath && existsSync(libraryPath) && !readFileSync(libraryPath, 'utf8').startsWith(LIBRARY_MARK)) {
       throw new CliError(`export: ${libraryPath} is there, and the export did not write it: it is not replaced, and nothing is written`);
     }
+    for (const picture of media) {
+      const at = join(outDir, picture.name);
+      if (existsSync(at) && !readFileSync(at).equals(picture.bytes)) {
+        throw new CliError(`export: ${at} is there, and holds another picture: it is not replaced, and nothing is written`);
+      }
+    }
     losses.report(file);
     try {
       const written = writePandoc(tree, writer.writer, {
-        options: [...writer.options, ...documentWriterOptions(tree, { stem, citations: writer.citations ?? [] })],
+        options: [...writer.options, ...documentWriterOptions(tree, { citations: writer.citations ?? [] })],
         cwd: outDir,
         label: opts.output ?? `the export of ${opts.input}`,
         limits,
         onMessage: (said) => file.message(`pandoc-export: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-export:pandoc-warning'),
       });
       if (libraryPath) writeFileGuarded(libraryPath, library);
+      for (const picture of media) {
+        mkdirGuarded(dirname(join(outDir, picture.name)));
+        writeFileGuarded(join(outDir, picture.name), picture.bytes);
+      }
       return written;
     } catch (e) {
       throw e instanceof CliError ? e : new CliError(e.message);

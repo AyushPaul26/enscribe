@@ -2769,8 +2769,35 @@ export:
     to: Cite
     back: cite
     round-trip: maps
+  - id: cite-narrative-group
+    from: cite[style=narrative]
+    example: |-
+      As <cite @goodall2024; @goodall2024b style=narrative> showed.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      @article{goodall2024b,
+        author = {Goodall, Jane},
+        title = {Bonobos},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Cite
+    back: cite
+    round-trip: degrades
+    note: "A narrative citation names one work: the render writes a group parenthetical, and says so; so does the export."
   - id: cite-narrative
     from: cite[style=narrative]
+    variant: "of one work, which the render writes narrative"
     example: |-
       As <cite @goodall2024 style=narrative> showed.
 
@@ -3091,10 +3118,10 @@ export:
     note: "The import numbers the table again, as the render does."
   - id: table-html
     from: table
-    variant: "written in HTML (no format word)"
+    variant: "written in HTML (no format word) that is no grid of rows"
     example: |-
       <table>
-      <tr><td>Quebec</td></tr>
+      <p>Quebec, in no row.</p>
       </table>
     disposition: maps
     to: RawBlock[format=html]

@@ -54,10 +54,10 @@ export:
   # ── Raw HTML: Pandoc's LaTeX writer writes none ──────────────────────────────────────────────────
   - id: table-html
     from: table
-    variant: "written in HTML (no format word)"
+    variant: "written in HTML (no format word) that is no grid of rows"
     example: |-
       <table>
-      <tr><td>Quebec</td></tr>
+      <p>Quebec, in no row.</p>
       </table>
     disposition: none
     message: "A table written in HTML is not written: LaTeX takes no HTML."
@@ -107,15 +107,12 @@ export:
     back: bibliography
     round-trip: maps
     note: "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. Pandoc's LaTeX reader reads no `\\printbibliography`, and the page adds its own list again."
-  - id: bibliography-not-last
-    from: bibliography
-    variant: "with more of the document after it"
+  - id: bibliography-id
+    from: bibliography[id]
     example: |-
       Supported by data <cite @goodall2024>.
 
-      <bibliography />
-
-      Alpha bravo.
+      <bibliography #mylist />
 
       <data>
       <library format=bibtex>
@@ -129,8 +126,244 @@ export:
       </data>
     disposition: degrades
     to: Meta[key=biblio-title]
-    message: "The list of references is printed by biblatex at the end of the document, after what follows it in Enscribe."
+    message: "The id of a list of references is not written: biblatex's list has none."
     limit: format
     round-trip: none
+
+  # ── Blocks: Pandoc's LaTeX writer writes a block's content and its id, not its mark nor its attributes ──
+  - id: glossary
+    from: glossary
+    example: |-
+      <glossary>
+      <glossary-entry #term:enscribe>
+      <dt | enscribe>
+      <dd | An academic publishing system.>
+      </glossary-entry>
+      </glossary>
+    disposition: degrades
+    to: Div.glossary
+    message: "Pandoc's tree has no glossary, and Pandoc's LaTeX writer writes no block's mark: it is written as its terms and their definitions, a description list."
+    limit: format
+    back: dl
+    round-trip: degrades
+  - id: details
+    from: details
+    example: |-
+      <details>
+      <summary | More background>
+      Additional context for the curious reader.
+      </details>
+    disposition: degrades
+    to: Div.details
+    message: "Pandoc's tree has no disclosure, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, always shown."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: aside
+    from: aside
+    example: |-
+      <aside | A side note about the elephant.>
+    disposition: degrades
+    to: Div.aside
+    message: "Pandoc's tree has no aside, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: aside-type
+    from: aside[type]
+    example: |-
+      <aside type=note | Remember this.>
+    disposition: degrades
+    to: Div.aside[type]
+    message: "An aside's type is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: frame
+    from: frame
+    example: |-
+      <frame | A short callout.>
+    disposition: degrades
+    to: Div.frame
+    message: "Pandoc's tree has no frame, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: frame-type
+    from: frame[type]
+    example: |-
+      <frame type=note | Make sure to read this carefully.>
+    disposition: degrades
+    to: Div.frame[type]
+    message: "A frame's type is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: theorem
+    from: theorem
+    example: |-
+      <theorem | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.theorem
+    message: "Pandoc's tree has no theorem, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: theorem-name
+    from: theorem[name]
+    example: |-
+      <theorem name="Parity" | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.theorem[name]
+    message: "A theorem's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: lemma
+    from: lemma
+    example: |-
+      <lemma | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.lemma
+    message: "Pandoc's tree has no lemma, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: lemma-name
+    from: lemma[name]
+    example: |-
+      <lemma name="Parity" | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.lemma[name]
+    message: "A lemma's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: corollary
+    from: corollary
+    example: |-
+      <corollary | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.corollary
+    message: "Pandoc's tree has no corollary, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: corollary-name
+    from: corollary[name]
+    example: |-
+      <corollary name="Parity" | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.corollary[name]
+    message: "A corollary's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: proposition
+    from: proposition
+    example: |-
+      <proposition | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.proposition
+    message: "Pandoc's tree has no proposition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: proposition-name
+    from: proposition[name]
+    example: |-
+      <proposition name="Parity" | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.proposition[name]
+    message: "A proposition's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: definition
+    from: definition
+    example: |-
+      <definition | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.definition
+    message: "Pandoc's tree has no definition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: definition-name
+    from: definition[name]
+    example: |-
+      <definition name="Parity" | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.definition[name]
+    message: "A definition's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: example
+    from: example
+    example: |-
+      <example | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.example
+    message: "Pandoc's tree has no example, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: example-name
+    from: example[name]
+    example: |-
+      <example name="Parity" | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.example[name]
+    message: "An example's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: remark
+    from: remark
+    example: |-
+      <remark | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.remark
+    message: "Pandoc's tree has no remark, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: remark-name
+    from: remark[name]
+    example: |-
+      <remark name="Parity" | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.remark[name]
+    message: "A remark's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: proof
+    from: proof
+    example: |-
+      <theorem | The sum of two even integers is even.>
+
+      <proof>
+      Let a and b be even. Then a + b is even.
+      </proof>
+    disposition: degrades
+    to: Div.proof
+    message: "Pandoc's tree has no proof, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label is not written."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: proof-name
+    from: proof[name]
+    example: |-
+      <proof name="of parity">
+      Let a and b be even.
+      </proof>
+    disposition: degrades
+    to: Div.proof[name]
+    message: "A proof's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    limit: format
+    back: text
+    round-trip: degrades
 
 import: []
