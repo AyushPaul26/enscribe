@@ -3355,7 +3355,7 @@ const _fig = Object.freeze({
         },
         "caption": {
           "handled_by": "handler",
-          "notes": "Optional caption text. The `caption=` kwarg lifts to a `<caption>`\nchild tag at the normalize-to-canonical gate (caption-as-content) —\nthe same way `<meta>` / `<author>` kwargs lift to their child tags —\nso a `<caption>` child can equivalently be authored directly. The\nfigure handler also still accepts the legacy figure-as-pipe-caption\nform: when no `<caption>` child is present, the pipe content becomes\nthe caption. (`title=` lifts to a `<title>` child the same way.)\n",
+          "notes": "Optional caption text. The `caption=` kwarg lifts to a `<caption>`\nchild tag at the normalize-to-canonical gate (caption-as-content) —\nthe same way `<meta>` / `<author>` kwargs lift to their child tags —\nso a `<caption>` child can equivalently be authored directly. With\na caption given either way, the pipe content is the figure's body,\nplaced after the `<img>` and before the caption. With no caption\ngiven, the pipe content is the caption (the figure-as-pipe-caption\nform). (`title=` lifts to a `<title>` child the same way.)\n",
         },
       },
       "booleans": {
@@ -3378,7 +3378,7 @@ const _fig = Object.freeze({
         ],
       },
       "becomes": "figcaption",
-      "notes": "The pipe content becomes a <figcaption> child of the figure. When\nthe figure has an src kwarg, the figcaption appears alongside the\nauto-generated <img>. When no src is present, the figcaption appears\nalongside whatever the author placed inside the figure (a table,\na code block, an equation, etc.).\n",
+      "notes": "With no caption given apart (no `caption=`, no <caption> child), the\npipe content is the caption: it becomes the <figcaption>, beside the\nauto-generated <img> when src is present. With a caption given apart,\nthe pipe content is the figure's body (a table, a code block, an\nequation, words), placed after the <img> and before the <figcaption>.\n",
     },
     "jats_counterpart": {
       "element": "fig",
@@ -3413,7 +3413,7 @@ const _fig = Object.freeze({
       {
         "source": "<fig #revenue-table type=table |\n<table>\n  <tr><th>Quarter</th><th>Revenue</th></tr>\n  <tr><td>Q1</td><td>$100M</td></tr>\n  <tr><td>Q2</td><td>$120M</td></tr>\n</table>\nQuarterly revenue for fiscal year 2024.\n>\n",
         "ehtml": "<figure data-figure-type=\"table\" id=\"revenue-table\"><figcaption><figure-label>Figure 1.</figure-label><table><caption><table-label>Table 1.</table-label></caption><tbody><tr><th>Quarter</th><th>Revenue</th></tr><tr><td>Q1</td><td>$100M</td></tr><tr><td>Q2</td><td>$120M</td></tr></tbody></table><p>Quarterly revenue for fiscal year 2024.</p></figcaption></figure>",
-        "notes": "A figure without src. The content (a table) is preserved as-is;\nthe trailing line becomes the figcaption. Author convention is\nto put the caption text on its own line at the end of the content.\n",
+        "notes": "A figure without src and with no caption given apart: everything it\nholds is its caption, the table included. To make the table the\nfigure's body and the line its caption, give the caption apart\n(`caption=` or a <caption> child).\n",
       },
     ],
     "interpreter_strategy": "handler",
@@ -3421,8 +3421,8 @@ const _fig = Object.freeze({
     "handler_responsibilities": [
       "Generate <img> child element when src kwarg is present.",
       "Use alt kwarg as the img's alt attribute, or fall back to the figcaption text.",
-      "Wrap pipe content (or the trailing line of multi-content figures) as <figcaption>.",
-      "Preserve any non-caption content (tables, code blocks, equations) as direct children before the figcaption.",
+      "With no caption given apart, wrap the pipe content as the <figcaption>.",
+      "With a caption given apart, place the pipe content (tables, code blocks, equations, words) as direct children after the <img> and before the figcaption.",
       "Handle the type kwarg by setting data-figure-type and potentially adjusting the wrapping.",
       "When +border is set, add `frameable-border` to the rendered class list (the frameable surface).",
       "Prepend \"Figure N.\" label span to the figcaption when computedNumber is set (uses formatLabel helper).",
