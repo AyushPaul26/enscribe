@@ -446,7 +446,10 @@ export function buildCitationIndex(tree, file, options = {}) {
         file?.message?.(`library-load: ${where}: an entry could not be read and was skipped (${u.reason})`, libraryNode, UNREAD_ENTRY);
       });
       citeInstances.push(cite);
-      citeOrigins.push({ node: libraryNode, src });
+      // What was read, as it was typed: its text and whether it is BibTeX (the format word, or
+      // citation-js's own detection), beside its node, src and reading. The Pandoc export (#536)
+      // writes a document's libraries from these.
+      citeOrigins.push({ node: libraryNode, src, content, bibtex: BIBTEX_TEXT.test(forceType ?? Cite.plugins.input.type(content)), cite });
     }
   }
 
@@ -509,6 +512,8 @@ export function buildCitationIndex(tree, file, options = {}) {
       order: [],   // filled by cite-resolution in citation-document order
       style,
       incomplete,
+      // Each library read, in the document's order: { node, src, content, bibtex, cite }.
+      sources: citeOrigins,
     };
   }
 
