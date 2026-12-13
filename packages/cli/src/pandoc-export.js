@@ -11,6 +11,7 @@ import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from
 import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
 import { readTableData, rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
+import { keepAddressAsTyped } from '@enscribejs/enscribe/interpreter/handlers/a';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
@@ -452,7 +453,7 @@ const BUILDERS = {
   // A link: its words, or, for an address with none, the address.
   Link(n, at, a) {
     const target = [a.fields.target ?? '', a.fields.title ?? ''];
-    return marked(n, at, (words, first) => ({ t: 'Link', c: [pieceAttr(a, first), words.length ? words : textInlines(target[0]), target] }));
+    return marked(n, at, (words, first) => keepAddress({ t: 'Link', c: [pieceAttr(a, first), words.length ? words : textInlines(target[0]), target] }, at));
   },
   Note: (n, at) => ({ t: 'Note', c: blocksOf(n, at) }),
   Span: (n, at, a) => marked(n, at, (c, first) => ({ t: 'Span', c: [pieceAttr(a, first), c] })),
@@ -623,6 +624,20 @@ function pictureOf(n, at, captionBlocks) {
   const alt = n.kwargs?.alt != null ? textInlines(String(n.kwargs.alt)) : structuredClone(lineOfBlocks(captionBlocks));
   const kv = n.kwargs?.width != null ? [['width', String(n.kwargs.width)]] : [];
   return { t: 'Image', c: [['', [], kv], alt, [pictureAddress(String(src), n, at), '']] };
+}
+
+/**
+ * A link that shows its own address: its words are the address's characters, which the typography
+ * leaves as typed, as the page's does. Whether it shows its address is the `<a>` handler's own test
+ * (keepAddressAsTyped), asked of the page's link this link is.
+ */
+function keepAddress(link, at) {
+  const [only, ...rest] = link.c[1];
+  if (only?.t !== 'Str' || rest.length) return link;
+  const page = { properties: { href: link.c[2][0] }, children: [{ type: 'text', value: only.c }] };
+  keepAddressAsTyped(page);
+  if (page.children[0].data?.verbatim) at.doc.literal.add(only);
+  return link;
 }
 
 /**

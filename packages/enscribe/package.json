@@ -46,6 +46,7 @@
     "./interpreter/plugins/ref-resolution": "./src/interpreter/plugins/ref-resolution.js",
     "./interpreter/plugins/cite-resolution": "./src/interpreter/plugins/cite-resolution.js",
     "./interpreter/smart-typography": "./src/interpreter/smart-typography.js",
+    "./interpreter/handlers/a": "./src/interpreter/handlers/a.js",
     "./interpreter/handlers/table": "./src/interpreter/handlers/table.js",
     "./interpreter/plugins/table-cell-parse": "./src/interpreter/plugins/table-cell-parse.js",
     "./interpreter/interpret-plugin": "./src/interpreter/interpret-plugin.js",

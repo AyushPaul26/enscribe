@@ -664,6 +664,38 @@ function theSecondReviewsCases() {
     const table = inDir(ARTICLE('Alpha.\n\n<table csv src="@nope" caption="Kept" />'));
     assert.ok(table.said.some((m) => /^pandoc-export: the table: /.test(m) && !/ENOENT/.test(m)), JSON.stringify(table.said));
   });
+  check('11. a link that shows its own address keeps its characters as typed; a link with no words shows its address', () => {
+    const body = ARTICLE('See https://example.org/a--b, <a https://example.org/c---d>, <a href=https://example.org/e--f | https://example.org/e--f>, www.example.org/g--h and jo--e@example.org. Not "an--address" <a href=https://example.org/i--j | here--now>.');
+    for (const table of ['pandoc', 'latex']) {
+      const { tree } = inDir(body, {}, table);
+      const links = all(tree, 'Link').map((l) => [l.c[1].map((x) => (x.t === 'Str' ? x.c : ' ')).join(''), l.c[2][0]]);
+      assert.deepEqual(links, [
+        ['https://example.org/a--b', 'https://example.org/a--b'],
+        ['https://example.org/c---d', 'https://example.org/c---d'],
+        ['https://example.org/e--f', 'https://example.org/e--f'],
+        ['www.example.org/g--h', 'http://www.example.org/g--h'],
+        ['jo--e@example.org', 'mailto:jo--e@example.org'],
+        ['here–now', 'https://example.org/i--j'],
+      ], `${table}: ${JSON.stringify(links)}`);
+      assert.ok(all(tree, 'Str').some((x) => x.c === '“an–address”'), `${table}: prose is set as the page sets it`);
+    }
+    // Through Pandoc's writers: each file shows the address of a link with no words, as typed.
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-address-'));
+    try {
+      const input = join(dir, 'paper.emd');
+      writeFileSync(input, ARTICLE('See <a https://example.org/c---d> and https://example.org/a--b.'));
+      for (const [to, ext] of [['quarto', 'qmd'], ['latex', 'tex']]) {
+        const r = invoke(['export', input, '--to', to, '-o', join(dir, `paper.${ext}`)]);
+        assert.equal(r.code, 0, `${to}: ${r.err}`);
+        const written = readFileSync(join(dir, `paper.${ext}`), 'utf8');
+        for (const address of ['https://example.org/c---d', 'https://example.org/a--b']) assert.ok(written.includes(address), `${to}: the file shows ${address}:\n${written.slice(-400)}`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of the second review's cases fail:\n    - ${failures.join('\n    - ')}`);
   console.log('PASS: pandoc-export — the second review\'s cases: pictures, HTML tables, keys, citations, the lookup, unresolved code, LaTeX\'s blocks, ids, and five smaller');
 }
