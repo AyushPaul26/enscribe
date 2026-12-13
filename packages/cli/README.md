@@ -184,10 +184,10 @@ Quarto's words ("Figure 1"). Citations resolve from the files the document's
 `bibliography` field names: each is written as a `<library src>` naming the file
 (with `--emd`, at a path from the folder the `.emd` is written to), and a named
 file that does not exist is said once. A picture the document names that is not
-there is said, one line for each; a `.docx`, `.odt` or `.epub` holds its pictures
-inside it, and the import does not write them out
-([#677](https://github.com/enscribejs/enscribe/issues/677)), so the run says that
-each was not brought over. A `.tex` is read with LaTeX's own conventions,
+there is said, one line for each. A Word, OpenDocument, EPUB or RTF file holds its
+pictures inside it, and so does a notebook what its cells printed; the import does
+not write them out ([#677](https://github.com/enscribejs/enscribe/issues/677)), so
+the run says that each was not brought over. A `.tex` is read with LaTeX's own conventions,
 from the LaTeX table: each `\label` is renamed by the element it names (`eq:newton`
 on an equation is `eqn:newton`); `\ref`, `\eqref`, `\autoref` and `\cref` become
 references, `\ref` printing the number after the word the author typed; displays are
