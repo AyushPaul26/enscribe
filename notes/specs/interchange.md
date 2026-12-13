@@ -118,7 +118,15 @@ paper.emd
   the call (`PANDOC_WRITERS`), as the reader for each extension is (`EXT_TO_FORMAT`).
   A format's rows are the export rows of the table of Pandoc's tree, and those of its
   own table where it has one (`extends: pandoc`): a fact about one writer, or a
-  convention of the format, is a row of that table for the construct it changes.
+  convention of the format, is a row of that table for the construct it changes. The
+  exporter loads the rows of the format it writes, as the importer loads the table that
+  reads a file. LaTeX's table (`latex.yaml`) holds LaTeX's forms: a comment is LaTeX's
+  comment, each of its lines after a `%` (Pandoc's LaTeX writer leaves an HTML comment
+  out, #644). A document that holds a library is written to LaTeX with Pandoc's
+  `--biblatex`: a citation is biblatex's (`\autocite`, `\textcite`), which Pandoc's
+  LaTeX reader reads back, in biblatex's author-year style, the form of Enscribe's
+  default style (`chicago-author-date`); a style the document sets is a setting, and is
+  not written (the row of `<config>`).
 - **What is read.** The canonical tree, as `lift` reads it: the gate's steps over the
   parsed document (`canonicalizeTree`), so the rows' `from` selectors see the tree the
   guard reads them in. The render's own run of the same document (the route `render`
@@ -127,12 +135,19 @@ paper.emd
   (`computeRefText`); whether it numbered each construct (`computedNumber`, the one
   decision of numbering.js, read by the node's place in the source, which both trees
   are parsed from; a node it cannot be matched to counts as numbered, so a loss is
-  said rather than missed); and the run's own messages, which reach the seam with the
-  export's.
+  said rather than missed); a table's cells, as its handler reads them (the cells the
+  gate or the cell parser carries, or the data its format word names, read by the
+  handler's own function); a picture's address, as the run resolves it (an asset of the
+  document, `src=@id`, becomes the `data:` address the page uses); the libraries its
+  loader read; and the run's own messages, which reach the seam with the export's.
 - **The rows.** The exporter reads its rules from the table, as the importer does: its
   code states no mapping. A node's view is what a selector sees of a canonical node
-  (`enscribeView`); the node takes rows as "How rows combine on one node" says, the
-  case of a row with a `variant` decided in code that names the row by its `id`. A
+  (`enscribeView`): a tag by its name, its classes and its attributes; any tag the
+  vocabulary does not hold as one construct, `unknown-tag`; and by a name of its own
+  each node of the parser's that is no tag (`link-reference`, `parse-error`,
+  `tag-error`, beside `comment`). The node takes rows as "How rows combine on one
+  node" says, the case of a row with a `variant` decided in code that names the row by
+  its `id`. A
   builder makes a node of one Pandoc kind (the kind the deciding row's `to` names), with
   the values the `to` tests set and the values its presence tests read from the node;
   it knows how that kind is built, not which construct becomes it. What a builder is
@@ -142,7 +157,15 @@ paper.emd
 - **Where a node stands.** A node of Pandoc's inline family made where a block stands
   (display math on its own line) is wrapped in a `Para`. Text becomes Pandoc's text
   (`Str`, `Space`, `SoftBreak`), as the importer reads it. An element of the metadata
-  becomes an entry of the tree's metadata (`Meta[key=…]`), not a block.
+  becomes an entry of the tree's metadata (`Meta[key=…]`), not a block. A block made
+  inside a paragraph (an `<aside>`, a diagram, in a line) ends the paragraph's line
+  there: the paragraph's words before it, the block, then its words after it, as the
+  page shows them (the HTML parser closes a paragraph at a block). An inline element
+  that holds blocks (an `<u>` holding paragraphs) marks the line of each block it holds,
+  and leaves any other block as it is. A line that cannot end early (a heading, a term
+  of a definition list, the words of a link) stops the export with one line naming
+  what stands in it. A comment between the items of a definition list joins the
+  definition before it (before the list, where it comes first).
 - **A node's id and classes are kept**, whatever row decides, as the importer keeps an
   id: on the node it becomes, where that kind holds them (an `Attr`: `Header`, `Div`,
   `Span`, `CodeBlock`, `Code`, `Link`, `Image`, `Table`, `Figure`), after the classes
@@ -158,6 +181,55 @@ paper.emd
   its target's id, holding the words the render prints for it, and its row says that
   the format does not keep it up to date. A format with references of its own states
   them in its table.
+- **Quotation marks and dashes** are written as the page shows them. The render's own
+  rule (`smart-typography.js`, #54) runs over Pandoc's tree, as it runs over the page:
+  curly quotation marks, the dashes, the ellipsis and the arrows, in text, with the
+  same exemptions (code, math, raw content) and the same reading of where a quotation
+  opens. The module holds the rule once; what a node of each tree is to it (text, a
+  line, a block, a verbatim span) is said beside each tree. Each writer then writes the
+  marks in its format's way (`"…"` and `--` in a `.qmd`, which Quarto sets again;
+  ` ``…'' ` and `--` in a `.tex`). The page's rule has no switch a document can set
+  (the render's `smartTypography: false` is an option of the pipeline), so the export
+  has none.
+- **A figure** becomes Pandoc's figure: its id, its caption (its `<caption>`, or what
+  it holds, as the render reads it), and its picture where it names one, with the alt
+  text the render gives it (`alt=`, or the caption's words). A picture's address is
+  the page's: a path is written relative to the folder the output is written to (the
+  current folder for standard output), so that it names the same file; an address
+  (`https:`, `data:`) is written as it is. A picture the export cannot find is said,
+  with its line and its path as the document names it: `file not found`. It is still
+  written, so the format's tool says so too. Pandoc's LaTeX writer writes no picture
+  held in a `data:` address, nor an SVG drawing (`<svg>`, which Pandoc's tree holds as
+  HTML): LaTeX's table says so, and the caption is written.
+- **Code read from a file** (`<code-block src=…>`, `<diagram src=…>`) is the code the
+  render reads, from the render's own run.
+- **A table** becomes Pandoc's table: its id, its caption, its header row and its
+  rows, the cells as the render reads them (a cell the author opted into markup keeps
+  it). A table the render cannot read is said by the render, as on the page. A table
+  written in HTML (no format word) is written as HTML, which only a writer of HTML
+  keeps: LaTeX's table says so.
+- **A citation** becomes Pandoc's citation, each item as the render reads it (its
+  prefix, its key, its locator and its suffix; `style=narrative` is Pandoc's
+  author-in-text, `suppress-author` its suppress-author), written back with the
+  engine's own writer of an item (`writeCiteInterior`), so that the locator reads as
+  Pandoc reads one. **The library** is written as one BibTeX file beside the output,
+  named after it (`paper.bib` beside `paper.qmd`; for standard output, after the
+  document, in the current folder), and the metadata names it (`bibliography:`). Each
+  library the render's loader read is in it, in the document's order: a BibTeX
+  library as the author typed it, and a library in another format converted to
+  BibTeX by the engine's reader (citation-js), which its row says. A library the
+  loader could not read is not in it: the render says why. The export writes the
+  file only where none is, or where the one there is the export's own (its first line
+  says so); otherwise it stops with one line naming the file, and writes nothing. The
+  list of references (`<bibliography>`) is the block Pandoc fills (`refs`), holding
+  the heading the page gives it.
+- **What Enscribe could not read** is written as the page shows it, as the author
+  typed it, and its row says so: a tag the vocabulary does not hold (its opener, what
+  it holds, its closer: the page's echo), a reference link (`[words][label]`, which
+  the page shows as typed), what the parser could not read in a tag
+  (`??parse: …??` on the page), and the opener of a tag that is never closed, after
+  which what it would have held is read as the render reads it (the render's
+  recovery).
 - **What the run says.** Each `degrades` and `none` row a node takes prints its
   `message`, for each node (`report: each`) or once in the run (`summary`), through the
   same account as the import's ("Import loss accounting"): the same message said again
@@ -169,8 +241,11 @@ paper.emd
   commas between them, an abstract its blocks. A key Pandoc holds once (`title`,
   `date`, …) given by two elements stops the export with one line, since the second
   would replace the first in silence; a date of another kind (`type=submission`) is
-  not the document's date, and its row leaves it out and says so.
-- **Where it goes.** To standard output, or to the file `-o` names.
+  not the document's date, and its row leaves it out and says so. A `<date>` beside a
+  `<publication-date>` is left out the same way: the publication date is the
+  document's date.
+- **Where it goes.** To standard output, or to the file `-o` names; the library's
+  BibTeX file beside it.
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 
@@ -239,6 +314,13 @@ lost in the reading flow, by a marker in the document (the "Import loss accounti
 section above). A setting or a piece of publishing metadata that is left out is
 listed once per run, in one line, not once per occurrence. Nothing is left out with
 no report, so no row can say "never report".
+
+A round trip is the composition of the two conversions: what running the export and
+then the import gives. It is not decided separately, and it cannot be read off the two
+rows' labels (an equation's number is not in the exported file and still comes back;
+two steps that each work can fail together if the export writes a form the import does
+not read). So what a row says of its round trip is produced, or checked, by running
+both steps on its example. (Ariel, 2026-12-12.)
 
 **A round trip** (export, then import, for a format that has both) **maps** when the
 same construct comes back and the two documents render byte for byte the same. **A
@@ -845,9 +927,10 @@ row of a table that extends Pandoc's (the Quarto table) is run the same way, thr
 the importer reading by that table; the guard runs the table's own rows, and the rows
 it inherits in the table they come from ("`extends`"). An export row of Pandoc's tree
 is run through the exporter's first two steps, which give the tree `enscribe export`
-hands Pandoc's writer, so it too runs with no Pandoc: the tree is the output, read by
-the view the import rows are read with (`pandocView`), and its round trip is that
-tree through the importer and `writeImported`. A
+hands Pandoc's writer, and an export row of a table that extends Pandoc's (LaTeX's)
+through the exporter loaded with that table's rows, so it too runs with no Pandoc: the
+tree is the output, read by the view the import rows are read with (`pandocView`), and
+its round trip is that tree through the importer and `writeImported`. A
 table whose format has no converter in the guard fails the guard, because its rows
 would be rows nothing runs. It fails, naming the row, when:
 
