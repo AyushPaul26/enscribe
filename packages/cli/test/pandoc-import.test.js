@@ -226,6 +226,41 @@ export function run_tests() {
     console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, and two losses still owned (slice 6, part 4)');
   }
 
+  // ── The LaTeX acceptance file (#188, slice L1): an invented paper of my own, with one of each construct an
+  //    ordinary LaTeX paper uses (`import-readback/latex/acceptance/paper.tex`; the read-back guard holds its
+  //    law). Imported by the LaTeX table and rendered: every number is the one LaTeX's PDF prints (sections
+  //    1, 2, 2.1, 3; equations (1) to (3), the unnumbered ones none; Definition 1, Theorem 1, Lemma 2;
+  //    Figure 1; Table 1), every reference resolves but the one the paper makes to a label that exists
+  //    nowhere (LaTeX prints "??" there), and what is lost is exactly this list.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'latex', 'acceptance');
+    const stored = JSON.parse(readFileSync(join(dir, 'paper.tex.pandoc.json'), 'utf8'));
+    assert.equal(stored.from, detectFormat('paper.tex'), 'the acceptance paper is read with the reader for a .tex');
+    const said = [];
+    const tree = convertPandoc(stored.tree, { table: 'latex', onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
+    const html = String(file);
+    const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id).message;
+    const LOST = [
+      message('pandoc', 'figure-image-attributes'), // the figure's placement, [h]: how LaTeX set it, not what it is
+      message('pandoc', 'table-alignment'), // the columns' alignment, lr: the same
+      message('pandoc', 'bullet-list-loose'), // the space between the items Pandoc reads
+    ];
+    assert.deepEqual([...said].sort(), [...LOST].sort(), `the run reports exactly these losses: ${JSON.stringify(said)}`);
+    assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g), ['??ref: sec:nowhere??'], 'one mark on the page: the paper\'s own reference to a label that exists nowhere');
+    assert.deepEqual(file.messages.map((m) => m.reason), ['Reference target not found: sec:nowhere'], 'and rendering says so, and nothing else');
+    assert.ok(!/\\label/.test(html), 'no \\label is left in the mathematics');
+    assert.deepEqual(html.match(/<equation-number>[^<]*/g), ['<equation-number>(1)', '<equation-number>(2)', '<equation-number>(3)'],
+      'three equation numbers, as in the PDF: \\[ … \\] and equation* have none, and the align one');
+    assert.deepEqual(html.match(/<section-number>[^<]*/g), ['<section-number>1', '<section-number>2', '<section-number>2.1', '<section-number>3'], 'the sections are numbered as in the PDF');
+    const text = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    for (const words of ['Definition 1.', 'Theorem 1 (Half-life).', 'Lemma 2.', 'Figure 1.', 'Table 1.', 'Section 2 states the model, and section 3 compares it',
+      'Under (1), the excess temperature', 'By lemma 2 and Theorem 1, see also Equation (3).', 'as equation 1 and equation 3 predict']) {
+      assert.ok(text.includes(words), `the page reads "${words}", as the PDF does (cleveref's "eqs. (1) and (3)" aside)`);
+    }
+    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved but the one to nothing (marked), three losses reported');
+  }
+
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
   //    happened"; notes/specs/interchange.md, "Import loss accounting"). The main row of the metadata
   //    takes every entry with no row of its own, and its one line names those entries, in order.
