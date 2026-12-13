@@ -109,7 +109,6 @@ export const KNOWN_FAILURES = {
   'packages/enscribe/test/fixtures/document-52-book-numbering.emd': { latex: ['N1'], quarto: ['N1'] },
   'packages/enscribe/test/fixtures/document-55-table-cell-parse.emd': { latex: ['O1'] },
   'packages/enscribe/test/fixtures/document-6-cross-references.emd': { latex: ['I1'] },
-  'packages/enscribe/test/fixtures/document-60-appendix.emd': { latex: ['N1'], quarto: ['N1'] },
   'packages/enscribe/test/fixtures/document-61-library-src.emd': { latex: ['O1'] },
   'packages/enscribe/test/fixtures/document-64-config-toc-book.emd': { latex: ['N1'], quarto: ['N1'] },
   'packages/enscribe/test/fixtures/document-66-bare-booleans.emd': { latex: ['Q1'] },
