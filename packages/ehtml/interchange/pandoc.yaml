@@ -838,8 +838,9 @@ import:
       A closing note.
     disposition: degrades
     to: bibliography
-    message: The list of references is placed after the document's last section, not where the `refs` block stands (#521).
+    message: The list of references is placed after the document's last section, not where the `refs` block stands.
     limit: language
+    note: "The loss is tracked as #521."
   - id: div-refs-own-heading
     from: Div[id=refs]
     variant: not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block)
@@ -852,8 +853,9 @@ import:
       :::
     disposition: degrades
     to: bibliography
-    message: The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).
+    message: The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.
     limit: language
+    note: "The loss is tracked as #521."
   - id: div-refs-attributes
     from: Div[id=refs]
     variant: with classes or attributes

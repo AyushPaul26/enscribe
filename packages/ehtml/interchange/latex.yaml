@@ -723,12 +723,13 @@ import:
       \end{align}
     disposition: degrades
     to: display-math
-    message: LaTeX numbers each row of this display; Enscribe gives the display one number (#541).
+    message: LaTeX numbers each row of this display; Enscribe gives the display one number.
     limit: language
 
   # ── References: the command and the label, as Pandoc hands them over ───────────────────────────────
   # Pandoc gives each reference link its command (`reference-type`) and its label (`reference`). The rows
   # test both, so that they rank above a link of an autolink's class.
+    note: "The loss is tracked as #541."
   - id: latex-ref
     from: Link[reference-type=ref][reference]
     example: Section~\ref{sec:m} says so. \section{M}\label{sec:m}
@@ -763,13 +764,14 @@ import:
     example: \Cref{sec:m} says so. \section{M}\label{sec:m}
     disposition: degrades
     to: ref
-    message: The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters (#558).
+    message: The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters.
     limit: language
 
   # ── Theorems and proofs (amsthm), as Pandoc's LaTeX reader prints them ─────────────────────────────
   # A row for each environment name the acceptance input or a corpus document uses (ruled 2026-12-12:
   # further names join when a document uses them). Pandoc gives the environment as a block whose class
   # is its name and whose id is its label, and prints its name, number and title at its head.
+    note: "The loss is tracked as #558."
   - id: latex-theorem
     from: Div.theorem
     example: |-
@@ -1203,8 +1205,9 @@ import:
       Text.
     disposition: degrades
     to: bibliography
-    message: The list of references is placed after the document's last section, not where it stands in the file (#521).
+    message: The list of references is placed after the document's last section, not where it stands in the file.
     limit: language
+    note: "The loss is tracked as #521."
   - id: latex-bibliography
     from: Span[id=enscribe:bibliography]
     frame: plain
@@ -1230,10 +1233,11 @@ import:
       Text.
     disposition: degrades
     to: bibliography
-    message: The list of references is placed after the document's last section, not where it stands in the file (#521).
+    message: The list of references is placed after the document's last section, not where it stands in the file.
     limit: language
 
   # ── Comments (#652): counted in the main file's body ─────────────────────────────────────────────────
+    note: "The loss is tracked as #521."
   - id: latex-comment
     from: Comment
     frame: plain

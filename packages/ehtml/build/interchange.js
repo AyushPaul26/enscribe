@@ -448,6 +448,8 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
       if (r.disposition !== undefined && r.disposition !== 'none' && r.to === undefined) err(8, `a "${r.disposition}" row has no "to"`, id);
       if (r.to === 'text' && (r.disposition === 'maps' || r.disposition === 'choice')) err(8, `"to: text" keeps only the words, so the row cannot be "${r.disposition}"`, id);
       if ((r.disposition === 'degrades' || r.disposition === 'none') && r.message === undefined) err(8, `a "${r.disposition}" row has no "message"`, id);
+      // A message is read by an author, who does not know an issue: the issue goes in the row's note.
+      if (typeof r.message === 'string' && /#\d/.test(r.message)) err(8, `the "message" names an issue (${r.message.match(/#\d+/)[0]}): an author reading the run does not know one; put it in the "note"`, id);
       if (r.report !== undefined && r.disposition !== 'none') err(8, '"report" is only on a "none" row', id);
       if (r.limit !== undefined && r.disposition !== 'degrades' && r.disposition !== 'none') err(8, '"limit" is only on a "degrades" or "none" row', id);
       if (r.limit === 'reader' && !hasOutsideReader) err(8, '"limit: reader", and this format has no outside reader', id);

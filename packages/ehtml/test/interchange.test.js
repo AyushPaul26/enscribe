@@ -246,6 +246,9 @@ provoke('`labels` with an Enscribe prefix that does not end with a colon', 13, (
 provoke('`labels` that is a word other than `target`', 13, (f) => { f.ext.labels = 'element'; }, { file: 'ext' });
 provoke('`labels: target` in a file that extends no other', 13, (f) => { f.base.labels = 'target'; }, { file: 'base' });
 
+// 8 — a message names no issue (reply 32-13): an author reading the run does not know one.
+provoke('a message that names an issue', 8, (f) => { row(f, 'import', 'xref').message = 'The link is lost (#521).'; }, { row: 'xref' });
+
 // 14 — the macro file ("The macro file"): one line per row, a definition of one command whose body
 // sets one reserved label, which is the id its row's `from` tests; only in a file with a reader.
 const extRow = (files, id) => files.ext.import.find((r) => r.id === id);
