@@ -1396,6 +1396,15 @@ function checkImporterLoad() {
   const both = withClasses.take(span('probe-a', 'probe-b'), null);
   assert.deepEqual(both.tie?.map((r) => r.id).sort(), ['span-probe-a', 'span-probe-b'], 'interchange rows: a span of both classes meets a tie that names both rows');
   assert.equal(both.deciding.id, 'span', 'interchange rows: and its kind\'s main row maps it');
+  // A class row beside an attribute row, one test each, not of the same class or attribute (the widened
+  // rule, reply 29-7): no tie at load; a span carrying both meets a tie at run time, naming both.
+  const attrRow = { id: 'span-probe-lang', from: 'Span[lang=probe]', to: 'u', disposition: 'maps',
+    selectors: { from: { name: 'Span', classes: [], attrs: [{ name: 'lang', op: '=', value: 'probe' }] }, to: { name: 'u', classes: [], attrs: [] } } };
+  const withAttr = loadPandocRows([...probeRows, attrRow], PANDOC_CASES);
+  const marked = withAttr.take({ t: 'Span', c: [['', ['probe-a'], [['lang', 'probe']]], []] }, null);
+  assert.deepEqual(marked.tie?.map((r) => r.id).sort(), ['span-probe-a', 'span-probe-lang'], 'interchange rows: a span of a class and an attribute, one row each, meets a tie that names both rows');
+  const widened = orderProblems([['probe import', withAttr, loadPandocRows([...probeRows, attrRow].reverse(), PANDOC_CASES), [...probeRows, attrRow]]]);
+  assert.deepEqual(widened.problems, [], `interchange rows: the order check holds a class row and an attribute row, both ways: ${widened.problems.join('; ')}`);
   // The order check holds the pair: listed either way, a node that meets both meets the same tie.
   const order = orderProblems([['probe import', withClasses, loadPandocRows([...probeRows].reverse(), PANDOC_CASES), probeRows]]);
   assert.deepEqual(order.problems, [], `interchange rows: the order check finds the pair of one class each told apart, both ways: ${order.problems.join('; ')}`);

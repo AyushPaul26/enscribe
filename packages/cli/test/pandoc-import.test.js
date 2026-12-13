@@ -1133,6 +1133,12 @@ export function run_tests() {
       const twice = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), H(1, 'more', 'More'), REFS()]);
       assert.deepEqual(twice.sections, ['introduction', 'more'], `the second refs block's heading stays a section: ${JSON.stringify(twice.sections)}`);
       assert.ok(twice.reports.some((m) => /second `refs` block/.test(m)), `and the run says the list is shown once: ${JSON.stringify(twice.reports)}`);
+      // A LaTeX theorem whose label is `refs`: a class row and an attribute row, one test each (the widened rule):
+      // a tie at run time, plain content, one mark, one line naming both as written.
+      const tieSaid = [];
+      const tieTree = convertPandoc({ meta: {}, blocks: [{ t: 'Div', c: [['refs', ['theorem'], []], [P('A statement.')]] }] }, { table: 'latex', onDropped: (m) => tieSaid.push(m) });
+      assert.equal(tagged(tieTree, 'lost').length, 1, `a theorem labelled refs leaves one mark: ${JSON.stringify(tieSaid)}`);
+      assert.ok(tieSaid.some((m) => m.includes('`theorem`') && m.includes('`#refs`')), `and a line naming both as written: ${JSON.stringify(tieSaid)}`);
       // A link or a reference to the list's id finds no target, and the run says so (the list carries no id).
       const linked = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [S('See'), SP, { t: 'Link', c: [['', [], []], [S('the list')], ['#references', '']] }, S('.')] }, CITE,
         H(1, 'references', 'References', ['unnumbered']), REFS()]);
