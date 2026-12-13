@@ -224,6 +224,38 @@ export function run_tests() {
     console.log('PASS: pandoc-import — Quarto: labels renamed, citations of labels are references (#187 items 13, GAP-I1, I7, I9, I12)');
   }
 
+  // ── Two elements with one id (#638, item 4; interchange.md, "`labels`"): the Quarto table renames by the one step
+  //    `labels: target` takes, so an id its map renames onto one another element already has is said in the LaTeX
+  //    table's words, and the second keeps its whole label after its element's prefix; each reference and each
+  //    link follows the id its element ends with. Inputs of my own.
+  {
+    const cit = (id) => ({ citationId: id, citationPrefix: [], citationSuffix: [], citationMode: { t: 'AuthorInText' }, citationNoteNum: 1, citationHash: 0 });
+    const heading = { t: 'Header', c: [1, ['fig:a', [], []], [S('One')]] };
+    const figure = { t: 'Figure', c: [['fig-a', [], []], [null, [{ t: 'Plain', c: [S('A'), SP, S('figure.')] }]], [{ t: 'Plain', c: [{ t: 'Image', c: [A(), [], ['a.png', '']] }] }]] };
+    const pointers = { t: 'Para', c: [{ t: 'Link', c: [A(), [S('the'), SP, S('heading')], ['#fig:a', '']] }, SP, { t: 'Cite', c: [[cit('fig-a')], [S('@fig-a')]] }] };
+    const run = (blocks) => {
+      const said = [];
+      const tree = convertPandoc({ meta: {}, blocks }, { table: 'quarto', onDropped: (m) => said.push(m) });
+      const file = renderArticleTreeFile(structuredClone(tree), {});
+      return { said, ids: [...tagged(tree, 'section'), ...tagged(tree, 'fig')].map((t) => `${t.tagname} ${t.id}`),
+        link: tagged(tree, 'a')[0].kwargs.href, ref: tagged(tree, 'ref')[0].atRefs[0], warnings: file.messages.map((m) => m.reason) };
+    };
+    const headingFirst = run([heading, figure, pointers]);
+    assert.deepEqual(headingFirst.ids, ['section fig:a', 'fig fig:fig-a'], `the figure, second, keeps its whole label after its prefix: ${JSON.stringify(headingFirst)}`);
+    assert.deepEqual([headingFirst.link, headingFirst.ref], ['#fig:a', 'fig:fig-a'], 'the link follows the heading, the reference the figure');
+    assert.deepEqual(headingFirst.said, ['Two labels, fig:a and fig-a, would both become the id fig:a; fig-a becomes fig:fig-a.'], `one line, in the LaTeX table's words: ${JSON.stringify(headingFirst.said)}`);
+    assert.ok(!headingFirst.warnings.some((w) => /duplicate id/.test(w)), `no duplicate id on the page: ${JSON.stringify(headingFirst.warnings)}`);
+    const figureFirst = run([figure, heading, pointers]);
+    assert.deepEqual(figureFirst.ids, ['section sec:fig:a', 'fig fig:a'], `the heading, second, keeps its whole label after its prefix: ${JSON.stringify(figureFirst)}`);
+    assert.deepEqual([figureFirst.link, figureFirst.ref], ['#sec:fig:a', 'fig:a'], 'the link follows the heading, the reference the figure');
+    assert.deepEqual(figureFirst.said, ['Two labels, fig-a and fig:a, would both become the id fig:a; fig:a becomes sec:fig:a.'], `one line: ${JSON.stringify(figureFirst.said)}`);
+    const apart = run([{ t: 'Header', c: [1, ['sec-one', [], []], [S('One')]] }, figure, { t: 'Para', c: [{ t: 'Link', c: [A(), [S('one')], ['#sec-one', '']] }, SP, { t: 'Cite', c: [[cit('fig-a')], [S('@fig-a')]] }, SP, { t: 'Cite', c: [[cit('fig-gone')], [S('@fig-gone')]] }] }]);
+    assert.deepEqual([apart.ids, apart.link, apart.said], [['section sec:one', 'fig fig:a'], '#sec:one', []], 'with no two ids made one, the map renames as before, and nothing is said');
+    assert.deepEqual(tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [{ t: 'Cite', c: [[cit('fig-gone')], [S('@fig-gone')]] }] }] }, { table: 'quarto', onDropped: () => {} }), 'ref')[0].atRefs, ['fig:gone'],
+      'a reference to a label no element carries is renamed by the map');
+    console.log('PASS: pandoc-import — Quarto: two labels made one id are said in the LaTeX table\'s words, the second given another, references and links following (#638)');
+  }
+
   // ── #645: an entry of the metadata that meets two rows that agree takes both, and both report. Two
   //    authors, one given as a map of fields, one as paragraphs: each loss is said.
   {
