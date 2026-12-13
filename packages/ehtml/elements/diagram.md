@@ -36,7 +36,9 @@ enscribe_attributes:
         Optional caption text. When present the handler emits a
         `<figcaption>` sibling after the rendered diagram (the external-DSL
         sibling-caption layout). When the diagram participates in figure
-        numbering the caption carries a "Figure N." label prefix.
+        numbering the caption carries a "Figure N." label prefix. Given as
+        caption= only: the diagram's source is kept as written, so a
+        <caption> written inside it is flagged, with a warning (#668).
     src:
       notes: |
         An @id reference (#313 consumer wiring) that pulls a stored <dataset>

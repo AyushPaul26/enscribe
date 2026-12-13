@@ -553,13 +553,17 @@ export const PANDOC_KINDS = Object.freeze(Object.keys(PANDOC_CONTENT));
  * node carries with no attribute syntax, which win over a key-value attribute of the same name. A
  * metadata entry is `Meta`, with the attribute `key`. Stated once: the guard imports it.
  */
-export function pandocView(node) {
+export function pandocView(node, table = _table) {
   const attrs = new Map();
+  // A table whose reader names a starred environment's block with a `*` declares it ("Selectors").
+  const starredByTable = INTERCHANGE[table]?.starred === true;
   let classes = [];
   const attr = (a) => {
     if (!Array.isArray(a)) return;
     if (a[0]) attrs.set('id', a[0]);
-    classes = a[1] ?? [];
+    // A class that ends in `*` (Pandoc's LaTeX reader names a starred environment's block so, `remark*`) is
+    // seen without it, with the attribute `starred` ("Selectors"): a selector names no class holding `*`.
+    classes = (a[1] ?? []).map((c) => (starredByTable && c.length > 1 && c.endsWith('*') ? (attrs.set('starred', 'true'), c.slice(0, -1)) : c));
     for (const [k, v] of a[2] ?? []) attrs.set(k, v);
   };
   const c = node?.c;
@@ -587,6 +591,19 @@ export function pandocView(node) {
       if (modes.size === 1) attrs.set('mode', [...modes][0]);
       break;
     }
+    // An entry of Pandoc's log ("Selectors"): the command it holds, when it holds that command alone. Pandoc
+    // logs an unknown command with the brace groups after it, so one that holds more has no `command`, and
+    // a row keyed by a command never takes words of the author's with it.
+    case 'SkippedContent': {
+      const command = node.entry ? subjectOf(node.entry) : null;
+      if (command && String(node.entry.contents ?? '').trim() === command) attrs.set('command', command);
+      // The whole of what it holds, so that a row can be keyed by one exact line (the template's numbering).
+      if (typeof node.entry?.contents === 'string') attrs.set('contents', node.entry.contents.trim());
+      break;
+    }
+    case 'MacroAlreadyDefined':
+      if (typeof node.entry?.name === 'string') attrs.set('command', node.entry.name.trim());
+      break;
     default:
   }
   return { name: node?.t, classes, attrs };
@@ -736,11 +753,26 @@ function listPlace(n, at) {
   const next = sib[i + 1];
   let heading = null;
   if (own && before?.t === 'Header' && blocksOf(n).length === 0 && listHeadingOf(before)) {
-    if (next === undefined || (next.t === 'Header' && next.c[0] <= before.c[0]) || appendixCommand(next, at)) heading = before;
+    if (next === undefined || (next.t === 'Header' && next.c[0] <= before.c[0]) || appendixBlock(next, at)) heading = before;
   }
-  const moved = !own || (next !== undefined && !(at.afterAppendix !== true && appendixCommand(next, at)));
+  const moved = !own || (next !== undefined && !(at.afterAppendix !== true && appendixBlock(next, at)));
   return { heading, moved };
 }
+/** A reserved mark the macro file leaves ("The macro file"): a span whose id begins `enscribe:`. */
+const isMark = (x) => x?.t === 'Span' && String(attrOf(x)[0] ?? '').startsWith('enscribe:');
+/** A paragraph's inlines that are marks only, with the space between them. */
+const marksOnly = (inlines) => (inlines ?? []).some(isMark) && (inlines ?? []).every((x) => isMark(x) || x.t === 'Space' || x.t === 'SoftBreak');
+/**
+ * `\appendix` as a block: Pandoc's raw block holding it (Markdown's), or a paragraph that holds only the mark
+ * LaTeX's macro file leaves for it (a node that takes a row of APPENDIX_COMMAND).
+ */
+function appendixBlock(n, at) {
+  if (appendixCommand(n, at)) return true;
+  if (!(n?.t === 'Para' || n?.t === 'Plain') || !marksOnly(n.c) || at.container !== null) return false;
+  return n.c.some((x) => isMark(x) && decidingRows(_rows.take(x, FLOW) ?? { deciding: null, also: [], adding: [] }).some((r) => APPENDIX_COMMAND.has(r.id)));
+}
+/** A list's mark is placed elsewhere than where it stands: not alone in its paragraph, or its paragraph not the list's place. */
+const listMarkMoved = (at) => !at.block || !marksOnly(at.paragraph ?? []) || listPlace(at.block.node, at.block.at).moved;
 /** Raw HTML holding only one comment. */
 const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[\s\S])*-->\s*$/.test(value);
 const attrOf = (node) => (node.t === 'Header' ? node.c[1] : node.c[0]);
@@ -775,6 +807,12 @@ const AUTOLINK_CLASSES = ['uri', 'email'];
  * style, in italics).
  */
 const theoremShaped = (n) => classesOf(n).length === 1 && (blocksOf(n)[0]?.t === 'Para' || blocksOf(n)[0]?.t === 'Plain') && ['Strong', 'Emph'].includes(blocksOf(n)[0].c[0]?.t);
+/**
+ * Enscribe's statement elements and the proof, as the LaTeX table's rows name them (`latex-corollary`,
+ * `latex-corollary-title`): the vocabulary's, which the export writes, so the import reads them back
+ * (ruled 2026-12-13). A theorem-like environment of any other name is one Enscribe has no element for.
+ */
+const LATEX_STATEMENTS = ['theorem', 'lemma', 'corollary', 'proposition', 'definition', 'example', 'remark', 'proof'];
 /** The key-value attributes Pandoc gives a cross-reference of its own (its kind, and the label it names). */
 const CROSS_REFERENCE_KVS = ['reference-type', 'reference'];
 
@@ -944,18 +982,41 @@ const CASES = {
   'latex-math-rows': (n) => numbersRows(n) && numberedRows(n) > 1,
   'latex-ref-list': (n) => (kvs(n).find(([k]) => k === 'reference')?.[1] ?? '').includes(','),
   // A statement titled with markup: one test for every kind, read on the title the format's parts find.
-  ...Object.fromEntries(['theorem', 'lemma', 'definition', 'proof'].map((kind) => [`latex-${kind}-title`, (n) => titleHasMarkup(latexStatementParts(n, kind).title)])),
+  ...Object.fromEntries(LATEX_STATEMENTS.map((kind) => [`latex-${kind}-title`, (n) => titleHasMarkup(latexStatementParts(n, kind).title)])),
+  // A starred statement (`remark*`): its class seen without the `*`, with `starred` ("Selectors"). LaTeX's
+  // proof has no starred form.
+  // How LaTeX numbers a statement, decided together ("Cases decided together"): a starred one is
+  // unnumbered (`latex-<kind>-starred`), and one with no star is numbered, which a row says only for an
+  // element Enscribe leaves unnumbered unless told (`latex-remark-numbered`). At most one holds for a block:
+  // the one of its class, as the view sees it, and its star.
+  ...(() => {
+    const ids = LATEX_STATEMENTS.flatMap((kind) => [`latex-${kind}-starred`, `latex-${kind}-numbered`])
+      .filter((id) => (INTERCHANGE.latex?.import ?? []).some((r) => r.id === id));
+    return { [ids.join(' ')]: (n) => {
+      const view = pandocView(n);
+      const id = `latex-${view.classes[0]}-${view.attrs.get('starred') === 'true' ? 'starred' : 'numbered'}`;
+      return ids.includes(id) ? id : null;
+    } };
+  })(),
   // The Quarto table's: a statement whose title holds markup (its heading's, or Markdown typed in name=).
   ...Object.fromEntries(QUARTO_TITLE_ROWS.map((id) => [id, quartoTitleMarkup])),
   // A statement's classes and attributes other than its element's own class (`proof`, `remark`, which a
   // `prf-` or a `rem-` block may carry too) and `name=`.
   ...Object.fromEntries(QUARTO_ATTRIBUTE_ROWS.map((r) => [r.id,
     (n) => kvs(n).some(([k]) => k !== 'name') || classesOf(n).some((c) => c !== OWN_CLASS[r.selectors.to.name])])),
+  // Its kind as the view sees it (a starred one without its `*`): a kind with a row of its own is known.
   'latex-theorem-unknown': (n) => theoremShaped(n) && !_rows.rowsOf('Div')?.some((r) => r.variant === undefined
-    && r.selectors.from.attrs.length === 0 && r.selectors.from.classes.length === 1 && r.selectors.from.classes[0] === classesOf(n)[0]),
+    && r.selectors.from.attrs.length === 0 && r.selectors.from.classes.length === 1 && r.selectors.from.classes[0] === pandocView(n).classes[0]),
   // Pandoc's log ("The LaTeX table"): where an entry stands, a package or a class, and a command the
   // reading table's macro file defines (condition 4 of "The macro file").
-  'latex-skipped-preamble': (n) => n.stands === 'preamble',
+  // A setting of the preamble that no row of its own takes (the template's numbering line has one).
+  'latex-skipped-preamble': (n) => n.stands === 'preamble' && !(_rows.rowsOf('SkippedContent') ?? []).some((r) => r.variant === undefined
+    && r.selectors.from.attrs.length > 0 && meetsSelector(r.selectors.from, pandocView(n))),
+  // The list's marks ("The LaTeX table"): its options, carried in the mark, and a list placed elsewhere than
+  // where its mark stands, by the rules of "The list of references".
+  'latex-printbibliography-options': (n) => lineHasWords(n.c[1] ?? []),
+  'latex-printbibliography-moved': (n, at) => listMarkMoved(at),
+  'latex-bibliography-moved': (n, at) => listMarkMoved(at),
   // An environment whose content Pandoc keeps: its entry is its `\begin{…}` alone (one read as verbatim
   // holds its `\end{…}` too).
   'latex-skipped-environment': (n) => n.stands === 'body' && /^\\begin\{[^{}]*\}/.test(n.entry?.contents ?? '') && !n.entry.contents.includes('\\end{'),
@@ -1202,9 +1263,16 @@ function reportRow(row, n) {
   }
   // A row whose line names what its node is (the environment a LaTeX theorem-like block of no known kind
   // is) says its message with that name, as a fields line does; the run counts the same line once.
+  // A row whose line names what its node holds (the options a list's mark carries), as a fields line does.
+  const fields = FIELDS_IN_LINE[row.id]?.(n);
+  if (fields) { say(`${row.id}:${fields}`, fieldsLine(row.message, [fields])); return; }
   const name = NAMED_IN_LINE[row.id]?.(n);
   say(name ? `${row.id}:${name}` : row.id, name ? statementOfNoKindLine(name) : row.message);
 }
+/** The rows whose line names what their node holds, by row id: those words. */
+const FIELDS_IN_LINE = {
+  'latex-printbibliography-options': (n) => line(wordsOf(n.c[1] ?? [])) || null,
+};
 /** The rows whose line names what their node is, by row id: what the name is. */
 const NAMED_IN_LINE = {
   'latex-theorem-unknown': (n) => classesOf(n)[0] ?? null,
@@ -1218,7 +1286,7 @@ const NAMED_IN_LINE = {
  * format's row joins its group (session 29: Quarto's).
  */
 const SAME_LINE = {
-  'a statement titled with markup': ['latex-theorem-title', 'latex-lemma-title', 'latex-definition-title', 'latex-proof-title', ...QUARTO_TITLE_ROWS],
+  'a statement titled with markup': [...LATEX_STATEMENTS.map((k) => `latex-${k}-title`), ...QUARTO_TITLE_ROWS],
   'a statement of a kind with no element': ['latex-theorem-unknown',
     ...Object.values(INTERCHANGE).flatMap((t) => t.import ?? []).filter((r) => r.word).map((r) => r.id).filter((id, i, all) => all.indexOf(id) === i)],
 };
@@ -1449,8 +1517,8 @@ const IS_LIST_HEADING = Symbol('this last heading heads the list');
 /** The run's lines of the step that takes in the list's heading (notes/specs/interchange.md, "The list of references"). */
 const LIST_HEADING_MARKUP = 'The heading of the list of references keeps its words; its markup is not kept.';
 const LIST_HEADING_FIELD = 'The front matter\'s `reference-section-title` is not used: the heading written before the list of references heads it.';
-const LIST_SECOND = 'A second `refs` block holds no list of its own: the page shows the list once, and the heading before the block stays a section.';
-const noTarget = (what, ids) => `${what} (${ids.map((id) => `\`#${_labels ? renameLabel(id) : id}\``).join(', ')}) is not kept, so a link or a reference to it finds no target.`;
+const LIST_SECOND = 'A second place for the list of references shows the list again, without the heading before it: that heading stays a section.';
+const noTarget = (what, ids) => `${what} (${ids.map((id) => `\`#${id}\``).join(', ')}) is not kept, so a link or a reference to it finds no target.`;
 /** The ids of `ids` that a link or a reference in the tree points at. */
 const pointedAt = (root, ids) => ids.filter((id) => [...tagsOf(root)].some((t) => (t.tagname === 'ref' && (t.atRefs ?? []).includes(id)) || (t.tagname === 'a' && t.kwargs?.href === `#${id}`)));
 
@@ -1458,6 +1526,18 @@ const BUILDERS = {
   // Pandoc's `refs` block (div-refs): what it holds, then the marker where the list stands.
   bibliography: (n, at, taken, attrs) => {
     const marker = { ...makeTag('bibliography', [], placed('bibliography', attrs)), selfClosing: true, content: null };
+    // A mark of LaTeX's macro file (`\printbibliography`, `\bibliography`): its paragraph, holding only marks,
+    // is the list's place, as a `refs` block is; the marker stands in the paragraph's place. A mark beside
+    // words makes no marker: the page places the list, and the mark's moved row says so.
+    if (isMark(n)) {
+      if (!at.block || !marksOnly(at.paragraph ?? [])) return null;
+      // The mark's id is reserved, the macro file's: the marker takes none of it.
+      const { id: _reserved, ...own } = attrs;
+      const atMark = { ...makeTag('bibliography', [], placed('bibliography', own)), selfClosing: true, content: null };
+      const place = listPlace(at.block.node, at.block.at);
+      if (place.heading) atMark[TAKES_LIST_HEADING] = listHeadingOf(place.heading);
+      return Object.assign(atMark, { [STANDS_ALONE]: true });
+    }
     const { heading } = listPlace(n, at);
     if (heading) marker[TAKES_LIST_HEADING] = listHeadingOf(heading);
     return [...mapBlocks(blocksOf(n), at), marker];
@@ -1468,7 +1548,7 @@ const BUILDERS = {
   // keeps its id). A paragraph that would hold nothing is not made: the parser makes none.
   p(n, at, taken, attrs) {
     const inlines = inlinesOf(n);
-    const inner = { container: at.container, wrappers: 0, paragraph: n.t === 'Para' || n.t === 'Plain' ? standingInlines(inlines, at) : null };
+    const inner = { container: at.container, wrappers: 0, paragraph: n.t === 'Para' || n.t === 'Plain' ? standingInlines(inlines, at) : null, block: { node: n, at } };
     const children = mapInlines(inlines, inner);
     // A node that stands nowhere (the mark `\appendix` leaves, "The LaTeX table") at the paragraph's end
     // takes the break before it: the paragraph does not end in a space. Pandoc ends no paragraph in one.
@@ -1476,6 +1556,12 @@ const BUILDERS = {
     if (last?.type === 'text' && / $/.test(last.value)) {
       last.value = last.value.replace(/ +$/, '');
       if (last.value === '') children.pop();
+    }
+    // The same at its start: a mark that builds nothing there takes the break after it.
+    const first = children[0];
+    if (first?.type === 'text' && /^ /.test(first.value)) {
+      first.value = first.value.replace(/^ +/, '');
+      if (first.value === '') children.shift();
     }
     const shown = children.filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
     if (shown.length > 0 && shown.every((c) => c[STANDS_ALONE])) return Object.assign(shown.map(({ [STANDS_ALONE]: _, ...c }) => c), { [TAKEN_IN]: true });
@@ -1682,7 +1768,9 @@ const BUILDERS = {
     const values = (v) => (v.t === 'MetaMap' ? Object.values(v.c).flatMap(values) : v.t === 'MetaList' ? v.c.flatMap(values) : [v]);
     const inAbstract = { ...FLOW, container: 'abstract' };
     const blocks = values(n.value).flatMap((v) => (v.t === 'MetaBlocks' ? mapBlocks(v.c, inAbstract)
-      : [{ type: 'paragraph', children: mapInlines(metaLine(v), inAbstract) }]));
+      : lineHasWords(metaLine(v)) ? [{ type: 'paragraph', children: mapInlines(metaLine(v), inAbstract) }] : []));
+    // An abstract with nothing in it makes no element ("The metadata").
+    if (blocks.length === 0) return [];
     return { ...makeTag('abstract', blocks), form: 'long' };
   },
   // A library: built from a path the document names, one for each file, as named and as a path the
@@ -1699,6 +1787,17 @@ const BUILDERS = {
  * taken in here: what is left is the title and the blocks. Finding the title is each format's own
  * (STATEMENT_PARTS); building the element is shared (buildStatement).
  */
+/** Whether a title's words are one parenthesis round the whole of them: the first `(` closes at the end. */
+function wholeInParentheses(inlines) {
+  const text = inlines.map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' ? ' ' : '\u0000')).join('');
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '(') depth++;
+    else if (text[i] === ')' && --depth === 0) return i === text.length - 1;
+  }
+  return false;
+}
+
 export function latexStatementParts(n, element) {
   const blocks = structuredClone(blocksOf(n));
   const first = blocks[0];
@@ -1709,7 +1808,8 @@ export function latexStatementParts(n, element) {
     if (element === 'proof' && xs[0]?.t === 'Emph') {
       // "Proof." or "Proof of …": the words after "Proof", without the closing point.
       const inner = [...xs[0].c];
-      if (inner[0]?.t === 'Str' && /^Proof\b/.test(inner[0].c)) {
+      const afterProof = inner[0]?.t === 'Str' && /^Proof\b/.test(inner[0].c);
+      if (afterProof) {
         inner[0] = { t: 'Str', c: inner[0].c.replace(/^Proof\b/, '') };
         if (!inner[0].c) inner.shift();
       }
@@ -1718,6 +1818,16 @@ export function latexStatementParts(n, element) {
       if (last?.t === 'Str' && /\.$/.test(last.c)) {
         inner[inner.length - 1] = { t: 'Str', c: last.c.replace(/\.$/, '') };
         if (!inner[inner.length - 1].c) inner.pop();
+      }
+      // "Proof (X)", the head the render composes for a proof named X (the export writes it so): the
+      // parentheses round the whole title are the head's, not the name's.
+      const first = inner[0];
+      const end = inner[inner.length - 1];
+      if (afterProof && first?.t === 'Str' && end?.t === 'Str' && first.c.startsWith('(') && end.c.endsWith(')') && wholeInParentheses(inner)) {
+        inner[0] = { t: 'Str', c: first.c.slice(1) };
+        inner[inner.length - 1] = { t: 'Str', c: inner[inner.length - 1].c.slice(0, -1) };
+        if (!inner[inner.length - 1].c) inner.pop();
+        if (inner[0] && !inner[0].c) inner.shift();
       }
       title = inner.length ? inner : null;
       i = 1;
@@ -1891,7 +2001,7 @@ function replaceInlines(x, inlines) {
 }
 
 // The theorem-like elements and the proof, as the LaTeX table's rows name them.
-for (const name of ['theorem', 'lemma', 'corollary', 'proposition', 'definition', 'example', 'remark', 'proof']) {
+for (const name of LATEX_STATEMENTS) {
   BUILDERS[name] = (n, at, taken, attrs) => {
     const parts = STATEMENT_PARTS[_table]?.(n, name) ?? { title: null, blocks: blocksOf(n) };
     // A heading taken in as the title keeps no id: the step says so where a link or reference points at it.
@@ -1917,6 +2027,9 @@ for (const name of NAV_ITEM_TAGNAMES) {
  * `name`, its `literal`, or its `given` and `family` (CSL's name fields); else its values, joined
  * by commas.
  */
+/** Whether a line of inlines holds a word: a `Str` with text, or any node that is not a space or a break. */
+const lineHasWords = (inlines) => inlines.some((x) => (x.t === 'Str' ? x.c.trim() !== '' : !['Space', 'SoftBreak', 'LineBreak'].includes(x.t)));
+
 function metaLine(v) {
   if (!v) return [];
   if (v.t === 'MetaInlines') return v.c;
@@ -1929,7 +2042,8 @@ function metaLine(v) {
     if (f.given || f.family) return [...metaLine(f.given), ...(f.given && f.family ? [{ t: 'Space' }] : []), ...metaLine(f.family)];
     return metaLine({ t: 'MetaList', c: Object.values(f) });
   }
-  if (v.t === 'MetaList') return v.c.flatMap((x, i) => (i ? [{ t: 'Str', c: ',' }, { t: 'Space' }, ...metaLine(x)] : metaLine(x)));
+  // An item with no words makes no item ("The metadata").
+  if (v.t === 'MetaList') return v.c.filter((x) => lineHasWords(metaLine(x))).flatMap((x, i) => (i ? [{ t: 'Str', c: ',' }, { t: 'Space' }, ...metaLine(x)] : metaLine(x)));
   if (v.t === 'MetaBlocks') {
     return v.c.flatMap((b, i) => [...(i ? [{ t: 'Space' }] : []), ...(b.t === 'Para' || b.t === 'Plain' ? b.c : [{ t: 'Str', c: line(wordsOf([b])) }])]);
   }
@@ -1943,7 +2057,8 @@ function metaLine(v) {
  */
 function metaElements(element, n, attrs) {
   const multiple = VOCABULARY.meta.content.shape.find((s) => s.element === element)?.multiple === true;
-  const values = multiple ? metaItems(n.value) : [n.value];
+  // An entry with no words (LaTeX's `\date{}`) makes no element: there is nothing to keep ("The metadata").
+  const values = (multiple ? metaItems(n.value) : [n.value]).filter((v) => lineHasWords(metaLine(v)));
   return values.map((v) => ({ ...makeTag(element, mapInlines(metaLine(v), FLOW), placed(element, attrs)), paragraphUnwrapped: true }));
 }
 
@@ -2067,8 +2182,20 @@ function mapInlines(inlines, at = FLOW) {
  * `\appendix` (APPENDIX_COMMAND: a switch in the order of the document, as in LaTeX, so a command inside
  * a fenced block counts for every block after it), and the cases read it there.
  */
-function mapBlocks(blocks, at = FLOW) {
+/**
+ * The blocks as the walk reads them: a paragraph that holds only marks of the macro file, more than one
+ * (`\printbibliography`, then `\appendix` on the next line), is one paragraph for each mark, in their order: a
+ * mark stands for a place among the blocks ("The LaTeX table").
+ */
+function splitMarks(blocks) {
+  if (!(blocks ?? []).some((b) => (b.t === 'Para' || b.t === 'Plain') && marksOnly(b.c) && b.c.filter(isMark).length > 1)) return blocks;
+  return blocks.flatMap((b) => ((b.t === 'Para' || b.t === 'Plain') && marksOnly(b.c) && b.c.filter(isMark).length > 1
+    ? b.c.filter(isMark).map((m) => ({ t: b.t, c: [m] })) : [b]));
+}
+
+function mapBlocks(given, at = FLOW) {
   const out = [];
+  const blocks = splitMarks(given);
   for (const b of blocks ?? []) {
     const here = { ...at, siblings: blocks, outermost: at === DOCUMENT, ...(_afterAppendix ? { afterAppendix: true } : {}), ...(_inAppendix ? { inAppendix: true } : {}) };
     const r = byRows(b, here, BLOCKS);
@@ -2132,7 +2259,9 @@ export function bibliographyPaths(meta) {
  * @returns {import('mdast').Root}
  */
 /** Whether a document has a `refs` block anywhere. */
-const hasRefsBlock = (ast) => [...pandocNodes(ast)].some(({ node }) => node.t === 'Div' && attrOf(node)[0] === 'refs');
+const hasRefsBlock = (ast) => [...pandocNodes(ast)].some(({ node }) => (node.t === 'Div' && attrOf(node)[0] === 'refs') || isListMark(node));
+/** A mark LaTeX's macro file leaves for the list of references (`\printbibliography`, `\bibliography`): the list's place, as a `refs` block is. */
+const isListMark = (x) => isMark(x) && decidingRows(_rows.take(x, FLOW) ?? { deciding: null, also: [], adding: [] }).some((r) => r.selectors.to?.name === 'bibliography');
 /** Whether a document cites a work (a citation one of whose keys is not a label of the table), or names `nocite`. */
 function citesAWork(ast) {
   if (ast.meta?.nocite !== undefined) return true;
@@ -2263,7 +2392,10 @@ export function renameLabels(root, labels, report = () => {}, othersOf = new Map
 
 /** The commands a table's macro file defines ("The macro file"): check 14 holds each line to this form. */
 function macroCommandsOf(table) {
-  return new Set((INTERCHANGE[table]?.import ?? []).map((r) => /^\\(?:re)?newcommand\{(\\[A-Za-z@]+)\}/.exec(r.macro ?? '')?.[1]).filter(Boolean));
+  // A line that marks a construct (its row keyed by the mark's span); a command of Pandoc's template, read
+  // as its argument, has its row keyed by its own entry, which says nothing ("The macro file").
+  return new Set((INTERCHANGE[table]?.import ?? []).filter((r) => r.selectors.from.name === 'Span')
+    .map((r) => /^\\(?:re)?newcommand\{(\\[A-Za-z@]+)\}/.exec(r.macro ?? '')?.[1]).filter(Boolean));
 }
 
 const VERBATIM_ENV = /^\s*\{(verbatim\*?|Verbatim|lstlisting|minted)\}/;
@@ -2433,6 +2565,7 @@ function outsideLine({ row, names, entries }, main) {
  * Pandoc's log and the source's comments, mapped after the reading flow ("Selectors"): each entry a node
  * named by its type, each comment a node named `Comment`, taken by the rows of the reading table; an
  * entry of a type no row takes is not read. One line for each row and name, or for each summary row.
+ * Returns the settings its rows give (a `<config>` for each), for the document's one `<config>`.
  */
 function mapOutside(log, source) {
   const main = source?.name ?? null;
@@ -2447,12 +2580,18 @@ function mapOutside(log, source) {
   }
   if (_rows.rowsOf('Comment') && factsOf()) for (const line of facts.comments) nodes.push({ t: 'Comment', entry: { source: main, line }, stands: 'body' });
   const groups = new Map();
+  const settings = [];
   for (const n of nodes) {
     const taken = _rows.take(n, FLOW);
     if (!taken?.deciding) continue;
     _onTaken?.(n, taken);
     const row = taken.deciding;
-    if (row.disposition === 'maps') continue;
+    // A row that maps takes its entry and says nothing; one whose `to` is the document's <config> sets its
+    // setting there (`\tableofcontents`), and any other builds nothing (`\maketitle`: the title is <meta>'s).
+    if (row.disposition === 'maps') {
+      if (row.selectors.to?.name === 'config') settings.push(...[buildByRows(n, FLOW, taken, 'Pandoc') ?? []].flat());
+      continue;
+    }
     const name = subjectOf(n.entry);
     const key = row.report === 'summary' ? row.id : `${row.id}\u0000${name}`;
     if (!groups.has(key)) groups.set(key, { row, names: [], entries: [] });
@@ -2461,6 +2600,7 @@ function mapOutside(log, source) {
     if (name !== null && !group.names.includes(name)) group.names.push(name);
   }
   for (const [key, group] of groups) say(`outside:${key}`, outsideLine(group, main));
+  return settings;
 }
 
 export function convertPandoc(ast, opts = {}) {
@@ -2503,6 +2643,9 @@ export function convertPandoc(ast, opts = {}) {
     const docBuilt = docTaken ? [buildByRows(doc, FLOW, docTaken, 'Pandoc') ?? []].flat() : [];
     if (docTaken) _onTaken?.(doc, docTaken);
     const body = mapBlocks(ast.blocks ?? [], DOCUMENT);
+    // What the reader left out: Pandoc's log beside the tree, and the source's comments (`source`: the
+    // main file's name, as Pandoc names it in its log, and its text). Its rows may give a setting.
+    const outside = mapOutside(ast.log, opts.source);
     // The last heading heads the list where Pandoc puts the list under it: the document cites a work and
     // names a bibliography, and has no `refs` block and no `reference-section-title` ("The list of references").
     const lastBlock = (ast.blocks ?? []).at(-1);
@@ -2514,21 +2657,15 @@ export function convertPandoc(ast, opts = {}) {
     // Every setting the rows give, in one <config> right after <meta> (first when there is none); an entry's
     // setting wins over the document's for the same key ("The metadata").
     const isConfig = (el) => el?.tagname === 'config';
-    const settings = [...docBuilt, ...head, ...tail].filter(isConfig).reduce((k, el) => ({ ...k, ...el.kwargs }), {});
+    const settings = [...docBuilt, ...outside, ...head, ...tail].filter(isConfig).reduce((k, el) => ({ ...k, ...el.kwargs }), {});
     const config = Object.keys(settings).length ? [{ ...makeTag('config', [], { kwargs: settings }), selfClosing: true, content: null }] : [];
     const front = head.filter((el) => !isConfig(el));
     const at = front[0]?.tagname === 'meta' ? 1 : 0;
     const root = { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
     // The list of references: its heading taken in, once the whole tree is mapped ("The list of references").
     takeInListHeading(root);
-    // The table's labels: each label renamed, by its map or by the element it names, once the whole tree is mapped.
-    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels) {
-      renameLabels(root, INTERCHANGE[opts.table ?? 'pandoc'].labels, (m) => say(`labels:${m}`, m), _otherLabels, [..._cellLines.values()]);
-      for (const { tag, text: written } of _writtenTables) tag.content = written();
-    }
-    // What the reader left out: Pandoc's log beside the tree, and the source's comments (`source`: the
-    // main file's name, as Pandoc names it in its log, and its text).
-    mapOutside(ast.log, opts.source);
+    // `labels: target`: each label renamed by the element it names, once the whole tree is mapped.
+    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => say(`labels:${m}`, m), _otherLabels);
     return root;
   } finally {
     _onDropped = null;

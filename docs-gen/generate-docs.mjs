@@ -360,7 +360,7 @@ function jatsTarget(name) {
 // the JATS converters do not yet (#496, #513). notes/specs/interchange.md, "What running does not check".
 const PRINTS_FROM_TABLE = new Set(['pandoc']);
 const IMPORT_REGIONS = [
-  ['Front matter', ['journal', 'pre', 'title', 'meta', 'preamble']],
+  ['Front matter', ['journal', 'pre', 'title', 'meta', 'preamble', 'unnumbered']],
   ['Body', ['body', 'plain', 'html', 'cited']],
   ['Back matter', ['back', 'floats']],
   ['Whole documents', ['whole']],

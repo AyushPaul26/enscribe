@@ -8632,6 +8632,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "    <table-wrap id=\"t1\"><label>Table 1</label><caption><p>Prices</p></caption><table><thead><tr><th>name</th><th>price</th></tr></thead><tbody><tr><td>foo</td><td>1</td></tr></tbody></table></table-wrap>",
           "disposition": "maps",
           "to": "table",
+          "note": "A column whose body cells hold markup is read as Enscribe source (`parse-columns`), and every body cell of it is written as source, a plain one too, so that its text reads back as it is (`2*3*4` stays `2*3*4`), as in the table of Pandoc's tree. A head row that holds markup takes the grid form a table with spans takes (`table-wrap-span`), since a data table never reads its head row as markup.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -9236,6 +9237,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "    <p>Alpha <uri>https://example.org/docs</uri> bravo.</p>",
           "disposition": "maps",
           "to": "a",
+          "note": "Its target is its `xlink:href` when it has one, as an `<ext-link>`'s, and its text is its words; with no `xlink:href`, its text is both.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -9893,6 +9895,7 @@ export const INTERCHANGE = deepFreeze({
       "name": "LaTeX",
       "extends": "pandoc",
       "reader": "latex-auto_identifiers",
+      "starred": true,
       "export-note": "Characters are written as typed: whether one prints depends on the LaTeX engine and its font. pdfLaTeX stops at a character it has no definition for, and XeLaTeX and LuaLaTeX leave blank what the font lacks (#663).",
       "labels": "target",
       "frames": {
@@ -9902,6 +9905,7 @@ export const INTERCHANGE = deepFreeze({
         "import": {
           "body": "\\documentclass{article}\n\\usepackage{amsmath,amsthm,hyperref,cleveref}\n\\newtheorem{theorem}{Theorem}\n\\newtheorem{lemma}[theorem]{Lemma}\n\\theoremstyle{definition}\n\\newtheorem{definition}{Definition}\n\\begin{document}\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n\\end{document}\n",
           "plain": "\\documentclass{article}\n\\begin{document}\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n\\end{document}\n",
+          "unnumbered": "\\documentclass{article}\n\\setcounter{secnumdepth}{-\\maxdimen}\n{example}\n\\begin{document}\nAlpha bravo.\n\\end{document}\n",
           "preamble": "\\documentclass{article}\n{example}\n\\begin{document}\nAlpha bravo.\n\\end{document}\n",
         },
       },
@@ -15723,6 +15727,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "Cite",
           "back": "cite",
           "round-trip": "maps",
+          "note": "The citation comes back. Its style does not: the export writes it only as an option of biblatex (`\\usepackage[style=…]{biblatex}`), which Pandoc's reader drops, and the import reads no package's options (ruled 2026-12-13).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15748,8 +15753,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Meta[key=biblio-title]",
-          "round-trip": "none",
-          "note": "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. Pandoc's LaTeX reader reads no `\\printbibliography`: the list does not come back, and the page adds one at the end.",
+          "back": "bibliography",
+          "round-trip": "maps",
+          "note": "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. It comes back as the list where `\\printbibliography` stands (the macro file's mark, \"The LaTeX table\"); its `title=` option, the heading the page gave it, is named in the run as not read, and the list has Enscribe's heading.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15768,6 +15774,11 @@ export const INTERCHANGE = deepFreeze({
                 },
               ],
             },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
           },
         },
         {
@@ -15779,7 +15790,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "Meta[key=biblio-title]",
           "back": "bibliography",
           "round-trip": "maps",
-          "note": "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. Pandoc's LaTeX reader reads no `\\printbibliography`, and the page adds its own list again.",
+          "note": "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. It comes back as the list where `\\printbibliography` stands (the macro file's mark); its `title=` option is named in the run as not read.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15813,7 +15824,8 @@ export const INTERCHANGE = deepFreeze({
           "to": "Meta[key=biblio-title]",
           "message": "The id of a list of references is not written: biblatex's list has none.",
           "limit": "format",
-          "round-trip": "none",
+          "back": "bibliography",
+          "round-trip": "degrades",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15836,6 +15848,11 @@ export const INTERCHANGE = deepFreeze({
                   "value": "biblio-title",
                 },
               ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -16413,7 +16430,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "example",
           "from": "example",
-          "example": "<example #exm:even | The sum of two even integers is even.>",
+          "example": "<example #ex:even | The sum of two even integers is even.>",
           "disposition": "maps",
           "to": "RawBlock[format=latex]",
           "back": "example",
@@ -16687,8 +16704,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "RawInline[format=latex]",
           "back": "ref",
-          "round-trip": "maps",
-          "note": "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<ref format=number>`, which prints the same.",
+          "round-trip": "degrades",
+          "note": "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<ref format=number>`: the page reads the same, but the link holds only the number. The import does not take the word back into the reference (ruled 2026-12-13).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16834,12 +16851,12 @@ export const INTERCHANGE = deepFreeze({
           "id": "display-math-numbered",
           "from": "display-math",
           "variant": "numbered by the render",
-          "example": "Alpha.\n\n<$$ #eq:sum | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "example": "Alpha.\n\n<$$ #eqn:sum | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
           "disposition": "maps",
           "to": "RawInline[format=latex]",
           "back": "display-math",
           "round-trip": "maps",
-          "note": "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541).",
+          "note": "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541); they come back in the display's text, and the page is the same. An id with another prefix than the display's own (`#eq:sum`) is written as it stands and comes back renamed by its target (`eqn:sum`, `labels: target`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16908,7 +16925,7 @@ export const INTERCHANGE = deepFreeze({
           "id": "display-math-inner",
           "from": "display-math[environment]",
           "variant": "whose word is no display of LaTeX's (cases, a matrix)",
-          "example": "<$$ cases #eq:sign |\n1 & x > 0 \\\\\n0 & x \\le 0\n$$>",
+          "example": "<$$ cases #eqn:sign |\n1 & x > 0 \\\\\n0 & x \\le 0\n$$>",
           "disposition": "maps",
           "to": "RawInline[format=latex]",
           "back": "display-math",
@@ -20781,6 +20798,494 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "latex-corollary",
+          "from": "Div.corollary",
+          "example": "\\newtheorem{corollary}[theorem]{Corollary}\n\\begin{corollary}[Even]\\label{cor:e}\n$a = a$.\n\\end{corollary}",
+          "disposition": "maps",
+          "to": "corollary[id][name]",
+          "note": "The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proposition",
+          "from": "Div.proposition",
+          "example": "\\newtheorem{proposition}[theorem]{Proposition}\n\\begin{proposition}[Even]\\label{prop:e}\n$a = a$.\n\\end{proposition}",
+          "disposition": "maps",
+          "to": "proposition[id][name]",
+          "note": "The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-example",
+          "from": "Div.example",
+          "example": "\\theoremstyle{definition}\n\\newtheorem{example}{Example}\n\\begin{example}[Even]\\label{exm:e}\nA word.\n\\end{example}",
+          "disposition": "maps",
+          "to": "example[id][name]",
+          "note": "The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-remark",
+          "from": "Div.remark",
+          "example": "\\theoremstyle{remark}\n\\newtheorem{remark}{Remark}\n\\begin{remark}[Even]\\label{rem:e}\nA word.\n\\end{remark}",
+          "disposition": "maps",
+          "to": "remark[id][name]",
+          "note": "The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-corollary-title",
+          "from": "Div.corollary",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\newtheorem{corollary}[theorem]{Corollary}\n\\begin{corollary}[Bound on $x$]\\label{cor:eb}\n$a = a$.\n\\end{corollary}",
+          "disposition": "degrades",
+          "to": "corollary[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proposition-title",
+          "from": "Div.proposition",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\newtheorem{proposition}[theorem]{Proposition}\n\\begin{proposition}[Bound on $x$]\\label{prop:eb}\n$a = a$.\n\\end{proposition}",
+          "disposition": "degrades",
+          "to": "proposition[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-example-title",
+          "from": "Div.example",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\theoremstyle{definition}\n\\newtheorem{example}{Example}\n\\begin{example}[Bound on $x$]\\label{exm:eb}\nA word.\n\\end{example}",
+          "disposition": "degrades",
+          "to": "example[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-remark-title",
+          "from": "Div.remark",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\theoremstyle{remark}\n\\newtheorem{remark}{Remark}\n\\begin{remark}[Bound on $x$]\\label{rem:eb}\nA word.\n\\end{remark}",
+          "disposition": "degrades",
+          "to": "remark[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-theorem-starred",
+          "from": "Div.theorem",
+          "variant": "starred, which LaTeX does not number (`\\begin{theorem*}`)",
+          "example": "\\newtheorem*{theorem*}{Theorem}\n\\begin{theorem*}\nA word.\n\\end{theorem*}",
+          "disposition": "maps",
+          "to": "theorem[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-lemma-starred",
+          "from": "Div.lemma",
+          "variant": "starred, which LaTeX does not number (`\\begin{lemma*}`)",
+          "example": "\\newtheorem*{lemma*}{Lemma}\n\\begin{lemma*}\nA word.\n\\end{lemma*}",
+          "disposition": "maps",
+          "to": "lemma[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-corollary-starred",
+          "from": "Div.corollary",
+          "variant": "starred, which LaTeX does not number (`\\begin{corollary*}`)",
+          "example": "\\newtheorem*{corollary*}{Corollary}\n\\begin{corollary*}\nA word.\n\\end{corollary*}",
+          "disposition": "maps",
+          "to": "corollary[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proposition-starred",
+          "from": "Div.proposition",
+          "variant": "starred, which LaTeX does not number (`\\begin{proposition*}`)",
+          "example": "\\newtheorem*{proposition*}{Proposition}\n\\begin{proposition*}\nA word.\n\\end{proposition*}",
+          "disposition": "maps",
+          "to": "proposition[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-definition-starred",
+          "from": "Div.definition",
+          "variant": "starred, which LaTeX does not number (`\\begin{definition*}`)",
+          "example": "\\theoremstyle{definition}\n\\newtheorem*{definition*}{Definition}\n\\begin{definition*}\nA word.\n\\end{definition*}",
+          "disposition": "maps",
+          "to": "definition[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-example-starred",
+          "from": "Div.example",
+          "variant": "starred, which LaTeX does not number (`\\begin{example*}`)",
+          "example": "\\theoremstyle{definition}\n\\newtheorem*{example*}{Example}\n\\begin{example*}\nA word.\n\\end{example*}",
+          "disposition": "maps",
+          "to": "example[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-remark-numbered",
+          "from": "Div.remark",
+          "variant": "not starred, which LaTeX numbers (Enscribe's remark is unnumbered unless told)",
+          "example": "\\theoremstyle{remark}\n\\newtheorem{remark}{Remark}\n\\begin{remark}\\label{rem:n}\nA word.\n\\end{remark}",
+          "disposition": "maps",
+          "to": "remark[numbered=true]",
+          "note": "LaTeX numbers an environment of a name with no star, and Pandoc prints its number (ruled 2026-12-11, numbering comes from Pandoc). Pandoc gives `\\newtheorem*{remark}` the same tree (measured), so an author's unnumbered remark under that name comes back numbered. Decided together with the starred rows.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-remark-starred",
+          "from": "Div.remark",
+          "variant": "starred, which LaTeX does not number (`\\begin{remark*}`)",
+          "example": "\\theoremstyle{remark}\n\\newtheorem*{remark*}{Remark}\n\\begin{remark*}\nA word.\n\\end{remark*}",
+          "disposition": "maps",
+          "to": "remark[numbered=false]",
+          "note": "LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "latex-proof",
           "from": "Div.proof",
           "example": "\\begin{proof}[Of the claim]\nTrivial.\n\\end{proof}",
@@ -20913,6 +21418,72 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "latex-secnumdepth-off",
+          "from": "SkippedContent[contents=\\setcounter{secnumdepth}{-\\maxdimen}]",
+          "frame": "preamble",
+          "example": "\\setcounter{secnumdepth}{-\\maxdimen}",
+          "disposition": "maps",
+          "to": "config[number-sections=false]",
+          "note": "Pandoc's LaTeX template writes this line for a document that numbers no sections, and the export writes it so (#536). It is read, and nothing is said; it wins over the article's own numbering (`latex-document`).",
+          "selectors": {
+            "from": {
+              "name": "SkippedContent",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "contents",
+                  "op": "=",
+                  "value": "\\setcounter{secnumdepth}{-\\maxdimen}",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-sections",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-secnumdepth-on",
+          "from": "SkippedContent[contents=\\setcounter{secnumdepth}{5}]",
+          "frame": "unnumbered",
+          "example": "\\setcounter{secnumdepth}{5}",
+          "disposition": "maps",
+          "to": "config[number-sections=true]",
+          "note": "Pandoc's LaTeX template writes this line for a document that numbers its sections. It is read, and nothing is said. An author's own `\\setcounter{secnumdepth}{…}` of another depth is a setting of the preamble, counted.",
+          "selectors": {
+            "from": {
+              "name": "SkippedContent",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "contents",
+                  "op": "=",
+                  "value": "\\setcounter{secnumdepth}{5}",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-sections",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "latex-file-missing",
           "from": "CouldNotLoadIncludeFile",
           "frame": "plain",
@@ -20975,6 +21546,238 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "MacroAlreadyDefined",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-maketitle",
+          "from": "SkippedContent[command=\\maketitle]",
+          "frame": "plain",
+          "example": "\\title{A Probe}\n\\maketitle",
+          "disposition": "maps",
+          "to": "title",
+          "note": "Typesetting whose meaning Enscribe carries (ruled 2026-12-13). The page prints the document's title, authors and date at its head, from `<meta>`; nothing is said.",
+          "selectors": {
+            "from": {
+              "name": "SkippedContent",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "command",
+                  "op": "=",
+                  "value": "\\maketitle",
+                },
+              ],
+            },
+            "to": {
+              "name": "title",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-tableofcontents",
+          "from": "SkippedContent[command=\\tableofcontents]",
+          "frame": "plain",
+          "example": "\\tableofcontents",
+          "disposition": "maps",
+          "to": "config[toc=true]",
+          "note": "The author asked for a table of contents; the document's `<config>` sets `toc`, as Quarto's `toc: true` does on import, and the page shows one. Nothing is said.",
+          "selectors": {
+            "from": {
+              "name": "SkippedContent",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "command",
+                  "op": "=",
+                  "value": "\\tableofcontents",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "toc",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-pandocbounded",
+          "from": "MacroAlreadyDefined[command=\\pandocbounded]",
+          "frame": "plain",
+          "example": "\\makeatletter\n\\newsavebox\\pandoc@box\n\\newcommand*\\pandocbounded[1]{\\sbox\\pandoc@box{#1}\\Gscale@div\\@tempa{\\textheight}{\\dimexpr\\ht\\pandoc@box+\\dp\\pandoc@box\\relax}\\Gscale@div\\@tempb{\\linewidth}{\\wd\\pandoc@box}\\ifdim\\@tempb\\p@<\\@tempa\\p@\\let\\@tempa\\@tempb\\fi\\ifdim\\@tempa\\p@<\\p@\\scalebox{\\@tempa}{\\usebox\\pandoc@box}\\else\\usebox{\\pandoc@box}\\fi}\n\\makeatother\n\n\\pandocbounded{\\includegraphics[keepaspectratio]{probe.png}}",
+          "disposition": "maps",
+          "to": "fig",
+          "macro": "\\newcommand{\\pandocbounded}[1]{#1}",
+          "note": "A command of Pandoc's template (\"The macro file\", its one exception; ruled 2026-12-13, #661): Pandoc's LaTeX writer defines `\\pandocbounded` in every complete document's preamble and wraps a picture with no size in it, and Pandoc's reader, measured with Pandoc 3.10, loses the picture by expanding that definition, though it reads the command itself where no definition is given (Pandoc's test 11140). The line reads it as its argument, so the picture is read; the entry for the document's definition is taken, and nothing is said: it bounded a picture to the page, which Enscribe does not keep. The upstream report is on the list of #654. When Pandoc's reader reads the command in a complete document, the line and this row are deleted.",
+          "selectors": {
+            "from": {
+              "name": "MacroAlreadyDefined",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "command",
+                  "op": "=",
+                  "value": "\\pandocbounded",
+                },
+              ],
+            },
+            "to": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-printbibliography",
+          "from": "Span[id=enscribe:printbibliography]",
+          "frame": "plain",
+          "example": "\\printbibliography\n\n\\appendix\n\n\\section{Notation}\nText.",
+          "disposition": "maps",
+          "to": "bibliography",
+          "macro": "\\newcommand{\\printbibliography}[1][]{{}\\hypertarget{enscribe:printbibliography}{#1}}",
+          "note": "The mark `\\printbibliography` leaves, by the macro file's line beside this row; it carries the command's options as text. The rules of \"The list of references\" apply unchanged: a paragraph that holds only marks is the list's place, as a `refs` block is.",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:printbibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-printbibliography-options",
+          "from": "Span[id=enscribe:printbibliography]",
+          "variant": "with options (`[title=…]`, `[heading=none]`)",
+          "frame": "plain",
+          "example": "\\printbibliography[title={Works cited}]\n\n\\appendix\n\n\\section{Notation}\nText.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The options given to the list of references are not read.",
+          "limit": "language",
+          "note": "The line names the options as the mark carries them. Options are not parsed.",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:printbibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-printbibliography-moved",
+          "from": "Span[id=enscribe:printbibliography]",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or beside words in its paragraph",
+          "frame": "plain",
+          "example": "\\printbibliography\n\n\\section{After}\nText.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where it stands in the file (#521).",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:printbibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-bibliography",
+          "from": "Span[id=enscribe:bibliography]",
+          "frame": "plain",
+          "example": "\\bibliography{probe}\n\n\\appendix\n\n\\section{Notation}\nText.",
+          "disposition": "maps",
+          "to": "bibliography",
+          "macro": "\\renewcommand{\\bibliography}[1]{{}\\label{enscribe:bibliography}\\addbibresource{#1}}",
+          "note": "The mark `\\bibliography{…}` leaves, by the macro file's line beside this row; the line then hands its argument to `\\addbibresource`, which Pandoc reads into the document's libraries as it reads `\\bibliography`'s (measured: `{a,b.bib}` gives `a.bib` and `b.bib`). The rules of \"The list of references\" apply unchanged.",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:bibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-bibliography-moved",
+          "from": "Span[id=enscribe:bibliography]",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or beside words in its paragraph",
+          "frame": "plain",
+          "example": "\\bibliography{probe}\n\n\\section{After}\nText.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where it stands in the file (#521).",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:bibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },

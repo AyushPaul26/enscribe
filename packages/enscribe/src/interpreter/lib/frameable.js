@@ -217,6 +217,13 @@ export function extractFrameableChildren(state, node) {
     titleHast = [{ type: 'text', value: node.kwargs.title }];
   }
 
+  // #668: the gate's flag for a <caption> written inside an opaque body stands where the caption shows,
+  // after a caption given as caption= (normalize-to-canonical.js flagCaptionInside).
+  if (node._captionFlag) {
+    const flag = convertChildren(state, node, [node._captionFlag]);
+    captionHast = captionHast?.length ? [...captionHast, { type: 'text', value: ' ' }, ...flag] : flag;
+  }
+
   return { captionHast, titleHast, bodyContent };
 }
 
