@@ -1194,7 +1194,7 @@ import:
     note: The line names the options as the mark carries them. Options are not parsed.
   - id: latex-printbibliography-moved
     from: Span[id=enscribe:printbibliography]
-    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph
+    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or standing in no paragraph (a heading's title)
     frame: plain
     example: |-
       \printbibliography
@@ -1221,7 +1221,7 @@ import:
     note: "The mark `\\bibliography{…}` leaves, by the macro file's line beside this row; the line then hands its argument to `\\addbibresource`, which Pandoc reads into the document's libraries as it reads `\\bibliography`'s (measured: `{a,b.bib}` gives `a.bib` and `b.bib`). The rules of \"The list of references\" apply unchanged."
   - id: latex-bibliography-moved
     from: Span[id=enscribe:bibliography]
-    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph
+    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or standing in no paragraph (a heading's title)
     frame: plain
     example: |-
       \bibliography{probe}

@@ -1,0 +1,207 @@
+{
+ "pandoc": "3.10",
+ "from": "latex-auto_identifiers",
+ "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
+ "source-sha256": "9436e1bd0a413537993f335f356c9b60251d6153e9f21fb92ef69b72f1b660be",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1,
+   2
+  ],
+  "meta": {
+   "bibliography": {
+    "t": "MetaList",
+    "c": [
+     {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "refs.bib"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Main"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "kettle"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "boils"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "kettle2025",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 0,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "RawInline",
+         "c": [
+          "latex",
+          "\\cite{kettle2025}"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "works"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "are"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "listed"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Span",
+      "c": [
+       [
+        "enscribe:printbibliography",
+        [],
+        []
+       ],
+       []
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "here"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "in"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "middle"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "of"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "sentence."
+     }
+    ]
+   }
+  ],
+  "log": [
+   {
+    "type": "CouldNotLoadIncludeFile",
+    "verbosity": "INFO",
+    "path": "biblatex.sty",
+    "source": "mid-sentence.tex",
+    "line": 2,
+    "column": 22,
+    "pretty": "Could not load include file biblatex.sty at mid-sentence.tex line 2 column 22"
+   }
+  ]
+ }
+}

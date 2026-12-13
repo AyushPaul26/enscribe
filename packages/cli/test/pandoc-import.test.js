@@ -1065,6 +1065,41 @@ export function run_tests() {
     console.log('PASS: pandoc-import — LaTeX, item 9: the template\'s section-numbering line read; an author\'s own counted');
   }
 
+  // ── Reply 32-13: a mark ends its paragraph. Files of my own, read by Pandoc 3.10 (their stored trees): a list
+  //    written on the line after a paragraph keeps its place, before `\appendix` or at the end, and nothing is
+  //    said; with options, only the options; in the middle of a sentence, the sentence is two paragraphs round it.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'latex', 'list-place');
+    const read = (name) => {
+      const said = [];
+      const stored = JSON.parse(readFileSync(join(dir, `${name}.tex.pandoc.json`), 'utf8'));
+      const tree = convertPandoc(stored.tree, { table: 'latex', source: { name: `${name}.tex`, text: readFileSync(join(dir, `${name}.tex`), 'utf8') },
+        onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+      const emd = writeImported(structuredClone(tree), new VFile({ path: join(dir, `${name}.emd`) }), null).replace(/^<config [^\n]*\n\n/, '').replace(/\n<data>[\s\S]*$/, '');
+      const own = INTERCHANGE.latex.import.filter((r) => ['latex-package', 'latex-skipped-preamble'].includes(r.id)).map((r) => r.message.replace(/\.$/, ''));
+      return { emd, said: said.filter((m) => !own.some((o) => m.startsWith(o))) };
+    };
+    const msg = (id) => INTERCHANGE.latex.import.find((r) => r.id === id).message.replace(/\.$/, '');
+    const before = 'The kettle boils <cite @kettle2025>. This is the last sentence.\n\n<bibliography />\n\n<book-part type=appendix | Extra>\n\nMore words.\n';
+    for (const name of ['blank-lines', 'next-line', 'next-line-bibliography']) {
+      const got = read(name);
+      assert.ok(got.emd.endsWith(before), `${name}: the list stands where it was written, before the appendix:\n${got.emd}`);
+      assert.deepEqual(got.said, [], `${name}: and nothing is said: ${JSON.stringify(got.said)}`);
+    }
+    const atEnd = read('at-end');
+    assert.ok(atEnd.emd.endsWith('This is the last sentence.\n\n<bibliography />\n'), `at the end, written on the line after the paragraph: the list there:\n${atEnd.emd}`);
+    assert.deepEqual(atEnd.said, [], `and no line says it was moved: ${JSON.stringify(atEnd.said)}`);
+    const options = read('options');
+    assert.ok(options.emd.endsWith(before), `with options, the list stands where it was written:\n${options.emd}`);
+    assert.deepEqual(options.said, [`${msg('latex-printbibliography-options')}: \`title=Works cited\`.`], `and only the options are said: ${JSON.stringify(options.said)}`);
+    // In the middle of a sentence: the mark ends the paragraph; the words after it are another; the list's place has
+    // a paragraph after it, so the page places the list after the last section, and the run says so.
+    const middle = read('mid-sentence');
+    assert.ok(/The works are listed\n\n<bibliography \/>\n\nhere in the middle of a sentence\.\n$/.test(middle.emd), `the sentence is two paragraphs round the list's place:\n${middle.emd}`);
+    assert.deepEqual(middle.said, [`${msg('latex-printbibliography-moved')}.`], `and the run says where the list is placed: ${JSON.stringify(middle.said)}`);
+    console.log('PASS: pandoc-import — LaTeX, reply 32-13: a mark ends its paragraph; a list on the line after a paragraph keeps its place, and nothing is said');
+  }
+
   // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each
   //    first-level heading after it is an appendix, renamed by its own prefix (`labels: target`). The mark
   //    on a line of its own is a paragraph of its own, which is not made; at a paragraph's end it leaves
