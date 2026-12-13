@@ -16110,7 +16110,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "```{=latex}\n\\begin{align}\nq &= r\n\\end{align}\n```",
           "disposition": "maps",
           "to": "display-math[environment]",
-          "note": "The environment is the display's leading word (`equation`, Enscribe's default, is not written).",
+          "note": "The environment is the display's leading word (`equation`, Enscribe's default, is not written). Decided together with `raw-block-appendix-latex`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16137,12 +16137,47 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "raw-block-appendix-latex",
+          "from": "RawBlock[format=latex]",
+          "variant": "holding only `\\appendix`, in the flow of the document",
+          "example": "```{=latex}\n\\appendix\n```\n\n# Notation\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "book-part[type=appendix]",
+          "note": "The command written in a `{=latex}` block. It stands nowhere; each first-level heading after it is an appendix (`header-appendix`). Inside a block quote, a list or a note, it is raw content (`raw-block`). Decided together with `raw-block-math-latex`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "to": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "raw-block-math-tex",
           "from": "RawBlock[format=tex]",
           "variant": "holding one LaTeX math environment",
           "example": "```{=tex}\n\\begin{gather}\nq = r\n\\end{gather}\n```",
           "disposition": "maps",
           "to": "display-math[environment]",
+          "note": "Decided together with `raw-block-appendix-tex`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16163,6 +16198,40 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "environment",
                   "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "raw-block-appendix-tex",
+          "from": "RawBlock[format=tex]",
+          "variant": "holding only `\\appendix`, in the flow of the document",
+          "example": "\\appendix\n\n# Notation\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "book-part[type=appendix]",
+          "note": "The command written on a line of its own, or in a `{=tex}` block. It stands nowhere; each first-level heading after it is an appendix (`header-appendix`). Inside a block quote, a list or a note, it is raw content (`raw-block`). Decided together with `raw-block-math-tex`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "tex",
+                },
+              ],
+            },
+            "to": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
                 },
               ],
             },
@@ -16585,7 +16654,7 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "degrades",
           "to": "p",
           "message": "A heading inside a block quote, a list, a note or an abstract is imported as a paragraph; an imported document has sections only in the flow of the document.",
-          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635).",
+          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -16598,6 +16667,40 @@ export const INTERCHANGE = deepFreeze({
               "name": "p",
               "classes": [],
               "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-appendix",
+          "from": "Header[level=1]",
+          "variant": "after `\\appendix`, in the flow of the document",
+          "example": "\\appendix\n\n# Notation\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "book-part[type=appendix]",
+          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "to": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
             },
           },
         },
@@ -24507,7 +24610,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "```{=latex}\n\\begin{align}\nq &= r\n\\end{align}\n```",
           "disposition": "maps",
           "to": "display-math[environment]",
-          "note": "The environment is the display's leading word (`equation`, Enscribe's default, is not written).",
+          "note": "The environment is the display's leading word (`equation`, Enscribe's default, is not written). Decided together with `raw-block-appendix-latex`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -24535,12 +24638,48 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "raw-block-appendix-latex",
+          "from": "RawBlock[format=latex]",
+          "variant": "holding only `\\appendix`, in the flow of the document",
+          "example": "```{=latex}\n\\appendix\n```\n\n# Notation\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "book-part[type=appendix]",
+          "note": "The command written in a `{=latex}` block. It stands nowhere; each first-level heading after it is an appendix (`header-appendix`). Inside a block quote, a list or a note, it is raw content (`raw-block`). Decided together with `raw-block-math-latex`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "to": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "raw-block-math-tex",
           "from": "RawBlock[format=tex]",
           "variant": "holding one LaTeX math environment",
           "example": "```{=tex}\n\\begin{gather}\nq = r\n\\end{gather}\n```",
           "disposition": "maps",
           "to": "display-math[environment]",
+          "note": "Decided together with `raw-block-appendix-tex`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -24561,6 +24700,41 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "environment",
                   "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "raw-block-appendix-tex",
+          "from": "RawBlock[format=tex]",
+          "variant": "holding only `\\appendix`, in the flow of the document",
+          "example": "\\appendix\n\n# Notation\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "book-part[type=appendix]",
+          "note": "The command written on a line of its own, or in a `{=tex}` block. It stands nowhere; each first-level heading after it is an appendix (`header-appendix`). Inside a block quote, a list or a note, it is raw content (`raw-block`). Decided together with `raw-block-math-tex`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "tex",
+                },
+              ],
+            },
+            "to": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
                 },
               ],
             },
@@ -24999,7 +25173,7 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "degrades",
           "to": "p",
           "message": "A heading inside a block quote, a list, a note or an abstract is imported as a paragraph; an imported document has sections only in the flow of the document.",
-          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635).",
+          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -25012,6 +25186,41 @@ export const INTERCHANGE = deepFreeze({
               "name": "p",
               "classes": [],
               "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix",
+          "from": "Header[level=1]",
+          "variant": "after `\\appendix`, in the flow of the document",
+          "example": "\\appendix\n\n# Notation\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "book-part[type=appendix]",
+          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "to": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
             },
           },
           "inherited": "pandoc",

@@ -21,8 +21,8 @@ import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 
 import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY, idPrefixOf } from '@enscribejs/ehtml';
-import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow, meetsSelector } from '@enscribejs/ehtml/interchange';
-import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow, meetsSelector, namedRows } from '@enscribejs/ehtml/interchange';
+import { NAV_ITEM_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { inlineToCanonicalSource } from './serialize-canonical.js';
@@ -576,12 +576,15 @@ export function loadPandocRows(rows, cases, name = "the table of Pandoc's tree")
 
 // ─── The cases: what a node holds or where it sits, by row id ───────────────
 //
-// One case for each row with a `variant`; each names its row. `at` is where the node stands:
-// `{ container, wrappers, paragraph, siblings }` — the nearest block quote, list item, definition, note,
-// figure caption or table cell holding it (null in the flow of the document), how many inline wrappers
-// hold it, the inlines of the paragraph it stands in (none in a table's cell, where nothing stands
-// alone: "What a table's cells take", notes/specs/interchange.md), and, for an inline, the list of
-// inlines it stands in, beside it (a label written after it).
+// One case for each row with a `variant`, named by its row's id; or one decider for rows decided
+// together, named by their ids with a space between them, which answers the id of the one that holds, or
+// null ("Cases decided together", notes/specs/interchange.md). `at` is where the node stands:
+// `{ container, wrappers, paragraph, siblings, afterAppendix }` — the nearest block quote, list item,
+// definition, note, figure caption or table cell holding it (null in the flow of the document), how many
+// inline wrappers hold it, the inlines of the paragraph it stands in (none in a table's cell, where
+// nothing stands alone: "What a table's cells take"), for an inline, the list of inlines it stands in,
+// beside it (a label written after it), and whether the walk of the blocks has passed `\appendix`
+// (mapBlocks).
 
 /** A LaTeX math environment the vocabulary's `display-math` names (a starred one too), and its body. */
 const MATH_ENVIRONMENTS = new Set((VOCABULARY['display-math'].enscribe_attributes.positional ?? [])
@@ -608,6 +611,17 @@ function displayEnvironment(n) {
   const base = starredMathEnvironment(env.word);
   return base ? { word: base, body: env.body } : null;
 }
+/**
+ * LaTeX's `\appendix`, as Pandoc's Markdown reader hands it over: a raw TeX block holding only the
+ * command (format `tex` for a line of its own or a `{=tex}` block, `latex` for a `{=latex}` block),
+ * standing in the flow of the document. Inside a block quote, a list or a note it is not the command
+ * (notes/specs/interchange.md, "The table of Pandoc's tree").
+ */
+const appendixCommand = (n, at) => n.t === 'RawBlock' && (n.c[0] === 'tex' || n.c[0] === 'latex') && /^\s*\\appendix\s*$/.test(n.c[1]) && at.container === null;
+/** The test of raw-block-math-tex and raw-block-math-latex, each decided together with its format's appendix row: a raw block of one LaTeX math environment. */
+const rawMathEnvironment = (n) => mathEnvironment(n.c[0], n.c[1]) !== null;
+/** header-nested's test, decided together with header-appendix: a heading inside a block quote, a list item, a definition, a note or an abstract. */
+const nestedHeading = (n, at) => at.container !== null;
 /** Raw HTML holding only one comment. */
 const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[\s\S])*-->\s*$/.test(value);
 const attrOf = (node) => (node.t === 'Header' ? node.c[1] : node.c[0]);
@@ -685,6 +699,7 @@ const keyAsLookedUp = (key) => key.charAt(0).toLowerCase() + key.slice(1);
  * which stand nowhere and are no node's words, and the label each node reads, which is its id.
  */
 let _takenIn = new WeakMap(); // a list of inlines → the indices of its words taken in
+let _afterAppendix = false; // per run: whether the walk of the blocks has passed `\appendix` (mapBlocks)
 let _labelOf = new WeakMap();
 /** Take in the word at `i` of `list`: by its place, not its object, since a tree may share one node in two places. */
 function takeIn(list, i) {
@@ -733,13 +748,17 @@ const CASES = {
   // reads it as ordinary inline code, so the case reads its text (interchange.md, "The Quarto table").
   'code-expression': (n) => /^(?:r[ #]|\{[A-Za-z]+\} )/.test(n.c[1]),
   'raw-block-comment': (n) => onlyComment(n.c[0], n.c[1]),
-  'raw-block-math-latex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
-  'raw-block-math-tex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
+  // A raw TeX block holds one equation environment or only `\appendix`, never both: in each of Pandoc's two
+  // formats of raw TeX, the two rows are decided together.
+  'raw-block-math-latex raw-block-appendix-latex': (n, at) => (appendixCommand(n, at) ? 'raw-block-appendix-latex' : rawMathEnvironment(n) ? 'raw-block-math-latex' : null),
+  'raw-block-math-tex raw-block-appendix-tex': (n, at) => (appendixCommand(n, at) ? 'raw-block-appendix-tex' : rawMathEnvironment(n) ? 'raw-block-math-tex' : null),
   'bullet-list-loose': (n) => looseItems(n.c),
   'ordered-list-style': (n) => ['LowerAlpha', 'UpperAlpha', 'LowerRoman', 'UpperRoman'].includes(n.c[0][1].t),
   'ordered-list-loose': (n) => looseItems(n.c[1]),
   'definition-list-loose': (n) => n.c.some(([, defs]) => looseItems(defs)),
-  'header-nested': (n, at) => at.container !== null,
+  // A heading inside a quotation is a paragraph, after `\appendix` too: an appendix is made only from a
+  // heading in the flow of the document. (header-appendix's own `from` names the first level.)
+  'header-nested header-appendix': (n, at) => (nestedHeading(n, at) ? 'header-nested' : at.afterAppendix === true ? 'header-appendix' : null),
   'header-attributes': (n) => classesOf(n).some((c) => c !== 'unnumbered' && c !== 'unlisted') || kvs(n).length > 0,
   'code-language': (n) => Boolean(attrOf(n)[0]) || classesOf(n).length > 0,
   'code-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
@@ -800,16 +819,18 @@ const CASES = {
 export function loadPandocTables(interchange, cases) {
   const names = Object.keys(interchange).filter((n) => n === 'pandoc' || interchange[n].extends === 'pandoc');
   const cased = (rows) => new Set(rows.filter((r) => r.variant !== undefined).map((r) => r.id));
-  for (const id of Object.keys(cases)) {
-    if (!names.some((n) => cased(interchange[n].import ?? []).has(id))) {
-      throw new Error(`the importer has a case named ${id}, and no table that reads Pandoc's tree has a row with a case of that id`);
+  // A case names one row; a decider several (their ids, a space between them): a table is given every
+  // case and decider that names a row of its own, and the loader holds a decider to all of its rows.
+  for (const key of Object.keys(cases)) {
+    if (!names.some((n) => namedRows(key).some((id) => cased(interchange[n].import ?? []).has(id)))) {
+      throw new Error(`the importer has a case named ${key}, and no table that reads Pandoc's tree has a row with a case of that id`);
     }
   }
   return Object.fromEntries(names.map((n) => {
     const rows = interchange[n].import ?? [];
     const own = cased(rows);
     const label = n === 'pandoc' ? "the table of Pandoc's tree" : `the ${interchange[n].name} table`;
-    return [n, loadPandocRows(rows, Object.fromEntries(Object.entries(cases).filter(([id]) => own.has(id))), label)];
+    return [n, loadPandocRows(rows, Object.fromEntries(Object.entries(cases).filter(([key]) => namedRows(key).some((id) => own.has(id)))), label)];
   }));
 }
 
@@ -817,8 +838,8 @@ export function loadPandocTables(interchange, cases) {
 const PANDOC_TABLES = loadPandocTables(INTERCHANGE, CASES);
 /** The table of Pandoc's tree, loaded. */
 export const PANDOC_ROWS = PANDOC_TABLES.pandoc;
-/** The cases of the rows given: those of their rows with a `variant`. */
-export const casesFor = (rows) => Object.fromEntries(Object.entries(CASES).filter(([id]) => rows.some((r) => r.id === id && r.variant !== undefined)));
+/** The cases of the rows given: those of their rows with a `variant`, and each decider that names one of them. */
+export const casesFor = (rows) => Object.fromEntries(Object.entries(CASES).filter(([key]) => namedRows(key).some((id) => rows.some((r) => r.id === id && r.variant !== undefined))));
 /** The cases of the table of Pandoc's tree's rows. */
 export const PANDOC_CASES = casesFor(INTERCHANGE.pandoc.import);
 /** Every case the importer has, for every table it loads. */
@@ -1057,6 +1078,16 @@ const TAKES_IN = {
 // Each entry names a row of a table the importer loads, as each case does.
 for (const id of Object.keys(TAKES_IN)) {
   if (!Object.values(INTERCHANGE).some((t) => (t.import ?? []).some((r) => r.id === id))) throw new Error(`the importer takes in for a row named ${id}, and no table has it`);
+}
+
+/**
+ * The rows whose node stands nowhere: what the row decides is built by the nodes after it. `\appendix`
+ * makes the first-level headings after it appendices (header-appendix builds each); the command itself
+ * is written nowhere ("The table of Pandoc's tree", notes/specs/interchange.md).
+ */
+const STANDS_NOWHERE = new Set(['raw-block-appendix-tex', 'raw-block-appendix-latex']);
+for (const id of STANDS_NOWHERE) {
+  if (!Object.values(INTERCHANGE).some((t) => (t.import ?? []).some((r) => r.id === id))) throw new Error(`the importer writes nowhere a row named ${id}, and no table has it`);
 }
 
 /** The rows a node takes: its kind's, or, for a kind with no row of its own, its family's; what they take in is taken in. */
@@ -1341,8 +1372,11 @@ function replaceInlines(x, inlines) {
   }
 }
 
-/** The section-like elements: built from a heading's title, its inlines held as the parser's short form holds them. */
-for (const name of SECTION_TAGNAMES) {
+/**
+ * The elements a heading becomes, built from its title, its inlines held as the parser's short form holds
+ * them: the three sections, and a part (an appendix, after `\appendix`).
+ */
+for (const name of NAV_ITEM_TAGNAMES) {
   BUILDERS[name] = (n, at, taken, attrs) => ({
     ...makeTag(name, mapInlines(inlinesOf(n), { ...FLOW, container: at.container }), placed(name, attrs)),
     paragraphUnwrapped: true,
@@ -1415,9 +1449,23 @@ function tieMark(n, taken, family) {
   return lostMark(n.t, message, family === BLOCKS);
 }
 
+/**
+ * A node whose decider answers none of its rows ("Cases decided together", interchange.md) takes none of
+ * them: its other rows map it, and a loss mark before it and a line in the run name the decider, its
+ * answer and its rows. A decider's wrong answer is the importer's error, never the document's.
+ */
+function undecidedMark(n, taken, family) {
+  const { name, answer, rows } = taken.undecided;
+  const message = `The importer's decider ${name} answered ${JSON.stringify(answer)} for a ${n.t}, which is none of its rows (${rows.map((r) => r.id).join(', ')}); the ${n.t} is imported by its other rows.`;
+  say(`undecided:${name}`, message);
+  return lostMark(n.t, message, family === BLOCKS);
+}
+
 function buildByRows(n, at, taken, family) {
   if (taken.tie) return [tieMark(n, taken, family), ...[buildByRows(n, at, { deciding: taken.deciding, also: [], adding: taken.adding }, family)].flat().filter(Boolean)];
+  if (taken.undecided) return [undecidedMark(n, taken, family), ...[buildByRows(n, at, { ...taken, undecided: undefined }, family)].flat().filter(Boolean)];
   for (const row of [...decidingRows(taken), ...taken.adding]) reportRow(row, n);
+  if (decidingRows(taken).some((r) => STANDS_NOWHERE.has(r.id))) return null;
   const row = taken.deciding;
   if (row.disposition === 'none') {
     // A node a `none` row takes leaves a marker; a line break, which holds nothing, its space; an
@@ -1452,12 +1500,19 @@ function mapInlines(inlines, at = FLOW) {
   return merged(out);
 }
 
-/** Pandoc blocks to Enscribe blocks. */
+/**
+ * Pandoc blocks to Enscribe blocks: the one walk of the document's blocks, in its order. Where a node
+ * stands is its `at`; the walk adds `afterAppendix` to it once it has walked `\appendix` (a switch in
+ * the order of the document, as in LaTeX: a command inside a fenced block counts for every block after
+ * it), and the cases read it there.
+ */
 function mapBlocks(blocks, at = FLOW) {
   const out = [];
   for (const b of blocks ?? []) {
-    const r = byRows(b, at, BLOCKS);
+    const here = _afterAppendix && at.afterAppendix !== true ? { ...at, afterAppendix: true } : at;
+    const r = byRows(b, here, BLOCKS);
     if (r) out.push(...(Array.isArray(r) ? r : [r]));
+    if (appendixCommand(b, here)) _afterAppendix = true;
   }
   return out;
 }
@@ -1574,6 +1629,7 @@ export function convertPandoc(ast, opts = {}) {
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   _labels = INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null;
   _takenIn = new WeakMap();
+  _afterAppendix = false;
   _labelOf = new WeakMap();
   try {
     const { head, tail } = mapMeta(ast.meta);
