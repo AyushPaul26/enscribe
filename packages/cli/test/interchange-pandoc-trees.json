@@ -1376,6 +1376,62 @@
    ]
   }
  },
+ "row meta-reference-section-title-blocks": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "cd00e2a3f6fd941c76cc1475b81425597e74eedaa91d1fa817a1ffc8745fdf04",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "reference-section-title": {
+     "t": "MetaBlocks",
+     "c": [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Works"
+        }
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Cited"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "row meta-bibliography": {
   "pandoc": "3.10",
   "from": "markdown",
@@ -7390,6 +7446,67 @@
       [
        "refs",
        [],
+       []
+      ],
+      []
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row div-refs-attributes": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "b2a783e7c41042743dcae7c4df2ba681a982b59a0e942bda4effeaa179a2bad8",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "refs",
+       [
+        "small"
+       ],
        []
       ],
       []

@@ -221,6 +221,7 @@ const WORD_RULE_LIST = {
   'pandoc import div-refs': { to: 'W1' },
   'pandoc import div-refs-moved': { to: 'W1' },
   'pandoc import div-refs-own-heading': { to: 'W1' },
+  'pandoc import div-refs-attributes': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
 };
 /** The reasons of the list that say a construct's words are written somewhere other than its target. */

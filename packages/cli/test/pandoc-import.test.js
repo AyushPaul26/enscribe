@@ -853,6 +853,45 @@ export function run_tests() {
       const markup = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'works-cited', [{ t: 'Emph', c: [S('Works')] }, SP, S('cited')], ['unnumbered']), REFS()]);
       assert.equal(markup.heading, 'Works cited', 'a heading with markup keeps its words');
       assert.ok(markup.reports.length === 1 && /markup/.test(markup.reports[0]), `and the run says its markup is not kept: ${JSON.stringify(markup.reports)}`);
+
+      // After the review of part 5a. A title that is more than words (a note, raw content) is not taken in:
+      // the heading stays a section, reported by div-refs-own-heading.
+      for (const [label, inlines] of [['a note', [S('References'), { t: 'Note', c: [P('Compiled by hand.')] }]],
+        ['raw TeX', [S('References'), SP, { t: 'RawInline', c: ['tex', '\\label{sec:refs}'] }]]]) {
+        const got = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', inlines, ['unnumbered']), REFS()]);
+        assert.deepEqual([got.taken, got.sections, got.heading], [['div-refs + div-refs-own-heading'], ['introduction', 'references'], undefined],
+          `a heading holding ${label} is not taken in: ${JSON.stringify([got.taken, got.sections, got.heading])}`);
+      }
+      // A refs block inside a fenced block is not the document's own block: not taken in; both rows report.
+      const wrapped = run([H(1, 'introduction', 'Introduction'), CITE, { t: 'Div', c: [['', ['content-visible'], []], [H(1, 'references', 'References', ['unnumbered']), REFS()]] }, H(1, 'afterword', 'Afterword'), P('A closing note.')]);
+      assert.deepEqual(wrapped.taken, ['div-refs + div-refs-moved + div-refs-own-heading', 'div'], `a refs block in a fenced block: both rows: ${JSON.stringify(wrapped.taken)}`);
+      assert.deepEqual(wrapped.sections, ['introduction', 'references', 'afterword'], 'and its heading stays a section');
+      // Inside a quotation: both rows.
+      const quotedRefs = run([H(1, 'introduction', 'Introduction'), CITE, { t: 'BlockQuote', c: [REFS()] }]);
+      assert.deepEqual(quotedRefs.taken, ['div-refs + div-refs-moved + div-refs-own-heading'], `a refs block in a quotation: both rows: ${JSON.stringify(quotedRefs.taken)}`);
+      // After \appendix, anything after the block moves: div-refs-moved.
+      const late = run([H(1, 'introduction', 'Introduction'), CITE, APPENDIX, H(1, 'a', 'A'), REFS(), H(2, 'a-1', 'A.1'), P('Text.')]);
+      assert.ok(late.taken[0].includes('div-refs-moved'), `a refs block after \\appendix, with a section after it: moved: ${JSON.stringify(late.taken)}`);
+      // The refs block's classes and attributes: div-refs-attributes.
+      const classed = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), { t: 'Div', c: [['refs', ['small'], [['style', 'font-size: small']]], []] }]);
+      assert.ok(classed.taken[0].includes('div-refs-attributes') && classed.reports.includes(message('div-refs-attributes')), `a refs block's classes are reported: ${JSON.stringify([classed.taken, classed.reports])}`);
+      // The field given as two paragraphs: meta-reference-section-title-blocks.
+      const fieldBlocks = run([H(1, 'introduction', 'Introduction'), CITE], { meta: { ...BIB, 'reference-section-title': { t: 'MetaBlocks', c: [P('Works'), P('Cited')] } } });
+      assert.ok(fieldBlocks.reports.includes(message('meta-reference-section-title-blocks')), `the field as paragraphs is reported: ${JSON.stringify(fieldBlocks.reports)}`);
+      // A last heading in a document that names a bibliography but cites nothing stays a section; `nocite` cites.
+      const uncited = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])]);
+      assert.deepEqual([uncited.lists.length, uncited.sections], [0, ['introduction', 'references']], 'with nothing cited, a last heading stays a section');
+      const nocite = run([H(1, 'introduction', 'Introduction'), P('No citations.'), H(1, 'references', 'References', ['unnumbered'])],
+        { meta: { ...BIB, nocite: { t: 'MetaInlines', c: [{ t: 'Cite', c: [[{ citationId: '*', citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 }], [S('@*')]] }] } } });
+      assert.deepEqual([nocite.lists.map((n) => n.id), nocite.sections], [['references'], ['introduction']], 'with `nocite`, the last heading heads the list');
+      // A second refs block: its heading stays a section, and the run says the list is shown once.
+      const twice = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), H(1, 'more', 'More'), REFS()]);
+      assert.deepEqual(twice.sections, ['introduction', 'more'], `the second refs block's heading stays a section: ${JSON.stringify(twice.sections)}`);
+      assert.ok(twice.reports.some((m) => /second `refs` block/.test(m)), `and the run says the list is shown once: ${JSON.stringify(twice.reports)}`);
+      // A link or a reference to the list's id finds no target, and the run says so (the list carries no id).
+      const linked = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [S('See'), SP, { t: 'Link', c: [['', [], []], [S('the list')], ['#references', '']] }, S('.')] }, CITE,
+        H(1, 'references', 'References', ['unnumbered']), REFS()]);
+      assert.ok(linked.reports.some((m) => m.includes('#references') && /no target/.test(m)), `a link to the list's heading is said: ${JSON.stringify(linked.reports)}`);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
