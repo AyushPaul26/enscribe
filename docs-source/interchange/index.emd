@@ -897,6 +897,9 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | `table` | written in HTML (no format word) that is no grid of rows | — | does not translate | A table written in HTML is not written: LaTeX takes no HTML. (a limit of LaTeX) | nothing (does not translate) |
 | `frame` |  | `Div.frame` | degrades | Pandoc's tree has no frame, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written. (a limit of LaTeX) | its words only (degrades) |
 | `frame[type]` |  | `Div.frame[type]` | degrades | A frame's type is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `svg` |  | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades) |
+| `svg` | not framed by the render (no caption, no title, no number) | `Image` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades) |
+| `fig` | whose picture is an SVG file | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (maps) |
 
 <sub-sub-section | Formal statements>
 

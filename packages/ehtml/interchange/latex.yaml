@@ -366,4 +366,45 @@ export:
     back: text
     round-trip: degrades
 
+  # ── An SVG picture: LaTeX's own \includesvg, which needs Inkscape where the file is compiled ──────
+  - id: svg
+    from: svg
+    example: |-
+      <svg #fig:circle viewBox="0 0 100 100" caption="A simple circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Figure
+    message: "An SVG picture is written as LaTeX's `\\includesvg`, which needs Inkscape where the .tex is compiled."
+    limit: format
+    back: fig
+    round-trip: degrades
+    note: "A figure whose picture is the drawing, an SVG file Pandoc writes beside the output. It comes back as a figure placing that file."
+  - id: svg-bare
+    from: svg
+    variant: "not framed by the render (no caption, no title, no number)"
+    example: |-
+      <svg -numbered viewBox="0 0 100 100" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Image
+    message: "An SVG picture is written as LaTeX's `\\includesvg`, which needs Inkscape where the .tex is compiled."
+    limit: format
+    back: fig
+    round-trip: degrades
+    note: "The drawing alone, an SVG file Pandoc writes beside the output. It comes back as an unnumbered figure placing that file."
+  - id: fig-svg
+    from: fig
+    variant: "whose picture is an SVG file"
+    example: |-
+      <fig src=drawing.svg | A drawing.>
+    disposition: degrades
+    to: Figure
+    message: "An SVG picture is written as LaTeX's `\\includesvg`, which needs Inkscape where the .tex is compiled."
+    limit: format
+    back: fig
+    round-trip: maps
+    note: "It comes back as a figure placing the same file."
+
 import: []

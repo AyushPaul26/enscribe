@@ -33,7 +33,7 @@ import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
 import { detectFormat, tableFor, runPandoc, convertPandoc, pandocSaid, writePandoc, requirePandocMinimum, PANDOC_WRITERS, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
-import { exportPandocTree, exportTableFor, documentWriterOptions, writtenFileNeeds, ExportRefusal, LIBRARY_MARK } from './pandoc-export.js';
+import { exportPandocTree, exportTableFor, documentWriterOptions, ExportRefusal, LIBRARY_MARK } from './pandoc-export.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -750,7 +750,6 @@ function doExport(opts, diag) {
         limits,
         onMessage: (said) => file.message(`pandoc-export: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-export:pandoc-warning'),
       });
-      for (const need of writtenFileNeeds(tree, writer.writer)) file.message(`pandoc-export: ${need}`, undefined, 'pandoc-export:needs');
       if (libraryPath) writeFileGuarded(libraryPath, library);
       for (const picture of media) {
         mkdirGuarded(dirname(join(outDir, picture.name)));

@@ -109,6 +109,8 @@ const CASES = {
   // A library the render's loader read in a format other than BibTeX.
   'library-converted': (n, at) => at.doc.librarySource(n)?.bibtex === false,
   'date-beside-publication-date': (n, at) => at.doc.publicationDate,
+  // A figure whose picture is an SVG file: a path to one, or one the document holds.
+  'fig-svg': (n, at) => /\.svg$|^data:image\/svg\+xml/i.test(String((at.doc.rendered(n) ?? n).kwargs?.src ?? '')),
   // A narrative citation the render writes narrative: one work (citationForm).
   'cite-narrative': (n) => citationForm(n.kwargs?.style, citeItemsOf(n).items.length).form === 'narrative',
 };
@@ -914,22 +916,6 @@ function textOfHtml(html) {
  */
 export function documentWriterOptions(tree, { citations = [] } = {}) {
   return cites(tree) ? citations : [];
-}
-
-/**
- * What a written file needs where it is used, beyond the format's own tools (interchange.md, "What the
- * run says"): a LaTeX file that includes an SVG picture (LaTeX's own `\includesvg`) needs Inkscape where
- * it is compiled. Each is said once a run.
- */
-export function writtenFileNeeds(tree, writer) {
-  if (writer !== 'latex') return [];
-  let svg = false;
-  (function walk(x) {
-    if (svg || !x || typeof x !== 'object') return;
-    if (x.t === 'Image' && /\.svg$/i.test(x.c?.[2]?.[0] ?? '')) { svg = true; return; }
-    for (const v of Array.isArray(x) ? x : Object.values(x)) if (v && typeof v === 'object') walk(v);
-  })(tree.blocks);
-  return svg ? ['compiling the .tex needs Inkscape: it includes an SVG picture (\\includesvg)'] : [];
 }
 
 /** A picture's file name, from its bytes and its kind: the same picture is one file. */

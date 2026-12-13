@@ -181,6 +181,10 @@ const WORD_RULE_LIST = {
   'latex export bibliography': { to: 'W1' },
   'latex export bibliography-id': { to: 'W1' },
   'latex export glossary': { to: 'W2' },
+  // LaTeX's own rows for an SVG picture (#536, step 2b): as Pandoc's drawing and figure rows.
+  'latex export svg': { to: 'W5' },
+  'latex export svg-bare': { to: 'W5', back: 'W5' },
+  'latex export fig-svg': { to: 'W2' },
   'pandoc export cite-narrative-group': { to: 'W1', back: 'W1' },
   // Code a dataset holds: the construct's words are the dataset's.
   'pandoc export code-src': { to: 'W1', back: 'W1' },

@@ -725,16 +725,22 @@ function theSecondReviewsCases() {
     }
   });
 
-  check('14. a LaTeX file that includes an SVG picture says once that compiling it needs Inkscape (reply 28-7)', () => {
+  check('14. an SVG picture in LaTeX: a row of LaTeX\'s table says once that compiling the file needs Inkscape (reply 28-7, 28-8)', () => {
+    const inkscape = INTERCHANGE.latex.export.find((r) => r.id === 'svg' && !r.inherited)?.message;
+    assert.ok(inkscape && /Inkscape/.test(inkscape), `LaTeX's own row for a drawing says it: ${inkscape}`);
+    for (const id of ['svg-bare', 'fig-svg']) assert.equal(INTERCHANGE.latex.export.find((r) => r.id === id && !r.inherited)?.message, inkscape, `${id} says the same words`);
+    const body = ARTICLE('<svg viewBox="0 0 9 9" caption="One" |\n  <rect width="5" height="5" />\n>\n\n<svg -numbered viewBox="0 0 9 9" |\n  <circle cx="4" cy="4" r="3" />\n>\n\n<fig src=plot.svg | A plot.>');
+    const latex = inDir(body, { 'plot.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>' }, 'latex').reports;
+    assert.equal(latex.filter((r) => r === inkscape).length, 3, `each picture says it (the account prints it once, with its count): ${JSON.stringify(latex)}`);
+    assert.ok(!inDir(body, { 'plot.svg': '<svg/>' }, 'pandoc').reports.some((r) => /Inkscape/.test(r)), 'Pandoc\'s table, and so Quarto, says nothing of it');
     if (!hasPandoc()) return;
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-svg-'));
     try {
-      writeFileSync(join(dir, 'paper.emd'), ARTICLE('<svg viewBox="0 0 9 9" caption="One" |\n  <rect width="5" height="5" />\n>\n\n<svg viewBox="0 0 9 9" caption="Two" |\n  <circle cx="4" cy="4" r="3" />\n>'));
-      const latex = invoke(['export', join(dir, 'paper.emd'), '--to', 'latex', '-o', join(dir, 'paper.tex')]);
-      assert.equal(latex.code, 0, latex.err);
-      assert.equal(latex.lines.filter((l) => /needs Inkscape/.test(l)).length, 1, latex.err);
-      const quarto = invoke(['export', join(dir, 'paper.emd'), '--to', 'quarto', '-o', join(dir, 'paper.qmd')]);
-      assert.equal(quarto.lines.filter((l) => /Inkscape/.test(l)).length, 0, quarto.err);
+      writeFileSync(join(dir, 'paper.emd'), body);
+      writeFileSync(join(dir, 'plot.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+      const r = invoke(['export', join(dir, 'paper.emd'), '--to', 'latex', '-o', join(dir, 'paper.tex')]);
+      assert.equal(r.code, 0, r.err);
+      assert.equal(r.lines.filter((l) => /Inkscape/.test(l)).length, 1, r.err);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
