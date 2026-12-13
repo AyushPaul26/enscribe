@@ -191,14 +191,21 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
   if (src.choices !== undefined) {
     if (!isObject(src.choices)) err(1, '"choices" must be a map');
     else for (const [key, c] of Object.entries(src.choices)) {
-      if (!isObject(c) || Object.keys(c).some((k) => k !== 'default' && k !== 'options') || typeof c.default !== 'string' || !isObject(c.options)) {
-        err(1, `the choice "${key}" must have a "default" and "options", and nothing else`);
+      // A choice that follows a setting of the document also names the setting, says a value no option
+      // is for, and names the option written then; each of its options lists the values it is for.
+      const follows = isObject(c) && c.follows !== undefined;
+      const fields = follows ? ['default', 'options', 'follows', 'message', 'unmatched'] : ['default', 'options'];
+      if (!isObject(c) || Object.keys(c).some((k) => !fields.includes(k)) || typeof c.default !== 'string' || !isObject(c.options)
+        || (follows && ['follows', 'message', 'unmatched'].some((k) => c[k] !== undefined && typeof c[k] !== 'string'))) {
+        err(1, `the choice "${key}" must have a "default" and "options", and, where it follows a setting, "follows", "message" and "unmatched", and nothing else`);
         continue;
       }
       for (const [name, o] of Object.entries(c.options)) {
-        if (!isObject(o) || Object.keys(o).some((k) => k !== 'description' && k !== 'writes')
-          || typeof o.description !== 'string' || typeof o.writes !== 'string') {
-          err(1, `the option "${name}" of the choice "${key}" must have a "description" (a sentence) and "writes" (a selector), and nothing else`);
+        const own = follows ? ['description', 'writes', 'for'] : ['description', 'writes'];
+        if (!isObject(o) || Object.keys(o).some((k) => !own.includes(k))
+          || typeof o.description !== 'string' || typeof o.writes !== 'string'
+          || (o.for !== undefined && (!Array.isArray(o.for) || o.for.some((v) => typeof v !== 'string')))) {
+          err(1, `the option "${name}" of the choice "${key}" must have a "description" (a sentence) and "writes" (a selector), and, in a choice that follows a setting, "for" (the values it is for), and nothing else`);
           continue;
         }
         try { checkWrites(parseSelector(o.writes)); } catch (e) { err(1, `the option "${name}" of the choice "${key}": writes: ${e.message}`); }
@@ -311,6 +318,18 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
     for (const [name, o] of Object.entries(c.options)) {
       if (name !== c.default && typeof own === 'string' && o?.writes === own) err(7, `the choice "${key}": the option "${name}" writes "${own}", as the default does, so the guard cannot tell them apart`);
     }
+    if (c.follows === undefined) continue;
+    // A choice that follows a setting: each value picks one option, and a value none is for is said.
+    const forValue = new Map();
+    for (const [name, o] of Object.entries(c.options)) {
+      if (!Array.isArray(o?.for)) { err(7, `the choice "${key}" follows "${c.follows}", and its option "${name}" lists no value it is for ("for")`); continue; }
+      for (const v of o.for) {
+        if (forValue.has(v)) err(7, `the choice "${key}": the value "${v}" is for two options, "${forValue.get(v)}" and "${name}"`);
+        else forValue.set(v, name);
+      }
+    }
+    if (typeof c.message !== 'string') err(7, `the choice "${key}" follows "${c.follows}" and has no "message", which says a value no option is for`);
+    if (!(c.unmatched in c.options)) err(7, `the choice "${key}" has "unmatched: ${c.unmatched}", which is not one of its options`);
   }
 
   // Row by row: 3, 4, 7, 8, 9, 10.

@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
-import { exportPandocTree, exportTableFor, documentWriterOptions } from '../src/pandoc-export.js';
+import { exportPandocTree, exportTableFor, documentWriterOptions, writerOptions } from '../src/pandoc-export.js';
 import { hasPandoc, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -883,6 +883,34 @@ function stepTwoB() {
     assert.equal(text, 'See equation \\ref{eqn:one}, theorem \\ref{thm:one}, figure \\ref{fig:two}, \\hyperref[sec:intro]{Introduction}, \\hyperref[eqn:free]{free}, equation \\ref*{eqn:one}, Introduction and \\ref{eqn:one}.');
     assert.deepEqual(reports.filter((r) => /reference/i.test(r)), [latexMessage('ref-words'), latexMessage('ref-words'), latexMessage('ref-words')], JSON.stringify(reports));
     assert.ok(/does not keep/.test(latexMessage('ref-words')), latexMessage('ref-words'));
+  });
+
+  check('the citation style in LaTeX is biblatex\'s, as the choice of LaTeX\'s table maps the document\'s; a style with none is said', () => {
+    const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+    const doc = (config, cite = 'Cite <cite @g24>.') => ARTICLE(`${config}${cite}\n\n${LIBRARY}`);
+    const style = (config, table = 'latex', cite) => {
+      const { tree, reports } = exportOf(doc(config, cite), 'probe.emd', table);
+      return { value: tree.meta['biblio-style'], reports: reports.filter((r) => /style/i.test(r)), tree };
+    };
+    const choice = INTERCHANGE.latex.choices?.['citation-style'];
+    assert.equal(choice?.follows, 'citation-style', 'LaTeX\'s table declares the choice, following the document\'s setting');
+    // Chicago's author-date is biblatex's author-year: biblatex-chicago's style needs its own package.
+    for (const [config, want] of [['', 'authoryear'], ['<config citation-style=chicago />\n\n', 'authoryear'], ['<config citation-style=apa />\n\n', 'apa'],
+      ['<config citation-style=ieee />\n\n', 'ieee'], ['<config citation-style=vancouver />\n\n', 'vancouver'], ['<config citation-style=author-year />\n\n', 'authoryear'],
+      ['<config citation-style=numbered />\n\n', 'numeric']]) {
+      const got = style(config);
+      assert.deepEqual(got.value, { t: 'MetaString', c: want }, `${config || 'no setting'}: ${JSON.stringify(got.value)}`);
+      assert.deepEqual(got.reports, [], `${config || 'no setting'} is not said: ${JSON.stringify(got.reports)}`);
+    }
+    const harvard = style('<config citation-style=harvard1 />\n\n');
+    assert.deepEqual(harvard.value, { t: 'MetaString', c: 'authoryear' }, 'a style with no form of biblatex\'s: its author-year style');
+    assert.deepEqual(harvard.reports, [choice.message], 'and it is said once');
+    assert.equal(style('', 'latex', 'No citation.').value, undefined, 'a document that cites nothing names no style');
+    assert.equal(style('<config citation-style=apa />\n\n', 'quarto').value, undefined, 'Pandoc\'s table, and so Quarto, names none');
+    assert.ok(!writerOptions('latex', style('<config citation-style=apa />\n\n').tree).some((o) => /biblio-style/.test(o)), 'the writer is given no style of its own, which would replace the document\'s');
+    if (!hasPandoc()) return;
+    const written = writePandoc(style('<config citation-style=apa />\n\n').tree, 'latex', { options: writerOptions('latex', style('<config citation-style=apa />\n\n').tree), onMessage: () => {} });
+    assert.ok(/\\usepackage\[[^\]]*style=apa/.test(written), 'Pandoc\'s template hands biblatex the style');
   });
 
   check('an id is spelled in LaTeX as Pandoc\'s LaTeX writer spells the ids it writes itself', () => {

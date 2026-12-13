@@ -24,6 +24,23 @@ frames:
 
       {example}
 
+choices:
+  # The document's citation style (`<config citation-style>`), as biblatex's style where TeX Live has one
+  # (reply 28-7): Pandoc's template hands biblatex the metadata's `biblio-style`.
+  citation-style:
+    follows: citation-style
+    default: authoryear
+    unmatched: authoryear
+    message: "The document's citation style has no style of biblatex's in TeX Live: biblatex's author-year style is written."
+    options:
+      apa: { description: "biblatex-apa's style (`apa`)", for: [apa], writes: "Meta[key=biblio-style][biblio-style=apa]" }
+      ieee: { description: "biblatex-ieee's style (`ieee`)", for: [ieee], writes: "Meta[key=biblio-style][biblio-style=ieee]" }
+      vancouver: { description: "biblatex-vancouver's style (`vancouver`)", for: [vancouver], writes: "Meta[key=biblio-style][biblio-style=vancouver]" }
+      # biblatex-chicago's `chicago-authordate` is right only when loaded through its own package; Pandoc's
+      # template loads biblatex itself, where it defines no \autocite and prints no year (measured, TeX Live 2023).
+      authoryear: { description: "biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load", for: [chicago-author-date, chicago, author-year, inline-author-year], writes: "Meta[key=biblio-style][biblio-style=authoryear]" }
+      numeric: { description: "biblatex's own numeric style (`numeric`)", for: [numbered], writes: "Meta[key=biblio-style][biblio-style=numeric]" }
+
 export:
   # ── Comments (#644) ──────────────────────────────────────────────────────────────────────────────
   - id: comment
@@ -63,6 +80,28 @@ export:
     message: "A table written in HTML is not written: LaTeX takes no HTML."
     limit: format
     round-trip: none
+
+  # ── A citation: biblatex's, in the style the choice `citation-style` names ──────────────────────
+  - id: cite
+    from: cite
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: choice
+    choice: citation-style
+    to: Cite
+    back: cite
+    round-trip: maps
 
   # ── The list of references: biblatex's (`--biblatex`) ────────────────────────────────────────────
   - id: bibliography

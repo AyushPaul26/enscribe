@@ -502,6 +502,38 @@ function latexNumbers(target, at) {
   return (kind === 'Figure' || kind === 'Table') && frameParts(target).hasCaption;
 }
 
+/**
+ * What the choices that rows the document took name write (interchange.md, "Choices"): each one's option,
+ * once. A choice that follows a setting of the document takes the option the setting's value is for
+ * (`<config>`'s), or, where the document sets none, the default, which is the option for the render's
+ * default value; a value no option is for is said, in the choice's words, and `unmatched` is written.
+ * Any other takes its default, until the flags and the pins are built (`quarto-choices`).
+ */
+function writeChoices(tree, table, doc) {
+  for (const key of doc.choices) {
+    const choice = table.choices[key];
+    let option = choice.default;
+    const value = choice.follows === undefined ? undefined : doc.config?.get(choice.follows);
+    if (value !== undefined && value !== null && String(value) !== '') {
+      option = Object.entries(choice.options).find(([, o]) => o.for.includes(String(value)))?.[0];
+      if (!option) {
+        doc.onDropped?.(choice.message);
+        option = choice.unmatched;
+      }
+    }
+    writeOption(tree, choice.options[option]);
+  }
+}
+
+/** What an option writes into the tree: an entry of the metadata, `Meta[key=K][K=V]`, the entry K holding V. */
+function writeOption(tree, option) {
+  const sel = option.selectors.writes;
+  const key = sel.attrs.find((a) => a.name === 'key' && a.op === '=')?.value;
+  const value = sel.attrs.find((a) => a.name === key && a.op === '=')?.value;
+  if (sel.name !== 'Meta' || !key || value === undefined) throw new Error(`the exporter cannot write ${option.writes}: an option it writes is an entry of the metadata, Meta[key=K][K=V]`);
+  tree.meta[key] = { t: 'MetaString', c: value };
+}
+
 /** amsthm's style of each environment of the theorem family, as amsthm's own documentation sets them. */
 const AMSTHM_STYLE = { theorem: 'plain', lemma: 'plain', corollary: 'plain', proposition: 'plain', definition: 'definition', example: 'definition', remark: 'remark' };
 const AMSTHM_STYLES = ['plain', 'definition', 'remark'];
@@ -962,7 +994,7 @@ for (const id of NOT_EXPORTED_YET) {
 
 /** A row a node takes, reported if it loses something: its message, for each node or once a run. */
 function reportRow(row, doc) {
-  if (row.disposition === 'maps') return;
+  if (row.disposition === 'maps' || row.disposition === 'choice') return;
   if (row.report === 'summary') {
     if (doc.summarized.has(row.id)) return;
     doc.summarized.add(row.id);
@@ -1023,6 +1055,8 @@ function mapNode(n, at) {
   // and the run names both rows ("A tie at run time", interchange.md).
   if (taken.tie) at.doc.onDropped?.(`${describe(n)} meets two rows that cannot be told apart, ${taken.tie.map((r) => r.id).join(' and ')} (it carries the classes of both); it is exported as ${describe(n)} with no row of its own.`);
   const rows = [taken.deciding, ...(taken.also ?? []), ...taken.adding];
+  // A row that names a choice: the option the choice picks is written, once (writeChoices).
+  for (const r of rows) if (r.choice) at.doc.choices.add(r.choice);
   if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
   at.doc.onTaken?.(n, taken);
   // A node says each message once, though two rows it takes say the same words. A node the render could
@@ -1293,6 +1327,8 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     literal: new WeakSet(),
     // What the forms written in the format's own spelling need in the file's preamble (PREAMBLE_OF).
     preamble: new Set(),
+    // The choices of the table that a row the document takes names (writeChoices).
+    choices: new Set(),
     refWords: (n) => referenceText(n, registry, config),
     // The words of a reference round its number, for a form that prints the number itself (LaTeX's \\ref).
     refParts: (n) => referenceAroundNumber(n, registry, config),
@@ -1336,6 +1372,8 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
   // The document as the rule's root: its metadata's values and its blocks, each a block of its own.
   educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));
+  // What the choices that rows named write (LaTeX's citation style).
+  writeChoices(tree, INTERCHANGE[table], doc);
   // What the forms of the table's format used, declared in the file's preamble (LaTeX's theorems).
   const format = INTERCHANGE[table].format;
   if (doc.preamble.size && PREAMBLE_OF[format]) tree.meta['header-includes'] = { t: 'MetaBlocks', c: [{ t: 'RawBlock', c: [format, PREAMBLE_OF[format](doc.preamble)] }] };

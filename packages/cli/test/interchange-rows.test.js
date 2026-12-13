@@ -186,6 +186,7 @@ const WORD_RULE_LIST = {
   'latex export svg': { to: 'W5' },
   'latex export svg-bare': { to: 'W5', back: 'W5' },
   'latex export fig-svg': { to: 'W2' },
+  'latex export cite': { to: 'W1', back: 'W1' },
   // LaTeX's references (#536, step 2b): the words the render prints, round `\\ref` or linked.
   'latex export ref': { to: 'W1', back: 'W1' },
   'latex export ref-words': { to: 'W1', back: 'W1' },
@@ -398,6 +399,9 @@ const FALSE_ROWS = [
   // LaTeX's own rows run through the file Pandoc's LaTeX writer makes: LaTeX takes no HTML.
   { label: 'X5', format: 'latex', direction: 'export', id: 'table-html', check: 'to', what: 'a table written in HTML said to degrade to its words in LaTeX',
     change: withRow({ disposition: 'degrades', to: 'text', message: 'x', back: 'text', 'round-trip': 'degrades' }) },
+  // A choice that follows a setting: the option for the render's default value is the default.
+  { label: 'X6', format: 'latex', direction: 'export', id: 'cite', check: 'choice', what: 'the citation-style default changed to `apa`',
+    change: (table, row) => [{ ...table, choices: { ...table.choices, 'citation-style': { ...table.choices['citation-style'], default: 'apa' } } }, row] },
 ];
 
 const PNG = PROBE_PNG;
@@ -1175,6 +1179,9 @@ function checkPandocExportRow(table, row, dir, bare) {
     const once = row.selectors.to.name === 'Pandoc';
     if (!enough(count(els), frame.tree ? count(pandocElements(frame.tree)) : 0, inFrame || once)) broken.to.push(`${row.to} is not in the tree`);
   }
+  // choice: the default's `writes` is in the tree, and no other option's.
+  const bareEls = frame.tree ? pandocElements(frame.tree) : [];
+  checkChoice(table, row, (sel) => els.filter((e) => meetsSelector(sel, e.view)).length, (sel) => bareEls.filter((e) => meetsSelector(sel, e.view)).length, inFrame, broken);
   const key = `${table.format} export ${row.id}`;
   const instances = exportInstances(src, fromSel);
   if (row.disposition !== 'none' && row.to !== 'text') {
@@ -1188,7 +1195,7 @@ function checkPandocExportRow(table, row, dir, bare) {
   const takenMessages = new Set(run.taken.flatMap(({ t }) => [t.deciding, ...t.adding].map((r) => r?.message).filter(Boolean)));
   const stray = own.filter((r) => !messages.has(r));
   if (stray.length) broken.report.push(`the run reports what is no row's message: ${JSON.stringify(stray.slice(0, 2)).slice(0, 140)}`);
-  if (row.disposition === 'maps') {
+  if (row.disposition === 'maps' || row.disposition === 'choice') {
     const unsaid = own.filter((r) => !takenMessages.has(r));
     if (unsaid.length) broken.report.push(`a maps row, and the run reports ${JSON.stringify(unsaid.slice(0, 2)).slice(0, 140)}`);
   } else {

@@ -468,15 +468,25 @@ function buildInterchangeEmd() {
             reportedOf(r)])) + '\n';
       }
     }
-    const choices = Object.entries(t.choices ?? {});
+    // A choice of the exporter's (a flag or a pin picks it, once they are built), and a choice that follows
+    // a setting of the document, whose options are all in use (interchange.md, "Choices").
+    const choices = Object.entries(t.choices ?? {}).filter(([, c]) => c.follows === undefined);
+    const following = Object.entries(t.choices ?? {}).filter(([, c]) => c.follows !== undefined);
+    const rowsOf = (key) => [...(t.export ?? []), ...(t.import ?? [])].filter((r) => r.choice === key).map((r) => code(r.from)).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+    if (choices.length || following.length) out += `<sub-section | Choices>\n\n`;
     if (choices.length) {
-      const rowsOf = (key) => [...(t.export ?? []), ...(t.import ?? [])].filter((r) => r.choice === key).map((r) => code(r.from)).filter((v, i, a) => a.indexOf(v) === i).join(', ');
-      out += `<sub-section | Choices>\n\n`;
       out += `Where several targets are reasonable, the table names a choice. Each is shown here as what Enscribe writes today.\n\n`;
       out += mdTable(['Choice', 'What Enscribe writes', 'For'], choices.map(([key, c]) => [code(key), cell(c.options[c.default].description), rowsOf(key)])) + '\n';
       out += `<sub-sub-section | Other targets, which cannot be selected yet>\n\n`;
       out += mdTable(['Choice', 'Other target'], choices.flatMap(([key, c]) =>
         Object.entries(c.options).filter(([v]) => v !== c.default).map(([, o]) => [code(key), cell(o.description)]))) + '\n';
+    }
+    for (const [key, c] of following) {
+      out += `The choice ${code(key)} (for ${rowsOf(key)}) follows the document's ${code(c.follows)}: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.\n\n`;
+      out += mdTable([`The document's ${code(c.follows)}`, 'What Enscribe writes'], [
+        ...Object.entries(c.options).map(([name, o]) => [o.for.map(code).join(', ') + (name === c.default ? ' (the default)' : ''), cell(o.description)]),
+        ['any other', cell(`${c.options[c.unmatched].description}, and the run says: ${c.message}`)],
+      ]) + '\n';
     }
   }
   return out;

@@ -70,6 +70,7 @@ export const KNOWN_FAILURES = {
   'latex export display-math-numbered': { 'round trip': ['L1', 'D1'] },
   'latex export display-math-environment': { 'round trip': ['L1', 'D1'] },
   'latex export bibliography-auto': { 'round trip': ['D1'] },
+  'latex export cite': { 'round trip': ['D1'] },
   'latex export svg-bare': { back: ['U1'] },
   'latex export fig-svg': { 'round trip': ['U1', 'D1'] },
   'latex export theorem': { 'round trip': ['L1', 'D1'], back: ['L1'] },

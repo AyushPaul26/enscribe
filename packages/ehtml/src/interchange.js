@@ -9897,7 +9897,144 @@ export const INTERCHANGE = deepFreeze({
           "body": "<meta type=article>\n<title | Probe>\n</meta>\n\n{example}\n",
         },
       },
-      "choices": {},
+      "choices": {
+        "citation-style": {
+          "follows": "citation-style",
+          "default": "authoryear",
+          "unmatched": "authoryear",
+          "message": "The document's citation style has no style of biblatex's in TeX Live: biblatex's author-year style is written.",
+          "options": {
+            "apa": {
+              "description": "biblatex-apa's style (`apa`)",
+              "for": [
+                "apa",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=apa]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "apa",
+                    },
+                  ],
+                },
+              },
+            },
+            "ieee": {
+              "description": "biblatex-ieee's style (`ieee`)",
+              "for": [
+                "ieee",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=ieee]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "ieee",
+                    },
+                  ],
+                },
+              },
+            },
+            "vancouver": {
+              "description": "biblatex-vancouver's style (`vancouver`)",
+              "for": [
+                "vancouver",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=vancouver]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "vancouver",
+                    },
+                  ],
+                },
+              },
+            },
+            "authoryear": {
+              "description": "biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load",
+              "for": [
+                "chicago-author-date",
+                "chicago",
+                "author-year",
+                "inline-author-year",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=authoryear]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "authoryear",
+                    },
+                  ],
+                },
+              },
+            },
+            "numeric": {
+              "description": "biblatex's own numeric style (`numeric`)",
+              "for": [
+                "numbered",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=numeric]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "numeric",
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
       "export": [
         {
           "id": "a",
@@ -14047,34 +14184,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "cite",
-          "from": "cite",
-          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "maps",
-          "to": "Cite",
-          "back": "cite",
-          "round-trip": "maps",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "cite",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "cite-narrative-group",
           "from": "cite[style=narrative]",
           "example": "As <cite @goodall2024; @goodall2024b style=narrative> showed.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n@article{goodall2024b,\n  author = {Goodall, Jane},\n  title = {Bonobos},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -15263,6 +15372,34 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "table",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "cite",
+          "from": "cite",
+          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "choice",
+          "choice": "citation-style",
+          "to": "Cite",
+          "back": "cite",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "cite",
               "classes": [],
               "attrs": [],
             },

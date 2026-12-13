@@ -886,6 +886,7 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
+| `cite` |  | `Cite` | maps with a choice |  | `cite` (maps); **not working yet (#188)** |
 | `bibliography` |  | `Meta[key=biblio-title]` | maps |  | nothing (does not translate) |
 | `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps); **not working yet (#188)** |
 | `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | nothing (does not translate) |
@@ -942,6 +943,19 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 |---|---|---|---|---|---|
 | `comment` | no vocabulary file: not an element: an HTML comment, kept in the source and hidden on render | `RawBlock[format=latex]` | maps |  | nothing (does not translate) |
 | `comment` | inside a line; no vocabulary file: not an element: an HTML comment, kept in the source and hidden on render | `RawInline[format=latex]` | maps |  | nothing (does not translate) |
+
+<sub-section | Choices>
+
+The choice `citation-style` (for `cite`) follows the document's `citation-style`: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
+
+| The document's `citation-style` | What Enscribe writes |
+|---|---|
+| `apa` | biblatex-apa's style (`apa`) |
+| `ieee` | biblatex-ieee's style (`ieee`) |
+| `vancouver` | biblatex-vancouver's style (`vancouver`) |
+| `chicago-author-date`, `chicago`, `author-year`, `inline-author-year` (the default) | biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load |
+| `numbered` | biblatex's own numeric style (`numeric`) |
+| any other | biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load, and the run says: The document's citation style has no style of biblatex's in TeX Live: biblatex's author-year style is written. |
 
 <section | Quarto>
 

@@ -307,11 +307,13 @@ paper.emd
     `\label` and a `\ref` the export writes meet those Pandoc writes.
   - **The citation style** is a choice of LaTeX's table, `citation-style`, which
     follows the document's style (`<config citation-style>`, Enscribe's default
-    `chicago-author-date`): biblatex's style where TeX Live has one
-    (`chicago-authordate` for `chicago-author-date` and its alias `chicago`; `apa`,
-    `ieee` and `vancouver`; `authoryear` for `author-year` and `inline-author-year`;
-    `numeric` for `numbered`), written in the metadata (`biblio-style`), which Pandoc's
-    template hands biblatex, where the document cites. A style with none (`harvard1`,
+    `chicago-author-date`): biblatex's style where TeX Live has one Pandoc's LaTeX can
+    load (`apa`, `ieee` and `vancouver`; `numeric` for `numbered`; biblatex's own
+    `authoryear` for `author-year`, `inline-author-year`, and Chicago's author-date,
+    `chicago-author-date` and its alias `chicago`, since biblatex-chicago's own style is
+    right only through its own package, which Pandoc's template, loading biblatex itself,
+    cannot load), written in the metadata (`biblio-style`), which Pandoc's template hands
+    biblatex, where the document cites. A style with none (`harvard1`,
     `footnote`, `endnote`) is said, and biblatex's `authoryear` is written.
   - **An SVG picture** is LaTeX's `\includesvg`, which needs Inkscape where the file is
     compiled: its row says so, once a run.
