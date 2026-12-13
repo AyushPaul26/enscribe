@@ -1,12 +1,13 @@
 {
- "pandoc": "3.6.3",
+ "pandoc": "3.10",
  "from": "markdown-smart",
  "source-sha256": "a8677881e489c59d715dc09ab755913d073dc35bc26967803a4c36d9d2c782b4",
  "tree": {
   "pandoc-api-version": [
    1,
    23,
-   1
+   1,
+   2
   ],
   "meta": {
    "bibliography": {
@@ -663,7 +664,7 @@
     "t": "Table",
     "c": [
      [
-      "",
+      "tbl-one",
       [],
       []
      ],
@@ -683,13 +684,6 @@
          {
           "t": "Str",
           "c": "table"
-         },
-         {
-          "t": "Space"
-         },
-         {
-          "t": "Str",
-          "c": "{#tbl-one}"
          }
         ]
        }

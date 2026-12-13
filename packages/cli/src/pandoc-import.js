@@ -223,7 +223,7 @@ export function pandocSaid({ text, count }) {
 const messagesToConsole = (message) => console.warn(`[pandoc-import] Pandoc ${message.level.toLowerCase()}: ${pandocSaid(message)}`);
 
 /**
- * The version of the Pandoc on PATH (`3.6.3`), or null when there is none. Read through the one
+ * The version of the Pandoc on PATH (`3.10`), or null when there is none. Read through the one
  * place, under the same limits, so a check on the version has nothing else to call.
  */
 export function pandocVersion(limits = PANDOC_LIMITS) {

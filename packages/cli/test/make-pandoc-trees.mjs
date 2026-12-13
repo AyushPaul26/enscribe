@@ -35,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { runPandoc, detectFormat, pandocVersion } from '../src/pandoc-import.js';
 
-// The version of the Pandoc on this machine (`3.6.3`), or null when there is none: read by the
+// The version of the Pandoc on this machine (`3.10`), or null when there is none: read by the
 // importer's one call to Pandoc (#538), and passed on to the guard.
 export { pandocVersion };
 
