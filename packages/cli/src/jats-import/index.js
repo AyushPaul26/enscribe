@@ -1323,14 +1323,11 @@ function convertInline(children) {
     if (c.name === 'monospace') { out.push({ type: 'inlineCode', value: textOf(c) }); continue; }
     const mapped = INLINE_TAG_MAP[c.name];
     if (mapped) { out.push(makeTag(mapped, convertInline(c.children))); continue; }
-    if (c.name === 'ext-link') {
-      const href = c.attributes['xlink:href'] || c.attributes.href || '';
+    // A link: its target is its `xlink:href` (or `href`), its words its content; a `<uri>` with
+    // neither goes where its text says (jats.yaml, rows `ext-link` and `uri`; #651).
+    if (c.name === 'ext-link' || c.name === 'uri') {
+      const href = c.attributes['xlink:href'] || c.attributes.href || (c.name === 'uri' ? textOf(c) : '');
       out.push(makeTag('a', convertInline(c.children), { kwargs: href ? { href } : {} }));
-      continue;
-    }
-    if (c.name === 'uri') {
-      const u = textOf(c);
-      out.push(makeTag('a', [{ type: 'text', value: u }], { kwargs: { href: u } }));
       continue;
     }
     if (c.name === 'email') {
