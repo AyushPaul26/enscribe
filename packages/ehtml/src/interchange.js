@@ -10790,6 +10790,49 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "code-block-options",
+          "from": "code-block.cell[options]",
+          "example": "Alpha.\n\n<code-block r .cell options=\"setup, echo=FALSE\">\nx <- 1\n</code-block>\n\nBravo.",
+          "disposition": "maps",
+          "to": "CodeBlock.cell[options]",
+          "back": "code-block",
+          "round-trip": "degrades",
+          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it. It is what the author typed on the cell (its label, its settings), not how its source is spelled, so the round trip degrades although the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "code-block",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "CodeBlock",
+              "classes": [
+                "cell",
+              ],
+              "attrs": [
+                {
+                  "name": "options",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "code-block",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "code-block",
           "from": "code-block",
           "example": "Alpha.\n\n<code-block python>\nprint(\"hello, world\")\nprint(2)\n</code-block>\n\nBravo.",
@@ -16192,12 +16235,13 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-attributes",
           "from": "CodeBlock",
-          "variant": "with more classes than its language, or key-value attributes",
+          "variant": "with a key-value attribute that no row it meets keeps",
           "example": "```{.python .numberLines key=\"value\"}\nprobe = 1\n```",
           "disposition": "degrades",
           "to": "code-block",
-          "message": "A code block's classes after its language, and its key-value attributes, are not kept.",
+          "message": "A code block's key-value attributes are not kept; its classes are.",
           "limit": "language",
+          "note": "A row of a table that extends this one may keep one: the Quarto table's `cell` keeps a cell's `options`. An attribute of another format whose name an Enscribe attribute has (`src`, which reads a stored dataset) is not that attribute, and is not kept.",
           "frame": "body",
           "selectors": {
             "from": {
