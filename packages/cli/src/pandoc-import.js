@@ -18,9 +18,10 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY, idPrefixOf } from '@enscribejs/ehtml';
-import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow, meetsSelector } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
@@ -334,8 +335,25 @@ export function detectFormat(inputPath, override) {
 // `custom/` folder of Pandoc's data folder.
 const CUSTOM_READER = /^(.+\.lua)((?:[+-][A-Za-z0-9_]+)*)$/;
 
+/** The folder of the readers the importer ships (interchange.md, "A reader the importer ships"). */
+const SHIPPED_READERS = join(dirname(fileURLToPath(import.meta.url)), 'readers');
+
 /**
- * The reader as the caller meant it, for Pandoc running in `folder` (the input's). A custom reader's
+ * The file of a reader the importer ships, for a custom reader named by a file name alone
+ * (`quarto.lua-smart`, the Quarto table's), or null. A name with a folder (`./quarto.lua`) is the
+ * caller's, as any other custom reader is (readerFromCaller). So a table names its reader by a name
+ * that holds on every machine, and a stored tree records that name.
+ */
+export function shippedReader(fromFormat) {
+  const m = CUSTOM_READER.exec(fromFormat);
+  if (!m || m[1] !== basename(m[1])) return null;
+  const file = join(SHIPPED_READERS, m[1]);
+  return existsSync(file) ? file : null;
+}
+
+/**
+ * The reader as the caller meant it, for Pandoc running in `folder` (the input's). A reader the
+ * importer ships, named by its file name alone, is its file (shippedReader). A custom reader's
  * relative path that is found from the caller's folder is given to Pandoc relative to `folder`,
  * computed between real folders so that a symlinked folder still resolves; the reader keeps the file
  * name it was given, so a link named `x.lua` stays a reader by Pandoc's rule. One not found from the
@@ -344,7 +362,10 @@ const CUSTOM_READER = /^(.+\.lua)((?:[+-][A-Za-z0-9_]+)*)$/;
  */
 function readerFromCaller(fromFormat, folder) {
   const m = CUSTOM_READER.exec(fromFormat);
-  if (!m || isAbsolute(m[1]) || !existsSync(m[1])) return fromFormat;
+  if (!m) return fromFormat;
+  const shipped = shippedReader(fromFormat);
+  if (shipped) return shipped + m[2];
+  if (isAbsolute(m[1]) || !existsSync(m[1])) return fromFormat;
   return relative(realpathSync(folder), join(realpathSync(dirname(resolve(m[1]))), basename(m[1]))) + m[2];
 }
 
@@ -699,7 +720,18 @@ const CASES = {
   // words' markup and each key's form).
   'cite-markup-of-works': (n) => !allLabels(n) && CASES['cite-markup'](n),
   'cite-mixed-of-works': (n) => !allLabels(n) && CASES['cite-mixed'](n),
-  'code-block-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
+  // A key-value attribute that no row the block meets keeps: the presence tests in the `to` of the rows
+  // of its kind, without a case, whose `from` it meets (the Quarto table's `cell` keeps `options`). An
+  // attribute from another format whose name an Enscribe attribute has is not that attribute.
+  'code-block-attributes': (n) => {
+    const view = pandocView(n);
+    const kept = new Set((_rows.rowsOf('CodeBlock') ?? []).filter((r) => r.variant === undefined && meetsSelector(r.selectors.from, view))
+      .flatMap((r) => r.selectors.to.attrs.filter((a) => a.op === 'present').map((a) => a.name)));
+    return kvs(n).some(([k]) => !kept.has(k));
+  },
+  // Quarto's (quarto.yaml): inline code a knitr or Jupyter run would replace with its value. Pandoc
+  // reads it as ordinary inline code, so the case reads its text (interchange.md, "The Quarto table").
+  'code-expression': (n) => /^(?:r[ #]|\{[A-Za-z]+\} )/.test(n.c[1]),
   'raw-block-comment': (n) => onlyComment(n.c[0], n.c[1]),
   'raw-block-math-latex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
   'raw-block-math-tex': (n) => mathEnvironment(n.c[0], n.c[1]) !== null,
@@ -963,16 +995,22 @@ function metaScalar(v) {
   return line(wordsOf(metaLine(v))) || null;
 }
 
-/** The attributes the rows a node takes give the element it becomes: value tests set, presence tests read. */
+/** The attributes the rows a node takes give the element it becomes: classes and value tests set, presence tests read. */
 function attributesFor(n, taken, element) {
   // Every deciding row taken (they agree), and every adding row whose tests the element takes.
   const tests = [...decidingRows(taken).map((r) => r.selectors.to), ...taken.adding.filter((r) => _rows.takesTests(element, r)).map((r) => r.selectors.to)];
   const out = {};
+  // A class a row's `to` names is set (interchange.md, "Selectors"), as a value test sets its value.
+  const classes = [...new Set(tests.flatMap((sel) => sel.classes))];
+  if (classes.length) out.classes = classes;
   for (const sel of tests) {
     for (const a of sel.attrs) {
       // A presence test reads the node: an entry of the metadata gives its value to the attribute of its
-      // own name (`number-sections: false` is `number-sections=false`).
-      const v = a.op === '=' ? a.value : VALUE_OF[a.name]?.(n) ?? (n.t === 'Meta' && n.key === a.name ? metaScalar(n.value) : null);
+      // own name (`number-sections: false` is `number-sections=false`); a name the mapper has no reader
+      // of its own for takes the value the node's view gives (pandocView: its id, its key-value attributes
+      // and its fields), as a selector reads it.
+      const v = a.op === '=' ? a.value : VALUE_OF[a.name] ? VALUE_OF[a.name](n) ?? null
+        : n.t === 'Meta' ? (n.key === a.name ? metaScalar(n.value) : null) : pandocView(n).attrs.get(a.name) ?? null;
       if (v !== null && v !== '') out[a.name] = v;
     }
   }
@@ -984,16 +1022,16 @@ function attributesFor(n, taken, element) {
 }
 
 /**
- * An element's attributes placed as the vocabulary declares them: the id, its flags, its named
+ * An element's attributes placed as the vocabulary declares them: the id, its classes, its flags, its named
  * attributes, and a positional word only where the vocabulary declares the attribute as nothing else
  * (`display-math`'s environment; `a`'s address is also positional, and the gate makes it `href`).
  */
 function placed(element, attrs) {
   const declared = VOCABULARY[element]?.enscribe_attributes ?? {};
   const words = (declared.positional ?? []).map((p) => p.name);
-  const opts = { id: attrs.id ?? null, kwargs: {}, booleans: {}, positional: [] };
+  const opts = { id: attrs.id ?? null, classes: attrs.classes ?? [], kwargs: {}, booleans: {}, positional: [] };
   for (const [name, value] of Object.entries(attrs)) {
-    if (name === 'id') continue;
+    if (name === 'id' || name === 'classes') continue;
     if (declared.booleans?.[name] !== undefined) opts.booleans[name] = value === 'true';
     else if (declared.kwargs?.[name] === undefined && words.includes(name)) opts.positional[words.indexOf(name)] = value;
     else opts.kwargs[name] = value;
@@ -1106,13 +1144,17 @@ const BUILDERS = {
     ...defs.map((blocks) => makeTag('dd', mapBlocks(blocks, { ...FLOW, container: 'definition' }))),
   ])),
   hr: () => ({ type: 'thematicBreak' }),
-  // A code block: built from its text and its language (its first class, a format word). It is the
-  // Markdown fence the gate keeps (#480), or the tag when it carries an id, which a fence cannot.
+  // A code block: built from its text, its language (its first class, a format word) and its other
+  // classes, which `<code-block>` has; and from what its rows give it (placed): a key-value attribute
+  // only where a row keeps it (code-block-attributes reports the others). It is the Markdown fence the
+  // gate keeps (#480), or the tag when it carries an id, a class or an attribute, which a fence cannot.
   // LIFESPAN: the fence, until #480 settles which form the gate keeps.
   'code-block'(n, at, taken, attrs) {
     const lang = classesOf(n)[0] ?? null;
-    if (!attrs.id) return { type: 'code', lang, value: n.c[1] };
-    return { ...makeOpaqueTag('code-block', `${n.c[1]}\n`, { contentHandler: 'code-block', id: attrs.id, positional: lang ? [lang] : [] }), form: 'long' };
+    const { id, classes, kwargs } = placed('code-block', attrs);
+    const kept = [...new Set([...classesOf(n).slice(1), ...classes])];
+    if (!id && kept.length === 0 && Object.keys(kwargs).length === 0) return { type: 'code', lang, value: n.c[1] };
+    return { ...makeOpaqueTag('code-block', `${n.c[1]}\n`, { contentHandler: 'code-block', id, classes: kept, kwargs, positional: lang ? [lang] : [] }), form: 'long' };
   },
   'inline-code': (n) => ({ type: 'inlineCode', value: n.c[1] }),
   code: (n, at, taken, attrs) => ({ ...makeOpaqueTag('code', n.c[1], { contentHandler: 'code', ...placed('code', attrs) }), form: 'long' }),
@@ -1526,7 +1568,9 @@ export function convertPandoc(ast, opts = {}) {
   _onDropped = opts.onDropped ?? null; // #412: complete drop account via the CLI's file.message
   _onTaken = opts.onTaken ?? null;
   _paths = opts.paths ?? null;
-  _rows = PANDOC_TABLES[opts.table ?? 'pandoc'];
+  // `table`: the name of the table that reads the tree; `tables`: the tables loaded by loadPandocTables,
+  // where they are not the committed ones (a test runs a table changed in memory).
+  _rows = (opts.tables ?? PANDOC_TABLES)[opts.table ?? 'pandoc'];
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   _labels = INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null;
   _takenIn = new WeakMap();

@@ -1,0 +1,226 @@
+-- Enscribe's Quarto reader: a Quarto or R Markdown file, read by Pandoc's Markdown reader after a
+-- pre-pass for the two text patterns it cannot read (notes/specs/interchange.md, "The Quarto reader").
+-- Quarto's own reader does the same (readqmd.lua, Quarto 1.8.27). This file is the one statement of
+-- what a cell's fence and a shortcode are; what each becomes is a row of the Quarto table
+-- (packages/ehtml/interchange/quarto.yaml), which names this reader: `reader: quarto.lua-smart`.
+--
+-- Each pattern is hidden behind a placeholder that Pandoc reads as it reads the letters of a word.
+-- When Pandoc has read the text, and before its tree leaves this run, each placeholder is put back:
+--   - a cell's, where it is a code block's first class: the block's language, the class `cell`, and
+--     what followed the language in the header, as written, in the attribute `options`;
+--   - a shortcode's, where it stands in running text: a span with the class `shortcode` holding it as
+--     written; an escaped shortcode's (`{{{< … >}}}`, `{{</* … */>}}`) is its text, `{{< … >}}`;
+--   - any other, wherever a string stands (code, math, raw content, a comment, an id, a class, an
+--     attribute, an address, a title, the metadata): the text it hid.
+-- It runs inside the one call to Pandoc (packages/cli/src/pandoc-import.js), in the source's folder and
+-- under its limits, and writes no file.
+
+-- The extensions of Pandoc's Markdown, so the reader is named with them (`quarto.lua-smart`).
+Extensions = pandoc.format.extensions 'markdown'
+
+-- A cell's opening fence, by the rule Quarto's engines use to find a cell (breakQuartoMd, Quarto
+-- 1.8.27): spaces, three or more backticks, spaces, then braces holding a language of letters and,
+-- after a space or a comma, the cell's label and options; after the braces, nothing but spaces. A
+-- carriage return before the line's end is a space. Not cells: `{=html}`, `{.python}`, `{{python}}`,
+-- `{python3}`. Returns the text before the braces, the braces, the text after, the language and the
+-- options (what follows the language and the spaces or comma after it), or nil.
+local function cell_opener(line)
+  local before, braces, after = line:match('^([ \t]*```+[ \t]*)(%{.*%})([ \t\r]*)$')
+  if not braces then return nil end
+  local lang, rest = braces:sub(2, -2):match('^([A-Za-z]+)(.*)$')
+  if not lang or not (rest == '' or rest:match('^ *[ ,]')) then return nil end
+  return before, braces, after, lang, (rest:gsub('^ *,? *', ''))
+end
+
+-- A shortcode: `{{<` … `>}}` on one line, holding no backtick (no shortcode does; text between two code
+-- spans that only looks like one is left to Pandoc). `{{{< … >}}}` and `{{</* … */>}}` are Quarto's two
+-- ways to write a shortcode as text.
+local SHORTCODE = '{{<[^\n`]->}}'
+local ESCAPED = { { '{{{<([^\n`]-)>}}}', '{{{<', '>}}}' }, { '{{</%*([^\n`]-)%*/>}}', '{{</*', '*/>}}' } }
+
+-- Placeholders are characters of the two supplementary private-use planes (U+F0000 to U+10FFFD),
+-- which Pandoc reads as the letters of a word, one column wide, and leaves out of an id, as Quarto's
+-- id leaves out a shortcode. Each character of a placeholder stands for one column of the text it
+-- hides, as Pandoc counts columns (a wide character takes two, a combining one none): so a placeholder
+-- is as wide as that text, Pandoc reads a table by its columns as it reads the text, a piece of it that
+-- Pandoc cuts at a column is put back as the text Pandoc alone reads there, and lines and columns are
+-- the source's. No character of a placeholder is one the source holds. The same text has the same
+-- placeholder, so that `[Intro {{< var n >}}]` still names the heading `## Intro {{< var n >}}`.
+local HANDED = '[\243\244]' -- the first byte of every character from U+C0000 up
+
+function Reader(inputs, opts)
+  local whole = tostring(inputs)
+  local used = {}
+  for _, cp in utf8.codes(whole, true) do
+    if cp >= 0xF0000 then used[cp] = true end
+  end
+  local next_cp = 0xF0000
+  local function take()
+    while used[next_cp] or (next_cp > 0xFFFFD and next_cp < 0x100000) do next_cp = next_cp + 1 end
+    if next_cp > 0x10FFFD then
+      error('The Quarto reader ran out of placeholders: the document holds more cells and shortcodes than it can read in one file.', 0)
+    end
+    next_cp = next_cp + 1
+    return next_cp - 1
+  end
+  local handed = {} -- code point → { ph = its placeholder, pos = its column, frag = the text it stands for }
+  local by_key, cells = {}, {}
+  local function placeholder(kind, written, text)
+    local key = kind .. '\0' .. written
+    if by_key[key] then return by_key[key].chars end
+    local ph = { kind = kind, written = written, text = text, n = 0 }
+    -- The written text's columns: each character as wide as Pandoc counts it; one of no width joins
+    -- the character before it.
+    local clusters = {}
+    for _, cp in utf8.codes(written, true) do
+      local c = utf8.char(cp)
+      local w = pandoc.layout.real_length(c)
+      if w == 0 and #clusters > 0 then
+        clusters[#clusters].text = clusters[#clusters].text .. c
+      else
+        clusters[#clusters + 1] = { text = c, width = math.max(w, 1) }
+      end
+    end
+    local chars = {}
+    for _, cl in ipairs(clusters) do
+      for k = 1, cl.width do
+        local cp = take()
+        handed[cp] = { ph = ph, pos = ph.n, frag = k == 1 and cl.text or '' }
+        ph.n = ph.n + 1
+        chars[#chars + 1] = utf8.char(cp)
+      end
+    end
+    ph.chars = table.concat(chars)
+    by_key[key] = ph
+    return ph.chars
+  end
+
+  -- The pre-pass, over each source as Pandoc was given it.
+  local function prepass(text)
+    local lines = {}
+    for line in (text .. '\n'):gmatch('(.-)\n') do
+      local before, braces, after, lang, options = cell_opener(line)
+      if before then
+        local ph = placeholder('cell', braces, braces)
+        cells[ph] = { lang = lang, options = options }
+        line = before .. ph .. after
+      end
+      lines[#lines + 1] = line
+    end
+    text = table.concat(lines, '\n')
+    for _, form in ipairs(ESCAPED) do
+      text = text:gsub(form[1], function(inner)
+        return placeholder('escaped', form[2] .. inner .. form[3], '{{<' .. inner .. '>}}')
+      end)
+    end
+    return (text:gsub(SHORTCODE, function(sc) return placeholder('shortcode', sc, sc) end))
+  end
+  local sources = {}
+  for i, source in ipairs(inputs) do
+    sources[i] = { name = source.name, text = prepass(source.text) }
+  end
+
+  -- Every extension of Pandoc's Markdown, on or off as the reader was named: a list of only the
+  -- enabled ones would leave Pandoc's defaults on (`-smart` would not reach the reader).
+  local on, extensions = {}, {}
+  for _, e in ipairs(opts.extensions) do on[e] = true end
+  for name in pairs(Extensions) do extensions[name] = on[name] or false end
+  local flavor = { format = 'markdown', extensions = extensions }
+
+  -- The text under the input's name, so Pandoc's messages name the file and the line.
+  local doc = pandoc.read(sources, flavor, opts)
+
+  -- A string, each placeholder character put back as the text it stands for: a whole placeholder as
+  -- the text as written, a piece as the part of it Pandoc alone reads there.
+  local function restore(s)
+    if not s:find(HANDED) then return s end
+    local out = {}
+    for _, cp in utf8.codes(s, true) do
+      local h = handed[cp]
+      out[#out + 1] = h and h.frag or utf8.char(cp)
+    end
+    return table.concat(out)
+  end
+  local function restore_attr(el)
+    el.identifier = restore(el.identifier)
+    el.classes = el.classes:map(restore)
+    for k, v in pairs(el.attributes) do el.attributes[k] = restore(v) end
+    return el
+  end
+  local function restore_text(el) el.text = restore(el.text); return el end
+  -- A string of the metadata (a value Pandoc does not read as Markdown), in a map or a list at any depth.
+  local function restore_meta(value)
+    local kind = pandoc.utils.type(value)
+    if kind == 'string' then return restore(value) end
+    if kind == 'table' or kind == 'List' or kind == 'Meta' then
+      for k, v in pairs(value) do value[k] = restore_meta(v) end
+    end
+    return value
+  end
+
+  -- A word of running text that holds placeholders: a whole shortcode's is its span, a whole escaped
+  -- shortcode's its words, a whole cell's (a fence Pandoc did not open) its text, and a piece of one
+  -- (cut at a table's column) the text it stands for, each between the words around it.
+  local function str(el)
+    if not el.text:find(HANDED) then return nil end
+    local out, plain, run = pandoc.Inlines{}, {}, nil
+    local function flush()
+      if #plain > 0 then out:extend(pandoc.Inlines(table.concat(plain))); plain = {} end
+    end
+    local function close()
+      if not run then return end
+      local ph, whole_ph = run.ph, run.first == 0 and run.last == run.ph.n - 1
+      if whole_ph and ph.kind == 'shortcode' then
+        flush(); out:insert(pandoc.Span(pandoc.Inlines(ph.text), pandoc.Attr('', { 'shortcode' })))
+      elseif whole_ph and ph.kind == 'escaped' then
+        flush(); out:extend(pandoc.Inlines(ph.text))
+      else
+        -- A piece exists only where Pandoc cut the placeholder at a table's column: each of its ends is
+        -- a cell's edge, which Pandoc trims, or the shortcode's own end, which is no space.
+        local piece = table.concat(run.frags):gsub('^%s+', ''):gsub('%s+$', '')
+        if piece ~= '' then plain[#plain + 1] = piece end
+      end
+      run = nil
+    end
+    for _, cp in utf8.codes(el.text, true) do
+      local h = handed[cp]
+      if h and run and run.ph == h.ph and h.pos == run.last + 1 then
+        run.last = h.pos
+        run.frags[#run.frags + 1] = h.frag
+      elseif h then
+        close()
+        run = { ph = h.ph, first = h.pos, last = h.pos, frags = { h.frag } }
+      else
+        close()
+        plain[#plain + 1] = utf8.char(cp)
+      end
+    end
+    close()
+    flush()
+    return out
+  end
+
+  return doc:walk {
+    Meta = restore_meta,
+    Str = str,
+    CodeBlock = function(el)
+      local cell = cells[el.classes[1]]
+      el.text = restore(el.text)
+      restore_attr(el)
+      if cell then
+        el.classes = { cell.lang, 'cell' }
+        if cell.options ~= '' then el.attributes.options = cell.options end
+      end
+      return el
+    end,
+    Code = function(el) return restore_attr(restore_text(el)) end,
+    Math = restore_text, RawBlock = restore_text, RawInline = restore_text,
+    Link = function(el) el.target = restore(el.target); el.title = restore(el.title); return restore_attr(el) end,
+    Image = function(el) el.src = restore(el.src); el.title = restore(el.title); return restore_attr(el) end,
+    Cite = function(el)
+      for _, c in ipairs(el.citations) do c.id = restore(c.id) end
+      return el
+    end,
+    Header = restore_attr, Div = restore_attr, Span = restore_attr, Table = restore_attr, Figure = restore_attr,
+  }
+end

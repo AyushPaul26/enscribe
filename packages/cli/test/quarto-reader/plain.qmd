@@ -1,0 +1,23 @@
+---
+title: "A Plain Page"
+---
+
+# Methods
+
+See [the methods](#methods), or [Methods], with "quotes" -- and dashes.
+
+```python
+print(1)
+```
+
+```{.python filename="run.py"}
+print(2)
+```
+
+```{=html}
+<div>raw</div>
+```
+
+A note.[^1]
+
+[^1]: Its text.

@@ -353,7 +353,8 @@ function jatsTarget(name) {
 
 // "What translates" (notes/specs/documentation.md): every row of every table, both directions,
 // generated so that it cannot say more than the table, which the guard holds to the converters.
-// The legend says which converters print a loss from the table: the Pandoc importer does (#187);
+// The legend says which converters print a loss from the table: the Pandoc importer does (#187), for
+// the table of Pandoc's tree and every table that extends it, whose rows it reads (the Quarto table);
 // the JATS converters do not yet (#496, #513). notes/specs/interchange.md, "What running does not check".
 const PRINTS_FROM_TABLE = new Set(['pandoc']);
 const IMPORT_REGIONS = [

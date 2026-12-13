@@ -7,6 +7,11 @@
 //   { "pandoc": <version>, "from": <Pandoc reader>, "source-sha256": <hash of the source>,
 //     "tree": <Pandoc's JSON, unchanged> }
 //
+// A tree read with a reader the importer ships (the Quarto table's, `quarto.lua-smart`) also records
+// the hash of the reader's file, "reader-sha256", so that the guards fail on a tree the reader, changed
+// since, no longer makes, whether or not the machine has Pandoc (interchange.md, "A reader the
+// importer ships").
+//
 // The tree is made by the importer's own runPandoc, so it is what `enscribe import` gets.
 //
 //   node packages/cli/test/make-pandoc-trees.mjs <source>... [--from <reader>]
@@ -33,7 +38,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { runPandoc, detectFormat, pandocVersion } from '../src/pandoc-import.js';
+import { runPandoc, detectFormat, pandocVersion, shippedReader } from '../src/pandoc-import.js';
 
 // The version of the Pandoc on this machine (`3.10`), or null when there is none: read by the
 // importer's one call to Pandoc (#538), and passed on to the guard.
@@ -51,11 +56,24 @@ export function textSha256(text) {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
+/** The hash of the file of a reader the importer ships, for a reader named so; null for any other. */
+export function readerSha256(from) {
+  const file = shippedReader(from);
+  return file ? sourceSha256(file) : null;
+}
+
+/** The record's field for the reader's hash, where the reader is one the importer ships. */
+const readerField = (from) => {
+  const hash = readerSha256(from);
+  return hash ? { 'reader-sha256': hash } : {};
+};
+
 /** The stored-tree record of `source`, made now. Needs Pandoc. */
 export function makeTree(source, from) {
   return {
     'pandoc': pandocVersion(),
     'from': from,
+    ...readerField(from),
     'source-sha256': sourceSha256(source),
     'tree': runPandoc(resolve(source), from),
   };
@@ -148,7 +166,7 @@ export function makeTextTree(text, reader) {
   try {
     const file = join(dir, reader === 'html' ? 'probe.html' : 'probe.md');
     writeFileSync(file, text);
-    return { 'pandoc': pandocVersion(), 'from': reader, 'source-sha256': textSha256(text), 'tree': runPandoc(file, reader) };
+    return { 'pandoc': pandocVersion(), 'from': reader, ...readerField(reader), 'source-sha256': textSha256(text), 'tree': runPandoc(file, reader) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

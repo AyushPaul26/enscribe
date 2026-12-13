@@ -21,6 +21,13 @@ enscribe_attributes:
     notes: |
       Added to <code> alongside any language class.
   kwargs:
+    options:
+      notes: |
+        A code cell's label and options, as its header wrote them. An imported Quarto or R
+        Markdown cell (```{r setup, echo=FALSE}) is a code block with the class `cell`, and
+        keeps `setup, echo=FALSE` here, so that an export writes the cell back as it was
+        (notes/specs/interchange.md, "The Quarto table"). Enscribe does not read the value,
+        and the page does not show it.
     src:
       notes: |
         An @id reference (Option A / #313) that pulls a stored <dataset> declared in
@@ -48,6 +55,12 @@ shorthand_examples:
       separates it from the verbatim, whitespace-preserving content — the
       pipe-form padding (the spaces around the content) is KEPT, since
       whitespace in code is significant and visible to the reader. (#327)
+  - source: '<``` r .cell options="setup, echo=FALSE" | x <- 1 ```>'
+    ehtml: '<pre><code class="language-r cell"> x &#x3C;- 1 </code></pre>'
+    notes: |
+      A code cell imported from Quarto or R Markdown: its language, the class `cell`, and
+      its header's label and options in `options`, kept for export and not shown. Nothing
+      runs.
   - source: '<``` this is all content ```>'
     ehtml: '<pre><code> this is all content </code></pre>'
     notes: |

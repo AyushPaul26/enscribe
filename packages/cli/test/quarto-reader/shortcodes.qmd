@@ -1,0 +1,15 @@
+---
+title: Shortcodes
+---
+
+The title is {{< meta title >}}, and {{< kbd Ctrl-C >}} stops it.
+
+{{< pagebreak >}}
+
+A literal {{{< meta title >}}} in text.
+
+```python
+print("{{< meta title >}}")
+```
+
+Read [the guide]({{< meta guide-url >}}) first.

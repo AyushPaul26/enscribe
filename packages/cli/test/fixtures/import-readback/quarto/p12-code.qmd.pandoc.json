@@ -1,6 +1,7 @@
 {
  "pandoc": "3.10",
- "from": "markdown-smart",
+ "from": "quarto.lua-smart",
+ "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
  "source-sha256": "2a726b748c903bb87d613492fb5282c5e7fbd31efdab7848b4d40d2526f3ee44",
  "tree": {
   "pandoc-api-version": [
@@ -92,19 +93,17 @@
     ]
    },
    {
-    "t": "Para",
+    "t": "CodeBlock",
     "c": [
-     {
-      "t": "Code",
-      "c": [
-       [
-        "",
-        [],
-        []
-       ],
-       "{python} #| label: fig-polar #| echo: false #| fig-cap: \"A line plot on a polar axis\" import numpy as np print(np.pi)"
-      ]
-     }
+     [
+      "",
+      [
+       "python",
+       "cell"
+      ],
+      []
+     ],
+     "#| label: fig-polar\n#| echo: false\n#| fig-cap: \"A line plot on a polar axis\"\nimport numpy as np\nprint(np.pi)"
     ]
    },
    {
@@ -152,19 +151,22 @@
     ]
    },
    {
-    "t": "Para",
+    "t": "CodeBlock",
     "c": [
-     {
-      "t": "Code",
-      "c": [
+     [
+      "",
+      [
+       "r",
+       "cell"
+      ],
+      [
        [
-        "",
-        [],
-        []
-       ],
-       "{r, echo = FALSE} summary(cars)"
+        "options",
+        "echo = FALSE"
+       ]
       ]
-     }
+     ],
+     "summary(cars)"
     ]
    },
    {
@@ -325,19 +327,17 @@
     ]
    },
    {
-    "t": "Para",
+    "t": "CodeBlock",
     "c": [
-     {
-      "t": "Code",
-      "c": [
-       [
-        "",
-        [],
-        []
-       ],
-       "{mermaid} %%| label: fig-flow %%| fig-cap: \"A flow.\" flowchart LR   A --> B"
-      ]
-     }
+     [
+      "",
+      [
+       "mermaid",
+       "cell"
+      ],
+      []
+     ],
+     "%%| label: fig-flow\n%%| fig-cap: \"A flow.\"\nflowchart LR\n  A --> B"
     ]
    },
    {
