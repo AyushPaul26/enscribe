@@ -725,7 +725,36 @@ export function run_tests() {
     for (const word of [name, 'header-2', 'header-nested', 'header-appendix']) {
       assert.ok(reports[0].includes(word), `the line names the decider, its answer and its rows (${word}): ${reports[0]}`);
     }
-    console.log('PASS: pandoc-import — a decider that answers none of its rows is reported with a loss mark, naming it, and takes none of them');
+    // A raw block whose decider answers wrongly is not taken as the command (raw-block maps it, with its
+    // mark), so it starts no appendices: the heading after it is a section (review of part 4, finding 1).
+    const rawWrong = loadPandocTables(INTERCHANGE, { ...IMPORTER_CASES, 'raw-block-math-tex raw-block-appendix-tex': () => 'oops' });
+    const rawSaid = [];
+    const rawTaken = [];
+    const rawTree = convertPandoc({ meta: {}, blocks: [{ t: 'RawBlock', c: ['tex', '\\appendix'] }, { t: 'Header', c: [1, A('sec-a'), [S('Extra')]] }] },
+      { tables: rawWrong, onDropped: (m) => rawSaid.push(m), onTaken: (node, t) => rawTaken.push(`${node.t} ${t.deciding.id}`) });
+    assert.deepEqual(rawTaken, ['RawBlock raw-block', 'Header header'], `a command its decider answers wrongly for starts no appendices: ${JSON.stringify(rawTaken)}`);
+    assert.deepEqual([tagged(rawTree, 'lost').length, tagged(rawTree, 'book-part').length, rawSaid.length], [2, 0, 2],
+      'it leaves the decider\'s mark and raw-block\'s, both reported, and no appendix');
+
+    // A node that meets a tie at run time and a decider's wrong answer is marked for both (finding 2): a
+    // block of two one-class rows, beside two rows of its kind decided together, whose decider answers
+    // wrongly (rows added to a table in memory).
+    const altered = structuredClone(INTERCHANGE);
+    const divRow = (id, fields, from) => ({ id, example: '::: {.probe}\nWords.\n:::', disposition: 'maps', ...fields,
+      selectors: { from, to: { name: fields.to, classes: [], attrs: [] } } });
+    altered.pandoc.import.push(
+      divRow('div-probe-a', { from: 'Div.probe-a', to: 'blockquote' }, { name: 'Div', classes: ['probe-a'], attrs: [] }),
+      divRow('div-probe-b', { from: 'Div.probe-b', to: 'dl' }, { name: 'Div', classes: ['probe-b'], attrs: [] }),
+      divRow('div-case-a', { from: 'Div', variant: 'probe a', to: 'hr' }, { name: 'Div', classes: [], attrs: [] }),
+      divRow('div-case-b', { from: 'Div', variant: 'probe b', to: 'blockquote' }, { name: 'Div', classes: [], attrs: [] }));
+    const both = loadPandocTables(altered, { ...IMPORTER_CASES, 'div-case-a div-case-b': () => 'header-2' });
+    const bothSaid = [];
+    const bothTree = convertPandoc({ meta: {}, blocks: [{ t: 'Div', c: [['', ['probe-a', 'probe-b'], []], [{ t: 'Para', c: [S('Words.')] }]] }] },
+      { tables: both, table: 'pandoc', onDropped: (m) => bothSaid.push(m) });
+    assert.equal(tagged(bothTree, 'lost').length, 2, `a tie and a wrong answer leave two marks: ${JSON.stringify(bothSaid)}`);
+    assert.ok(bothSaid.some((m) => m.includes('div-case-a div-case-b')) && bothSaid.some((m) => m.includes('div-probe-a') && m.includes('div-probe-b')),
+      `and two lines, the decider's and the tie's: ${JSON.stringify(bothSaid)}`);
+    console.log('PASS: pandoc-import — a decider that answers none of its rows is reported with a loss mark, naming it, and takes none of them; a raw block answered wrongly starts no appendices; a tie and a wrong answer are both marked');
   }
 
   // Paths an import writes (notes/specs/interchange.md): a file the document names for Enscribe to read
