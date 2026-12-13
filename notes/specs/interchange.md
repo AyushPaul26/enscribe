@@ -363,22 +363,32 @@ paper.emd
   `number-sections` and Pandoc's `numbersections` for LaTeX, in the metadata, so the
   format numbers the sections the page numbers, and a LaTeX appendix is lettered. The
   import reads Quarto's back as the setting. How deep the page numbers
-  (`number-depth`) is not written: the run says so with Enscribe's other settings.
+  (`number-depth`) is not written: the run says so with Enscribe's other settings. In
+  Quarto, which numbers every heading of a document that numbers its sections, inside
+  another block too, a heading the page does not number (inside another construct, or
+  below `number-depth`) is written unnumbered (`.unnumbered`, a row
+  `<kind>-not-numbered`), so Quarto numbers the headings the page numbers. A section's
+  number is read where the render stamps it, on its title.
 - **Quarto's own forms** (Quarto's table; the forms session 29's Quarto import reads,
   "The Quarto table").
   - **Labels.** Every id the export writes, the target of every reference and the
     address of every link to an id are renamed by `labels`, read the other way
     (`tab:otters` is `tbl-otters`), so Quarto knows a figure's, a table's or a
     statement's kind by its label, and the import renames it back. An id is renamed
-    where the element is of the kind its prefix names (`<fig #fig:a>`, the
-    vocabulary's `id_prefix`); another element's id keeps its spelling
-    (`<aside #thm:sketch>`), since Quarto takes an element whose label has a kind's
-    prefix for one of that kind. Two ids that would be written the same (`thm:a` and a
+    where Quarto knows the element's kind by its label: an element of a kind Quarto
+    numbers by its label (below) that the page numbers, and a heading whose id has its
+    kind's prefix (`<section #sec:a>`, the vocabulary's `id_prefix`). Any other
+    element's id keeps its spelling (`<aside #thm:sketch>`, a frame's or a diagram's
+    `fig:side`), since Quarto takes an element whose label has a kind's prefix for one
+    of that kind. Two ids that would be written the same (`thm:a` and a
     theorem's `a`, both `thm-a`) stop the export in one line naming them.
   - **What Quarto numbers by its label.** Quarto numbers a statement, an equation, a
     figure (a drawing is one) and a table only where it has a label of its kind, and
-    counts each kind on its own, in the order of the file. So an element of such a kind
-    that the page numbers is written with its label, its id with Quarto's prefix: an id
+    counts each kind on its own, in the order of the file. These are the kinds the table
+    gives a label where they have none (a row `<kind>-unlabelled`); a frame and a
+    diagram, whose prefix is a figure's, are none, and an asset of the document's data
+    is no figure. So an element of such a kind that the page numbers is written with
+    its label, its id with Quarto's prefix: an id
     that does not begin with its kind's prefix takes it (`<lemma #half>` is
     `lem-half`, `<$$ #one …>` is `eq-one`), and comes back with Enscribe's. One with no
     id is given a label of its kind (`thm-1`, `eq-1`, `fig-1`, `tbl-1`), free in both
@@ -393,7 +403,10 @@ paper.emd
     of its own, its row says so). One with an id the page does not number is Pandoc's
     span round the display, which Quarto leaves unnumbered and a link to the id reaches;
     the Quarto import keeps no span's id, so the run says in one line that a round trip
-    loses it.
+    loses it. A numbered equation's classes are not written, and the run says so: Quarto
+    keeps nothing but the label there, and a class beside the label (`{#eq-x .boxed}`)
+    hides the label from the import, while a span round the display stops Quarto
+    numbering it.
   - **A theorem, lemma, corollary, proposition, definition or example** is Quarto's
     block marked by its label, `::: {#thm-x name="T"}`, then its content, its label as
     above ("What Quarto numbers by its label"). Its name is the block's `name`, which

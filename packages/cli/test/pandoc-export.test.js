@@ -1232,6 +1232,51 @@ function quartoNumbering() {
   console.log('PASS: pandoc-export — Quarto\'s numbered equations, labels for what Quarto numbers, and references Quarto numbers as the page does; LaTeX\'s list before an appendix said');
 }
 
+/** The review of Quarto's numbers (reply 28-13, section 2): each finding, a case. */
+function theReviewOfQuartoNumbers() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const quarto = (body) => exportOf(ARTICLE(body), 'probe.emd', 'quarto');
+  const quartoMessage = (id) => INTERCHANGE.quarto.export.find((r) => r.id === id)?.message ?? `(no row ${id})`;
+  const cites = (tree) => nodesNamed(tree, 'Cite').map((c) => c.c[0].map((x) => `${x.citationMode.t}:${textOf(x.citationPrefix).trim()}:${x.citationId}`).join(';'));
+  const ids = (tree) => { const out = []; (function walk(x) { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { x.forEach(walk); return; } if (x.t === 'Header' && x.c[1][0]) out.push(x.c[1][0]); else if (['Div', 'Span', 'CodeBlock', 'Table', 'Figure'].includes(x.t) && Array.isArray(x.c?.[0]) && x.c[0][0]) out.push(x.c[0][0]); for (const v of Object.values(x)) if (v && typeof v === 'object') walk(v); })(tree.blocks); return out; };
+  const headers = (tree) => nodesNamed(tree, 'Header').map((h) => `${textOf(h.c[2]).trim()}|${h.c[1][1].join('.')}`);
+
+  check('1. a reference to a section whose id is no section\'s label of Quarto\'s is never Quarto\'s citation', () => {
+    const { tree } = quarto('<config number-sections=true />\n\n<section #intro | Intro>\n\nSee <ref @intro>.');
+    assert.deepEqual(cites(tree).filter((c) => c.includes('intro')), []);
+  });
+  check('2. a frame and a diagram, whose prefix is a figure\'s, are no kind Quarto numbers: no label is given, and an id keeps its spelling', () => {
+    const { tree, reports } = quarto('<frame | A short callout.>\n\n<frame #fig:side | Another.>\n\n<diagram mermaid>\ngraph TD\n  A --- B\n</diagram>\n\n<fig #fig:a src=elephant.png | One.>');
+    assert.ok(!ids(tree).some((i) => /^fig-1$|^fig-side$/.test(i)), JSON.stringify(ids(tree)));
+    assert.ok(ids(tree).includes('fig:side') && ids(tree).includes('fig-a'), JSON.stringify(ids(tree)));
+    assert.ok(!reports.some((r) => /given a label/.test(r)), JSON.stringify(reports));
+  });
+  check('3. a heading the page does not number, in a document that numbers its sections, is written unnumbered: inside another construct, below number-depth', () => {
+    const nested = quarto('<config number-sections=true />\n\n<section #sec:a | Alpha>\n\n<aside>\n<section | Inside>\n\nText.\n</aside>\n\n<section #sec:b | Bravo>\n\nSee <ref @sec:b>.').tree;
+    assert.deepEqual(headers(nested), ['Alpha|', 'Inside|unnumbered', 'Bravo|']);
+    assert.deepEqual(cites(nested), ['NormalCitation:section:sec-b']);
+    const deep = quarto('<config number-sections=true number-depth=1 />\n\n<section | Alpha>\n\n<sub-section | Beta>\n\nText.').tree;
+    assert.deepEqual(headers(deep), ['Alpha|', 'Beta|unnumbered']);
+  });
+  check('4. a numbered equation\'s classes are said, its label written alone; with no id too', () => {
+    const { tree, reports } = quarto('<$$ #eqn:one .boxed | a = b $$>\n\n<$$ .boxed | c = d $$>');
+    assert.deepEqual(nodesNamed(tree, 'RawInline').map((r) => r.c[1]), ['$$a = b$$ {#eq-one}', '$$c = d$$ {#eq-1}']);
+    assert.equal(reports.filter((r) => r === quartoMessage('display-math-classes')).length, 1, JSON.stringify(reports));
+    assert.equal(reports.filter((r) => r === quartoMessage('display-math-unlabelled-classes')).length, 1, JSON.stringify(reports));
+  });
+  check('5. a section the page does not number is not counted, so the next one\'s reference is Quarto\'s; an asset of the data takes no label', () => {
+    const { tree } = quarto('<config number-sections=true />\n\n<section -numbered | Preface>\n\n<section #sec:intro | Intro>\n\nSee <ref @sec:intro>.');
+    assert.deepEqual(cites(tree), ['NormalCitation:section:sec-intro']);
+    assert.deepEqual(headers(tree), ['Preface|unnumbered', 'Intro|']);
+    const asset = quarto('<data>\n<fig #fig:dot png>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==</fig>\n</data>\n\n<fig #fig:a src="@fig:dot" | A dot.>\n\nSee <ref @fig:a>.').tree;
+    assert.deepEqual(cites(asset), ['NormalCitation:figure:fig-a']);
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of the review's cases of Quarto's numbers fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — the review of Quarto\'s numbers: a section\'s label, frames and diagrams, unnumbered headings, an equation\'s classes, what is counted');
+}
+
 /**
  * The page's order, read from the render itself (reply 28-14, section 2): for each ordering, the export's
  * headings stand in the order of the page's headings. The export states the page's order again
@@ -1271,7 +1316,7 @@ function thePagesOrder() {
 
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theReviewOfQuartoForms, quartoNumbering, thePagesOrder, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theReviewOfQuartoForms, quartoNumbering, theReviewOfQuartoNumbers, thePagesOrder, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

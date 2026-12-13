@@ -16,7 +16,7 @@ import { MATH_ENVIRONMENTS, DEFAULT_MATH_ENVIRONMENT, displayMathTex } from '@en
 import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theorem';
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { isMetaBearing } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
-import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
+import { SECTION_TAGNAMES, findTitleNode } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { BACK_MATTER_TAGS } from '@enscribejs/enscribe/interpreter/lib/back-matter';
 import { KNOWN_CITATION_STYLES, DEFAULT_CITATION_STYLE } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
@@ -116,9 +116,12 @@ const CASES = {
   },
   // An equation in Quarto the render numbers (decided together): with its label, or with a label it is
   // given (prepareLabels), which the run says.
-  'display-math-labelled display-math-unlabelled': (n, at) => {
+  // Quarto's numbered equation carries its label alone, so one with classes says they are not written.
+  'display-math-labelled display-math-unlabelled display-math-classes display-math-unlabelled-classes': (n, at) => {
     if (!at.doc.numbered(n)) return null;
-    return at.doc.freshLabels.has(n) ? 'display-math-unlabelled' : 'display-math-labelled';
+    const fresh = at.doc.freshLabels.has(n);
+    if ((n.classes ?? []).length > 0) return fresh ? 'display-math-unlabelled-classes' : 'display-math-classes';
+    return fresh ? 'display-math-unlabelled' : 'display-math-labelled';
   },
   // An equation in Quarto with an id the render does not number: written on Pandoc's span, which Quarto
   // leaves unnumbered and links reach, and which the import does not keep.
@@ -175,6 +178,12 @@ for (const kind of THEOREM_PREFIXES.keys()) {
 }
 // Any kind given a label of its kind, which Quarto needs to number it (prepareLabels): a statement, an
 // equation, a figure, a table, each where a table has the row.
+// A heading the page does not number in a document that numbers its sections (inside another construct,
+// or below its number-depth): written unnumbered, since the format numbers every heading of such a document.
+for (const kind of SECTION_TAGNAMES) {
+  const id = `${kind}-not-numbered`;
+  if (EXPORT_ROW_IDS.has(id) && !CASES[id]) CASES[id] = (n, at) => numbersSections(at.doc) && !at.doc.numbered(n);
+}
 // A row two cases decide together has no case of its own ("Cases decided together").
 const DECIDED = new Set(Object.keys(CASES).filter((k) => k.includes(' ')).flatMap((k) => k.split(' ')));
 for (const kind of Object.keys(VOCABULARY)) {
@@ -737,6 +746,10 @@ function labelMarked(kind, at) {
 function quartoNumbersAsThePage(ref, target, at) {
   const quarto = at.doc.quartoNumbers.get(target);
   if (quarto === undefined) return false;
+  // Its label must be one Quarto reads as its kind's (`sec-`, `eq-`): an id written as typed is none,
+  // which Quarto would read as a key of the library.
+  const prefix = at.doc.quartoPrefixOf(target.tagname);
+  if (!prefix || !at.doc.labelOf(String(target.id)).startsWith(prefix)) return false;
   const words = at.doc.refWords(ref);
   const parts = at.doc.refParts(ref);
   if (words === null || !parts) return false;
@@ -747,14 +760,15 @@ function quartoNumbersAsThePage(ref, target, at) {
  * inPageOrder): each element written with a label of a kind Quarto counts (prepareLabels, `labelled`),
  * counted on its own kind's count, and, where the document numbers its sections, each heading the page
  * numbers, numbered as Pandoc numbers headings (`1`, `1.1`; a level written with none above it counts 0).
- * A heading after an article's appendix is a level down (sectionLevel); a heading in another construct
- * is none Quarto numbers here.
+ * A heading after an article's appendix is a level down (sectionLevel). A heading in another construct is
+ * one the page does not number, and is written unnumbered (`<kind>-not-numbered`), so Quarto does not
+ * count it either.
  */
 function quartoNumbering(root, doc) {
   const numbers = new Map();
   const counts = new Map();
   const levels = [];
-  const sections = String(doc.config?.get('number-sections') ?? RENDER_SETTINGS['number-sections'].default) === 'true';
+  const sections = numbersSections(doc);
   let afterAppendix = false;
   const walk = (x, top) => {
     if (!x || typeof x !== 'object') return;
@@ -791,6 +805,11 @@ function quartoDisplay(n, at) {
   const label = at.doc.labelOf(String(n.id));
   const NL = String.fromCharCode(10);
   return { text: tex.includes(NL) ? `$$${NL}${tex}${NL}$$ {#${label}}` : `$$${tex}$$ {#${label}}`, anchored: true };
+}
+
+/** Whether the document numbers its sections: the render's value of `number-sections` (RENDER_SETTINGS). */
+function numbersSections(doc) {
+  return String(doc.config?.get('number-sections') ?? RENDER_SETTINGS['number-sections'].default) === 'true';
 }
 
 /**
@@ -837,14 +856,15 @@ function prepareLabels(canonical, doc, table) {
   for (const n of nodes) {
     const kindPrefix = VOCABULARY[n.tagname]?.id_prefix ? `${VOCABULARY[n.tagname].id_prefix}:` : null;
     const statement = kindPrefix && theirs.has(kindPrefix) && THEOREM_PREFIXES.has(n.tagname);
-    // A kind Quarto numbers by its label alone: a statement it knows by its label, and any other kind
-    // whose prefix the labels name but a heading's (an equation, a figure, a table), which Quarto
-    // numbers only where it has a label of its kind.
-    const counted = kindPrefix && theirs.has(kindPrefix) && !SECTION_TAGNAMES.includes(n.tagname) && (statement ? labelMarked(n.tagname, at) : true);
+    // A kind Quarto numbers by its label alone, which the table gives a label where it has none (its
+    // `<kind>-unlabelled` row): a statement, an equation, a figure or drawing, a table. Another kind
+    // whose prefix is a figure's (a frame, a diagram) is none Quarto numbers, and keeps its id.
+    const counted = kindPrefix && theirs.has(kindPrefix) && Boolean(at.doc.rows.rowsOf(n.tagname)?.some((r) => r.id === `${n.tagname}-unlabelled`));
     if (counted) {
       // One the render does not number keeps its id as it stands, so that Quarto does not number it
-      // either; so does one whose form cannot carry a label (carriesLabel).
-      if (!doc.numbered(n) || !carriesLabel(n, at)) continue;
+      // either; so does one whose form cannot carry a label (carriesLabel), and an asset of the
+      // document's data, which no figure is.
+      if (doc.inData.has(n) || !doc.numbered(n) || !carriesLabel(n, at)) continue;
       if (!n.id) {
         // Free in both spellings: an id the author wrote in Quarto's (`thm-1`) is written as it is.
         let k = (fresh.get(kindPrefix) ?? 0) + 1;
@@ -863,11 +883,13 @@ function prepareLabels(canonical, doc, table) {
       renamed.set(id, `${theirs.get(kindPrefix)}${rest}`);
       continue;
     }
-    // An element of the kind its prefix names (`<fig #fig:a>`): another's id keeps its spelling, since
-    // Quarto would take an element whose label has a kind's prefix for one of that kind.
+    // A heading whose id has its kind's prefix (`<section #sec:a>`), which Quarto reads as a section's:
+    // any other element's id keeps its spelling, since Quarto would take an element whose label has a
+    // kind's prefix for one of that kind (an aside's `thm:sketch`, a frame's `fig:side`).
     const ours = [...theirs.keys()].find((p) => id.startsWith(p));
-    if (ours && ours === kindPrefix) renamed.set(id, `${theirs.get(ours)}${id.slice(ours.length)}`);
+    if (ours && ours === kindPrefix && SECTION_TAGNAMES.includes(n.tagname)) renamed.set(id, `${theirs.get(ours)}${id.slice(ours.length)}`);
   }
+  doc.quartoPrefixOf = (kind) => (VOCABULARY[kind]?.id_prefix ? theirs.get(`${VOCABULARY[kind].id_prefix}:`) ?? null : null);
   // Two ids written the same would be one label: the export stops, naming them.
   const written = new Map();
   for (const id of ids) {
@@ -1744,7 +1766,11 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     numbered: (n) => {
       const r = renderedOf(n);
       if (!r) return true;
-      return 'computedNumber' in r ? r.computedNumber != null : VOCABULARY[n.tagname]?.enscribe_attributes?.booleans?.numbered?.default !== false;
+      if ('computedNumber' in r) return r.computedNumber != null;
+      // A section's or a book part's number is stamped on its title (numbering.js, stampSection).
+      const title = findTitleNode(r);
+      if (title) return title.computedSectionNumber != null;
+      return VOCABULARY[n.tagname]?.enscribe_attributes?.booleans?.numbered?.default !== false;
     },
   };
   const top = { doc, inline: false, inMeta: false };

@@ -36593,6 +36593,117 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "section-not-numbered",
+          "from": "section",
+          "variant": "not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`)",
+          "example": "<config number-sections=true number-depth=0 />\n\n<section | Introduction>\n\nThe paper begins here.",
+          "disposition": "maps",
+          "to": "Header[level=1].unnumbered",
+          "back": "section",
+          "round-trip": "degrades",
+          "note": "Written unnumbered (`.unnumbered`): the format numbers every heading of a document that numbers its sections, and the page does not number this one. A heading with no id comes back with the one Pandoc gives it (as `section`).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-section-not-numbered",
+          "from": "sub-section",
+          "variant": "not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`)",
+          "example": "<config number-sections=true number-depth=1 />\n\n<section | Methods>\n\nText.\n\n<sub-section | Quantitative analysis>\n\nSub-section content.",
+          "disposition": "maps",
+          "to": "Header[level=2].unnumbered",
+          "back": "sub-section",
+          "round-trip": "degrades",
+          "note": "Written unnumbered (`.unnumbered`): the format numbers every heading of a document that numbers its sections, and the page does not number this one. A heading with no id comes back with the one Pandoc gives it (as `section`).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "sub-sub-section-not-numbered",
+          "from": "sub-sub-section",
+          "variant": "not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`)",
+          "example": "<config number-sections=true number-depth=2 />\n\n<section | Methods>\n\nText.\n\n<sub-section | Analysis>\n\nMore.\n\n<sub-sub-section | Regression>\n\nDetail.",
+          "disposition": "maps",
+          "to": "Header[level=3].unnumbered",
+          "back": "sub-sub-section",
+          "round-trip": "degrades",
+          "note": "Written unnumbered (`.unnumbered`): the format numbers every heading of a document that numbers its sections, and the page does not number this one. A heading with no id comes back with the one Pandoc gives it (as `section`).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "back": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "theorem",
           "from": "theorem",
           "example": "<theorem #thm:main | The sum of two even integers is even.>",
@@ -37583,7 +37694,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "RawInline[format=markdown]",
           "back": "display-math",
           "round-trip": "maps",
-          "note": "Quarto's numbered equation, `$$ … $$ {#eq-sum}`: its label is its id with Quarto's prefix, so Quarto numbers it, and the import reads it back as the display's id. Decided together with `display-math-unlabelled`.",
+          "note": "Quarto's numbered equation, `$$ … $$ {#eq-sum}`: its label is its id with Quarto's prefix, so Quarto numbers it, and the import reads it back as the display's id. Decided together with `display-math-unlabelled`, `display-math-classes` and `display-math-unlabelled-classes`.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -37617,6 +37728,78 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "degrades",
           "to": "RawInline[format=markdown]",
           "message": "An equation with no id is given a label, which Quarto needs to number it: the label comes back as its id.",
+          "limit": "format",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "markdown",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-classes",
+          "from": "display-math",
+          "variant": "numbered by the render, with classes",
+          "example": "Alpha.\n\n<$$ #eqn:sum .boxed | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "degrades",
+          "to": "RawInline[format=markdown]",
+          "message": "A numbered equation's classes are not written: Quarto's numbered equation carries its label alone, and a class beside the label would hide the label from the import.",
+          "limit": "format",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "markdown",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-unlabelled-classes",
+          "from": "display-math",
+          "variant": "numbered by the render, with no id and with classes",
+          "example": "Alpha.\n\n<$$ .boxed | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "degrades",
+          "to": "RawInline[format=markdown]",
+          "message": "An equation with no id is given a label, which Quarto needs to number it, and its classes are not written: Quarto's numbered equation carries its label alone.",
           "limit": "format",
           "back": "display-math",
           "round-trip": "degrades",

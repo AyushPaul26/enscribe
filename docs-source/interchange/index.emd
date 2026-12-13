@@ -1131,6 +1131,8 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 |---|---|---|---|---|---|
 | `display-math` | numbered by the render | `RawInline[format=markdown]` | maps |  | `display-math` (maps) |
 | `display-math` | numbered by the render, with no id | `RawInline[format=markdown]` | degrades | An equation with no id is given a label, which Quarto needs to number it: the label comes back as its id. (a limit of Quarto) | `display-math` (degrades) |
+| `display-math` | numbered by the render, with classes | `RawInline[format=markdown]` | degrades | A numbered equation's classes are not written: Quarto's numbered equation carries its label alone, and a class beside the label would hide the label from the import. (a limit of Quarto) | `display-math` (degrades) |
+| `display-math` | numbered by the render, with no id and with classes | `RawInline[format=markdown]` | degrades | An equation with no id is given a label, which Quarto needs to number it, and its classes are not written: Quarto's numbered equation carries its label alone. (a limit of Quarto) | `display-math` (degrades) |
 | `display-math` | with an id, not numbered by the render | `Math[type=DisplayMath]` | degrades | An equation the render does not number keeps its id on a span round it, which Quarto leaves unnumbered; the Quarto import keeps no span's id, so the id does not come back. (a limit of Quarto) | `display-math` (degrades) |
 
 <sub-sub-section | Structural scaffolding>
@@ -1140,6 +1142,9 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `section` |  | `Header[level=1]` | maps with a choice |  | `section` (degrades) |
 | `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (degrades) |
 | `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (degrades) |
+| `section` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`) | `Header[level=1].unnumbered` | maps |  | `section` (degrades) |
+| `sub-section` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`) | `Header[level=2].unnumbered` | maps |  | `sub-section` (degrades) |
+| `sub-sub-section` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`) | `Header[level=3].unnumbered` | maps |  | `sub-sub-section` (degrades) |
 
 <sub-section | From Quarto to Enscribe>
 
