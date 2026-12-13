@@ -8632,6 +8632,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "    <table-wrap id=\"t1\"><label>Table 1</label><caption><p>Prices</p></caption><table><thead><tr><th>name</th><th>price</th></tr></thead><tbody><tr><td>foo</td><td>1</td></tr></tbody></table></table-wrap>",
           "disposition": "maps",
           "to": "table",
+          "note": "A column whose body cells hold markup is read as Enscribe source (`parse-columns`), and every body cell of it is written as source, a plain one too, so that its text reads back as it is (`2*3*4` stays `2*3*4`), as in the table of Pandoc's tree. A head row that holds markup takes the grid form a table with spans takes (`table-wrap-span`), since a data table never reads its head row as markup.",
           "frame": "body",
           "selectors": {
             "from": {
