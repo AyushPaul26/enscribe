@@ -1346,6 +1346,37 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   as written: an escaped shortcode in code or mathematics keeps its escape.
 - **What it leaves alone.** A file with no cell and no shortcode gives exactly the tree
   `markdown-smart` gives; the read-back guard's stored trees are made with the reader.
+- **Included files** (#665). Before anything else reads the text, the reader pastes in
+  each file a line `{{< include f >}}` names, as Quarto does: Quarto pastes the text before
+  anything reads it. Measured with Quarto 1.11.9 (2026-12-13), and done the same way:
+  1. **The line** is one that holds only the shortcode, with spaces around it allowed and
+     one space inside each brace (`{{< include _part.qmd >}}`; the path may be quoted). It
+     is pasted wherever it stands, inside a fenced code block or a cell too. In a list item
+     or a quotation it is not such a line: it stays a shortcode, kept as typed, and the
+     shortcode's row says it is not expanded.
+  2. **A path** is read from the main file's folder, inside an included file too, and so
+     is a path that starts with `/`.
+  3. **An included file may include another.** A file already in the chain of includes is
+     a loop: the line stays as typed, and the run says, in `<include>`'s words (#630),
+     "include: cycle detected — the include is skipped: `a.qmd → b.qmd → a.qmd`". (Quarto
+     1.11.9 crashes there.)
+  4. **A file that is not there**: the line stays as typed, the rest of the document
+     imports, and the run says "include: could not load `_gone.qmd`: no such file".
+     (Quarto stops.)
+  5. **A picture** in an included file keeps its path as written, read from the main
+     file's folder, as Quarto reads it: found or not found as in Quarto, and a picture not
+     found is said as any missing picture is.
+  6. **Front matter** at the top of an included file is merged into the document's, as
+     Pandoc merges a metadata block it meets in the text, which gives Quarto's result; the
+     run says once, naming the file, that it was merged.
+
+  The import gives **one document**: the run says once which files it came from and that
+  the split is not kept. **The cap**: at most 64 files are pasted into one document;
+  past that, a line stays as typed and the run says once that the cap was reached. The
+  reader reads the files and writes none. It keeps no map of the pasted lines, so a
+  warning of Pandoc's names a line of the joined text, not of the file the line came
+  from. Keeping the split (each file a `.emd` of its own, joined by `<include src>`) is an
+  issue of its own.
 
 It needs the Pandoc features Quarto's own reader needs (a custom reader that takes
 extensions, and `pandoc.read` given text under a name), as the project's Pandoc, 3.10, has them. What the reader
