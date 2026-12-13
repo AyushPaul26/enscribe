@@ -399,12 +399,10 @@ function contentOfTagsThatSitInALineIsPipeContent() {
   }
 }
 
-// A tag that sits in a line of text and stands bare at block position, with no paragraph round it, is
-// what the multi-line long form makes (#596: it is a block form). On a line of its own it would be
-// paragraph text (#483), so it is written back in the multi-line long form, the form that made it
-// (lift-lower-round-trip.md, "Pipe content or the long form"). In content whose parent keeps its one
-// paragraph (an <aside>), such a tag is no phrasing to be pipe content: it is that block. The four
-// inputs are the independent review's F1; each held on main and failed on #483's first build.
+// A tag that sits in a line of text, written in the multi-line long form on lines of its own, is a
+// paragraph holding it, as its one-line spellings are (#596; lift-lower-round-trip.md, "Pipe content or
+// the long form"): it is written back as that paragraph holds it, and reads back. The four inputs are the
+// independent review's F1 on #483; under #596 the law still holds for each.
 function aBareTagThatSitsInALineReadsBack() {
   const inputs = [
     '<b>\nWarning.\n</b>\n',
@@ -810,7 +808,7 @@ export function run_tests() {
   contentOfTagsThatSitInALineIsPipeContent();
   console.log('PASS: content of tags that sit in a line is written as pipe content; content of block tags, one per line');
   const bare = aBareTagThatSitsInALineReadsBack();
-  console.log(`PASS: a tag that sits in a line, bare at block position (the multi-line long form), reads back (${bare} inputs × 3 targets)`);
+  console.log(`PASS: a tag that sits in a line, in the multi-line long form, reads back (${bare} inputs × 3 targets)`);
   pipeContentInsideAParagraphHoldsBlocks();
   console.log('PASS: inside a paragraph, tag content that holds blocks is written as pipe content, and reads back');
   const rawHtml = contentHoldingRawHtmlTakesTheLongForm();
