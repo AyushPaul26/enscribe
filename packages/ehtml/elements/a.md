@@ -66,6 +66,11 @@ shorthand_examples:
       The positional URL form — the target is the first argument, the pipe
       content is the link text. The most common authoring path. (Markdown
       `[text](url)` is not an enscribe idiom; it renders as literal text.)
+  - source: 'See <a https://example.com/docs | https://example.com/docs>.'
+    ehtml: '<p>See <a href="https://example.com/docs">https://example.com/docs</a>.</p>'
+    notes: |
+      A link's words hold no link: an address typed as a link's words is
+      words, so this is one link.
   - source: '<a href=https://example.com | the example site>'
     ehtml: '<p><a href="https://example.com">the example site</a></p>'
   - source: '<a href=https://example.com target=_blank rel=noopener | external link>'

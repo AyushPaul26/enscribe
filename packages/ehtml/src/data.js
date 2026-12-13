@@ -95,6 +95,11 @@ const _a = Object.freeze({
         "notes": "The positional URL form — the target is the first argument, the pipe\ncontent is the link text. The most common authoring path. (Markdown\n`[text](url)` is not an enscribe idiom; it renders as literal text.)\n",
       },
       {
+        "source": "See <a https://example.com/docs | https://example.com/docs>.",
+        "ehtml": "<p>See <a href=\"https://example.com/docs\">https://example.com/docs</a>.</p>",
+        "notes": "A link's words hold no link: an address typed as a link's words is\nwords, so this is one link.\n",
+      },
+      {
         "source": "<a href=https://example.com | the example site>",
         "ehtml": "<p><a href=\"https://example.com\">the example site</a></p>",
       },

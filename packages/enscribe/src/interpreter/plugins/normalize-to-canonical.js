@@ -638,6 +638,20 @@ function isAutolink(node) {
   return url === kids[0].value || url.replace(/^(mailto:|tel:)/, '') === kids[0].value;
 }
 
+// The tags whose words are a link's words: `<a>`. Inside them an address the reader found is
+// words (idioms.md, "An address in text is a link").
+const LINK_TAGNAMES = new Set(['a']);
+
+// Replace each address the reader made a link, at any depth of `nodes`, with its words.
+function addressesAsWords(nodes) {
+  return nodes.flatMap((n) => {
+    if (n?.type === 'link' && isAutolink(n)) return addressesAsWords(n.children ?? []);
+    if (Array.isArray(n?.children)) n.children = addressesAsWords(n.children);
+    if (isEnscribeTag(n) && Array.isArray(n.content) && !n.isOpaqueContent) n.content = addressesAsWords(n.content);
+    return [n];
+  });
+}
+
 // Explicit markdown links `[text](url)` are no longer an authoring idiom —
 // authors write the `<a>` tag (`<a URL | text>`). An explicit link therefore
 // renders as its literal source: the brackets and parens show as text, while
@@ -1123,7 +1137,7 @@ const NORMALIZATIONS = [
     },
   },
 
-  // ─── Group A1.6: <a> positional URL → href ────────────────────────────
+  // ─── Group A1.6: a link — <a>'s positional URL → href; a link's words hold no link ───
   //
   // `<a>` takes the link target as its first positional argument:
   // `<a https://example.com | text>`. Promote that positional to the
@@ -1134,15 +1148,18 @@ const NORMALIZATIONS = [
   // It does NOT cover: fragment-only targets (`#sec` is parsed as an id, so use
   // `href="#sec"`); and URLs containing `>` or spaces (the parser has no quoted-
   // positional form — use the `href="..."` kwarg).
+  //
+  // A link's words hold no link (idioms.md, "An address in text is a link"): an address the
+  // reader found in the words of a LINK_TAGNAMES tag is words. Both steps leave a node that has
+  // had them unchanged, so the rule may meet a node twice.
   {
-    predicate: (node) =>
-      isEnscribeTag(node) &&
-      node.tagname === 'a' &&
-      (node.positional?.length ?? 0) > 0 &&
-      node.kwargs?.href == null,
+    predicate: (node) => isEnscribeTag(node) && LINK_TAGNAMES.has(node.tagname),
     normalize: (node) => {
-      node.kwargs = { ...node.kwargs, href: node.positional[0] };
-      node.positional = node.positional.slice(1);
+      if (node.tagname === 'a' && (node.positional?.length ?? 0) > 0 && node.kwargs?.href == null) {
+        node.kwargs = { ...node.kwargs, href: node.positional[0] };
+        node.positional = node.positional.slice(1);
+      }
+      if (Array.isArray(node.content) && !node.isOpaqueContent) node.content = addressesAsWords(node.content);
       return node;
     },
   },

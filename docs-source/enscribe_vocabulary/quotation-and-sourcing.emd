@@ -23,28 +23,39 @@ content is the link text. The most common authoring path. (Markdown
 `[text](url)` is not an enscribe idiom; it renders as literal text.)*
 
 <code #code:sh-a-2>
-<a href=https://example.com | the example site>
+See <a https://example.com/docs | https://example.com/docs>.
 </code>
 
 <minipage #mp:sh-a-2>
-<a href=https://example.com | the example site>
+See <a https://example.com/docs | https://example.com/docs>.
 </minipage>
 
+*A link's words hold no link: an address typed as a link's words is
+words, so this is one link.*
+
 <code #code:sh-a-3>
-<a href=https://example.com target=_blank rel=noopener | external link>
+<a href=https://example.com | the example site>
 </code>
 
 <minipage #mp:sh-a-3>
+<a href=https://example.com | the example site>
+</minipage>
+
+<code #code:sh-a-4>
+<a href=https://example.com target=_blank rel=noopener | external link>
+</code>
+
+<minipage #mp:sh-a-4>
 <a href=https://example.com target=_blank rel=noopener | external link>
 </minipage>
 
-<code-block #code:sh-a-4>
+<code-block #code:sh-a-5>
 <a href=#section-2 | jump to Section 2>
 
 <section #section-2 | Section 2>
 </code-block>
 
-<minipage #mp:sh-a-4>
+<minipage #mp:sh-a-5>
 <a href=#section-2 | jump to Section 2>
 
 <section #section-2 | Section 2>
