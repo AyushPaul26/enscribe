@@ -20,8 +20,8 @@
 export const CLASSES = {
   R7: { root: 'packages/cli/src/jats-import — text keeps the XML\'s layout whitespace (a line break and the next line\'s indentation), which the parser never produces: a tag\'s content that ends with a line break renders with it directly, and trimmed when it is read back', owner: 'jats-import-gaps (#513)' },
   R9: { root: 'packages/enscribe/src/interpreter/lib/parse-inline.js parseInlineCellToMdast() — it runs recursive content without the flow-tag list the render pipeline passes, so a <note> read in a table cell loses the paragraph the same note keeps in prose; plain .emd shows it too', owner: 'cell-parse-steps (#531)' },
-  R15: { root: 'packages/cli/src/serialize-canonical.js sigilForm() — a code block written as the backtick sigil ends at the first ```> its code holds; the sigil has no longer spelling, and the long form <code-block …> … </code-block>, which holds such code, is not written', owner: 'code-block-closer (#649)' },
   R14: { root: 'language — an attribute value that holds both quote characters has no spelling: the serializer writes one that reads back broken (an R Markdown cell\'s header options, kept in `options`, often hold both)', owner: 'attribute-quote-escape (#573)' },
+  R15: { root: 'packages/cli/src/serialize-canonical.js sigilForm() — a code block written as the backtick sigil ends at the first ```> its code holds; the sigil has no longer spelling, and the long form <code-block …> … </code-block>, which holds such code, is not written', owner: 'code-block-closer (#649)' },
 };
 
 // KNOWN_FAILURES: input → command → the classes that block it.

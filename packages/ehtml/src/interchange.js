@@ -10773,8 +10773,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "CodeBlock.cell[options]",
           "back": "code-block",
-          "round-trip": "maps",
-          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it, and the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
+          "round-trip": "degrades",
+          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it. It is what the author typed on the cell (its label, its settings), not how its source is spelled, so the round trip degrades although the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -18953,8 +18953,8 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "CodeBlock.cell[options]",
           "back": "code-block",
-          "round-trip": "maps",
-          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it, and the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
+          "round-trip": "degrades",
+          "note": "A code cell's label and options, as its header wrote them (the Quarto table's `cell`), in the attribute `options`. Read back through this table, `options` does not come back: only the Quarto table's `cell` keeps it. It is what the author typed on the cell (its label, its settings), not how its source is spelled, so the round trip degrades although the page does not show it. Writing the cell back as a Quarto cell (```{r setup, echo=FALSE}) is the Quarto writer's (#187, slices 9 and 10).",
           "frame": "body",
           "selectors": {
             "from": {

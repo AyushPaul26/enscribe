@@ -607,7 +607,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `code` |  | `Code` | maps |  | `code` (maps) |
 | `code[src]` |  | `Code` | maps; **not working yet (#536)** |  | `code` (maps) |
 | `code-block[src]` |  | `CodeBlock` | maps; **not working yet (#536)** |  | `code-block` (maps) |
-| `code-block.cell[options]` |  | `CodeBlock.cell[options]` | maps |  | `code-block` (maps) |
+| `code-block.cell[options]` |  | `CodeBlock.cell[options]` | maps |  | `code-block` (degrades) |
 | `code-block` |  | `CodeBlock` | maps |  | `code-block` (maps) |
 | `inline-math` |  | `Math[type=InlineMath]` | maps |  | `inline-math` (maps) |
 | `display-math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
