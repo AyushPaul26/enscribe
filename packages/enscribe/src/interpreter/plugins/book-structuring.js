@@ -244,9 +244,10 @@ function promoteTitles(metaNode, scope) {
 /**
  * Predicate: true iff the tag is one of the meta-bearing tags that this
  * function moves into the book-part's `<meta>` (title-shaped tags +
- * `<author>`).
+ * `<author>`). Exported: the Pandoc export stops on one written for an
+ * article's appendix, whose own metadata has no form yet (#536).
  */
-function isMetaBearing(node) {
+export function isMetaBearing(node) {
   if (!isEnscribeTag(node)) return false;
   return node.tagname === 'title' || node.tagname === 'book-part-title' ||
          node.tagname === 'subtitle' || node.tagname === 'book-part-subtitle' ||

@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems, sayingOf, latexSourceFacts } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems, statementOfNoKindLine, sayingOf, latexSourceFacts } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -190,7 +190,7 @@ export function run_tests() {
         cite(cit('sec-methods')), SP, cite(cit('fig-river', 'NormalCitation')), SP, cite(cit('fig-river', 'SuppressAuthor')), SP,
         cite(cit('Fig-river')), SP, cite(cit('fig-river', 'NormalCitation'), cit('sec-methods', 'NormalCitation')), SP,
         cite(cit('fig-river', 'NormalCitation', [S('Fig.')])), SP,
-        cite(cit('fig-river', 'NormalCitation'), cit('knuth1984', 'NormalCitation')), SP, cite(cit('thm-main')), SP,
+        cite(cit('fig-river', 'NormalCitation'), cit('knuth1984', 'NormalCitation')), SP, cite(cit('nte-main')), SP,
         cite(cit('fig-river', 'NormalCitation', [{ t: 'Emph', c: [S('Fig.')] }])), SP,
         cite(cit('fig-river', 'NormalCitation', [{ t: 'Emph', c: [S('see')] }]), cit('sec-methods', 'SuppressAuthor')), SP,
         { t: 'Link', c: [A(), [S('the'), SP, S('methods')], ['#sec-methods', '']] },
@@ -210,7 +210,7 @@ export function run_tests() {
     const two = para.children.findIndex((n) => n.tagname === 'ref' && n.atRefs[0] === 'sec:methods' && para.children.indexOf(n) > 0);
     assert.equal(para.children[two - 1]?.value?.endsWith(', '), true, 'two keys in one bracket are two references, separated by a comma');
     const cites = tagged(tree, 'cite');
-    assert.deepEqual(cites.map((c) => c.atRefs), [['fig-river', 'knuth1984'], ['thm-main']], 'a bracket that mixes a label and a work, and a key that is no label of the table, stay citations');
+    assert.deepEqual(cites.map((c) => c.atRefs), [['fig-river', 'knuth1984'], ['nte-main']], 'a bracket that mixes a label and a work, and a key that is no label of the table (a callout\'s, #657), stay citations');
     assert.equal(tagged(tree, 'a')[0].kwargs.href, '#sec:methods', 'a link to a label follows its renaming');
     const fig = para.children.findIndex((n) => n.type === 'text' && n.value.endsWith('Fig. '));
     assert.ok(fig >= 0 && para.children[fig + 1]?.tagname === 'ref', `the author's words beside a reference stand before it: ${JSON.stringify(para.children.map((n) => n.value ?? n.tagname))}`);
@@ -281,6 +281,8 @@ export function run_tests() {
     assert.deepEqual(configs[0].kwargs, {
       'number-equations': 'labeled', 'number-figures': 'labeled', 'number-tables': 'labeled',
       'ref-prefix-fig': 'Figure', 'ref-prefix-tab': 'Table', 'ref-prefix-eqn': 'Equation', 'ref-prefix-sec': 'Section',
+      'ref-prefix-thm': 'Theorem', 'ref-prefix-lem': 'Lemma', 'ref-prefix-cor': 'Corollary', 'ref-prefix-prop': 'Proposition',
+      'ref-prefix-def': 'Definition', 'ref-prefix-ex': 'Example', 'ref-prefix-prf': 'Proof', 'ref-prefix-rem': 'Remark',
       'number-sections': 'true', toc: 'false',
     }, `the document's settings, and the author's own values: ${JSON.stringify(configs[0].kwargs)}`);
     assert.deepEqual(said, [], `nothing is lost: ${JSON.stringify(said)}`);
@@ -1063,14 +1065,14 @@ export function run_tests() {
     for (const [table, format] of [['quarto', 'tex'], ['quarto', 'latex'], ['pandoc', 'tex'], ['pandoc', 'latex']]) {
       const got = run(shape(format), table);
       const ids = table === 'quarto' ? ['sec:main', 'sec:a', 'sec:a-detail', 'sec:b'] : ['sec-main', 'sec-a', 'sec-a-detail', 'sec-b'];
-      assert.deepEqual(got.taken, ['Header header', `RawBlock raw-block-appendix-${format}`, 'Header header-appendix', 'Header header-2', 'Header header-appendix'],
+      assert.deepEqual(got.taken, ['Header header', `RawBlock raw-block-appendix-${format}`, 'Header header-appendix', 'Header header-appendix-2', 'Header header-appendix'],
         `${table}, ${format}: the command takes raw-block-appendix-${format}, each first-level heading after it header-appendix`);
       // The Quarto table's document row writes its `<config>` first ("The Quarto table"); the rest is compared.
       assert.equal(got.emd.replace(/^<config [^\n]*\n\n/, ''), `<section #${ids[0]} | Main>\n\nBody.\n\n<book-part #${ids[1]} type=appendix | Extra>\n\nText.\n\n`
-        + `<sub-section #${ids[2]} | Detail>\n\nMore.\n\n<book-part #${ids[3]} type=appendix | Second>\n\nTwo.\n`,
+        + `<section #${ids[2]} | Detail>\n\nMore.\n\n<book-part #${ids[3]} type=appendix | Second>\n\nTwo.\n`,
         `${table}, ${format}: the headings after \\appendix are appendices, with their ids; the command stands nowhere`);
       assert.deepEqual([got.reports, got.lost.length], [[], 0], `${table}, ${format}: nothing is reported, and no loss mark stands for the command`);
-      const appendix = new RegExp(`<book-part id="${ids[1]}" book-part-type="appendix">[\\s\\S]*<sub-section id="${ids[2]}">[\\s\\S]*</book-part>\\s*<book-part id="${ids[3]}" book-part-type="appendix">`);
+      const appendix = new RegExp(`<book-part id="${ids[1]}" book-part-type="appendix">[\\s\\S]*<section id="${ids[2]}">[\\s\\S]*</book-part>\\s*<book-part id="${ids[3]}" book-part-type="appendix">`);
       assert.ok(appendix.test(got.html), `${table}, ${format}: the page has two appendices, the sub-section inside the first: ${got.html.slice(got.html.indexOf('<book-part'), got.html.indexOf('<book-part') + 400)}`);
     }
 
@@ -1085,6 +1087,15 @@ export function run_tests() {
     assert.deepEqual(quoted.reports, [message('header-nested')], 'reported once, in the words of header-nested');
     assert.deepEqual(tagged(quoted.tree, 'book-part').map((n) => n.id), ['sec:a'], 'the heading after the quotation is the one appendix');
 
+    // The headings under an appendix are read one level up (part 5b): `##` a section of the appendix, `###`
+    // a sub-section, `####` a sub-sub-section, a deeper one a sub-sub-section, reported once.
+    const levels = run([H(1, 'sec-main', 'Main'), RAW('\\appendix'), H(1, 'sec-a', 'Extra'), H(2, 'sec-m', 'Methods'), P('M.'), H(3, 'sec-d', 'Detail'),
+      H(4, 'sec-e', 'Deeper'), H(5, 'sec-f', 'Deepest'), P('F.')]);
+    assert.deepEqual(levels.taken, ['Header header', 'RawBlock raw-block-appendix-tex', 'Header header-appendix', 'Header header-appendix-2', 'Header header-appendix-3', 'Header header-appendix-4', 'Header header-appendix-deep'],
+      `the headings under an appendix take their rows: ${JSON.stringify(levels.taken)}`);
+    assert.deepEqual(['section', 'sub-section', 'sub-sub-section'].map((t) => tagged(levels.tree, t).map((n) => n.id)), [['sec:main', 'sec:m'], ['sec:d'], ['sec:e', 'sec:f']],
+      'one level up: a section, a sub-section, two sub-sub-sections');
+    assert.deepEqual(levels.reports, [message('header-appendix-deep')], `the heading below the third level of an appendix is reported once: ${JSON.stringify(levels.reports)}`);
     // A level-2 heading after \appendix, before any first-level one, is a sub-section; a first-level
     // heading before \appendix is a section.
     const early = run([H(1, 'sec-main', 'Main'), RAW('\\appendix'), H(2, 'sec-x', 'Early'), H(1, 'sec-a', 'Extra')]);
@@ -1121,7 +1132,7 @@ export function run_tests() {
   // mark and a line in the run name the decider, its answer and its rows. Run on the tables loaded with a
   // wrong decider (the loaded tables may be given as `tables`).
   {
-    const name = 'header-nested header-appendix';
+    const name = 'header-nested header-appendix header-appendix-2 header-appendix-3 header-appendix-4 header-appendix-deep';
     assert.equal(typeof IMPORTER_CASES[name], 'function', 'the importer decides header-nested and header-appendix together');
     const tables = loadPandocTables(INTERCHANGE, { ...IMPORTER_CASES, [name]: () => 'header-2' });
     const reports = [];
@@ -1303,14 +1314,121 @@ export function run_tests() {
       const tieTree = convertPandoc({ meta: {}, blocks: [{ t: 'Div', c: [['refs', ['theorem'], []], [P('A statement.')]] }] }, { table: 'latex', onDropped: (m) => tieSaid.push(m) });
       assert.equal(tagged(tieTree, 'lost').length, 1, `a theorem labelled refs leaves one mark: ${JSON.stringify(tieSaid)}`);
       assert.ok(tieSaid.some((m) => m.includes('`theorem`') && m.includes('`#refs`')), `and a line naming both as written: ${JSON.stringify(tieSaid)}`);
-      // A link or a reference to the list's id finds no target, and the run says so (the list carries no id).
+      // Once the heading's id is the list's, a link to `#refs` finds no target, and the run says so.
+      const refsLink = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [S('the list')], ['#refs', '']] }] }, CITE,
+        H(1, 'references', 'References', ['unnumbered']), REFS()]);
+      assert.ok(refsLink.reports.some((m) => m.includes('#refs')), `a link to #refs is said: ${JSON.stringify(refsLink.reports)}`);
+      // A link to the list's heading reaches the list, which carries the heading's id on the page (part 5b).
       const linked = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [S('See'), SP, { t: 'Link', c: [['', [], []], [S('the list')], ['#references', '']] }, S('.')] }, CITE,
         H(1, 'references', 'References', ['unnumbered']), REFS()]);
-      assert.ok(linked.reports.some((m) => m.includes('#references') && /no target/.test(m)), `a link to the list's heading is said: ${JSON.stringify(linked.reports)}`);
+      assert.ok(linked.html.includes('<bibliography id="references">') && linked.html.includes('href="#references"'), 'a link to the list\'s heading reaches the list');
+      assert.deepEqual(linked.reports, [], `and nothing is said: ${JSON.stringify(linked.reports)}`);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
     console.log('PASS: pandoc-import — the list of references: the refs block is the marker; the heading of a section that holds only the list, or the last heading, heads it; the field; what is not covered is reported (#521)');
+  }
+
+  // Quarto's theorems and proofs (notes/specs/interchange.md, "The Quarto table"; #187 part 5b): each kind
+  // Enscribe has is its element, with the builder every format shares; the title is `name=`, or else a first
+  // heading, taken in; a kind with no element keeps its text under its word and title in bold, and loses its
+  // label; references are `<ref>`s. Trees written here, after the forms of the design note.
+  {
+    const H = (level, id, words) => ({ t: 'Header', c: [level, [id, [], []], typeof words === 'string' ? [S(words)] : words] });
+    const P = (words) => ({ t: 'Para', c: [S(words)] });
+    const DIV = (id, classes, kvs, blocks) => ({ t: 'Div', c: [[id, classes, kvs], blocks] });
+    const CITE = (key, mode = 'AuthorInText') => ({ t: 'Cite', c: [[{ citationId: key, citationPrefix: [], citationSuffix: [], citationMode: { t: mode }, citationNoteNum: 1, citationHash: 0 }], [S(`@${key}`)]] });
+    const run = (blocks, meta = {}) => {
+      const reports = [];
+      const taken = [];
+      const tree = convertPandoc({ meta, blocks }, { table: 'quarto', onDropped: (m) => reports.push(m),
+        onTaken: (node, t) => { if (node.t === 'Div') taken.push(t.deciding.id); } });
+      const html = String(renderArticleTreeFile(structuredClone(tree), {}));
+      return { tree, reports, taken, html, emd: writeImported(structuredClone(tree), new VFile({ path: 'thm.emd' }), null) };
+    };
+    const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id)?.message;
+    const name = (t, el) => tagged(t, el).map((n) => [n.id, n.kwargs?.name ?? null]);
+
+    // The forms: a heading title, `name=`, a title one level down, a proof, a conjecture; references to each.
+    const forms = run([
+      DIV('thm-line', [], [], [H(2, 'straight-lines', 'Straight lines'), P('Through two points passes one line.')]),
+      DIV('', ['proof'], [], [P('Take the two points.')]),
+      DIV('lem-helper', [], [['name', 'A helper']], [P('Every line has two points.')]),
+      DIV('prp-deep', [], [], [H(3, 'deep', 'A title one level down'), P('A proposition.')]),
+      DIV('cnj-guess', [], [], [H(2, 'a-guess', 'A guess'), P('Every circle is round.')]),
+      { t: 'Para', c: [S('See'), SP, CITE('thm-line'), S(','), SP, CITE('lem-helper'), S(','), SP, CITE('prp-deep'), SP, S('and'), SP, CITE('cnj-guess'), S('.')] },
+    ]);
+    assert.deepEqual(forms.taken, ['quarto-thm', 'quarto-proof', 'quarto-lem', 'quarto-prp', 'quarto-cnj'], `each block takes its kind's row: ${JSON.stringify(forms.taken)}`);
+    assert.deepEqual([name(forms.tree, 'theorem'), name(forms.tree, 'lemma'), name(forms.tree, 'proposition'), tagged(forms.tree, 'proof').length],
+      [[['thm:line', 'Straight lines']], [['lem:helper', 'A helper']], [['prop:deep', 'A title one level down']], 1], 'each kind its element, its label its id, its title its name');
+    assert.equal(['section', 'sub-section', 'sub-sub-section'].reduce((k, t) => k + tagged(forms.tree, t).length, 0), 0, 'a heading title opens no section');
+    assert.deepEqual(tagged(forms.tree, 'ref').map((n) => n.atRefs[0]), ['thm:line', 'lem:helper', 'prop:deep', 'cnj-guess'], 'each reference is a <ref>, a conjecture\'s as written');
+    assert.ok(/<(b|strong)>Conjecture \(A guess\)\.<\/(b|strong)>\s*Every circle is round\./.test(forms.html), `a conjecture is its text under its word and title in bold: ${forms.html.slice(forms.html.indexOf('Conjecture') - 80, forms.html.indexOf('Conjecture') + 120)}`);
+    assert.deepEqual(forms.reports, [statementOfNoKindLine('Conjecture')], `one line, naming the kind: ${JSON.stringify(forms.reports)}`);
+    assert.ok(forms.html.includes('??ref') && !forms.html.includes('cnj-guess" id'), 'a reference to the conjecture shows as missing');
+
+    // A title given twice: `name=` is the title; the heading stays inside, a paragraph, said once.
+    const twice = run([DIV('thm-twice', [], [['name', 'From the attribute']], [H(2, 'from-the-heading', 'From the heading'), P('A statement.')])]);
+    assert.deepEqual(name(twice.tree, 'theorem'), [['thm:twice', 'From the attribute']], 'name= is the title');
+    assert.ok(tagged(twice.tree, 'theorem')[0].children?.some?.((c) => c.tagname === 'p') ?? JSON.stringify(tagged(twice.tree, 'theorem')[0]).includes('"tagname":"p"'), 'the heading stays inside, a paragraph');
+    assert.deepEqual(twice.reports, [message('pandoc', 'header-nested')], `said once: ${JSON.stringify(twice.reports)}`);
+
+    // A title with markup keeps its words, with the line of every format; so does Markdown typed in name=.
+    const marked = run([DIV('thm-bound', [], [], [H(2, 'bound', [S('Bound'), SP, S('on'), SP, { t: 'Math', c: [{ t: 'InlineMath' }, 'x'] }]), P('A statement.')]),
+      DIV('lem-typed', [], [['name', 'Bound on $x$']], [P('Another.')])]);
+    assert.deepEqual(marked.taken, ['quarto-thm', 'quarto-lem'], 'still the kinds\' rows');
+    assert.deepEqual(marked.reports.filter((m) => m === message('latex', 'latex-theorem-title')).length, 2, `each says the shared line: ${JSON.stringify(marked.reports)}`);
+
+    // A block marked as two kinds: a tie at run time, named as the author wrote it.
+    const both = run([DIV('thm-both', ['proof'], [], [P('A block that is both.')])]);
+    assert.equal(tagged(both.tree, 'lost').length, 1, 'one mark');
+    assert.ok(both.reports.some((m) => m.includes('`#thm-…`') && m.includes('`proof`')), `a line naming both as written: ${JSON.stringify(both.reports)}`);
+
+    // Links: to a theorem's label, renamed and reaching it; to a conjecture's, as written.
+    const links = run([DIV('thm-line', [], [], [P('A statement.')]), DIV('cnj-guess', [], [], [P('Round.')]),
+      { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [S('the theorem')], ['#thm-line', '']] }, SP, { t: 'Link', c: [['', [], []], [S('the guess')], ['#cnj-guess', '']] }] }]);
+    assert.deepEqual(tagged(links.tree, 'a').map((n) => n.kwargs.href), ['#thm:line', '#cnj-guess'], 'a link to a theorem follows its label; one to a conjecture stays as written');
+
+    // The other prefixes and classes: each to its element, or kept as text under its word.
+    const kinds = run([DIV('cor-c', [], [], [P('C.')]), DIV('def-d', [], [], [P('D.')]), DIV('exm-e', [], [], [P('E.')]), DIV('rem-r', [], [], [P('R.')]),
+      DIV('', ['remark'], [], [P('R2.')]), DIV('prf-p', [], [], [P('P.')]), DIV('exr-x', [], [], [P('X.')]), DIV('alg-a', [], [], [P('A.')]),
+      DIV('sol-s', [], [], [P('S.')]), DIV('', ['solution'], [], [P('S2.')])]);
+    assert.deepEqual(['corollary', 'definition', 'example', 'remark', 'proof'].map((el) => tagged(kinds.tree, el).map((n) => n.id)),
+      [['cor:c'], ['def:d'], ['ex:e'], ['rem:r', null], ['prf:p']], 'each prefix or class with an element makes it');
+    for (const word of ['Exercise', 'Algorithm', 'Solution']) assert.ok(kinds.html.includes(`<b>${word}.</b>`), `a kind with no element is headed by its word: ${word}`);
+    // One line for each block (a `sol-` block and a `.solution` block are two).
+    assert.deepEqual([...kinds.reports].sort(), ['Algorithm', 'Exercise', 'Solution', 'Solution'].map((w) => statementOfNoKindLine(w)).sort(), `one line for each block: ${JSON.stringify(kinds.reports)}`);
+
+    // The file asked for (reply 29-10): a titled theorem, a lemma on the same counter, a proof, a conjecture, and
+    // a reference to each. Numbered by the page: the theorem 1, the lemma 2 (one count, #528).
+    const asked = run([
+      DIV('thm-main', [], [], [H(2, 'main', 'Main result'), P('All otters swim.')]),
+      DIV('lem-aux', [], [], [P('Some otters swim.')]),
+      DIV('', ['proof'], [], [P('By the lemma.')]),
+      DIV('cnj-open', [], [], [P('All otters fish.')]),
+      { t: 'Para', c: [S('See'), SP, CITE('thm-main'), S(','), SP, CITE('lem-aux'), SP, S('and'), SP, CITE('cnj-open'), S('.')] },
+    ]);
+    assert.ok(/Theorem 1[\s\S]{0,80}Main result/.test(asked.html) && /Lemma 2/.test(asked.html), `the theorem is 1 and the lemma 2: ${asked.html.slice(asked.html.indexOf('<theorem'), asked.html.indexOf('<theorem') + 300)}`);
+    assert.ok(/See [\s\S]{0,120}Theorem[\s\S]{0,40}1[\s\S]{0,200}Lemma[\s\S]{0,40}2/.test(asked.html), 'the references print the theorem\'s and the lemma\'s words and numbers');
+    assert.deepEqual(asked.reports, [statementOfNoKindLine('Conjecture')], `only the conjecture is said: ${JSON.stringify(asked.reports)}`);
+    // After the review of part 5b. A statement's classes and attributes other than name= are said.
+    const classed = run([DIV('thm-a', ['column-margin'], [['key', 'v']], [P('A.')]), DIV('', ['proof', 'small'], [], [P('B.')])]);
+    assert.deepEqual(classed.reports, [message('quarto', 'quarto-thm-attributes'), message('quarto', 'quarto-proof-attributes')], `a statement's classes and attributes are said: ${JSON.stringify(classed.reports)}`);
+    // A heading taken in as a title keeps no id: a link to it is said.
+    const titled = run([DIV('thm-line', [], [], [H(2, 'sec-lines', 'Straight lines'), P('One line.')]),
+      { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [S('the lines')], ['#sec-lines', '']] }] }]);
+    assert.ok(titled.reports.some((m) => m.includes('#sec:lines') && /title/.test(m)), `a link to a title's heading is said: ${JSON.stringify(titled.reports)}`);
+    // A kind with no element, with name= and a heading: the heading is a paragraph, as in a statement; no section.
+    const noKind = run([DIV('cnj-x', [], [['name', 'A guess']], [H(2, 'why', 'Why'), P('Text.')]), P('After.')]);
+    assert.equal(['section', 'sub-section', 'sub-sub-section'].reduce((k, t) => k + tagged(noKind.tree, t).length, 0), 0, 'its heading opens no section');
+    assert.ok(noKind.reports.includes(message('pandoc', 'header-nested')), `and header-nested says so: ${JSON.stringify(noKind.reports)}`);
+    // Markdown typed in a kind with no element's name= says the title's line.
+    const typedNoKind = run([DIV('cnj-y', [], [['name', 'On $x$']], [P('T.')]), DIV('thm-h', [], [['name', 'H~2~O']], [P('W.')])]);
+    assert.equal(typedNoKind.reports.filter((m) => m === message('latex', 'latex-theorem-title')).length, 2, `Markdown in name= says the title's line, ~ included: ${JSON.stringify(typedNoKind.reports)}`);
+    // One block of two rows that say the same line says it once.
+    const once = run([DIV('prf-x', ['proof'], [], [H(2, 'b', [S('Bound'), SP, { t: 'Math', c: [{ t: 'InlineMath' }, 'x'] }]), P('P.')]), DIV('sol-x', ['solution'], [], [P('S.')])]);
+    assert.deepEqual(once.reports, [message('latex', 'latex-theorem-title'), statementOfNoKindLine('Solution')], `each line once for one block: ${JSON.stringify(once.reports)}`);
+    console.log('PASS: pandoc-import — Quarto: theorems and proofs by prefix and class, titles from name= or a first heading, kinds with no element under their word, references and links (#187 part 5b)');
   }
 
   // Paths an import writes (notes/specs/interchange.md): a file the document names for Enscribe to read

@@ -41,14 +41,20 @@ export function meetsSelector(sel, view) {
 }
 
 /**
- * Two tests of one attribute that no value meets both: `=` for different values; or `>=` with `=` for
- * a value that is not a whole number of at least that one (`[level>=4]` and `[level=3]`). A `>=` test
- * does not exclude an `=` test at or above its number (`[level=5]`), nor another `>=` test. A presence
- * test and a `^=` test exclude nothing.
+ * Two tests of one attribute that no value meets both: `=` for different values; `>=` with `=` for a value
+ * that is not a whole number of at least that one (`[level>=4]` and `[level=3]`); two `^=` tests where
+ * neither value starts with the other (`[id^=thm-]` and `[id^=lem-]`); and `^=` with `=` for a value that
+ * does not start with its own (`[id^=thm-]` and `[id=refs]`). A `>=` test does not exclude an `=` test at
+ * or above its number (`[level=5]`), nor another `>=` test; two `^=` tests where one value starts with the
+ * other (`[id^=th]`, `[id^=thm-]`) do not exclude each other. A presence test excludes nothing.
  */
 function excludes(x, y) {
   if (x.name !== y.name) return false;
   if (x.op === '=' && y.op === '=') return x.value !== y.value;
+  // Two "starts with" tests, or one beside an `=` test: a fact about strings (ruled 2026-12-13).
+  if (x.op === '^=' && y.op === '^=') return !x.value.startsWith(y.value) && !y.value.startsWith(x.value);
+  if (x.op === '^=' && y.op === '=') return !y.value.startsWith(x.value);
+  if (y.op === '^=' && x.op === '=') return !x.value.startsWith(y.value);
   const [atLeast, equal] = x.op === '>=' && y.op === '=' ? [x, y] : y.op === '>=' && x.op === '=' ? [y, x] : [null, null];
   if (atLeast === null) return false;
   return !(WHOLE_NUMBER.test(equal.value) && Number(equal.value) >= Number(atLeast.value));

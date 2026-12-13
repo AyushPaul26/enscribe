@@ -41,6 +41,7 @@ function valid() {
     alpha: {
       format: 'alpha',
       name: 'Alpha',
+      'export-note': 'Characters are written as typed.',
       frames: structuredClone(FRAMES),
       choices: {
         notes: { default: 'fn', options: { fn: { description: 'a footnote', writes: 'fn' }, box: { description: 'a box', writes: 'boxed-text' } } },
@@ -118,6 +119,8 @@ const row = (files, list, id) => files.alpha[list].find((r) => r.id === id);
 
 // 1 — shape: keys, fields, values, selectors.
 provoke('an unknown top-level key', 1, (f) => { f.alpha.status = 'built'; });
+provoke('an `export-note` that is not one paragraph of text', 1, (f) => { f.alpha['export-note'] = ['a', 'b']; });
+provoke('an `export-note` on a table with no export list', 1, (f) => { f.base['export-note'] = 'A note.'; }, { file: 'base' });
 provoke('a field no row may carry', 1, (f) => { row(f, 'export', 'b').first_version = 'in'; }, { row: 'b' });
 provoke('`back` on an import row', 1, (f) => { row(f, 'import', 'strong').back = 'strong'; }, { row: 'strong' });
 provoke('`vocabulary` on an import row', 1, (f) => { row(f, 'import', 'strong').vocabulary = '#1'; }, { row: 'strong' });
@@ -371,7 +374,15 @@ provoke('a `macro` with space round it', 14, (f) => { extRow(f, 'appendix').macr
     ['Header[level>=4]', 'Header[level=four]', true],
     ['Header[level>=4]', 'Header[id=x]', false],
     ['Header.a', 'Header.b', false],
-    ['Header[id^=a]', 'Header[id^=b]', false],
+    // Two "starts with" tests exclude each other when neither value starts with the other, and one excludes an
+    // `=` test whose value does not start with its own (ruled 2026-12-13, reply 29-11); where one value starts
+    // with the other, no value is ruled out.
+    ['Header[id^=a]', 'Header[id^=b]', true],
+    ['Div[id^=thm-]', 'Div[id^=lem-]', true],
+    ['Div[id^=th]', 'Div[id^=thm-]', false],
+    ['Div[id^=thm-]', 'Div[id=refs]', true],
+    ['Div[id^=thm-]', 'Div[id=thm-x]', false],
+    ['Div[id^=thm-]', 'Div[lang^=thm-]', false],
   ];
   for (const [a, b, want] of EXCLUDE) {
     check(`${a} and ${b} ${want ? 'exclude' : 'do not exclude'} each other`, excludeEachOther(parseSelector(a), parseSelector(b)) === want);

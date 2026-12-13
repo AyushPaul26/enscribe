@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, loadRows, isMainRow, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
 import { referenceText, referenceAroundNumber } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
@@ -15,6 +15,8 @@ import { keepAddressAsTyped } from '@enscribejs/enscribe/interpreter/handlers/a'
 import { MATH_ENVIRONMENTS, DEFAULT_MATH_ENVIRONMENT, displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theorem';
 import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
+import { isMetaBearing } from '@enscribejs/enscribe/interpreter/plugins/book-structuring';
+import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { KNOWN_CITATION_STYLES, DEFAULT_CITATION_STYLE } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
@@ -250,7 +252,8 @@ function lineNodes(n, at) {
   return shown.length === 1 && shown[0].type === 'paragraph' ? shown[0].children : content;
 }
 // What a node holds is not `<meta>`'s own child: only the Meta builder maps those (`inMeta`).
-const inLine = (at) => ({ ...at, inline: true, inMeta: false });
+// What a node holds is `nested`: it stands inside the node, not in the document's own flow.
+const inLine = (at) => ({ ...at, inline: true, inMeta: false, nested: true });
 
 /** A line, mapped, and the first node of it that became a block (null where none did). */
 function lineWith(nodes, at) {
@@ -292,7 +295,7 @@ function marked(n, at, make) {
   flush();
   return out;
 }
-const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), { ...at, inline: false, inMeta: false }), tight);
+const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), { ...at, inline: false, inMeta: false, nested: true }), tight);
 
 /**
  * What a node holds, for its builder: its children; and for a `<ref>`, which holds none, the words
@@ -381,13 +384,13 @@ const COMMENT_IN = {
  */
 const FORM_OF = {
   html: { table: (n) => ({ text: rawTableHtml(n) }) },
-  latex: { 'display-math': latexDisplay, ref: latexReference, ...Object.fromEntries([...THEOREM_PREFIXES.keys()].map((kind) => [kind, latexTheorem])) },
+  latex: { 'display-math': latexDisplay, ref: latexReference, 'book-part': latexAppendix, ...Object.fromEntries([...THEOREM_PREFIXES.keys()].map((kind) => [kind, latexTheorem])) },
 };
 /** What the forms of a format need in the file's preamble, from what they used (`doc.preamble`). */
 const PREAMBLE_OF = { latex: (needs) => latexPreamble(needs) };
 /** What a raw node of a format holds: a construct in the format's own form; a comment in its spelling; any other node's text as typed. */
-function rawForm(n, format, inline, at) {
-  if (n.type === 'enscribeTag' && FORM_OF[format]?.[n.tagname]) return FORM_OF[format][n.tagname](n, at);
+function rawForm(n, format, inline, at, a, taken) {
+  if (n.type === 'enscribeTag' && FORM_OF[format]?.[n.tagname]) return FORM_OF[format][n.tagname](n, at, a, taken);
   const comment = n.type === 'html' ? /^<!--([\s\S]*)-->$/.exec(String(n.value ?? '').trim()) : null;
   if (comment && COMMENT_IN[format]) return { text: COMMENT_IN[format](comment[1], inline) };
   return { text: codeText(n) };
@@ -396,12 +399,15 @@ function rawForm(n, format, inline, at) {
  * A raw node of a format, or, for a form round content, the nodes it gives (its opening and closing lines
  * raw, its content Pandoc's). One whose form writes the node's id as its label is marked so (`carries`).
  */
-function rawNode(kind, n, at, a) {
-  const form = rawForm(n, a.fields.format, kind === 'RawInline', at);
+function rawNode(kind, n, at, a, taken) {
+  const form = rawForm(n, a.fields.format, kind === 'RawInline', at, a, taken);
   const made = form.nodes ?? [{ t: kind, c: [a.fields.format, form.text] }];
   if (form.label) LABELLED.set(made[0], form.label);
+  if (form.anchored) for (const x of made) ANCHORED.add(x);
   return made;
 }
+/** The nodes of a form that carries its node's id and classes itself: no anchor is put round them. */
+const ANCHORED = new WeakSet();
 /** The raw nodes whose text writes an id as its label: the id, by node. */
 const LABELLED = new WeakMap();
 
@@ -461,6 +467,37 @@ const withoutComments = (tex) => tex.replace(/(^|[^\\])%.*$/gm, '$1');
 const ENVIRONMENT_PACKAGE = { dcases: 'mathtools', rcases: 'mathtools' };
 /** The packages a preamble loads, in the order it loads them. */
 const PACKAGE_ORDER = ['mathtools', 'amsthm'];
+
+/**
+ * An article's appendix (interchange.md, "An appendix"): a first-level heading, with its id and classes,
+ * and before the first appendix of the document LaTeX's `\\appendix`, once, as raw LaTeX: the line the
+ * import reads back. No row writes another part of a book in this form.
+ */
+function latexAppendix(n, at, a, taken) {
+  if (n.kwargs?.type !== 'appendix') throw new Error(`pandoc-export: a <book-part> of type ${n.kwargs?.type} reached the form of an appendix`);
+  // `\\appendix` stands only in the flow of the document, which is where the import reads it.
+  if (at.nested) throw new ExportRefusal('export: an <appendix> inside another construct cannot be exported: LaTeX\'s \\appendix stands only in the flow of the document.');
+  for (const c of children(n)) refuseAppendixMeta(c);
+  // What follows it, up to the next appendix, is the appendix's (sectionLevel).
+  at.doc.appendixOpen = true;
+  // The heading is the kind's main row's, with what the rows that add to it give it (`.unnumbered`,
+  // `.unlisted`) and the node's own id and classes, as any node's attributes are made.
+  const main = at.doc.rows.rowsOf('book-part').find(isMainRow);
+  const heading = BUILDERS.Header(n, at, attributesFor(n, { deciding: main, also: [], adding: taken.adding }, 'Header', at.doc.rows));
+  if (at.doc.once.has('appendix')) return { nodes: [heading], anchored: true };
+  at.doc.once.add('appendix');
+  return { nodes: [{ t: 'RawBlock', c: ['latex', '\\appendix'] }, heading], anchored: true };
+}
+
+/** A title, a subtitle, an author or a `<meta>` written for an appendix (the render's isMetaBearing): it stops the export, since it has no form yet and would be the paper's. */
+function refuseAppendixMeta(n) {
+  if (n?.type === 'enscribeTag' && (isMetaBearing(n) || n.tagname === 'meta')) {
+    throw new ExportRefusal(`export: a <${n.tagname}> written for an <appendix> is not exported yet (#536): an appendix's own metadata has no form, and it would be the paper's.`);
+  }
+}
+
+/** A section's heading level: one down after an article's appendix, which holds it (interchange.md, "An appendix"). */
+const sectionLevel = (n, at, level) => level + (at.doc.appendixOpen && !at.nested && SECTION_TAGNAMES.includes(n.tagname) ? 1 : 0);
 
 /**
  * A theorem, lemma, corollary, proposition, definition, example or remark in LaTeX (interchange.md, "A
@@ -725,7 +762,7 @@ const BUILDERS = {
   },
   // A paragraph: its line, which ends at a block made in it (the block stands between its two parts).
   Para: (n, at) => asBlocks(lineWith(lineNodes(n, at), inLine(at)).made),
-  Header: (n, at, a) => ({ t: 'Header', c: [Number(a.fields.level ?? 1), attr(a), lineOf(n, at)] }),
+  Header: (n, at, a) => ({ t: 'Header', c: [sectionLevel(n, at, Number(a.fields.level ?? 1)), attr(a), lineOf(n, at)] }),
   Emph: wrap('Emph'), Strong: wrap('Strong'), Underline: wrap('Underline'), Strikeout: wrap('Strikeout'),
   Superscript: wrap('Superscript'), Subscript: wrap('Subscript'), SmallCaps: wrap('SmallCaps'),
   Quoted: (n, at, a) => marked(n, at, (c) => ({ t: 'Quoted', c: [{ t: a.fields.type ?? 'DoubleQuote' }, c] })),
@@ -790,7 +827,7 @@ const BUILDERS = {
   BlockQuote: (n, at) => ({ t: 'BlockQuote', c: blocksOf(n, at) }),
   HorizontalRule: () => ({ t: 'HorizontalRule' }),
   LineBreak: () => ({ t: 'LineBreak' }),
-  RawBlock: (n, at, a) => rawNode('RawBlock', n, at, a),
+  RawBlock: (n, at, a, taken) => rawNode('RawBlock', n, at, a, taken),
   // A citation: each item as the render reads it (the engine's reader), its locator and suffix as
   // the engine's writer writes them after the key, which is how Pandoc reads a suffix. What Pandoc's
   // readers hold beside the items is the citation as typed. An item the render cannot read follows
@@ -875,7 +912,7 @@ const BUILDERS = {
     body.push(...asBlocks(mapNodes(held, block)));
     return { t: 'Figure', c: [[a.id ?? rendered?.id ?? '', a.classes, a.kv], [null, captionBlocks], body] };
   },
-  RawInline: (n, at, a) => rawNode('RawInline', n, at, a),
+  RawInline: (n, at, a, taken) => rawNode('RawInline', n, at, a, taken),
 };
 
 /**
@@ -1075,6 +1112,8 @@ const carries = (x, id) => LABELLED.get(x) === id || (x.t === 'Header' ? x.c[1][
  * that kind holds an id; else by an anchor round it, a Span in a line or a Div as a block.
  */
 function anchored(n, made, at) {
+  // A form that carries its node's id and classes itself (an appendix's heading after `\\appendix`).
+  if (made.some((x) => ANCHORED.has(x))) return made;
   const id = n.id ? String(n.id) : '';
   const classes = n.classes ?? [];
   if ((!id && classes.length === 0) || made.length === 0) return made;
@@ -1096,6 +1135,8 @@ function mapNode(n, at) {
     if (n.literal) for (const w of words) if (w.t === 'Str') at.doc.literal.add(w);
     return words;
   }
+  // In the flow after an article's appendix, a title, subtitle, author or <meta> is the appendix's.
+  if (at.doc.appendixOpen && !at.nested && !at.inMeta) refuseAppendixMeta(n);
   const taken = at.doc.rows.take(n, at);
   if (!taken) {
     if (n.type === 'root') return mapNodes(n.children, at);
@@ -1380,6 +1421,10 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     preamble: new Set(),
     // The choices of the table that a row the document takes names (writeChoices).
     choices: new Set(),
+    // What a form writes once in a document (LaTeX's \\appendix, before the first appendix).
+    once: new Set(),
+    // Whether an article's appendix has begun: what follows is in it (sectionLevel).
+    appendixOpen: false,
     refWords: (n) => referenceText(n, registry, config),
     // The words of a reference round its number, for a form that prints the number itself (LaTeX's \\ref).
     refParts: (n) => referenceAroundNumber(n, registry, config),

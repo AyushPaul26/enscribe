@@ -82,7 +82,7 @@ const WORD_RULE_REASONS = {
   W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI, or as a file of its own)',
   W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
   W7: 'its words are written in a file of their own beside the output (a library\'s entries, in the BibTeX file the metadata names)',
-  W8: 'its target is the opening and the closing line of an environment of the format\'s own, written raw round its content (amsthm\'s theorems in LaTeX): its words stand between them',
+  W8: 'its target is markup of the format\'s own written raw round its content or before it (the opening and closing lines of amsthm\'s theorems; LaTeX\'s `\\appendix` before an appendix\'s heading): its words stand beside it',
 };
 const WORD_RULE_LIST = {
   'jats export a-bare': { to: 'W1', back: 'W1' },
@@ -194,6 +194,8 @@ const WORD_RULE_LIST = {
   'latex export svg-bare': { to: 'W5', back: 'W5' },
   'latex export fig-svg': { to: 'W2' },
   'latex export cite': { to: 'W1', back: 'W1' },
+  // An article's appendix (#536, step 2c): LaTeX's \\appendix, then its heading.
+  'pandoc export book-part-appendix': { to: 'W8' },
   // LaTeX's references (#536, step 2b): the words the render prints, round `\\ref` or linked.
   'latex export ref': { to: 'W1', back: 'W1' },
   'latex export ref-words': { to: 'W1', back: 'W1' },
@@ -265,7 +267,7 @@ const ATTRIBUTES_WITHOUT_ROW = {
   'abbr.title': 'A3', 'lost.what': 'A3', 'lost.line': 'A3', 'aside.numbered': 'A3', 'aside.border': 'A3', 'frame.numbered': 'A3', 'frame.border': 'A3', 'theorem.numbered': 'A3', 'lemma.numbered': 'A3', 'corollary.numbered': 'A3', 'proposition.numbered': 'A3', 'definition.numbered': 'A3', 'example.numbered': 'A3', 'remark.numbered': 'A3', 'proof.numbered': 'A3', 'details.open': 'A3', 'diagram.caption': 'A3',
   'config.notes': 'A4', 'editor.name': 'A4', 'editor.affiliation': 'A4', 'editor.orcid': 'A4', 'editor.email': 'A4', 'editor.role': 'A4', 'item.src': 'A4', 'nav-group.title': 'A4', 'license.href': 'A4', 'dataset.format': 'A4',
   'bib-entry.type': 'A5', 'note-list.type': 'A5',
-  'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
+  'book.numbering-style': 'A6', 'book.note-position': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
   'ref.preview': 'A7', 'ref.title': 'A7', 'table.type': 'A7', 'bibliography.style': 'A7', 'bibliography.sort': 'A7', 'bibliography.type': 'A7',
   'display-math.numbered': 'A8', 'fig.numbered': 'A8', 'svg.numbered': 'A8', 'table.numbered': 'A8',
 };
@@ -1315,7 +1317,8 @@ function checkPandocTrees(tables) {
  */
 function labelProblems(table) {
   if (table.labels === 'target') return [];
-  return Object.entries(table.labels ?? {}).filter(([, ours]) => !Object.hasOwn(DEFAULT_PREFIXES, ours.replace(/:$/, '')))
+  // A prefix that maps to nothing (a kind with no element) names no prefix of Enscribe's.
+  return Object.entries(table.labels ?? {}).filter(([, ours]) => ours !== null && !Object.hasOwn(DEFAULT_PREFIXES, ours.replace(/:$/, '')))
     .map(([theirs, ours]) => `${table.format}: the label prefix "${theirs}" is renamed "${ours}", which no <ref> knows`);
 }
 
@@ -1425,23 +1428,34 @@ function checkImporterLoad() {
   const order = orderProblems([['probe import', withClasses, loadPandocRows([...probeRows].reverse(), PANDOC_CASES), probeRows]]);
   assert.deepEqual(order.problems, [], `interchange rows: the order check finds the pair of one class each told apart, both ways: ${order.problems.join('; ')}`);
 
+  // Two `^=` tests of one attribute exclude each other when neither value starts with the other (reply 29-11):
+  // computed from the two values. Where one starts with the other, the rows still tie.
+  const prefixRow = (id, value, to) => ({ id, from: `Div[id^=${value}]`, to, disposition: 'maps',
+    selectors: { from: { name: 'Div', classes: [], attrs: [{ name: 'id', op: '^=', value }] }, to: { name: to, classes: [], attrs: [] } } });
+  loadPandocRows([...rows, prefixRow('div-probe-thm', 'thm-', 'blockquote'), prefixRow('div-probe-lem', 'lem-', 'dl')], PANDOC_CASES);
+  refuses('two prefix tests of which one starts with the other', [...rows, prefixRow('div-probe-th', 'th', 'blockquote'), prefixRow('div-probe-thm', 'thm-', 'dl')],
+    PANDOC_CASES, ['div-probe-th', 'div-probe-thm']);
+  // A row's `word` only where its kind has no element (reply 29-11): refused on a row that maps to one.
+  refuses('a word on a row that maps to an element', rows.map((r) => (r.id === 'header-2' ? { ...r, word: 'Heading' } : r)), PANDOC_CASES, ['header-2', 'word']);
+  console.log('PASS: the importer lets through two prefix tests that cannot both hold, refuses two that can, and refuses a word on a row that maps to an element');
+
   // Cases decided together ("How rows combine on one node"): one decider, named by the ids of the rows it
   // decides between (its key in the cases: the ids, a space between them), is their only case. The loader
   // holds it to the table: it refuses, naming the decider, one that names a row the table does not have,
   // rows of two kinds, a row with no variant, a row with a case of its own, or fewer than two rows, and a
   // row that two deciders name; and a row with a variant that no case and no decider names.
-  const DECIDER = 'header-nested header-appendix';
+  const DECIDER = 'header-nested header-appendix header-appendix-2 header-appendix-3 header-appendix-4 header-appendix-deep';
   assert.equal(typeof PANDOC_CASES[DECIDER], 'function', 'interchange rows: the importer decides header-nested and header-appendix together');
   assert.ok(!('header-nested' in PANDOC_CASES) && !('header-appendix' in PANDOC_CASES), 'interchange rows: and neither has a case of its own');
   const { [DECIDER]: decideHeadings, ...undecided } = PANDOC_CASES;
   const cased = (id, from, cls) => ({ id, from, variant: 'probe', to: 'hr', disposition: 'maps',
     selectors: { from: { name: from, classes: [cls], attrs: [] }, to: { name: 'hr', classes: [], attrs: [] } } });
-  refuses('a decider that names a row the table does not have', rows, { ...undecided, 'header-nested header-appendix header-sideways': decideHeadings },
-    ['header-nested header-appendix header-sideways', 'header-sideways']);
-  refuses('a decider that names rows of two kinds', [...rows, cased('div-probe', 'Div', 'probe')], { ...undecided, 'header-nested header-appendix div-probe': decideHeadings },
-    ['header-nested header-appendix div-probe', 'div-probe']);
-  refuses('a decider that names a row with no variant', rows, { ...undecided, 'header-nested header-appendix header-2': decideHeadings },
-    ['header-nested header-appendix header-2', 'header-2']);
+  refuses('a decider that names a row the table does not have', rows, { ...undecided, [`${DECIDER} header-sideways`]: decideHeadings },
+    [`${DECIDER} header-sideways`, 'header-sideways']);
+  refuses('a decider that names rows of two kinds', [...rows, cased('div-probe', 'Div', 'probe')], { ...undecided, [`${DECIDER} div-probe`]: decideHeadings },
+    [`${DECIDER} div-probe`, 'div-probe']);
+  refuses('a decider that names a row with no variant', rows, { ...undecided, [`${DECIDER} header-2`]: decideHeadings },
+    [`${DECIDER} header-2`, 'header-2']);
   refuses('a decider that names a row with a case of its own', rows, { ...PANDOC_CASES, 'header-appendix': () => true }, [DECIDER, 'header-appendix']);
   refuses('a decider of fewer than two rows', rows, { ...undecided, 'header-nested header-nested': decideHeadings, 'header-appendix': () => true },
     ['header-nested header-nested']);
@@ -1454,7 +1468,7 @@ function checkImporterLoad() {
   const heading = { t: 'Header', c: [1, ['a', [], []], [{ t: 'Str', c: 'A' }]] };
   const misled = wrong.take(heading, { container: null, wrappers: 0, paragraph: null, afterAppendix: true });
   assert.ok(misled.deciding.id === 'header' && misled.undecided?.name === DECIDER && misled.undecided?.answer === 'header-2'
-    && JSON.stringify(misled.undecided?.rows.map((r) => r.id)) === JSON.stringify(['header-nested', 'header-appendix']),
+    && JSON.stringify(misled.undecided?.rows.map((r) => r.id)) === JSON.stringify(DECIDER.split(' ')),
   `interchange rows: a decider's wrong answer takes neither row, and names the decider, its answer and its rows: ${JSON.stringify({ deciding: misled.deciding?.id, undecided: misled.undecided && { ...misled.undecided, rows: misled.undecided.rows?.map((r) => r.id) } })}`);
   // The order check covers rows decided together: listed either way, one decider decides the same rows, and a
   // node that meets one of them takes the same rows. A load that does not decide them together is named.
@@ -1462,7 +1476,9 @@ function checkImporterLoad() {
   const backward = loadPandocRows([...rows].reverse(), PANDOC_CASES);
   const together = orderProblems([['probe import', forward, backward, rows]]);
   assert.deepEqual(together.problems, [], `interchange rows: the order check holds the rows decided together, both ways: ${together.problems.join('; ')}`);
-  assert.ok(/, 3 decided together/.test(together.counts[0]), `interchange rows: the order check counts the three pairs decided together: ${together.counts[0]}`);
+  // header-nested with each of the five rows of the headings under an appendix (which exclude each other by
+  // level), and each raw TeX format's two rows.
+  assert.ok(/, 7 decided together/.test(together.counts[0]), `interchange rows: the order check counts the seven pairs decided together: ${together.counts[0]}`);
   const blind = orderProblems([['probe import', forward, { ...backward, decidedWith: () => null }, rows]]);
   assert.ok(blind.problems.some((m) => m.includes('header-nested') && m.includes('header-appendix') && m.includes('decided together')),
     `interchange rows: the order check names a pair decided together in one order and not the other: ${blind.problems.join('; ')}`);

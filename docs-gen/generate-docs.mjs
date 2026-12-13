@@ -405,7 +405,8 @@ function buildInterchangeEmd() {
   // a code span, so they pass through as written (the docs-clean guard fails a stray tag).
   const cell = (s) => String(s ?? '');
   const sel = (s) => (s === 'text' ? 'its words only' : code(s));
-  const lost = (t, r) => [r.message, r.limit ? `(${LIMIT_WORDS[r.limit](t)})` : ''].filter(Boolean).join(' ');
+  // A row of a kind with no element says what an author sees, in its own sentence, by its `word` (interchange.md, "A file").
+  const lost = (t, r) => [r.message, r.word ? `It comes in as a paragraph headed ${r.word}, without a number.` : '', r.limit ? `(${LIMIT_WORDS[r.limit](t)})` : ''].filter(Boolean).join(' ');
   const caseOf = (r) => [r.variant, r.vocabulary ? `no vocabulary file: ${r.vocabulary}` : ''].filter(Boolean).join('; ');
   const backOf = (format, r) => (r['round-trip'] === undefined ? ''
     : r['round-trip'] === 'none' ? 'nothing (does not translate)'
@@ -448,11 +449,13 @@ function buildInterchangeEmd() {
       const labels = compiled.labels === 'target' ? [] : Object.entries(compiled.labels ?? {});
       if (labels.length) {
         out += `A label's prefix is renamed, on ids, on the targets of references and on links to an id: ${formatLabel(format)}'s on the left, Enscribe's on the right.\n\n`;
-        out += mdTable([formatLabel(format), 'Enscribe'], labels.map(([theirs, ours]) => [code(theirs), code(ours)])) + '\n';
+        out += mdTable([formatLabel(format), 'Enscribe'], labels.map(([theirs, ours]) => [code(theirs), ours === null ? 'nothing: a kind Enscribe has no element for, so a reference to it shows as missing' : code(ours)])) + '\n';
       }
     }
     if (t.export?.length) {
       out += `<sub-section | From Enscribe to ${formatLabel(format)}>\n\n`;
+      // What the export writes as typed and the format's tools decide, said once ("`export-note`").
+      if (compiled['export-note']) out += `${compiled['export-note']}\n\n`;
       const famOf = (r) => VOCABULARY[r.selectors.from.name]?.semantic_family ?? null;
       const groups = [...FAMILY_ORDER.map(([fam, title]) => [title, t.export.filter((r) => famOf(r) === fam)]),
         ['Constructs with no vocabulary file', t.export.filter((r) => famOf(r) === null)]];

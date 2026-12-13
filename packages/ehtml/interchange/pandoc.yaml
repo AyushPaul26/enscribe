@@ -520,12 +520,12 @@ import:
     limit: language
   - id: header-nested
     from: Header
-    variant: inside a block quote, a list item, a definition, a note or an abstract
+    variant: inside a block quote, a list item, a definition, a note, an abstract or a statement
     example: '> ## A Probe Heading'
     disposition: degrades
     to: p
-    message: A heading inside a block quote, a list, a note or an abstract is imported as a paragraph; an imported document has sections only in the flow of the document.
-    note: A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).
+    message: A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document.
+    note: A heading inside a statement is one its title does not take in (a second heading, or one beside `name=`). A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).
     limit: language
   - id: header-appendix
     from: Header[level=1]
@@ -538,7 +538,77 @@ import:
       Appendix text.
     disposition: maps
     to: book-part[type=appendix]
-    note: An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested`.
+    note: An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested` and the rows of the headings under an appendix.
+  - id: header-appendix-2
+    from: Header[level=2]
+    variant: under an appendix (after `\appendix`, once a first-level heading has begun one)
+    example: |-
+      \appendix
+
+      # Notation
+
+      ## Symbols
+
+      Appendix text.
+    disposition: maps
+    to: section
+    note: One level up, as Enscribe's export writes an appendix's sections (`##` under the appendix's `#`), so that a round trip keeps the level. Decided together with `header-nested`.
+  - id: header-appendix-3
+    from: Header[level=3]
+    variant: under an appendix (after `\appendix`, once a first-level heading has begun one)
+    example: |-
+      \appendix
+
+      # Notation
+
+      ## Symbols
+
+      ### Greek
+
+      Appendix text.
+    disposition: maps
+    to: sub-section
+    note: One level up. Decided together with `header-nested`.
+  - id: header-appendix-4
+    from: Header[level=4]
+    variant: under an appendix (after `\appendix`, once a first-level heading has begun one)
+    example: |-
+      \appendix
+
+      # Notation
+
+      ## Symbols
+
+      ### Greek
+
+      #### Upper case
+
+      Appendix text.
+    disposition: maps
+    to: sub-sub-section
+    note: One level up. Decided together with `header-nested`.
+  - id: header-appendix-deep
+    from: Header[level>=5]
+    variant: under an appendix (after `\appendix`, once a first-level heading has begun one)
+    example: |-
+      \appendix
+
+      # Notation
+
+      ## Symbols
+
+      ### Greek
+
+      #### Upper case
+
+      ##### Omega
+
+      Appendix text.
+    disposition: degrades
+    to: sub-sub-section
+    message: A heading below the third level of an appendix is imported as a third-level section.
+    limit: language
+    note: Decided together with `header-nested`.
   - id: header-unnumbered
     from: Header.unnumbered
     example: '# A Probe Heading {.unnumbered}'
@@ -3454,6 +3524,83 @@ export:
     disposition: maps
     to: Header[level=1]
     back: section
+    round-trip: degrades
+  - id: book-part-appendix
+    from: book-part[type=appendix]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix #app:data | Data tables>
+
+      The tables.
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: book-part[type=appendix]
+    round-trip: maps
+    note: "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which comes back a sub-section of the appendix until the import reads it a level up (#187). A book's appendices are a book's (step 2c)."
+  - id: book-part-appendix-unnumbered
+    from: book-part[type=appendix][numbered=false]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix -numbered | Notation>
+
+      The symbols.
+    disposition: maps
+    to: Header[level=1].unnumbered
+    back: book-part[type=appendix][numbered=false]
+    round-trip: maps
+    note: "Its heading is unnumbered: LaTeX gives it no letter, as the page does not."
+  - id: book-part-appendix-unlisted
+    from: book-part[type=appendix][listed=false]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix -listed | Notation>
+
+      The symbols.
+    disposition: maps
+    to: Header[level=1].unlisted
+    back: book-part[type=appendix][listed=false]
+    round-trip: maps
+    note: "Its heading is unlisted: it is in no table of contents, as on the page."
+  - id: book-part-appendix-numbering-style
+    from: book-part[type=appendix][numbering-style]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix numbering-style=roman | Notation>
+
+      The symbols.
+    disposition: degrades
+    to: Header[level=1]
+    message: "An appendix's numbering style is not written."
+    limit: format
+    back: book-part[type=appendix]
+    round-trip: degrades
+  - id: book-part-appendix-note-position
+    from: book-part[type=appendix][note-position]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix note-position=end | Notation>
+
+      The symbols.
+    disposition: degrades
+    to: Header[level=1]
+    message: "An appendix's place for its notes is not written: each format places them itself."
+    limit: format
+    back: book-part[type=appendix]
     round-trip: degrades
   - id: book-part-title
     from: book-part-title
