@@ -11183,5 +11183,2926 @@
     }
    ]
   }
+ },
+ "latex export comment": {
+  "pandoc": "3.10",
+  "tree-sha256": "c6e5aa30292667373f1024cff599fcd76f29f0d47ebe859456178497ab8ecdf5",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nAlpha.\n\n% a comment\n% on two lines\n\nBravo.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export frame latex body": {
+  "pandoc": "3.10",
+  "tree-sha256": "95e2cb6553f89637111174af4fb3fbbd7e95fc47bf9644ee40018b9680510524",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\n\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": []
+  }
+ },
+ "latex export comment-inline": {
+  "pandoc": "3.10",
+  "tree-sha256": "ab1c21ea3a75360cb888805d16bec70f07c82fbc6a3a58f034422cde23d56680",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nAlpha % a comment\nbravo.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "SoftBreak"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export table-html": {
+  "pandoc": "3.10",
+  "tree-sha256": "95e2cb6553f89637111174af4fb3fbbd7e95fc47bf9644ee40018b9680510524",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\n\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": []
+  }
+ },
+ "latex export bibliography": {
+  "pandoc": "3.10",
+  "tree-sha256": "a92e0a833e32efafdcbd08365086f7a2b2fa5c4b40f8fa54900294d41b5d701d",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=authoryear,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography[title=References]\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "bibliography": {
+     "t": "MetaList",
+     "c": [
+      {
+       "t": "MetaInlines",
+       "c": [
+        {
+         "t": "Str",
+         "c": "probe.bib"
+        }
+       ]
+      }
+     ]
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Supported"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "by"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "data"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "goodall2024",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 0,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "RawInline",
+          "c": [
+           "latex",
+           "\\autocite{goodall2024}"
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export bibliography-auto": {
+  "pandoc": "3.10",
+  "tree-sha256": "a92e0a833e32efafdcbd08365086f7a2b2fa5c4b40f8fa54900294d41b5d701d",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=authoryear,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography[title=References]\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "bibliography": {
+     "t": "MetaList",
+     "c": [
+      {
+       "t": "MetaInlines",
+       "c": [
+        {
+         "t": "Str",
+         "c": "probe.bib"
+        }
+       ]
+      }
+     ]
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Supported"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "by"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "data"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "goodall2024",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 0,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "RawInline",
+          "c": [
+           "latex",
+           "\\autocite{goodall2024}"
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export bibliography-id": {
+  "pandoc": "3.10",
+  "tree-sha256": "a92e0a833e32efafdcbd08365086f7a2b2fa5c4b40f8fa54900294d41b5d701d",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=authoryear,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\printbibliography[title=References]\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "bibliography": {
+     "t": "MetaList",
+     "c": [
+      {
+       "t": "MetaInlines",
+       "c": [
+        {
+         "t": "Str",
+         "c": "probe.bib"
+        }
+       ]
+      }
+     ]
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Supported"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "by"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "data"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "goodall2024",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 0,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "RawInline",
+          "c": [
+           "latex",
+           "\\autocite{goodall2024}"
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export glossary": {
+  "pandoc": "3.10",
+  "tree-sha256": "7ccd009160e8831bfea2571f1cc49b12210e9fe85b06ee1a1aa7c734eb68cfc4",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\n\\protect\\phantomsection\\label{term:enscribe}\n\\begin{description}\n\\item[enscribe]\nAn academic publishing system.\n\\end{description}\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Span",
+       "c": [
+        [
+         "term:enscribe",
+         [],
+         [
+          [
+           "label",
+           "term:enscribe"
+          ]
+         ]
+        ],
+        []
+       ]
+      }
+     ]
+    },
+    {
+     "t": "DefinitionList",
+     "c": [
+      [
+       [
+        {
+         "t": "Str",
+         "c": "enscribe"
+        }
+       ],
+       [
+        [
+         {
+          "t": "Para",
+          "c": [
+           {
+            "t": "Str",
+            "c": "An"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "academic"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "publishing"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "system."
+           }
+          ]
+         }
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "latex export details": {
+  "pandoc": "3.10",
+  "tree-sha256": "3b988f27e2824af8d1a8ac3a41154cfdb1a0a11f3ce4bbe32989b74c69d45a9f",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nMore background\n\nAdditional context for the curious reader.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "More"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "background"
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Additional"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "context"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "for"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "the"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "curious"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "reader."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export aside": {
+  "pandoc": "3.10",
+  "tree-sha256": "d0cbc88df92c72e5cbbbc73cdedff601d913c75b94b21c424a9a2323648a591e",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nA side note about the elephant.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "A"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "side"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "note"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "about"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "the"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "elephant."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export aside-type": {
+  "pandoc": "3.10",
+  "tree-sha256": "5cbee2eb07b17c1df17dccbf68635c2bd1ec686df810e0e283b562b961a9f920",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nRemember this.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Remember"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "this."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export frame": {
+  "pandoc": "3.10",
+  "tree-sha256": "4659b615ef7d1c26ed6cd87701b0bec7a070eb3439520a8ac08eb017be0586e5",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nA short callout.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "A"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "short"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "callout."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export frame-type": {
+  "pandoc": "3.10",
+  "tree-sha256": "27eec4b2a5372bdce2be2e428c435d1944c79baceb8abc1a05c28ee7037f713f",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nMake sure to read this carefully.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Make"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sure"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "to"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "read"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "this"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "carefully."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export theorem": {
+  "pandoc": "3.10",
+  "tree-sha256": "211eb37174c17c997d0c82df78c8025c98f09b9f7e8f3a7aa2bdf7e67b55ad76",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export theorem-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "cc6cc633eca64300e0376dfefeb5737121972acd2656f4785aa0dc96e3180194",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export lemma": {
+  "pandoc": "3.10",
+  "tree-sha256": "ebc651da9bba7d939a10baa887a0929f7e5caac45816c20f5cf9a16a86edf8be",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export lemma-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "4208fb22387d3c4511732b86c401323a2f9700e273fe38b499c6da1c8ec4f25e",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export corollary": {
+  "pandoc": "3.10",
+  "tree-sha256": "0356b45f24f6fd5b4561dc6c3e3ca16fdf4b8db456566afc5a19a90b159c11b8",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export corollary-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "30e9f7c40ed88ad911a3002a9ba460babd3df171ccc951b2eeaf94131d793fd1",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export proposition": {
+  "pandoc": "3.10",
+  "tree-sha256": "ef92eba5d9257c1671212e15aeaf0d2230e351ed63e2ac3f3ab25023518a4bec",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export proposition-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "01e1a41ec2c501b6da318c2545daeb4b031a5e99680bc5f4786adafcb4a0b831",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export definition": {
+  "pandoc": "3.10",
+  "tree-sha256": "559339a4d648054bdaa321fdae67f45a3b338f1633ed90979db6d4d5f3871087",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export definition-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "0483305e280fd06f2a2a2caa014b83a00154b8d7648eebb048ddb9d7ecd7426c",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export example": {
+  "pandoc": "3.10",
+  "tree-sha256": "841c2fc802d32c0d8c36f5a0586583d2a980037f8b4b1474d7b8e49c695d1b49",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export example-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "a81bdaddf02787db33bf1af84591bc3d2d0ac66951b703314b656463bd655783",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export remark": {
+  "pandoc": "3.10",
+  "tree-sha256": "6fb0633310ebfeeaea142a11c2309d22f91bdde011c041637909cd87d592c768",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export remark-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "813b0691d2d3527bc7d8cc9b30492b0b1331ff1e3dfba3f62dcc8a3fcc273bd9",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export proof": {
+  "pandoc": "3.10",
+  "tree-sha256": "2409f393b63a0907634a189e359c7ba30c25277143890cd1838f9bc17cffd32e",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nThe sum of two even integers is even.\n\nLet a and b be even. Then a + b is even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "sum"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "of"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "two"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "integers"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Let"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "a"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "and"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "b"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "be"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "Then"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "a"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "+"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "b"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "is"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export proof-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "44f55e96167dcee6b5d9139a5d085b24355bea4c4a023511e23692e4cbdc41ce",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nLet a and b be even.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Let"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "a"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "and"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "b"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "be"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "even."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export display-math-numbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "6942134f1e4918a9025330afe8c81b2104b66f9ea389bbcf8a5ed4c57c30a08f",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nAlpha.\n\n\\begin{equation}\n\\sum_{i=1}^{n} x_i = X \\label{eq:sum}\n\\end{equation}\n\nBravo.\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\\begin{equation}\n\\sum_{i=1}^{n} x_i = X \\label{eq:sum}\n\\end{equation}"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export display-math-environment": {
+  "pandoc": "3.10",
+  "tree-sha256": "fdb1a76684b7924775024c672cb9d983336f4cf799d8fcb6fcc60546cd96bbb6",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\n\\begin{align*}\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n\\end{align*}\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\\begin{align*}\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n\\end{align*}"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export display-math-inner": {
+  "pandoc": "3.10",
+  "tree-sha256": "40568c29c2e65aad3a7fad7fe2e51883a5b2e89ba089d155439d34a4126a9ae9",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\n\\begin{equation}\n\\begin{cases}\n1 & x > 0 \\\\\n0 & x \\le 0\n\\end{cases} \\label{eq:sign}\n\\end{equation}\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\\begin{equation}\n\\begin{cases}\n1 & x > 0 \\\\\n0 & x \\le 0\n\\end{cases} \\label{eq:sign}\n\\end{equation}"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export svg": {
+  "pandoc": "3.10",
+  "tree-sha256": "c78b112421a9699a1f126d044839a61515f42d194f489f931beef0ca5472fa69",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\usepackage{graphicx}\n\\makeatletter\n\\newsavebox\\pandoc@box\n\\newcommand*\\pandocbounded[1]{% scales image to fit in text height/width\n  \\sbox\\pandoc@box{#1}%\n  \\Gscale@div\\@tempa{\\textheight}{\\dimexpr\\ht\\pandoc@box+\\dp\\pandoc@box\\relax}%\n  \\Gscale@div\\@tempb{\\linewidth}{\\wd\\pandoc@box}%\n  \\ifdim\\@tempb\\p@<\\@tempa\\p@\\let\\@tempa\\@tempb\\fi% select the smaller of both\n  \\ifdim\\@tempa\\p@<\\p@\\scalebox{\\@tempa}{\\usebox\\pandoc@box}%\n  \\else\\usebox{\\pandoc@box}%\n  \\fi%\n}\n% Set default figure placement to htbp\n\\def\\fps@figure{htbp}\n\\makeatother\n\\usepackage{svg}\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\n\\begin{figure}\n\\centering\n\\pandocbounded{\\includesvg[keepaspectratio]{probe-media/d63b8be7efef5654c455d9dd6696e5d20eb8cffa.svg}}\n\\caption{A simple circle}\\label{fig:circle}\n\\end{figure}\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Figure",
+     "c": [
+      [
+       "fig:circle",
+       [],
+       []
+      ],
+      [
+       null,
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "A"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "simple"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "circle"
+          }
+         ]
+        }
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "RawInline",
+          "c": [
+           "latex",
+           "\\ifdim\\@tempb\\p@<\\@tempa\\p@\\let\\@tempa\\@tempb\\fi"
+          ]
+         },
+         {
+          "t": "SoftBreak"
+         },
+         {
+          "t": "RawInline",
+          "c": [
+           "latex",
+           "\\ifdim\\@tempa\\p@<\\p@\\scalebox{\\@tempa}{\\usebox\\pandoc@box}%\n  \\else\\usebox{\\pandoc@box}%\n  \\fi"
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "latex export svg-bare": {
+  "pandoc": "3.10",
+  "tree-sha256": "21fc0d7085cc5e23103edc13c26217f105eadc53cabf7d5c7df75314ed9d438d",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\usepackage{graphicx}\n\\makeatletter\n\\newsavebox\\pandoc@box\n\\newcommand*\\pandocbounded[1]{% scales image to fit in text height/width\n  \\sbox\\pandoc@box{#1}%\n  \\Gscale@div\\@tempa{\\textheight}{\\dimexpr\\ht\\pandoc@box+\\dp\\pandoc@box\\relax}%\n  \\Gscale@div\\@tempb{\\linewidth}{\\wd\\pandoc@box}%\n  \\ifdim\\@tempb\\p@<\\@tempa\\p@\\let\\@tempa\\@tempb\\fi% select the smaller of both\n  \\ifdim\\@tempa\\p@<\\p@\\scalebox{\\@tempa}{\\usebox\\pandoc@box}%\n  \\else\\usebox{\\pandoc@box}%\n  \\fi%\n}\n% Set default figure placement to htbp\n\\def\\fps@figure{htbp}\n\\makeatother\n\\usepackage{svg}\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\n\\pandocbounded{\\includesvg[keepaspectratio]{probe-media/d63b8be7efef5654c455d9dd6696e5d20eb8cffa.svg}}\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "RawInline",
+       "c": [
+        "latex",
+        "\\ifdim\\@tempb\\p@<\\@tempa\\p@\\let\\@tempa\\@tempb\\fi"
+       ]
+      },
+      {
+       "t": "SoftBreak"
+      },
+      {
+       "t": "RawInline",
+       "c": [
+        "latex",
+        "\\ifdim\\@tempa\\p@<\\p@\\scalebox{\\@tempa}{\\usebox\\pandoc@box}%\n  \\else\\usebox{\\pandoc@box}%\n  \\fi"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex export fig-svg": {
+  "pandoc": "3.10",
+  "tree-sha256": "2d43ee3ecbc5d81ed50d5c8741659d681e2e1acfdf4055210c4be6f5e8d3d10f",
+  "from": "latex",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\usepackage{graphicx}\n\\makeatletter\n\\newsavebox\\pandoc@box\n\\newcommand*\\pandocbounded[1]{% scales image to fit in text height/width\n  \\sbox\\pandoc@box{#1}%\n  \\Gscale@div\\@tempa{\\textheight}{\\dimexpr\\ht\\pandoc@box+\\dp\\pandoc@box\\relax}%\n  \\Gscale@div\\@tempb{\\linewidth}{\\wd\\pandoc@box}%\n  \\ifdim\\@tempb\\p@<\\@tempa\\p@\\let\\@tempa\\@tempb\\fi% select the smaller of both\n  \\ifdim\\@tempa\\p@<\\p@\\scalebox{\\@tempa}{\\usebox\\pandoc@box}%\n  \\else\\usebox{\\pandoc@box}%\n  \\fi%\n}\n% Set default figure placement to htbp\n\\def\\fps@figure{htbp}\n\\makeatother\n\\usepackage{svg}\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\n\\begin{figure}\n\\centering\n\\pandocbounded{\\includesvg[keepaspectratio]{drawing.svg}}\n\\caption{A drawing.}\n\\end{figure}\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Figure",
+     "c": [
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       null,
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "A"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "drawing."
+          }
+         ]
+        }
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "RawInline",
+          "c": [
+           "latex",
+           "\\ifdim\\@tempb\\p@<\\@tempa\\p@\\let\\@tempa\\@tempb\\fi"
+          ]
+         },
+         {
+          "t": "SoftBreak"
+         },
+         {
+          "t": "RawInline",
+          "c": [
+           "latex",
+           "\\ifdim\\@tempa\\p@<\\p@\\scalebox{\\@tempa}{\\usebox\\pandoc@box}%\n  \\else\\usebox{\\pandoc@box}%\n  \\fi"
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  }
  }
 }

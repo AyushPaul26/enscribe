@@ -53,12 +53,25 @@ export const CLASSES = {
     root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import rows, which read back what its export rows write (a display\'s `\\label` as its id, its environment, its number: "The LaTeX table", interchange.md), are not in this table yet; Pandoc\'s own import rows keep the `\\label` inside the mathematics',
     owner: 'the LaTeX reader\'s import rows (#188)',
   },
+  D1: {
+    root: 'packages/cli/src/pandoc-import.js — the empty date Pandoc\'s LaTeX template writes for a document that has none (`\\date{}`, LaTeX\'s way to print no date) is read back by Pandoc\'s LaTeX reader as an empty date, and imported as an empty `<date>`, which the page shows',
+    owner: 'the LaTeX reader (#188)',
+  },
+  U1: {
+    root: 'Pandoc 3.10 — its LaTeX reader, reading a file its LaTeX writer made, expands the template\'s own `\\pandocbounded` (round every picture with no size) and loses the picture inside it: nothing of it comes back, and nothing says so',
+    owner: 'the LaTeX reader (#188); upstream, on the list of #654',
+  },
 };
 
 // KNOWN_FAILURES: "<format> <list> <row id>" → check → the classes that block it.
 export const KNOWN_FAILURES = {
   // The export rows of Pandoc's tree (#536).
-  'latex export display-math-numbered': { 'round trip': ['L1'] },
+  // LaTeX's own rows, run through the file Pandoc's LaTeX writer makes and the tree its reader reads back.
+  'latex export display-math-numbered': { 'round trip': ['L1', 'D1'] },
+  'latex export display-math-environment': { 'round trip': ['L1', 'D1'] },
+  'latex export bibliography-auto': { 'round trip': ['D1'] },
+  'latex export svg-bare': { back: ['U1'] },
+  'latex export fig-svg': { 'round trip': ['U1', 'D1'] },
   'pandoc export code-block-src': { 'round trip': ['G1'] },
   'pandoc export bib-entry': { from: ['B1'] },
   'pandoc export minipage': { converter: ['E1'] },

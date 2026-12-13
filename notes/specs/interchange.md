@@ -1226,12 +1226,17 @@ hands Pandoc's writer, and an export row of a table that extends Pandoc's (LaTeX
 through the exporter loaded with that table's rows, so it too runs with no Pandoc: the
 tree is the output, read by the view the import rows are read with (`pandocView`), and
 its round trip is that tree through the importer and `writeImported`. An export row of
-LaTeX's table, its own and those it inherits, is also run through the file Pandoc's
-LaTeX writer makes of that tree and the tree Pandoc's LaTeX reader reads back from the
-file, both stored beside the rows (`make-pandoc-trees.mjs`, keyed by the tree's hash,
-made by the project's Pandoc), so the guard runs the true round trip with no Pandoc: a
-construct's words must reach the file unless its row says otherwise, and what comes
-back is read by LaTeX's import rows. A
+LaTeX's own (a row it inherits is run in the table it comes from, "`extends`") is run
+through the file Pandoc's LaTeX writer makes of that tree, with the options `enscribe
+export` gives it, and the tree Pandoc's reader reads back from the file, with the reader
+`enscribe import` picks for a `.tex`; so is the bare frame its example stands in. Both are
+stored beside the rows (`make-pandoc-trees.mjs --rows`, keyed by the row, with the hash
+of the tree they were made from, made by the project's Pandoc), so the guard runs the
+true round trip with no Pandoc: a construct's words must reach the file, unless its row
+writes nothing of it or the word rule's list places its words elsewhere (W5, W6, W7),
+and what comes back is read by the table `enscribe import` reads a `.tex` by. A stored
+round trip made from another tree than the exporter gives now is stale, and fails the
+guard as a stored tree made from another example does. A
 table whose format has no converter in the guard fails the guard, because its rows
 would be rows nothing runs. It fails, naming the row, when:
 

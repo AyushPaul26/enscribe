@@ -19,7 +19,7 @@ import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugi
 import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS } from '@enscribejs/enscribe/core/file-data-keys';
-import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION } from './pandoc-import.js';
+import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS } from './pandoc-import.js';
 import { runArticleFile } from './render-document.js';
 
 // ─── The canonical tree, as the tables' selectors see it ────────────────────
@@ -1023,6 +1023,12 @@ function textOfHtml(html) {
  */
 export function documentWriterOptions(tree, { citations = [] } = {}) {
   return cites(tree) ? citations : [];
+}
+
+/** The options `enscribe export --to <format>` gives Pandoc's writer for a tree: its format's, and the document's. */
+export function writerOptions(format, tree) {
+  const writer = PANDOC_WRITERS[format];
+  return [...writer.options, ...documentWriterOptions(tree, { citations: writer.citations ?? [] })];
 }
 
 /** A picture's file name, from its bytes and its kind: the same picture is one file. */

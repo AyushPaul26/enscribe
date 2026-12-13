@@ -887,7 +887,7 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `bibliography` |  | `Meta[key=biblio-title]` | maps |  | nothing (does not translate) |
-| `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps) |
+| `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps); **not working yet (#188)** |
 | `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | nothing (does not translate) |
 
 <sub-sub-section | Exhibit>
@@ -898,8 +898,8 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | `frame` |  | `Div.frame` | degrades | Pandoc's tree has no frame, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written. (a limit of LaTeX) | its words only (degrades) |
 | `frame[type]` |  | `Div.frame[type]` | degrades | A frame's type is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
 | `svg` |  | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades) |
-| `svg` | not framed by the render (no caption, no title, no number) | `Image` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades) |
-| `fig` | whose picture is an SVG file | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (maps) |
+| `svg` | not framed by the render (no caption, no title, no number) | `Image` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades); **not working yet (#188, #654)** |
+| `fig` | whose picture is an SVG file | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (maps); **not working yet (#188, #654)** |
 
 <sub-sub-section | Formal statements>
 
@@ -928,7 +928,7 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `display-math` | numbered by the render | `RawInline[format=latex]` | maps |  | `display-math` (maps); **not working yet (#188)** |
-| `display-math[environment]` |  | `RawInline[format=latex]` | maps |  | `display-math` (maps) |
+| `display-math[environment]` |  | `RawInline[format=latex]` | maps |  | `display-math` (maps); **not working yet (#188)** |
 | `display-math[environment]` | whose word is no display of LaTeX's (cases, a matrix) | `RawInline[format=latex]` | maps |  | `display-math` (degrades) |
 
 <sub-sub-section | Constructs with no vocabulary file>
