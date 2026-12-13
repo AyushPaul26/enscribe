@@ -29,7 +29,8 @@ enscribe_attributes:
         Optional caption rendered at the bottom of the minipage (the frameable
         caption-bottom convention), with the "Minipage N." label folded in when
         numbered. Authored as a caption= kwarg (kwarg-only, for the same
-        opaque-body reason as title).
+        opaque-body reason as title); a <caption> written inside the body
+        is flagged, with a warning (#668).
   booleans:
     numbered:
       handled_by: handler
