@@ -878,4 +878,17 @@ graph TD
     assert.ok(fn && /fn9/.test(fn.content.map((t) => t.value).join('')) && fn.kwargs.line, 'footnote placeholder names the rid and line');
     console.log('PASS: jats-import (#412) — complete drop account + loss-point placeholders');
   }
+
+  // ── #651: a <uri> goes where its xlink:href says; its text is its words (as an <ext-link>) ──
+  {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<article xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta><title-group><article-title>T</article-title></title-group></article-meta></front><body><p>See <uri xlink:href="https://x.org/h">https://x.org/v</uri> now, and <uri>https://x.org/plain</uri>, and <ext-link ext-link-type="uri" xlink:href="https://x.org/e">the site</ext-link>.</p></body></article>`;
+    const links = tagged(importJats(xml), 'a').map((a) => [a.kwargs.href, a.content.map((t) => t.value).join('')]);
+    assert.deepStrictEqual(links, [
+      ['https://x.org/h', 'https://x.org/v'],
+      ['https://x.org/plain', 'https://x.org/plain'],
+      ['https://x.org/e', 'the site'],
+    ], `#651: each link goes to its target and shows its words: ${JSON.stringify(links)}`);
+    console.log('PASS: jats-import (#651) — a <uri> goes where its xlink:href says, its text its words');
+  }
 }
