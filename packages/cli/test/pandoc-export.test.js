@@ -23,7 +23,8 @@ import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { liftToCanonicalMdast } from '@enscribejs/enscribe';
+import { liftToCanonicalMdast, buildEnscribePipeline } from '@enscribejs/enscribe';
+import { VFile } from 'vfile';
 import { run } from '../src/cli.js';
 import { exportPandocTree, exportTableFor, documentWriterOptions, writerOptions } from '../src/pandoc-export.js';
 import { hasPandoc, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
@@ -1159,9 +1160,46 @@ function theReviewOfQuartoForms() {
   console.log('PASS: pandoc-export — the review of Quarto\'s own forms: the list\'s id, the page\'s order, an unlinked reference, numbering by any heading, the name rows, labels by kind');
 }
 
+/**
+ * The page's order, read from the render itself (reply 28-14, section 2): for each ordering, the export's
+ * headings stand in the order of the page's headings. The export states the page's order again
+ * (inPageOrder); this is what keeps the two statements one.
+ */
+function thePagesOrder() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const LIB = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+  const NAMES = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'References'];
+  const named = (text) => NAMES.find((w) => text.includes(w));
+  const pageOrder = (source) => {
+    const html = String(buildEnscribePipeline({}).processSync(new VFile({ value: source, path: 'probe.emd' })));
+    const article = html.slice(html.indexOf('<article>'), html.lastIndexOf('</article>'));
+    return [...article.matchAll(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/g)].map((m) => named(m[1].replace(/<[^>]+>/g, ' '))).filter(Boolean);
+  };
+  const exportOrder = (source, table) => nodesNamed(exportOf(source, 'probe.emd', table).tree, 'Header').map((h) => named(textOf(h.c[2]))).filter(Boolean);
+  const ORDERINGS = {
+    'a list before an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\nText.\n\n<bibliography />\n\n<appendix | Bravo>\n\nThe tables.',
+    'a list after an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\n<appendix | Bravo>\n\nThe tables.\n\n<bibliography />',
+    'a section after a list after an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\n<appendix | Bravo>\n\nThe tables.\n\n<bibliography />\n\n# Charlie\n\nMore.',
+    'two lists': 'Cite <cite @g24>.\n\n# Alpha\n\n<bibliography />\n\n# Bravo\n\nMore.\n\n<bibliography />\n\n<appendix | Charlie>\n\nThe tables.',
+    'a <meta> written late': '# Alpha\n\nCite <cite @g24>.\n\n<appendix | Bravo>\n\nThe tables.\n\n<meta>\n<title | Late>\n</meta>\n\n# Charlie\n\nMore.\n\n<bibliography />\n\n# Delta',
+  };
+  for (const [what, body] of Object.entries(ORDERINGS)) {
+    check(what, () => {
+      const source = `${body}\n\n${LIB}`;
+      const page = pageOrder(source);
+      assert.ok(page.length >= 3, `the page has its headings: ${JSON.stringify(page)}`);
+      for (const table of ['quarto', 'pandoc']) assert.deepEqual(exportOrder(source, table), page, `${table}: the page's order of headings`);
+    });
+  }
+
+  assert.equal(failures.length, 0, `${failures.length} of the page's orderings fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — the export\'s headings stand in the page\'s order, read from the render, for five orderings of lists, appendices and a late <meta>');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theReviewOfQuartoForms, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theReviewOfQuartoForms, thePagesOrder, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);
