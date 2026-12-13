@@ -3539,7 +3539,7 @@ export:
     to: RawBlock[format=latex]
     back: book-part[type=appendix]
     round-trip: maps
-    note: "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which comes back a sub-section of the appendix until the import reads it a level up (#187). A book's appendices are a book's (step 2c)."
+    note: "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which the Quarto import reads a level up, as the appendix's section (#187, part 5b). A book's appendices are a book's (step 2c)."
   - id: book-part-appendix-unnumbered
     from: book-part[type=appendix][numbered=false]
     example: |-
