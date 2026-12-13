@@ -15,7 +15,7 @@ import remarkParse from 'remark-parse'
 import remarkEnscribe from '../src/parser/index.js'
 import remarkRecursiveContent from '../src/parser/recursive-content.js'
 import { visit } from 'unist-util-visit'
-import { FLOW_TAGNAMES } from '../src/interpreter/lib/content-model.js'
+import { FLOW_TAGNAMES, INLINE_TAGNAMES } from '../src/interpreter/lib/content-model.js'
 
 // ─── Pipeline setup ─────────────────────────────────────────────────────────
 //
@@ -548,5 +548,36 @@ function parseInlineShortcut(src, tagname) {
   console.log('PASS RC-25: a block that is already built ends the run of words, and is never put inside a paragraph (#609)')
 }
 
+// ─── Test RC-26: a tag that is already built stands where the parser would put it (#666) ──
+// A content array all built, with no bare words, is the container's list of blocks: a tag there stands
+// where the parser puts a tag that fills its line, by the set the parser is handed (INLINE_TAGNAMES). Built
+// words make a run, and every tag joins it (recursive-content-spec.md, "A tag that is already built stands
+// where the parser would put it"). Every tree built for #666.
+{
+  const transform = remarkRecursiveContent({ processor: innerProcessor, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES })
+  const text = (value) => ({ type: 'text', value })
+  const para = (...children) => ({ type: 'paragraph', children })
+  const tag = (tagname, content) => ({ type: 'enscribeTag', tagname, form: 'short', contentHandler: 'default', isOpaqueContent: false,
+    content, positional: [], kwargs: {}, booleans: {}, classes: [], id: null, atRefs: [] })
+  const display = () => ({ type: 'enscribeTag', tagname: 'display-math', form: 'short', contentHandler: 'math', isOpaqueContent: true,
+    content: ' y = y ', positional: [], kwargs: {}, booleans: {}, classes: [], id: 'eqn:inside', atRefs: [] })
+  const shape = (nodes) => nodes.map((n) => n.type === 'paragraph' ? `p[${shape(n.children)}]` : n.type === 'enscribeTag' ? `<${n.tagname}>` : n.type === 'text' ? JSON.stringify(n.value) : n.type).join(' ')
+  const built = (node) => {
+    transform({ type: 'root', children: [node] }, { data: {} })
+    return shape(node.content)
+  }
+
+  assert.equal(built(tag('theorem', [para(text('One.')), display()])), 'p["One."] <display-math>',
+    'RC-26a: a theorem built with a paragraph and a display holds the display as a block, as its source reads')
+  assert.equal(built(tag('note', [para(text('One.')), tag('cite', [])])), 'p["One."] p[<cite>]',
+    'RC-26b: a tag that sits in a line of text, built beside a paragraph, is a paragraph holding it')
+  assert.equal(built(tag('i', [text('a '), display(), text(' b')])), '"a " <display-math> " b"',
+    'RC-26c: an italic built with words, a display and words is one run of words')
+  assert.equal(built(tag('meta', [tag('title', [text('T')]), tag('author', [text('A')])])), '<title> <author>',
+    'RC-26d: a list of built tags is placed as before')
+
+  console.log('PASS RC-26: a tag that is already built stands where the parser would put it (#666)')
+}
+
 console.log('\nAll recursive-content tests passed.')
-console.log('\n25/25 recursive-content tests passed.')
+console.log('\n26/26 recursive-content tests passed.')
