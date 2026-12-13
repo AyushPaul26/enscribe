@@ -912,6 +912,22 @@ export function documentWriterOptions(tree, { citations = [] } = {}) {
   return cites(tree) ? citations : [];
 }
 
+/**
+ * What a written file needs where it is used, beyond the format's own tools (interchange.md, "What the
+ * run says"): a LaTeX file that includes an SVG picture (LaTeX's own `\includesvg`) needs Inkscape where
+ * it is compiled. Each is said once a run.
+ */
+export function writtenFileNeeds(tree, writer) {
+  if (writer !== 'latex') return [];
+  let svg = false;
+  (function walk(x) {
+    if (svg || !x || typeof x !== 'object') return;
+    if (x.t === 'Image' && /\.svg$/i.test(x.c?.[2]?.[0] ?? '')) { svg = true; return; }
+    for (const v of Array.isArray(x) ? x : Object.values(x)) if (v && typeof v === 'object') walk(v);
+  })(tree.blocks);
+  return svg ? ['compiling the .tex needs Inkscape: it includes an SVG picture (\\includesvg)'] : [];
+}
+
 /** A picture's file name, from its bytes and its kind: the same picture is one file. */
 const PICTURE_EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
 const pictureName = (mime, bytes) => `${createHash('sha1').update(bytes).digest('hex')}.${PICTURE_EXTENSIONS[mime.toLowerCase()] ?? 'bin'}`;

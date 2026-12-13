@@ -725,6 +725,21 @@ function theSecondReviewsCases() {
     }
   });
 
+  check('14. a LaTeX file that includes an SVG picture says once that compiling it needs Inkscape (reply 28-7)', () => {
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-svg-'));
+    try {
+      writeFileSync(join(dir, 'paper.emd'), ARTICLE('<svg viewBox="0 0 9 9" caption="One" |\n  <rect width="5" height="5" />\n>\n\n<svg viewBox="0 0 9 9" caption="Two" |\n  <circle cx="4" cy="4" r="3" />\n>'));
+      const latex = invoke(['export', join(dir, 'paper.emd'), '--to', 'latex', '-o', join(dir, 'paper.tex')]);
+      assert.equal(latex.code, 0, latex.err);
+      assert.equal(latex.lines.filter((l) => /needs Inkscape/.test(l)).length, 1, latex.err);
+      const quarto = invoke(['export', join(dir, 'paper.emd'), '--to', 'quarto', '-o', join(dir, 'paper.qmd')]);
+      assert.equal(quarto.lines.filter((l) => /Inkscape/.test(l)).length, 0, quarto.err);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of the second review's cases fail:\n    - ${failures.join('\n    - ')}`);
   console.log('PASS: pandoc-export — the second review\'s cases: pictures, HTML tables, keys, citations, the lookup, unresolved code, LaTeX\'s blocks, ids, and five smaller');
 }
