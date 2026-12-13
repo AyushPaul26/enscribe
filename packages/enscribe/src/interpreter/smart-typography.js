@@ -94,6 +94,90 @@ function educate(text, prev) {
 }
 
 /**
+ * The rule over a tree of any shape: the walk that carries the quote context, IN PLACE. What a node is
+ * to the rule is the adapter's: `kindOf(node)` gives one of
+ *
+ *   'text'             prose: its words (`getText` / `setText`) are educated, and the context is their
+ *                      last character
+ *   'space'            a space between words held as a node of its own (Pandoc's tree): the context is
+ *                      a space
+ *   'literal'          words shown exactly as typed (an inline literal, an echoed tag, a diagnostic's
+ *                      token): left alone, and the context after them is a word
+ *   'inline'           an element a quotation may span: its children are read in the same context
+ *   'verbatim-inline'  an opaque inline span (code, inline math): left alone, and the context after it
+ *                      is a word
+ *   'block'            a block boundary: the context starts afresh
+ *   'verbatim-block'   a block shown as typed (a code block, display math, raw SVG): left alone, and
+ *                      the context starts afresh
+ *   'raw'              an opaque raw island: the context starts afresh after it
+ *   'apart'            content set apart from its line (a note's text, which the page sets elsewhere):
+ *                      read in a context of its own, and in the line it stands as a word (its number)
+ *   'other'            nothing to the rule (a comment, a value that is no content)
+ *
+ * and `childrenOf(node)` its children, in reading order. Inside a node left alone, words are not
+ * touched, while the context still follows the structure (as it always has on the page).
+ *
+ * @param {object} tree
+ * @param {{ kindOf: (n: object) => string, childrenOf: (n: object) => object[], getText: (n: object) => string, setText: (n: object, v: string) => void }} adapter
+ * @returns {object} the tree
+ */
+export function educateTree(tree, { kindOf, childrenOf, getText, setText }) {
+  let prev = '';
+  const walk = (node, skip) => {
+    const kind = kindOf(node);
+    if (kind === 'text') {
+      // Inside a verbatim subtree: byte-identical. The enclosing node's exit rule owns the quote
+      // context, so leave prev.
+      if (skip) return;
+      const value = educate(getText(node), prev);
+      setText(node, value);
+      if (value) prev = value[value.length - 1];
+      return;
+    }
+    if (kind === 'space') { if (!skip) prev = ' '; return; }
+    // Inline literal text: byte-identical, and behaves as a WORD for the quote context that follows
+    // (option (b)).
+    if (kind === 'literal') { if (!skip) prev = WORD; return; }
+    if (kind === 'raw') { prev = ''; return; } // opaque raw island
+    if (kind === 'other') return;
+    if (kind === 'apart') {
+      for (const child of childrenOf(node)) { prev = ''; walk(child, skip); }
+      prev = WORD;
+      return;
+    }
+    const here = skip || kind === 'verbatim-inline' || kind === 'verbatim-block';
+    // A block boundary resets quote context. Inline elements and opaque inline spans do not — a
+    // quote may span them.
+    if (kind === 'block' || kind === 'verbatim-block') prev = '';
+    for (const child of childrenOf(node)) walk(child, here);
+    // Exiting an opaque inline span: quote context behaves as after a word, so a following
+    // apostrophe closes. (The curl bug was prev staying at the pre-span space because the span's
+    // skipped text never advanced it.)
+    if (kind === 'verbatim-inline') prev = WORD;
+  };
+  walk(tree, false);
+  return tree;
+}
+
+/** What a node of the page's tree (hast) is to the rule: by the sets above. */
+const HAST = {
+  kindOf(node) {
+    if (node.type === 'text') return node.data?.verbatim ? 'literal' : 'text';
+    if (node.type === 'raw') return 'raw';
+    if (node.type === 'root') return 'inline'; // the top: the context starts empty
+    if (node.type !== 'element') return 'other';
+    const tag = node.tagName;
+    if (tag == null) return 'inline'; // read through, as the walk always read an element with no name
+    if (VERBATIM_INLINE.has(tag)) return 'verbatim-inline';
+    if (SKIP.has(tag)) return 'verbatim-block';
+    return INLINE.has(tag) ? 'inline' : 'block';
+  },
+  childrenOf: (node) => node.children ?? [],
+  getText: (node) => node.value,
+  setText: (node, value) => { node.value = value; },
+};
+
+/**
  * Apply smart typography to a hast tree IN PLACE, returning it. Skips verbatim
  * subtrees (byte-identical) and tracks quote context across inline boundaries,
  * resetting it at block boundaries and opaque raw-HTML islands.
@@ -102,35 +186,5 @@ function educate(text, prev) {
  * @returns {import('hast').Node}
  */
 export function smartTypography(tree) {
-  let prev = '';
-  const walk = (node, skip) => {
-    if (node.type === 'text') {
-      // Inside a verbatim subtree (SKIP / opaque inline span): byte-identical.
-      // The enclosing element's exit rule owns the quote context, so leave prev.
-      if (skip) return;
-      // Inline literal text (escaped raw HTML / echoed unknown-tag syntax /
-      // diagnostic error token, flagged data.verbatim): byte-identical, and
-      // behaves as a WORD for the quote context that follows (option (b)).
-      if (node.data?.verbatim) { prev = WORD; return; }
-      node.value = educate(node.value, prev);
-      if (node.value) prev = node.value[node.value.length - 1];
-      return;
-    }
-    if (node.type === 'raw') { prev = ''; return; } // opaque raw HTML island
-    if (node.type !== 'element' && node.type !== 'root') return;
-    const tag = node.tagName;
-    const here = skip || (tag != null && SKIP.has(tag));
-    // A block boundary resets quote context. Inline elements (INLINE) and opaque
-    // inline spans (VERBATIM_INLINE) do not — a quote may span them.
-    if (node.type === 'element' && tag != null && !INLINE.has(tag) && !VERBATIM_INLINE.has(tag)) {
-      prev = '';
-    }
-    for (const child of node.children ?? []) walk(child, here);
-    // Exiting an opaque inline span: quote context behaves as after a word, so a
-    // following apostrophe closes. (The curl bug was prev staying at the pre-span
-    // space because the span's skipped text never advanced it.)
-    if (node.type === 'element' && tag != null && VERBATIM_INLINE.has(tag)) prev = WORD;
-  };
-  walk(tree, false);
-  return tree;
+  return educateTree(tree, HAST);
 }
