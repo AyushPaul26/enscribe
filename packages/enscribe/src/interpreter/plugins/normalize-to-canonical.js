@@ -628,10 +628,12 @@ function liftInlineCode(node) {
 const LINK_TAGNAMES = new Set(['a', 'email']);
 
 // Replace each address the reader made a link (every link it makes, liftLink), at any depth of
-// `nodes`, with its words.
+// `nodes`, with its words. A note in them (`<note | …>`, and `<^ …>`, which the parser names a note) is
+// left as it is: its words are shown in the notes, not in the link.
 function addressesAsWords(nodes) {
   return nodes.flatMap((n) => {
     if (n?.type === 'link') return addressesAsWords(n.children ?? []);
+    if (isEnscribeTag(n, 'note')) return [n];
     if (Array.isArray(n?.children)) n.children = addressesAsWords(n.children);
     if (isEnscribeTag(n) && Array.isArray(n.content) && !n.isOpaqueContent) n.content = addressesAsWords(n.content);
     return [n];

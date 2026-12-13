@@ -46,6 +46,14 @@ export function run() {
     assert.ok(html.includes('<b><a href="https://example.org/guide">https://example.org/guide</a></b>'), html);
     console.log('PASS: an address in bold, outside a link, is a link');
   }
+  for (const note of ['<note | see https://example.org/note and jg@note.example>', '<^ see https://example.org/note and jg@note.example>']) {
+    // A note typed in a link's words is not the link's words: its words are shown in the notes, where
+    // an address is a link as anywhere.
+    const html = render(`Linked <a https://example.org/outer | words${note}> end.`);
+    assert.ok(html.includes('see <a href="https://example.org/note">https://example.org/note</a> and <a href="mailto:jg@note.example">jg@note.example</a>'),
+      `${note} inside a link's words keeps its addresses as links: ${html}`);
+  }
+  console.log('PASS: a note typed in a link\'s words is not the link\'s words');
 
   // ── An email shows its address as a link, however the field is written ──────
   {
