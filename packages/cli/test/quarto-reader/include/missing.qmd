@@ -1,0 +1,7 @@
+Before.
+
+{{< include _gone.qmd >}}
+
+{{< include sub >}}
+
+After.
