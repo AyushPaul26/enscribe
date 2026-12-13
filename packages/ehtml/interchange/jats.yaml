@@ -2994,14 +2994,14 @@ export:
     round-trip: none
     vocabulary: "#481: a hard break has no vocabulary file; `<br />` becomes one"
   - id: unknown-tag
-    from: span
+    from: unknown-tag
     example: Alpha <span class="hl">bravo</span> charlie.
     disposition: degrades
     to: text
     message: A tag the vocabulary does not hold is written as its words.
     back: text
     round-trip: degrades
-    vocabulary: "not an element: a tag the vocabulary does not hold (`<span>` left it in #334)"
+    vocabulary: "not an element: any tag the vocabulary does not hold (`<span>` left it in #334)"
   - id: comment
     from: comment
     example: |-

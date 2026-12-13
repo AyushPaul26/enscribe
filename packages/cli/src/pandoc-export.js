@@ -11,6 +11,7 @@ import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-reso
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
 import { readTableData, rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
+import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION } from './pandoc-import.js';
@@ -37,7 +38,10 @@ export const GATE_GAPS = [
   { type: 'thematicBreak', element: 'hr', issue: '#480', probe: 'Alpha.\n\n---\n\nBravo.\n' },
   { type: 'break', element: 'br', issue: '#481', probe: 'Alpha  \nbravo.\n' },
 ];
-const MDAST_ELEMENT = { ...CANONICAL_MDAST, ...Object.fromEntries(GATE_GAPS.map((g) => [g.type, g.element])) };
+// The parser's nodes for what it could not read, each a construct of its own (interchange.md, "What
+// Enscribe could not read"). Permanent.
+const PARSER_NODES = { linkReference: 'link-reference', enscribeParseError: 'parse-error', enscribeTagError: 'tag-error' };
+const MDAST_ELEMENT = { ...CANONICAL_MDAST, ...PARSER_NODES, ...Object.fromEntries(GATE_GAPS.map((g) => [g.type, g.element])) };
 
 /** What a selector sees of a canonical tree node: its name, classes and attributes (null: no construct). */
 export function enscribeView(node) {
@@ -48,7 +52,8 @@ export function enscribeView(node) {
     const names = (VOCABULARY[node.tagname]?.enscribe_attributes?.positional ?? []).map((p) => p.name);
     (node.positional ?? []).forEach((v, i) => { if (names[i]) attrs.set(names[i], String(v)); });
     if (node.id) attrs.set('id', String(node.id));
-    return { name: node.tagname, classes: node.classes ?? [], attrs };
+    // Every tag the vocabulary does not hold is one construct.
+    return { name: VOCABULARY[node.tagname] ? node.tagname : 'unknown-tag', classes: node.classes ?? [], attrs };
   }
   const name = MDAST_ELEMENT[node?.type];
   if (!name) return null;
@@ -99,6 +104,7 @@ const CASES = {
   'bibliography-not-last': (n, at) => n.auto !== true && !at.doc.last.has(n),
   // A library the render's loader read in a format other than BibTeX.
   'library-converted': (n, at) => at.doc.librarySource(n)?.bibtex === false,
+  'date-beside-publication-date': (n, at) => at.doc.publicationDate,
 };
 
 /** Whether a table is written in HTML: no format word and no cells, in the render's run (a table that places a dataset has its word there). */
@@ -204,26 +210,64 @@ function asBlocks(nodes, tight = false) {
   return out;
 }
 
-/** Inlines where a line stands. A block there has no place in Pandoc's tree. */
-function asInlines(nodes) {
+/**
+ * Inlines where a line that cannot end early stands (interchange.md, "Where a node stands"): a block
+ * there has no place in Pandoc's tree, and the export stops, naming the node that holds the line.
+ */
+function asInlines(nodes, holder) {
   const block = nodes.find((x) => !inlineFamily(x));
-  // LIFESPAN: pandoc-export part 2 (#536) decides a block inside a line by a row, from the corpus.
-  if (block) throw new ExportRefusal(`export: a ${block.t} inside a line is not exported yet (#536).`);
+  if (block) throw new ExportRefusal(`export: ${holder ? describe(holder) : 'a line'} holds a block (a ${block.t} in Pandoc's tree) in a line, which cannot end early: it cannot be exported.`);
   return nodes;
 }
 
-/**
- * A line a node holds: its inlines, or, where it holds them in one paragraph (a Markdown heading's
- * title, as the gate gives it), that paragraph's inlines; the paragraph takes no row of its own.
- */
-function lineOf(n, at) {
+/** The nodes a node holds as its line: its content, or, where it holds them in one paragraph (a Markdown heading's title, as the gate gives it), that paragraph's; the paragraph takes no row of its own. */
+function lineNodes(n, at) {
   const content = contentOf(n, at);
   const shown = content.filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
-  const line = shown.length === 1 && shown[0].type === 'paragraph' ? shown[0].children : content;
-  return tidy(asInlines(mapNodes(line, { ...at, inline: true, inMeta: false })));
+  return shown.length === 1 && shown[0].type === 'paragraph' ? shown[0].children : content;
 }
 // What a node holds is not `<meta>`'s own child: only the Meta builder maps those (`inMeta`).
-const spanOf = (n, at) => asInlines(mapNodes(contentOf(n, at), { ...at, inline: true, inMeta: false }));
+const inLine = (at) => ({ ...at, inline: true, inMeta: false });
+
+/** A line, mapped, and the first node of it that became a block (null where none did). */
+function lineWith(nodes, at) {
+  const made = [];
+  let block = null;
+  for (const c of nodes) {
+    const m = mapNode(c, at);
+    if (!block && m.some((x) => !inlineFamily(x))) block = c;
+    made.push(...m);
+  }
+  return { made, block };
+}
+
+/** A line that cannot end early (a heading's, a term's, a metadata value's): its inlines; a block in it stops the export, naming it. */
+function lineOf(n, at) {
+  const { made, block } = lineWith(lineNodes(n, at), inLine(at));
+  if (block) throw new ExportRefusal(`export: ${describe(block)} inside ${describe(n)} cannot be exported: ${describe(n)} holds a line, which cannot end early.`);
+  return tidy(made);
+}
+
+/**
+ * What an inline element holds, marked by it (interchange.md, "Where a node stands"): its inlines in one
+ * node of its kind; where it holds blocks, the line of each paragraph in one, and any other block as
+ * it is. `make(inlines, first)` builds the kind; an id is the first piece's only.
+ */
+function marked(n, at, make) {
+  const made = mapNodes(contentOf(n, at), inLine(at));
+  if (made.every(inlineFamily)) return make(made, true);
+  const out = [];
+  let run = [];
+  const piece = (c) => make(c, out.length === 0);
+  const flush = () => { if (run.length) out.push(piece(run)); run = []; };
+  for (const x of made) {
+    if (inlineFamily(x)) { run.push(x); continue; }
+    flush();
+    out.push(x.t === 'Para' || x.t === 'Plain' ? { t: x.t, c: [piece(x.c)] } : x);
+  }
+  flush();
+  return out;
+}
 const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), { ...at, inline: false, inMeta: false }), tight);
 
 /**
@@ -231,6 +275,20 @@ const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), {
  * the render prints for it, or the mark the page shows for a target that does not exist.
  */
 function contentOf(n, at) {
+  // What Enscribe could not read, as the page shows it: as typed (`literal`, which the typography
+  // leaves), round what the parser did read of it.
+  const typed = (value) => ({ type: 'text', value, literal: true });
+  if (n.type === 'enscribeTag' && !VOCABULARY[n.tagname]) {
+    const echo = unknownTagEcho(n);
+    return echo.whole !== undefined ? [typed(echo.whole)] : [typed(echo.open), ...children(n), typed(echo.close)];
+  }
+  if (n.type === 'enscribeParseError') return [typed(String(n.source ?? ''))];
+  if (n.type === 'enscribeTagError') return [typed(String(n.source ?? `<${n.tagname}${n.rawArgs?.trim() ? ` ${n.rawArgs.trim()}` : ''}>`))];
+  // A reference link, as Markdown spells one: its words in brackets, then its label's.
+  if (n.type === 'linkReference') {
+    const label = n.referenceType === 'full' ? `[${n.label ?? n.identifier ?? ''}]` : n.referenceType === 'collapsed' ? '[]' : '';
+    return [{ type: 'text', value: '[' }, ...children(n), { type: 'text', value: `]${label}` }];
+  }
   if (n.type === 'enscribeTag' && n.tagname === 'ref') {
     const words = at.doc.refWords(n);
     return [{ type: 'text', value: words ?? `??ref: ${n.atRefs?.[0] ?? n.kwargs?.target ?? ''}??` }];
@@ -333,7 +391,7 @@ function metaValue(n, at, key) {
     if (!name) return { t: 'MetaInlines', c: lineOf(n, at) };
     const made = mapNodes(children(n).filter((c) => c !== name), { ...at, inline: false, inMeta: false });
     // A paragraph's words join the line; any other block has no place in it (asInlines stops).
-    const more = tidy(made.flatMap((x) => (x.t === 'Para' || x.t === 'Plain' ? [{ t: 'Space' }, ...x.c] : asInlines([x]))));
+    const more = tidy(made.flatMap((x) => (x.t === 'Para' || x.t === 'Plain' ? [{ t: 'Space' }, ...x.c] : asInlines([x], n))));
     return { t: 'MetaInlines', c: more.length ? [...lineOf(name, at), { t: 'Space' }, ...more] : lineOf(name, at) };
   }
   return { t: 'MetaInlines', c: lineOf(n, at) };
@@ -352,7 +410,9 @@ function addMeta(doc, key, value) {
 }
 
 /** Builders by the Pandoc kind they make. */
-const wrap = (t) => (n, at) => ({ t, c: spanOf(n, at) });
+const wrap = (t) => (n, at) => marked(n, at, (c) => ({ t, c }));
+/** An Attr for a piece of a marked line: the id on the first piece only. */
+const pieceAttr = (a, first) => [first ? a.id ?? '' : '', a.classes, a.kv];
 const BUILDERS = {
   // The document: what the node holds stands in its place.
   Pandoc: (n, at) => mapNodes(children(n), at),
@@ -364,11 +424,12 @@ const BUILDERS = {
     if (a.fields.key) { addMeta(at.doc, a.fields.key, metaValue(n, { ...at, inMeta: true }, a.fields.key)); return []; }
     return mapNodes(children(n), { ...at, inMeta: true });
   },
-  Para: (n, at) => ({ t: 'Para', c: lineOf(n, at) }),
+  // A paragraph: its line, which ends at a block made in it (the block stands between its two parts).
+  Para: (n, at) => asBlocks(lineWith(lineNodes(n, at), inLine(at)).made),
   Header: (n, at, a) => ({ t: 'Header', c: [Number(a.fields.level ?? 1), attr(a), lineOf(n, at)] }),
   Emph: wrap('Emph'), Strong: wrap('Strong'), Underline: wrap('Underline'), Strikeout: wrap('Strikeout'),
   Superscript: wrap('Superscript'), Subscript: wrap('Subscript'), SmallCaps: wrap('SmallCaps'),
-  Quoted: (n, at, a) => ({ t: 'Quoted', c: [{ t: a.fields.type ?? 'DoubleQuote' }, spanOf(n, at)] }),
+  Quoted: (n, at, a) => marked(n, at, (c) => ({ t: 'Quoted', c: [{ t: a.fields.type ?? 'DoubleQuote' }, c] })),
   // Code: its first class is its language (as Pandoc's readers give it). Its text and language are the
   // render's: a dataset it places (`src="@id"`) is read there. Code the render could not read (a file a
   // path names, which it does not read) is none, and the render says why.
@@ -387,29 +448,38 @@ const BUILDERS = {
   Math: (n, at, a) => ({ t: 'Math', c: [{ t: a.fields.type ?? 'InlineMath' }, codeText(n).trim()] }),
   // A link: its words, or, for an address with none, the address.
   Link(n, at, a) {
-    const words = spanOf(n, at);
-    return { t: 'Link', c: [attr(a), words.length ? words : textInlines(a.fields.target ?? ''), [a.fields.target ?? '', a.fields.title ?? '']] };
+    const target = [a.fields.target ?? '', a.fields.title ?? ''];
+    return marked(n, at, (words, first) => ({ t: 'Link', c: [pieceAttr(a, first), words.length ? words : textInlines(target[0]), target] }));
   },
   Note: (n, at) => ({ t: 'Note', c: blocksOf(n, at) }),
-  Span: (n, at, a) => ({ t: 'Span', c: [attr(a), spanOf(n, at)] }),
+  Span: (n, at, a) => marked(n, at, (c, first) => ({ t: 'Span', c: [pieceAttr(a, first), c] })),
   Div: (n, at, a) => ({ t: 'Div', c: [attr(a), blocksOf(n, at)] }),
   // A list: built from its items, each the blocks it holds; a tight list's paragraphs are Plain.
   BulletList: (n, at) => ({ t: 'BulletList', c: itemsOf(n, at) }),
   OrderedList: (n, at, a) => ({ t: 'OrderedList', c: [[Number(a.fields.start ?? 1), { t: a.fields.style ?? 'Decimal' }, { t: 'Period' }], itemsOf(n, at)] }),
   // A definition list: built from its terms (`<dt>`) and definitions (`<dd>`), which take no row.
+  // A comment between its items joins the definition before it, or goes before the list where it
+  // comes first (interchange.md, "Where a node stands").
   DefinitionList(n, at) {
     const items = [];
+    const before = [];
     for (const c of children(n)) {
       if (c.type === 'enscribeTag' && c.tagname === 'dt') items.push([anchored(c, lineOf(c, at), { ...at, inline: true }), []]);
       else if (c.type === 'enscribeTag' && c.tagname === 'dd') {
         if (!items.length) items.push([[], []]);
         items[items.length - 1][1].push(asBlocks(anchored(c, blocksOf(c, at), { ...at, inline: false })));
+      } else if (c.type === 'html') {
+        const made = asBlocks(mapNode(c, { ...at, inline: false, inMeta: false }));
+        const defined = [...items].reverse().find(([, defs]) => defs.length);
+        if (defined) defined[1][defined[1].length - 1].push(...made);
+        else before.push(...made);
       } else if (!(c.type === 'text' && /^\s*$/.test(c.value))) {
-        // LIFESPAN: pandoc-export part 2 (#536) gives it a row, from the corpus.
+        // LIFESPAN: pandoc-export part 2 (#536): what else stands between a list's items is decided
+        // by a row when a document holds it.
         throw new ExportRefusal(`export: a ${c.tagname ? `<${c.tagname}>` : c.type} inside a definition list is not exported yet (#536).`);
       }
     }
-    return { t: 'DefinitionList', c: items };
+    return [...before, { t: 'DefinitionList', c: items }];
   },
   BlockQuote: (n, at) => ({ t: 'BlockQuote', c: blocksOf(n, at) }),
   HorizontalRule: () => ({ t: 'HorizontalRule' }),
@@ -456,7 +526,7 @@ const BUILDERS = {
     const carried = rendered._parsedCells ?? n._parsedCells;
     let grid;
     if (carried) {
-      const cell = (c) => (Array.isArray(c?.inline) ? tidy(asInlines(mapNodes(c.inline, { ...at, inline: true, inMeta: false }))) : textInlines(c?.text ?? ''));
+      const cell = (c) => (Array.isArray(c?.inline) ? tidy(asInlines(mapNodes(c.inline, inLine(at)), n)) : textInlines(c?.text ?? ''));
       grid = { headers: carried.headers?.map(cell) ?? null, rows: carried.rows.map((row) => row.map(cell)) };
     } else {
       const read = readTableData(rendered, { assetsDir: at.doc.folder });
@@ -614,14 +684,19 @@ function anchored(n, made, at) {
   if ((!id && classes.length === 0) || made.length === 0) return made;
   // A node that became one node of a kind holding an Attr carries them already (attributesFor).
   if (made.length === 1 && PANDOC_ATTR_KINDS.has(made[0].t) && (!id || carries(made[0], id))) return made;
-  if (at.inline || made.every(inlineFamily)) return [{ t: 'Span', c: [[id, classes, []], asInlines(made)] }];
+  // A node in a line that became blocks is anchored as a block; the line ends at it.
+  if (made.every(inlineFamily)) return [{ t: 'Span', c: [[id, classes, []], made] }];
   return [{ t: 'Div', c: [[id, classes, []], asBlocks(made)] }];
 }
 
 const describe = (n) => (n.type === 'enscribeTag' ? `<${n.tagname}>` : `a Markdown ${n.type}`);
 
 function mapNode(n, at) {
-  if (n.type === 'text') return textInlines(n.value);
+  if (n.type === 'text') {
+    const words = textInlines(n.value);
+    if (n.literal) for (const w of words) if (w.t === 'Str') at.doc.literal.add(w);
+    return words;
+  }
   const taken = at.doc.rows.take(n, at);
   if (!taken) {
     if (n.type === 'root') return mapNodes(n.children, at);
@@ -800,7 +875,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, libra
   if (hasMasterSrcEntries(buildEnscribePipeline({}).parse(source))) {
     throw new ExportRefusal('export: a document assembled from other files (a master document) is not exported yet (#536).');
   }
-  const canonical = liftToCanonicalMdast(source);
+  // The tree the page reads: an unclosed tag split by the render's own recovery (interchange.md, "What
+  // Enscribe could not read").
+  const canonical = liftToCanonicalMdast(source, { recover: true });
   const meta = canonical.children.find((c) => c.type === 'enscribeTag' && c.tagname === 'meta');
   const type = meta?.kwargs?.type;
   if (type && type !== 'article') {
@@ -860,6 +937,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, libra
   const sources = file.data[ENSCRIBE_CITATIONS]?.sources ?? [];
   const doc = {
     meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData, last,
+    publicationDate: (canonical.children ?? []).some((c) => c.type === 'enscribeTag' && c.tagname === 'meta' && children(c).some((x) => x.type === 'enscribeTag' && x.tagname === 'publication-date')),
     headingOf: (n) => (n.auto ? headings[headings.length - 1] : headings[lists.indexOf(n)]) ?? null,
     librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
     outDir: resolve(outDir ?? process.cwd()),

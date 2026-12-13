@@ -403,6 +403,8 @@ function wordsOf(node) {
   if (Array.isArray(node)) return node.map(wordsOf).join(' ');
   // A comment (`html`) holds its words in its value, as code does.
   if (['text', 'inlineCode', 'code', 'math', 'inlineMath', 'html'].includes(node.type)) return node.value ?? '';
+  // What the parser could not read holds its words as typed, in `source`.
+  if (node.type === 'enscribeParseError') return node.source ?? '';
   let out = typeof node.content === 'string' ? node.content : '';
   for (const key of ['children', 'content']) if (Array.isArray(node[key])) out += ' ' + node[key].map(wordsOf).join(' ');
   return out;

@@ -522,8 +522,42 @@ function stepTwoA() {
     assert.ok(said.some((m) => /file-path src is not loaded/.test(m)), JSON.stringify(said));
   });
 
+  const kinds = (blocks) => blocks.map((b) => (b.t === 'Para' || b.t === 'Plain' ? `${b.t}:${textOf(b).trim()}` : b.t));
+  check('a block made inside a paragraph ends its line there, as the page shows it', () => {
+    const { tree } = exportOf(ARTICLE('Alpha <aside | A remark.> bravo.'), 'probe.emd');
+    assert.deepEqual(kinds(tree.blocks), ['Para:Alpha', 'Div', 'Para:bravo.']);
+  });
+  check('an inline element that holds blocks marks the line of each', () => {
+    const { tree } = exportOf(ARTICLE('<u>\nFirst para.\n\nSecond para.\n</u>'), 'probe.emd');
+    assert.deepEqual(tree.blocks.map((b) => [b.t, b.c[0]?.t, textOf(b).trim()]), [['Para', 'Underline', 'First para.'], ['Para', 'Underline', 'Second para.']]);
+  });
+  check('a block in a line that cannot end early stops the export, naming it', () => {
+    assert.throws(() => exportOf(ARTICLE('<dl>\n<dt | Term <aside | Boxed.>>\n<dd | Definition.>\n</dl>'), 'probe.emd'), /<aside>.*cannot end early|cannot end early.*<aside>/);
+  });
+  check('a comment between the items of a definition list joins the definition before it', () => {
+    const { tree } = exportOf(ARTICLE('<dl>\n<!-- before -->\n<dt | Kilo>\n<dd | Lima.>\n<!-- after -->\n<dt | Mike>\n<dd | November.>\n</dl>'), 'probe.emd');
+    const raws = (x) => [...nodesOf(x)].filter((y) => y.t === 'RawBlock').map((y) => y.c[1]);
+    assert.deepEqual(raws(tree.blocks[0]), ['<!-- before -->'], 'before the list, where it comes first');
+    const dl = nodesNamed(tree, 'DefinitionList')[0];
+    assert.deepEqual(raws(dl.c[0][1]), ['<!-- after -->'], 'with the definition before it');
+  });
+  check('what Enscribe could not read is written as the page shows it, as typed, and said', () => {
+    const body = 'Alpha [the guide][g] bravo.\n\n[g]: https://example.org\n\nCharlie <b | delta \\z echo> foxtrot.\n\nGolf <list-item | *hotel*> and <span class="hl">india</span>.\n\nJuliet.\n\n<aside | This aside never closes.\n\nKilo words.\n';
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd');
+    // Pandoc's text as it reads: a word as it is, a space as one.
+    const words = [...nodesOf(tree.blocks)].map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' || x.t === 'SoftBreak' ? ' ' : x.t === 'Para' ? '\n' : '')).join('');
+    for (const w of ['[the', 'guide][g]', '\\z', '<list-item', '<span', 'class="hl">india</span>', '<aside', 'This aside never closes.', 'Kilo words.']) assert.ok(words.includes(w), `"${w}" in: ${words}`);
+    assert.ok(nodesNamed(tree, 'Emph').some((x) => textOf(x).trim() === 'hotel'), 'what an unknown tag holds is read');
+    for (const id of ['link-reference', 'parse-error', 'unknown-tag', 'tag-error']) assert.ok(reports.includes(message(id)), `${id}: ${JSON.stringify(reports)}`);
+  });
+  check('a date beside a publication date is left out and said; the publication date is the document\'s', () => {
+    const { tree, reports } = exportOf(ARTICLE('Alpha.', '<date | 2026-06-01>\n<publication-date | 2026-06-07>\n'), 'probe.emd');
+    assert.equal(textOf(tree.meta.date).trim(), '2026-06-07');
+    assert.ok(reports.includes(message('date-beside-publication-date')), JSON.stringify(reports));
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
-  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files; citations and the library; code from a dataset');
+  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files; citations and the library; code from a dataset; what the corpus run refused');
 }
 
 export function run_tests() {

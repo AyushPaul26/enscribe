@@ -1174,17 +1174,56 @@ export:
     limit: format
     back: text
     round-trip: degrades
-  - id: span
-    from: span
+  - id: unknown-tag
+    from: unknown-tag
     example: |-
-      Alpha <span class="hl">bravo</span> charlie.
+      Alpha <span class="hl">bravo</span> charlie <list-item | *delta*>.
     disposition: degrades
     to: text
-    message: "A tag Enscribe does not know is written as its words."
-    limit: format
+    message: "A tag the vocabulary does not hold is written as typed, as the page shows it: its opener, what it holds, its closer."
+    limit: language
     back: text
     round-trip: degrades
-    vocabulary: "not an element: a tag the vocabulary does not hold (`<span>` left it in #334)"
+    vocabulary: "not an element: any tag the vocabulary does not hold (`<span>` left it in #334)"
+  - id: link-reference
+    from: link-reference
+    example: |-
+      Alpha [the guide][g] bravo.
+
+      [g]: https://example.org
+    disposition: degrades
+    to: text
+    message: "A reference link (`[words][label]`) is not a link in Enscribe: it is written as typed, as the page shows it."
+    limit: language
+    back: text
+    round-trip: degrades
+    vocabulary: "not an element: a Markdown reference link, which Enscribe does not read"
+  - id: parse-error
+    from: parse-error
+    example: |-
+      Alpha <b | charlie \z delta> bravo.
+    disposition: degrades
+    to: text
+    message: "What the parser could not read in a tag is written as typed; the page shows it in a mark (`??parse: …??`)."
+    limit: language
+    back: text
+    round-trip: degrades
+    vocabulary: "not an element: what the parser could not read"
+  - id: tag-error
+    from: tag-error
+    example: |-
+      Alpha.
+
+      <aside | This aside never closes.
+
+      Bravo words.
+    disposition: degrades
+    to: text
+    message: "A tag that is never closed is written as typed, its opener (the page shows it in a mark); what follows it is read as the page reads it."
+    limit: language
+    back: text
+    round-trip: degrades
+    vocabulary: "not an element: a tag that is never closed"
 
   # ── Code ─────────────────────────────────────────────────────────────────────────────────────────
   - id: inline-code
@@ -1527,6 +1566,17 @@ export:
     to: Meta[key=date]
     back: date
     round-trip: maps
+  - id: date-beside-publication-date
+    from: date
+    variant: "beside a `<publication-date>`"
+    frame: meta
+    example: |-
+      <date | 2024-03-15>
+      <publication-date | 2024-04-01>
+    disposition: none
+    message: "A date beside a publication date is not written: Pandoc's metadata holds one date, and the publication date is the document's."
+    limit: format
+    round-trip: none
   - id: date-type
     from: date[type]
     frame: meta
