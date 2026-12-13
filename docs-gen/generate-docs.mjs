@@ -323,9 +323,10 @@ function shorthandSection(name) {
 // ── the disposition tables (#491) ─────────────────────────────────────────────
 
 const DISPOSITION_WORDS = { maps: 'maps', choice: 'maps with a choice', degrades: 'degrades', none: 'does not translate' };
-// How the page names a format in its headings and columns: a format's own word, else its name in capitals.
+// How the page names a format in its headings and columns: a format's own word, else its table's name
+// (`name:`), else its format in capitals.
 const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree", quarto: 'Quarto' };
-const formatLabel = (format) => FORMAT_LABEL[format] ?? format.toUpperCase();
+const formatLabel = (format) => FORMAT_LABEL[format] ?? INTERCHANGE[format]?.name ?? format.toUpperCase();
 const LIMIT_WORDS = { format: (t) => `a limit of ${formatLabel(t.format)}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };
 
 // The guard's checks of a row, split as the registry's module splits them: what the converter writes,
@@ -417,7 +418,10 @@ function buildInterchangeEmd() {
   out += 'A format that Pandoc writes is exported the same way, the other way round: `enscribe export paper.emd --to quarto -o paper.qmd` (or `--to latex`) turns the document into Pandoc\'s tree by the export rows of the table of Pandoc\'s tree, and Pandoc\'s own writer writes the file. The run says what does not translate, in the words of the rows below, each once with its count.\n\n';
   out += 'A construct is named the way the tables name it: an element, then a test of its attributes or classes in brackets. `note[position=margin]` is a `<note>` whose `position` is `margin`; `Div.callout-note` is a node with the class `callout-note`. "After a round trip" is what comes back when the export is imported again: it **maps** only when the same construct comes back and the two documents render the same.\n\n';
 
-  for (const [format, compiled] of Object.entries(INTERCHANGE)) {
+  // A table that extends another is listed after it ("`extends`", notes/specs/interchange.md).
+  const tables = Object.entries(INTERCHANGE);
+  const inOrder = tables.filter(([, x]) => !x.extends).flatMap((e) => [e, ...tables.filter(([, x]) => x.extends === e[0])]);
+  for (const [format, compiled] of inOrder) {
     // A table's own rows: those a table inherits are listed with the table they come from ("`extends`",
     // notes/specs/interchange.md). A table with no rows of its own lists nothing.
     const t = { ...compiled, export: (compiled.export ?? []).filter((r) => !r.inherited), import: (compiled.import ?? []).filter((r) => !r.inherited) };
