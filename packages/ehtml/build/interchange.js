@@ -119,6 +119,7 @@ export function compileInterchange(files, vocabulary) {
     // A file's own, never inherited ("reader", "labels"; check 13 keeps them to a file that extends).
     if (typeof src?.reader === 'string') table.reader = src.reader;
     if (isObject(src?.labels)) table.labels = { ...src.labels };
+    else if (src?.labels === 'target') table.labels = 'target'; // a label renamed by the element it names ("`labels: target`")
     // A row's example sits in a frame of its own file: an inherited row (`inherited: <file>`)
     // keeps the frames of the file it comes from.
     table.frames = src?.frames;
@@ -257,9 +258,10 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
   if (src.reader !== undefined && (typeof src.reader !== 'string' || !READER_FORM.test(src.reader))) {
     err(13, `"reader" must be a reader as Pandoc's -f takes it (a name, then +ext or -ext), not ${JSON.stringify(src.reader)}`);
   }
-  if (src.labels !== undefined) {
+  // `labels: target` renames a label by the element it names, so it is no map and reads one way.
+  if (src.labels !== undefined && src.labels !== 'target') {
     if (!isObject(src.labels) || Object.values(src.labels).some((v) => typeof v !== 'string')) {
-      err(13, '"labels" must map each of the format\'s prefixes to Enscribe\'s');
+      err(13, '"labels" must be the word `target`, or map each of the format\'s prefixes to Enscribe\'s');
     } else {
       const pairs = Object.entries(src.labels);
       for (const [theirs, ours] of pairs) {

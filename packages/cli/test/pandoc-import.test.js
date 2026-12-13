@@ -11,7 +11,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, PANDOC_CASES, bibliographyPaths } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget } from '../src/pandoc-import.js';
+import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
@@ -198,6 +199,42 @@ export function run_tests() {
     assert.ok(/colspan="2"/.test(tbls[1].content), 'complex table keeps colspan');
     assert.equal(errorNodes(tree).length, 0, 'no error nodes');
     console.log('PASS: pandoc table conversion (CSV / raw HTML)');
+  }
+
+  // ── `labels: target` (notes/specs/interchange.md, "`labels: target`"): a label renamed by the element it names ──
+  {
+    const ref = (target, kwargs = {}) => ({ ...makeTag('ref', [], { kwargs }), atRefs: [target], content: null });
+    const tree = { type: 'root', children: [
+      makeTag('section', [{ type: 'text', value: 'Intro' }], { id: 'intro' }),
+      makeOpaqueTag('display-math', 'a = b', { contentHandler: 'math-display', id: 'eq:newton' }),
+      makeOpaqueTag('display-math', 'c = d', { contentHandler: 'math-display', id: 'eqn:newton' }),
+      makeTag('theorem', [{ type: 'text', value: 'True.' }], { id: 'thm1' }),
+      makeTag('fig', [], { id: 'fig:river', kwargs: { src: 'r.png' } }),
+      makeTag('p', [{ type: 'text', value: 'Kept.' }], { id: 'note-a' }),
+      { type: 'paragraph', children: [
+        ref('eq:newton', { format: 'number' }), ref('thm1'), ref('intro'), ref('nowhere'),
+        makeTag('a', [{ type: 'text', value: 'the theorem' }], { kwargs: { href: '#thm1' } }),
+        makeTag('a', [{ type: 'text', value: 'elsewhere' }], { kwargs: { href: 'https://example.org/#thm1' } }),
+      ] },
+    ] };
+    const reports = [];
+    renameLabelsByTarget(tree, (m) => reports.push(m));
+    const [sec, eq1, eq2, thm, fig, p, para] = tree.children;
+    assert.equal(sec.id, 'sec:intro', 'a section labelled with no colon takes its element\'s prefix');
+    assert.equal(eq1.id, 'eqn:newton', 'a display labelled eq:… takes eqn:, the label after its first colon kept');
+    assert.equal(eq2.id, 'eqn:eqn:newton', 'a label that would become an id already given keeps its whole label after the prefix');
+    assert.equal(reports.length, 1, 'the collision is reported, once');
+    assert.ok(reports[0].includes('eqn:newton') && reports[0].includes('eq:newton'), `the report names both labels: ${reports[0]}`);
+    assert.equal(thm.id, 'thm:thm1', 'a theorem labelled thm1 is thm:thm1');
+    assert.equal(fig.id, 'fig:river', 'a label already in its element\'s form stays as it is');
+    assert.equal(p.id, 'note-a', 'an element with no prefix keeps its id');
+    const [r1, r2, r3, r4, a1, a2] = para.children;
+    assert.deepEqual([r1.atRefs, r2.atRefs, r3.atRefs, r4.atRefs], [['eqn:newton'], ['thm:thm1'], ['sec:intro'], ['nowhere']],
+      'each reference follows its label; one to a label no element has is left as written');
+    assert.equal(r1.kwargs.format, 'number', 'a reference keeps its own attributes');
+    assert.equal(a1.kwargs.href, '#thm:thm1', 'a link to a label follows it');
+    assert.equal(a2.kwargs.href, 'https://example.org/#thm1', 'a link elsewhere is not a link to a label');
+    console.log('PASS: pandoc-import — labels: target renames each label by the element it names, references and links follow, a collision is reported');
   }
 
   console.log('All pandoc-import tests passed.');

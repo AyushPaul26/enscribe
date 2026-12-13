@@ -19,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
-import { VOCABULARY } from '@enscribejs/ehtml';
+import { VOCABULARY, idPrefixOf } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
@@ -1235,6 +1235,49 @@ export function bibliographyPaths(meta) {
  * @param {{ table?: string, onDropped?: Function, onTaken?: Function, paths?: { source: string, target: string } }} [opts]
  * @returns {import('mdast').Root}
  */
+/** Every Enscribe tag in a tree, in document order. */
+function* tagsOf(node) {
+  if (!node || typeof node !== 'object') return;
+  if (node.type === 'enscribeTag') yield node;
+  for (const key of ['children', 'content']) if (Array.isArray(node[key])) for (const child of node[key]) yield* tagsOf(child);
+}
+
+/**
+ * `labels: target` (notes/specs/interchange.md): each label is renamed by the element it names. Its new id
+ * is the element's prefix (`id_prefix`, from the vocabulary), a colon, and the label after its own first
+ * colon (the whole label when it has none); every reference to it and every link to it (`#label`)
+ * follow. Made once the whole tree is mapped, since a reference may stand before its target. A label
+ * no element of the tree carries is left as written, so a reference to it is Enscribe's missing-target
+ * mark. Two labels that would become one id are reported, and the second keeps its whole label after
+ * the prefix. `report(message)` hears that.
+ */
+export function renameLabelsByTarget(root, report = () => {}) {
+  const renamed = new Map();
+  const given = new Set();
+  for (const tag of tagsOf(root)) {
+    const prefix = tag.id ? idPrefixOf(tag.tagname, tag.kwargs ?? {}) : null;
+    if (!prefix) continue;
+    const colon = tag.id.indexOf(':');
+    let id = `${prefix}:${colon >= 0 ? tag.id.slice(colon + 1) : tag.id}`;
+    if (given.has(id)) {
+      const first = [...renamed].find(([, to]) => to === id)?.[0];
+      report(`Two labels, ${first} and ${tag.id}, would both become the id ${id}; ${tag.id} becomes ${prefix}:${tag.id}.`);
+      id = `${prefix}:${tag.id}`;
+    }
+    given.add(id);
+    renamed.set(tag.id, id);
+    tag.id = id;
+  }
+  const follow = (label) => renamed.get(label) ?? label;
+  for (const tag of tagsOf(root)) {
+    if (tag.tagname === 'ref') tag.atRefs = (tag.atRefs ?? []).map(follow);
+    if (tag.tagname === 'a') {
+      const href = tag.kwargs?.href;
+      if (typeof href === 'string' && href.startsWith('#')) tag.kwargs.href = `#${follow(href.slice(1))}`;
+    }
+  }
+}
+
 export function convertPandoc(ast, opts = {}) {
   _dropped.clear();
   _summarized = new Set();
@@ -1245,7 +1288,9 @@ export function convertPandoc(ast, opts = {}) {
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   try {
     const { head, tail } = mapMeta(ast.meta);
-    return { type: 'root', children: [...head, ...mapBlocks(ast.blocks ?? []), ...tail] };
+    const root = { type: 'root', children: [...head, ...mapBlocks(ast.blocks ?? []), ...tail] };
+    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => (_onDropped ? _onDropped(m, null) : console.warn(`[pandoc-import] ${m}`)));
+    return root;
   } finally {
     _onDropped = null;
     _onTaken = null;
