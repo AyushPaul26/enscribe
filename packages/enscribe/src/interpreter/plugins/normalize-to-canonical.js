@@ -74,7 +74,7 @@ import {
   CONFIG_KWARGS, isConfigKwarg, isBooleanConfigKwarg,
 } from '../lib/apparatus-allowlists.js';
 import { createShorthandRegistry } from '../lib/shorthand-expansions.js';
-import { FLOW_TAGNAMES } from '../lib/content-model.js';
+import { FLOW_TAGNAMES, INLINE_TAGNAMES } from '../lib/content-model.js';
 import { hostAcceptsLanguage, HOST_ACCEPT_SETS } from '../lib/host-accept-sets.js';
 import { DEFAULT_MATH_ENVIRONMENT, MATH_ENVIRONMENT_TAGS, starredMathEnvironment } from '../../core/math-environments.js';
 import { isMarkdownTableFormat, MARKDOWN_TABLE_FORMAT, MARKDOWN_TABLE_SRC } from '../handlers/table.js';
@@ -1467,7 +1467,7 @@ export function enscribeNormalizeToCanonical(options = {}) {
   // remarkRecursiveContent itself, on the same parser and with the document's content model.
   const run = {
     processor,
-    parseTagContent: processor ? remarkRecursiveContent({ processor, flowTagnames: FLOW_TAGNAMES }) : null,
+    parseTagContent: processor ? remarkRecursiveContent({ processor, flowTagnames: FLOW_TAGNAMES, inlineTags: INLINE_TAGNAMES }) : null,
   };
   return function normalizeToCanonical(tree, file) {
     // Phase 4 slice 4a (2026-05-29): set per-document book-context flag
