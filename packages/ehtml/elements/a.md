@@ -66,6 +66,17 @@ shorthand_examples:
       The positional URL form — the target is the first argument, the pipe
       content is the link text. The most common authoring path. (Markdown
       `[text](url)` is not read; it shows as typed.)
+  - source: 'The data are at https://example.com/data, or write to jane@example.org.'
+    ehtml: '<p>The data are at <a href="https://example.com/data">https://example.com/data</a>, or write to <a href="mailto:jane@example.org">jane@example.org</a>.</p>'
+    notes: |
+      An address typed in a sentence is a link that shows what was typed: a
+      web address (https://…, www.…) or an email address. A full stop or a
+      comma after it is not part of it.
+  - source: 'Not a link: https\://example.com/data.'
+    ehtml: '<p>Not a link: https://example.com/data.</p>'
+    notes: |
+      A backslash before the character that makes an address one (its
+      colon, the dot after www, or its @) keeps it as words.
   - source: 'See <a https://example.com/docs | https://example.com/docs>.'
     ehtml: '<p>See <a href="https://example.com/docs">https://example.com/docs</a>.</p>'
     notes: |

@@ -95,6 +95,16 @@ const _a = Object.freeze({
         "notes": "The positional URL form — the target is the first argument, the pipe\ncontent is the link text. The most common authoring path. (Markdown\n`[text](url)` is not read; it shows as typed.)\n",
       },
       {
+        "source": "The data are at https://example.com/data, or write to jane@example.org.",
+        "ehtml": "<p>The data are at <a href=\"https://example.com/data\">https://example.com/data</a>, or write to <a href=\"mailto:jane@example.org\">jane@example.org</a>.</p>",
+        "notes": "An address typed in a sentence is a link that shows what was typed: a\nweb address (https://…, www.…) or an email address. A full stop or a\ncomma after it is not part of it.\n",
+      },
+      {
+        "source": "Not a link: https\\://example.com/data.",
+        "ehtml": "<p>Not a link: https://example.com/data.</p>",
+        "notes": "A backslash before the character that makes an address one (its\ncolon, the dot after www, or its @) keeps it as words.\n",
+      },
+      {
         "source": "See <a https://example.com/docs | https://example.com/docs>.",
         "ehtml": "<p>See <a href=\"https://example.com/docs\">https://example.com/docs</a>.</p>",
         "notes": "A link's words hold no link: an address typed as a link's words is\nwords, so this is one link.\n",
