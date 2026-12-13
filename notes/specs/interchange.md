@@ -305,10 +305,14 @@ paper.emd
     spells the ids it writes itself: unchanged where it holds only ASCII letters,
     digits and `_-+=:;.`, and each other character as `ux` and its code, so that a
     `\label` and a `\ref` the export writes meet those Pandoc writes.
-  - **The citation style** is a choice of LaTeX's table: the document's style
-    (`<config citation-style>`, Enscribe's default `chicago-author-date`) as biblatex's
-    style of the same name where TeX Live has one (`apa`, `ieee`, `vancouver`,
-    `chicago-authordate`, `authoryear`, `numeric`); a style with none is said.
+  - **The citation style** is a choice of LaTeX's table, `citation-style`, which
+    follows the document's style (`<config citation-style>`, Enscribe's default
+    `chicago-author-date`): biblatex's style where TeX Live has one
+    (`chicago-authordate` for `chicago-author-date` and its alias `chicago`; `apa`,
+    `ieee` and `vancouver`; `authoryear` for `author-year` and `inline-author-year`;
+    `numeric` for `numbered`), written in the metadata (`biblio-style`), which Pandoc's
+    template hands biblatex, where the document cites. A style with none (`harvard1`,
+    `footnote`, `endnote`) is said, and biblatex's `authoryear` is written.
   - **An SVG picture** is LaTeX's `\includesvg`, which needs Inkscape where the file is
     compiled: its row says so, once a run.
   - **A character the font lacks** (open: Ariel's question on fonts).
@@ -582,7 +586,9 @@ carries with no attribute syntax: `level` (`Header`), `type` (`Math`, `Quoted`),
 `title` (`Link`, `Image`; a title that is empty is absent). A field wins over a
 key-value attribute of the same name: `## Methods {level=5}` is seen with `level` 2.
 An entry of the document's metadata is a node named `Meta` whose attribute `key` is
-the entry's key (`Meta[key=title]`), and the document itself is a node named `Pandoc`
+the entry's key (`Meta[key=title]`), and whose value, where it is one word or one
+line, is the attribute of the entry's own name (`Meta[key=biblio-style][biblio-style=apa]`),
+as the importer reads an entry's value; the document itself is a node named `Pandoc`
 (the name of the type of the whole tree), with no attributes: a row keyed by it says
 what every document of a format sets ("The Quarto table"), and an export row names it
 for a construct that is the document (`article`). The importer exports the one function that gives
@@ -758,7 +764,17 @@ The value used comes from three places, in this order:
 2. a pin in the document's `<config>`, `<format>-<key>` (`<config jats-margin-notes=fn />`);
    the family `<format>-*` is admitted as `ref-prefix-*` is, and a key in it that no
    table declares is rejected;
-3. the table's default.
+3. for a choice that follows a setting of the document (`follows`, the setting's
+   name), the option whose `for` lists the setting's value in the document, or, where
+   the document sets none, the render's value;
+4. the table's default.
+
+A choice that follows a setting holds what the format makes of the author's own
+choice (LaTeX's `citation-style`: the document's citation style as biblatex's style).
+Each of its options lists the values it is for; the default is the option for the
+render's default value. A value no option is for is said once a run, in the choice's
+`message`, and the option `unmatched` names is written. The page shows such a choice
+as its options and the values each is for, each of them in use.
 
 An import writes every choice that was not the default into the `<config>` of the
 `.emd` it produces, so the file says how it was made, and a later export reverses the
@@ -1185,8 +1201,9 @@ The generator refuses to write the module, naming the file and the row, when:
 1. a top-level key or a row field is not one of those above, a value is not one of
    its listed values, a selector is not made of the six forms (a `>=` test whose value
    is not a whole number is not), a `to`, `back` or option's `writes` tests with `>=`,
-   or a choice's option
-   has anything but a `description` and a `writes`;
+   a choice has anything but a `default` and `options`, and, where it follows a setting,
+   `follows`, `message` and `unmatched`, or a choice's option has anything but a
+   `description` and a `writes`, and, in a choice that follows a setting, `for`;
 2. two rows of one list have the same `id` (the two lists are keyed from opposite
    sides, and each reader reads one of them);
 3. an export row's `from` names no vocabulary element and has no `vocabulary`, or
@@ -1199,9 +1216,10 @@ The generator refuses to write the module, naming the file and the row, when:
    have the same `variant`;
 7. a choice key is declared twice (in one file, or in a file and the file it
    extends), is named by no row, has fewer than two options, or has a default that is
-   not one of them, or the default's `writes` is another option's; or a row's
-   `choice` names an undeclared key, or `choice` and `disposition: choice` do not go
-   together;
+   not one of them, or the default's `writes` is another option's; a choice that
+   follows a setting has an option with no `for`, a value two options are for, no
+   `message`, or an `unmatched` that is not one of its options; or a row's `choice`
+   names an undeclared key, or `choice` and `disposition: choice` do not go together;
 8. a `none` row has a `to`, another row has none; `to: text` is `maps` or `choice`; a
    `degrades` or `none` row has no `message`; `report` is on a row that is not
    `none`; `limit` is on a row that is not `degrades` or `none`; or `limit: reader` is
