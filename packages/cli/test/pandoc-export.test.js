@@ -20,7 +20,7 @@
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
@@ -31,7 +31,7 @@ import { hasPandoc, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js'
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..', '..');
 const REGRESSION = join(REPO_ROOT, 'examples', 'regression-live', 'article.emd');
-const message = (id) => INTERCHANGE.pandoc.export.find((r) => r.id === id).message;
+const message = (id) => INTERCHANGE.pandoc.export.find((r) => r.id === id)?.message ?? `(no row ${id})`;
 
 function invoke(argv) {
   let out = '', err = '';
@@ -308,8 +308,62 @@ function stepTwoA() {
     assert.equal(textOf(tree.meta.title).trim(), 'The “Probe” – one', 'the title as the page sets it');
   });
 
+  // A probe folder: the document in doc/, the output in out/ (a path in the document is rebased to it).
+  const inFolder = (body, files = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-2a-'));
+    mkdirSync(join(dir, 'doc'));
+    mkdirSync(join(dir, 'out'));
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, 'doc', name), text);
+    const path = join(dir, 'doc', 'probe.emd');
+    writeFileSync(path, body);
+    const reports = [];
+    try {
+      const { tree, file } = exportPandocTree(body, path, { outDir: join(dir, 'out'), onDropped: (m) => reports.push(m) });
+      return { tree, reports, said: file.messages.map((m) => `${m.line ?? '-'}: ${m.reason}`), dir };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const images = (x) => [...nodesOf(x)].filter((y) => y.t === 'Image');
+
+  check('a figure: its id, its caption, its picture at the address rebased to the output\'s folder, the alt text the render gives it', () => {
+    const { tree, reports } = inFolder(ARTICLE('<fig #fig:e src=elephant.png width=50% | An adult elephant.>\n\n<fig #fig:g src=elephant.png alt="A grey elephant" caption="Grey." | Held words.>'), { 'elephant.png': 'x' });
+    const [e, g] = nodesNamed(tree, 'Figure');
+    assert.equal(e.c[0][0], 'fig:e', 'the id');
+    assert.equal(textOf(e.c[1]).trim(), 'An adult elephant.', 'the caption: what the figure holds');
+    const [img] = images(e.c[2]);
+    assert.deepEqual(img.c[2], ['../doc/elephant.png', ''], 'the address, from the output\'s folder');
+    assert.deepEqual(img.c[0][2], [['width', '50%']], 'the width');
+    assert.equal(textOf(img.c[1]).trim(), 'An adult elephant.', 'the alt text: the caption\'s words');
+    assert.equal(textOf(g.c[1]).trim(), 'Grey.', 'the caption: its <caption>');
+    assert.equal(textOf(images(g.c[2])[0].c[1]).trim(), 'A grey elephant', 'the alt text: alt=');
+    assert.ok(textOf(g.c[2]).includes('Held words.'), 'what it holds beside its caption is kept (the page leaves it out)');
+    assert.deepEqual(reports, [], JSON.stringify(reports));
+  });
+  check('a picture the export cannot find is said, with its line and its path; the figure is written still', () => {
+    const { tree, said } = inFolder(ARTICLE('Alpha.\n\n<fig #fig:m src=pictures/missing.png | Missing.>'));
+    assert.deepEqual(said, ['7: pandoc-export: the picture "pictures/missing.png": file not found'], JSON.stringify(said));
+    assert.deepEqual(images(tree.blocks)[0].c[2], ['../doc/pictures/missing.png', '']);
+  });
+  check('a picture the document holds is the data: address the page uses; its first placement carries its id; the asset is said once', () => {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const body = `<meta type=article>\n<title | Probe>\n</meta>\n\n<data>\n<fig #fig:dot png>${png}</fig>\n<fig #fig:bad bmp>QUJD</fig>\n</data>\n\nSee <ref @fig:dot>.\n\n<fig src="@fig:dot" | A dot.>\n\n<fig src="@fig:bad" | A bitmap.>\n`;
+    const { tree, reports, said } = inFolder(body);
+    const [dot, bad] = nodesNamed(tree, 'Figure');
+    assert.equal(dot.c[0][0], 'fig:dot', 'the first placement carries the asset\'s id');
+    assert.deepEqual(images(dot.c[2])[0].c[2], [`data:image/png;base64,${png}`, '']);
+    assert.deepEqual(images(bad.c[2]), [], 'a picture the render cannot resolve is not written');
+    assert.equal(textOf(bad.c[1]).trim(), 'A bitmap.', 'its caption is');
+    assert.ok(said.some((m) => /^14: pandoc-export: the picture "@fig:bad": unsupported embedded-asset format/.test(m)), JSON.stringify(said));
+    assert.equal(reports.filter((r) => r === message('fig-asset')).length, 1, JSON.stringify(reports));
+  });
+  check('what a figure has that Pandoc\'s figure has not is said: its alignment, its type, its border, and that the render does not number it', () => {
+    const { reports } = inFolder(ARTICLE('<fig align=right type=diagram +border -numbered | Kilo.>'));
+    for (const id of ['fig-align', 'fig-type', 'fig-border', 'fig-unnumbered']) assert.ok(reports.includes(message(id)), `${id}: ${JSON.stringify(reports)}`);
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
-  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes');
+  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures');
 }
 
 export function run_tests() {

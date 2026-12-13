@@ -63,8 +63,6 @@ export const KNOWN_FAILURES = {
   'pandoc export bibliography': { converter: ['E1'] },
   'pandoc export data': { converter: ['E1'] },
   'pandoc export library': { converter: ['E1'] },
-  'pandoc export fig': { converter: ['E1'] },
-  'pandoc export figure': { converter: ['E1'] },
   'pandoc export table': { converter: ['E1'] },
   'pandoc export svg': { converter: ['E1'] },
   'pandoc export book': { converter: ['E1'] },

@@ -701,11 +701,14 @@ function doExport(opts, diag) {
   if (!writer) throw new CliError(`export cannot write ${opts.to} yet: --to takes ${Object.keys(PANDOC_WRITERS).join(' or ')}`);
   const source = readInput(opts.input);
   const limits = { seconds: opts.pandocTime ?? PANDOC_LIMITS.seconds, memory: opts.pandocMemory ?? PANDOC_LIMITS.memory };
+  // Pandoc runs in the folder the output goes to (the current one for standard output); a path the
+  // output names is written from it.
+  const outDir = opts.output ? dirname(resolve(opts.output)) : process.cwd();
   return withQuiet(opts.quiet, () => {
     const losses = lossAccount('pandoc-export');
     let made;
     try {
-      made = exportPandocTree(source, opts.input, { table: exportTableFor(opts.to), onDropped: losses.onDropped });
+      made = exportPandocTree(source, opts.input, { table: exportTableFor(opts.to), outDir, onDropped: losses.onDropped });
     } catch (e) {
       if (e instanceof ExportRefusal) throw new CliError(e.message);
       throw e;
@@ -715,8 +718,7 @@ function doExport(opts, diag) {
     try {
       return writePandoc(tree, writer.writer, {
         options: writer.options,
-        // Pandoc runs in the folder the output goes to: the current one for standard output.
-        cwd: opts.output ? dirname(resolve(opts.output)) : process.cwd(),
+        cwd: outDir,
         label: opts.output ?? `the export of ${opts.input}`,
         limits,
         onMessage: (said) => file.message(`pandoc-export: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-export:pandoc-warning'),

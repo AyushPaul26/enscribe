@@ -2825,6 +2825,61 @@ export:
     to: Figure
     back: fig
     round-trip: maps
+  - id: fig-unnumbered
+    from: fig
+    variant: "not numbered by the render"
+    example: |-
+      <fig -numbered src=elephant.png | An adult African elephant.>
+    disposition: degrades
+    to: Figure
+    message: "A figure the render does not number is written as Pandoc's figure, which the format's tool may number: it has no figure without a number."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: fig-asset
+    from: fig
+    variant: "an asset declared in `<data>`"
+    example: |-
+      <data>
+      <fig #fig:dot png>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==</fig>
+      </data>
+
+      <fig src="@fig:dot" | A dot.>
+    disposition: none
+    message: "An asset is not written where it is declared: Pandoc's tree has no store. Each figure that places it holds its picture, as on the page."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: fig-align
+    from: fig[align]
+    example: |-
+      <fig src=elephant.png align=right | An adult African elephant.>
+    disposition: degrades
+    to: Figure
+    message: "A figure's alignment is not written: Pandoc's figure has none."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: fig-type
+    from: fig[type]
+    example: |-
+      <fig src=elephant.png type=diagram | An adult African elephant.>
+    disposition: degrades
+    to: Figure
+    message: "A figure's type is not written: Pandoc's figure has none."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: fig-border
+    from: fig[border]
+    example: |-
+      <fig src=elephant.png +border | An adult African elephant.>
+    disposition: degrades
+    to: Figure
+    message: "A figure's border is not written: Pandoc's figure has none."
+    limit: format
+    back: fig
+    round-trip: degrades
   - id: caption
     from: caption
     example: |-

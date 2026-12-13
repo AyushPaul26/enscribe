@@ -2,7 +2,8 @@
 // tree"): an Enscribe document's canonical tree becomes Pandoc's tree by the export rows of the
 // disposition tables, and Pandoc's own writer writes the file.
 
-import { dirname, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
@@ -77,12 +78,15 @@ const CASES = {
   'title-id': (n, at) => at.inMeta && Boolean(n.id),
   // A list whose items carry a box (`- [x]`): the parser keeps it as the item's `checked`.
   'list-task': (n) => (n.children ?? []).some((item) => typeof item.checked === 'boolean'),
+  'fig-unnumbered': (n, at) => !at.doc.numbered(n),
+  // A `<fig>` inside `<data>` declares an asset (the render's store), which figures place by `src=@id`.
+  'fig-asset': (n, at) => at.doc.inData.has(n),
 };
 
 // LIFESPAN: pandoc-export part 2 (#536) builds these rows and deletes this list. Until then a node that
 // takes one stops the export with one line naming it, so nothing is written in a form the table does
 // not say.
-const NOT_EXPORTED_YET = new Set(['table', 'fig', 'figure', 'cite', 'bibliography', 'bib-entry', 'library', 'svg', 'display-math-environment',
+const NOT_EXPORTED_YET = new Set(['table', 'cite', 'bibliography', 'bib-entry', 'library', 'svg', 'display-math-environment',
   'code-src', 'code-block-src', 'diagram-src',
   'book', 'book-title', 'book-subtitle', 'book-front', 'book-body', 'book-back', 'book-part', 'book-part-title', 'book-part-subtitle']);
 
@@ -367,8 +371,50 @@ const BUILDERS = {
   HorizontalRule: () => ({ t: 'HorizontalRule' }),
   LineBreak: () => ({ t: 'LineBreak' }),
   RawBlock: (n, at, a) => ({ t: 'RawBlock', c: [a.fields.format, rawText(n, a.fields.format)] }),
+  // A figure: its caption (its `<caption>`, or what it holds, as the render reads it), its picture
+  // where it names one, and what else it holds. Its address, and the id of an asset's first
+  // placement, are the render's (interchange.md, "A figure").
+  Figure(n, at, a) {
+    const rendered = at.doc.rendered(n);
+    const kids = children(n);
+    const caption = kids.find((c) => c.type === 'enscribeTag' && c.tagname === 'caption');
+    const isTitle = (c) => c.type === 'enscribeTag' && c.tagname === 'title';
+    const words = caption ? children(caption) : kids.filter((c) => !isTitle(c));
+    const held = caption ? kids.filter((c) => c !== caption) : kids.filter(isTitle);
+    const block = { ...at, inline: false, inMeta: false };
+    const captionBlocks = asBlocks(mapNodes(words, block), true);
+    const body = [];
+    const failed = at.doc.renderedError(n);
+    const src = rendered?.kwargs?.src ?? n.kwargs?.src;
+    // The render's reason, framed as the export frames a picture it cannot find.
+    if (failed) at.doc.say(`the picture "${n.kwargs?.src}": ${failed.kwargs?.message ?? 'not resolved'}`, n, at, 'picture-unresolved');
+    else if (src != null && src !== '') {
+      const alt = n.kwargs?.alt != null ? textInlines(String(n.kwargs.alt)) : structuredClone(lineOfBlocks(captionBlocks));
+      const kv = n.kwargs?.width != null ? [['width', String(n.kwargs.width)]] : [];
+      body.push({ t: 'Plain', c: [{ t: 'Image', c: [['', [], kv], alt, [pictureAddress(String(src), n, at), '']] }] });
+    }
+    body.push(...asBlocks(mapNodes(held, block)));
+    return { t: 'Figure', c: [[a.id ?? rendered?.id ?? '', a.classes, a.kv], [null, captionBlocks], body] };
+  },
   RawInline: (n, at, a) => ({ t: 'RawInline', c: [a.fields.format, rawText(n, a.fields.format, true)] }),
 };
+
+/** The words of blocks as one line (a caption's, for a picture's alt text). */
+function lineOfBlocks(blocks) {
+  return blocks.flatMap((b, i) => [...(i ? [{ t: 'Space' }] : []), ...(b.t === 'Para' || b.t === 'Plain' ? b.c : [])]);
+}
+
+/**
+ * A picture's address as the output names it (interchange.md, "A figure"): a path, from the folder
+ * the output is written to; an address with a scheme (`https:`, `data:`) as it is. A path to no file
+ * is said, at the line of the construct it stands in.
+ */
+function pictureAddress(src, n, at) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
+  const file = resolve(at.doc.folder, src);
+  if (!existsSync(file)) at.doc.say(`the picture "${src}": file not found`, n, at, 'file-not-found');
+  return isAbsolute(src) ? src : relative(at.doc.outDir, file).split(sep).join('/');
+}
 
 function itemsOf(n, at) {
   const tight = n.spread !== true;
@@ -439,8 +485,11 @@ function mapNode(n, at) {
   for (const r of rows) reportRow(r, at.doc);
   const d = taken.deciding;
   if (d.disposition === 'none' || !d.to) return [];
-  const made = d.to === 'text' ? mapNodes(contentOf(n, at), at)
-    : [].concat(BUILDERS[d.selectors.to.name](n, at, attributesFor(n, taken, d.selectors.to.name, at.doc.rows), taken));
+  // What a tag holds was parsed apart, its places counted from its own start: a message about it
+  // names the line of the outermost construct it stands in (`within`), whose place is the document's.
+  const inner = n.type === 'enscribeTag' && !at.within ? { ...at, within: n } : at;
+  const made = d.to === 'text' ? mapNodes(contentOf(n, inner), inner)
+    : [].concat(BUILDERS[d.selectors.to.name](n, inner, attributesFor(n, taken, d.selectors.to.name, at.doc.rows), taken));
   return anchored(n, made, at);
 }
 
@@ -501,6 +550,8 @@ const pandocTypography = (literal) => ({
 
 /** A node's place in the source: its tag, its span, and its text (a sub-parse counts from its own start). */
 const placeOf = (n) => `${n.tagname}:${n.position?.start?.offset}:${n.position?.end?.offset}:${typeof n.content === 'string' ? n.content : ''}`;
+/** A node's span alone: where the render's run turned it into an error node in place. */
+const spanAt = (n) => `${n.position?.start?.offset}:${n.position?.end?.offset}`;
 
 const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own file', website: 'a website' };
 
@@ -514,12 +565,13 @@ const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own fi
  * @param {string} path - its path (its folder is the render's)
  * @param {object} [opts]
  * @param {string} [opts.table] - the table the format is written by (exportTableFor), Pandoc's by default
+ * @param {string} [opts.outDir] - the folder the output is written to (a path is written from it): the current one by default
  * @param {(message: string) => void} [opts.onDropped] - each loss, in its row's words
  * @param {(node: object, taken: object) => void} [opts.onTaken] - the rows each node takes (the guard reads them)
  * @returns {{ tree: object, file: import('vfile').VFile }}
  * @throws {ExportRefusal} for a document the export does not write yet, naming what
  */
-export function exportPandocTree(source, path, { table = 'pandoc', onDropped, onTaken } = {}) {
+export function exportPandocTree(source, path, { table = 'pandoc', outDir, onDropped, onTaken } = {}) {
   const rows = EXPORT_TABLES[table];
   if (!rows) throw new Error(`the exporter has no table ${table}: it writes by ${Object.keys(EXPORT_TABLES).join(', ')}`);
   // LIFESPAN: pandoc-export part 2 (#536) reads a master document assembled, and a book.
@@ -532,24 +584,47 @@ export function exportPandocTree(source, path, { table = 'pandoc', onDropped, on
   if (type && type !== 'article') {
     throw new ExportRefusal(`export: ${CLASS_WORDS[type] ?? `a document of type ${type}`} (<meta type=${type}>) is not exported yet (#536).`);
   }
-  const { tree: rendered, file } = runArticleFile({ value: source, path }, { assetsDir: dirname(resolve(path)) });
+  const folder = dirname(resolve(path));
+  const { tree: rendered, file } = runArticleFile({ value: source, path }, { assetsDir: folder });
   const registry = ensureRegistry(file);
   const config = file.data[ENSCRIBE_CONFIG];
-  // What the render numbered, by the node's place in the source (both trees are parsed from it).
-  const numbers = new Map();
+  // The render's node at each place in the source (both trees are parsed from it); a place two of its
+  // nodes share is no one's. An error node the run made in place of a node, by its span.
+  const renderedAt = new Map();
+  const shared = new Set();
+  const errorsAt = new Map();
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
-    if (x.type === 'enscribeTag' && 'computedNumber' in x && x.position) numbers.set(placeOf(x), x.computedNumber);
+    if (x.type === 'enscribeTag' && x.position) {
+      const key = placeOf(x);
+      if (renderedAt.has(key) && renderedAt.get(key) !== x) shared.add(key);
+      renderedAt.set(key, x);
+      if (/^__.+-error$/.test(x.tagname)) errorsAt.set(spanAt(x), x);
+    }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
+  const renderedOf = (n) => (shared.has(placeOf(n)) ? null : renderedAt.get(placeOf(n)) ?? null);
+  // The nodes inside `<data>`: what they declare is the render's store.
+  const inData = new WeakSet();
+  (function walk(x, inside) {
+    if (!x || typeof x !== 'object') return;
+    if (inside) inData.add(x);
+    const here = inside || (x.type === 'enscribeTag' && x.tagname === 'data');
+    for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach((c) => walk(c, here));
+  })(canonical, false);
   const doc = {
-    meta: {}, summarized: new Set(), onDropped, onTaken, rows,
+    meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData,
+    outDir: resolve(outDir ?? process.cwd()),
+    rendered: renderedOf,
+    renderedError: (n) => errorsAt.get(spanAt(n)) ?? null,
+    // What the export says of a place, on the render's file, with the export's messages.
+    say: (text, n, at, rule) => file.message(`pandoc-export: ${text}`, (at.within ?? n).position, `pandoc-export:${rule}`),
     // Words written as typed (an echoed tag, what the parser could not read): the rule leaves them.
     literal: new WeakSet(),
     refWords: (n) => referenceText(n, registry, config),
     // A node the render's run did not number, or that it cannot be matched to, is taken as numbered:
     // a loss said that did not happen is the safer error.
-    numbered: (n) => (numbers.has(placeOf(n)) ? numbers.get(placeOf(n)) != null : true),
+    numbered: (n) => { const r = renderedOf(n); return r && 'computedNumber' in r ? r.computedNumber != null : true; },
   };
   const blocks = asBlocks(mapNode(canonical, { doc, inline: false, inMeta: false }));
   const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
