@@ -9893,6 +9893,7 @@ export const INTERCHANGE = deepFreeze({
       "name": "LaTeX",
       "extends": "pandoc",
       "reader": "latex-auto_identifiers",
+      "starred": true,
       "export-note": "Characters are written as typed: whether one prints depends on the LaTeX engine and its font. pdfLaTeX stops at a character it has no definition for, and XeLaTeX and LuaLaTeX leave blank what the font lacks (#663).",
       "labels": "target",
       "frames": {
@@ -15663,6 +15664,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "Cite",
           "back": "cite",
           "round-trip": "maps",
+          "note": "The citation comes back. Its style does not: the export writes it only as an option of biblatex (`\\usepackage[style=…]{biblatex}`), which Pandoc's reader drops, and the import reads no package's options (ruled 2026-12-13).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -21465,6 +21467,178 @@ export const INTERCHANGE = deepFreeze({
                   "value": "true",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "latex-pandocbounded",
+          "from": "MacroAlreadyDefined[command=\\pandocbounded]",
+          "frame": "plain",
+          "example": "\\makeatletter\n\\newsavebox\\pandoc@box\n\\newcommand*\\pandocbounded[1]{\\sbox\\pandoc@box{#1}\\Gscale@div\\@tempa{\\textheight}{\\dimexpr\\ht\\pandoc@box+\\dp\\pandoc@box\\relax}\\Gscale@div\\@tempb{\\linewidth}{\\wd\\pandoc@box}\\ifdim\\@tempb\\p@<\\@tempa\\p@\\let\\@tempa\\@tempb\\fi\\ifdim\\@tempa\\p@<\\p@\\scalebox{\\@tempa}{\\usebox\\pandoc@box}\\else\\usebox{\\pandoc@box}\\fi}\n\\makeatother\n\n\\pandocbounded{\\includegraphics[keepaspectratio]{probe.png}}",
+          "disposition": "maps",
+          "to": "fig",
+          "macro": "\\newcommand{\\pandocbounded}[1]{#1}",
+          "note": "A command of Pandoc's template (\"The macro file\", its one exception; ruled 2026-12-13, #661): Pandoc's LaTeX writer defines `\\pandocbounded` in every complete document's preamble and wraps a picture with no size in it, and Pandoc's reader, measured with Pandoc 3.10, loses the picture by expanding that definition, though it reads the command itself where no definition is given (Pandoc's test 11140). The line reads it as its argument, so the picture is read; the entry for the document's definition is taken, and nothing is said: it bounded a picture to the page, which Enscribe does not keep. The upstream report is on the list of #654. When Pandoc's reader reads the command in a complete document, the line and this row are deleted.",
+          "selectors": {
+            "from": {
+              "name": "MacroAlreadyDefined",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "command",
+                  "op": "=",
+                  "value": "\\pandocbounded",
+                },
+              ],
+            },
+            "to": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-printbibliography",
+          "from": "Span[id=enscribe:printbibliography]",
+          "frame": "plain",
+          "example": "\\printbibliography\n\n\\appendix\n\n\\section{Notation}\nText.",
+          "disposition": "maps",
+          "to": "bibliography",
+          "macro": "\\newcommand{\\printbibliography}[1][]{{}\\hypertarget{enscribe:printbibliography}{#1}}",
+          "note": "The mark `\\printbibliography` leaves, by the macro file's line beside this row; it carries the command's options as text. The rules of \"The list of references\" apply unchanged: a paragraph that holds only marks is the list's place, as a `refs` block is.",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:printbibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-printbibliography-options",
+          "from": "Span[id=enscribe:printbibliography]",
+          "variant": "with options (`[title=…]`, `[heading=none]`)",
+          "frame": "plain",
+          "example": "\\printbibliography[title={Works cited}]\n\n\\appendix\n\n\\section{Notation}\nText.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The options given to the list of references are not read; the list has Enscribe's own heading.",
+          "limit": "language",
+          "note": "The line names the options as the mark carries them. Options are not parsed.",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:printbibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-printbibliography-moved",
+          "from": "Span[id=enscribe:printbibliography]",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or beside words in its paragraph",
+          "frame": "plain",
+          "example": "\\printbibliography\n\n\\section{After}\nText.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where it stands in the file (#521).",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:printbibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-bibliography",
+          "from": "Span[id=enscribe:bibliography]",
+          "frame": "plain",
+          "example": "\\bibliography{probe}\n\n\\appendix\n\n\\section{Notation}\nText.",
+          "disposition": "maps",
+          "to": "bibliography",
+          "macro": "\\renewcommand{\\bibliography}[1]{{}\\label{enscribe:bibliography}\\addbibresource{#1}}",
+          "note": "The mark `\\bibliography{…}` leaves, by the macro file's line beside this row; the line then hands its argument to `\\addbibresource`, which Pandoc reads into the document's libraries as it reads `\\bibliography`'s (measured: `{a,b.bib}` gives `a.bib` and `b.bib`). The rules of \"The list of references\" apply unchanged.",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:bibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-bibliography-moved",
+          "from": "Span[id=enscribe:bibliography]",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or beside words in its paragraph",
+          "frame": "plain",
+          "example": "\\bibliography{probe}\n\n\\section{After}\nText.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where it stands in the file (#521).",
+          "limit": "language",
+          "selectors": {
+            "from": {
+              "name": "Span",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "enscribe:bibliography",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
