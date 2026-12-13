@@ -277,13 +277,17 @@ paper.emd
     says the word is not written.
   - **A theorem, lemma, corollary, proposition, definition, example or remark** is
     amsthm's environment of its name, its `name` the environment's title and its id its
-    `\label`; a proof is amsthm's `proof`, its `name` the title. The environments are
-    declared in the preamble as the render counts them: theorem, lemma, corollary and
-    proposition on one counter, definition, example and remark each on its own (in
-    their amsthm styles), reset where the render resets them (`numbering-reset`); one
-    the render does not number is its starred twin. A box (aside, frame, a disclosure,
-    a glossary) has no form in LaTeX: its content is written, with its id, and its row
-    says what is not.
+    `\label`; a proof is amsthm's `proof`, its `name` the title. The environments the
+    document uses are declared in its preamble (`header-includes`, which loads amsthm)
+    as the render counts them (its counters and its words, read from the engine):
+    theorem, lemma, corollary and proposition on one counter, definition, example and
+    remark each on its own, in their amsthm styles. They count through the whole
+    document: where the render resets its counters is a setting
+    (`counter-reset-scope`), and a setting is not written. One the render does not
+    number is its starred twin, its id an anchor before it. amsthm's proof has no
+    number: a proof the render numbers (`+numbered`) says so. A box (aside, frame, a
+    disclosure, a glossary) has no form in LaTeX: its content is written, with its id,
+    and its row says what is not.
   - **A reference** to a target the render numbers is the words the render prints
     around the number, by the render's own composer (`FORMAT_TEXT`), and LaTeX's
     `\ref{id}` for the number, so LaTeX keeps it right; one to a target the render
