@@ -17,6 +17,8 @@ A note.<note | See https://example.org/note for it.>
 
 In bold: **https://example.org/bold**. In a link's words: <a https://example.org/a | https://example.org/a>.
 
+In square brackets: [Smith 2020; https://example.org/brackets].
+
 With no words: <a https://example.org/empty> and <a mailto:jg@gombe.example />.
 
 As words: https\://example.org/words, www\.example.org and jg\@gombe.example.

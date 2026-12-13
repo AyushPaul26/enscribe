@@ -6,7 +6,9 @@
 //   - it is read once, as the text is read: a backslash before the character that makes it an
 //     address keeps it as words;
 //   - a link with no words shows its address (an email's without mailto:);
-//   - the words of a link that shows its own address are shown as typed: typography leaves them.
+//   - the words of a link that shows its own address are shown as typed: typography leaves them;
+//   - Markdown's link syntax is not read: a bracket never changes whether an address is a link, and
+//     a Markdown link's characters show as typed, with an address in them a link like any other.
 import assert from 'node:assert';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 
@@ -117,4 +119,23 @@ export function run() {
     assert.ok(html.includes('>the a–b page</a>'), `words that are not the address are set: ${html}`);
   }
   console.log('PASS: the words of a link that shows its own address are shown as typed');
+
+  // ── Markdown's link syntax is not read ──────────────────────────────────────
+  {
+    const html = render('As shown [Smith 2020; https://example.org/page].');
+    assert.ok(html.includes('<p>As shown [Smith 2020; <a href="https://example.org/page">https://example.org/page</a>].</p>'),
+      `an address inside square brackets is a link: ${html}`);
+  }
+  {
+    const html = render('See [the guide](https://example.org/guide) here.');
+    assert.ok(html.includes('<p>See [the guide](<a href="https://example.org/guide">https://example.org/guide</a>) here.</p>'),
+      `a Markdown link shows its characters as typed, its address a link: ${html}`);
+  }
+  {
+    const html = render('See [the guide][g] here.\n\n[g]: https://example.org/guide');
+    assert.ok(html.includes('<p>See [the guide][g] here.</p>'), `a reference link shows as typed: ${html}`);
+    assert.ok(html.includes('<p>[g]: <a href="https://example.org/guide">https://example.org/guide</a></p>'),
+      `its definition line shows as typed, its address a link: ${html}`);
+  }
+  console.log('PASS: Markdown\'s link syntax is not read; an address in it is a link like any other');
 }

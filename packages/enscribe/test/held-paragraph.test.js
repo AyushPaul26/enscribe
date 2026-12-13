@@ -15,7 +15,7 @@ import remarkMath from 'remark-math';
 // GFM as the parser registers it: remark-gfm's two parts without its second pass over the text, which
 // is inline and touches no block (idioms.md, "An address in text is a link").
 import { remarkGfmReadOnce as remarkGfm } from '../src/parser/index.js';
-import { enscribeParser } from '../src/parser/index.js';
+import { enscribeParser, MARKDOWN_LINK_CONSTRUCTS } from '../src/parser/index.js';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 
 const parser = (opts) => unified().use(remarkParse).use(enscribeParser(opts));
@@ -240,28 +240,27 @@ const L = (...lines) => lines.join('\n') + '\n';
   console.log('PASS: the strict modes: an opener line is Enscribe\'s; canonical has no sigil openers');
 }
 
-// ─── A link definition is not paragraph text ─────────────────────────────────────────────
+// ─── A link definition line is paragraph text ────────────────────────────────────────────
 //
-// Markdown takes link definitions off the start of a paragraph's text before the inline step
-// reads it, so a `<` in a definition's title opens no tag.
+// Markdown's link syntax is not read (shorthand-syntax.md, "Markdown links and images are not read"),
+// definition lines included: `[x]: url` is a line of words, and a `<` in it starts a tag as it does
+// everywhere (ruled 2026-12-08).
 {
-  assert.deepEqual(types(parse(L('[x]: https://e.com "Price <$5"', '# Heading', '', 'See [x].'))), ['definition', 'heading', 'paragraph'], 'a title holding `<$`');
-  assert.deepEqual(types(parse(L('[x]: https://e.com "a <b | c"', '> quote'))), ['definition', 'blockquote'], 'a title holding `<b |`');
-  assert.deepEqual(types(parse(L('See [a] and [b].', '', '[a]: https://a.com "Under <$5"', '', '[b]: https://b.com'))), ['paragraph', 'definition', 'definition'], 'definitions at the end');
-  console.log('PASS: a `<` in a link definition opens no tag');
+  assert.deepEqual(types(parse(L('[x]: https://e.com', '', 'See [x].'))), ['paragraph', 'paragraph'], 'a definition line is a paragraph');
+  const quoted = parse(L('[x]: https://e.com "a <b | c"', '> quote'));
+  assert.deepEqual(types(quoted), ['paragraph'], `a <b | in the line opens a tag, which holds the paragraph — ${JSON.stringify(types(quoted))}`);
+  assert.deepEqual(tagsIn(quoted.children[0]), ['b'], 'the tag is read');
+  console.log('PASS: a link definition line is paragraph text, and a `<` in it starts a tag');
 }
 
-// ─── A paragraph that opens with a link definition ───────────────────────────────────────
+// ─── A paragraph that opens with a link definition line ──────────────────────────────────
 //
-// Markdown reads link definitions at the start of a paragraph's text. Behind one, a tag holds the
-// paragraph exactly as it holds the same paragraph standing alone.
+// The line is the paragraph's first line of words, so a tag after it holds the one paragraph.
 {
-  const alone = parse(L('Start <b | one', '> two> end.'));
   const behind = parse(L('[x]: https://example.com', 'Start <b | one', '> two> end.'));
-  assert.deepEqual(types(behind), ['definition', 'paragraph'], `a definition, then the paragraph — ${JSON.stringify(types(behind))}`);
-  const strip = (n) => JSON.stringify(n, (k, v) => (k === 'position' ? undefined : v));
-  assert.equal(strip(behind.children[1].children), strip(alone.children[0].children), 'the same paragraph as without the definition');
-  console.log('PASS: behind a link definition, a tag holds its paragraph as it does alone');
+  assert.deepEqual(types(behind), ['paragraph'], `one paragraph — ${JSON.stringify(types(behind))}`);
+  assert.deepEqual(tagsIn(behind.children[0]), ['b'], 'the tag is read in it');
+  console.log('PASS: a definition line and the line after it are one paragraph');
 }
 
 // ─── The paragraph is Markdown's own wherever no Enscribe opener is involved ─────────────
@@ -269,11 +268,13 @@ const L = (...lines) => lines.join('\n') + '\n';
 // The held paragraph restates Markdown's paragraph continuation (micromark's content construct
 // does not export it). Wherever no Enscribe construct can start, the two must read every input
 // into the same blocks: the block structure from Enscribe's parser equals the one from
-// remark-math + remark-gfm alone. Only blocks are compared — what is inside a paragraph or a
+// remark-math + remark-gfm alone, with Markdown's link syntax off as in Enscribe's reading
+// (MARKDOWN_LINK_CONSTRUCTS). Only blocks are compared — what is inside a paragraph or a
 // heading is the inline step's, which this does not touch. (This cannot be red first: before
 // #562, Enscribe used Markdown's paragraph itself.)
 {
-  const markdownOnly = unified().use(remarkParse).use(remarkMath).use(remarkGfm);
+  const noLinkSyntax = function () { (this.data().micromarkExtensions ??= []).push({ disable: { null: [...MARKDOWN_LINK_CONSTRUCTS] } }); };
+  const markdownOnly = unified().use(remarkParse).use(remarkMath).use(remarkGfm).use(noLinkSyntax);
   const LEAF = new Set(['paragraph', 'heading', 'tableCell']);
   const shape = (node) => {
     const out = { type: node.type };

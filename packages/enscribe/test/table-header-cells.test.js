@@ -130,15 +130,17 @@ export async function run() {
   }
   console.log(`PASS: header cells — a Markdown header cell renders what a body cell renders (${Object.keys(CONSTRUCTS).length} constructs × 2 spellings), with no warning`);
 
-  // A form that is not an idiom shows its source in a header cell as it does in a body cell
-  // (`[text](url)` is not an Enscribe link: idioms.md). The flatten used to cut it to `text`.
+  // A form that is not read shows its characters in a header cell as it does in a body cell
+  // (`[text](url)` is not an Enscribe link, and an address in it is a link like any other:
+  // shorthand-syntax.md, "Markdown links and images are not read"). The flatten used to cut it to `text`.
   for (const [spelling, write] of Object.entries(SPELLINGS)) {
     const link = '[text](https://example.org/)';
     const html = R(write(`| ${link} |\n|---|\n| ${link} |`));
-    assert.equal(inner(html, 'th'), link, `${spelling}: a Markdown link in a header cell shows its source`);
+    assert.equal(inner(html, 'th'), '[text](<a href="https://example.org/">https://example.org/</a>)',
+      `${spelling}: a Markdown link in a header cell shows its characters, the address a link`);
     assert.equal(inner(html, 'th'), inner(html, 'td'), `${spelling}: as it does in a body cell`);
   }
-  console.log('PASS: header cells — a Markdown link (not an idiom) reads the same in a header cell as in a body cell');
+  console.log('PASS: header cells — a Markdown link (not read) reads the same in a header cell as in a body cell');
 
   // ── the carrier: a header cell that holds markup is { inline }; a plain one stays { text } ──
   for (const [spelling, write] of Object.entries(SPELLINGS)) {

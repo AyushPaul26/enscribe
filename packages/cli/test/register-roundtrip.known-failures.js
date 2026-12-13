@@ -24,7 +24,6 @@ export const CLASSES = {
   U2: { root: 'gate (the markdown list path keeps remark\'s blank-line flag) and plugins/list-structuring.js (a nested list counts as a second block) — two looseness rules', owner: 'list-one-shape (#484)' },
   U3: { root: '<li> marker parsing — a soft line break after the <li> line splits the item\'s first paragraph', owner: 'list-one-shape (#484)' },
   U6: { root: 'sigil syntax — `inline-code` cannot hold content that contains its closer (a backtick followed by `>`), in sigil or named form; `<code>…</code>` can', owner: 'inline-code-closer (#488)' },
-  U9: { root: 'parser / gate — a reference-style link (`[text][label]` with its definition) is kept as a markdown linkReference node, though it renders as its literal text; the serializer has no source form for that node and writes its marker', owner: 'gate-rulings (#481)' },
   U10: { root: 'language — a task-list item (`- [ ]`, `- [x]`) has no canonical form: no form of <li> carries the checkbox', owner: 'gate-rulings (#481)' },
 };
 
@@ -36,7 +35,6 @@ export const KNOWN_FAILURES = {
   'packages/enscribe/test/fixtures/document-73-code-block-indentation.emd': { 'lift': ['U6'], 'lower': ['U6'], 'lower --markdown': ['U6'] },
   'packages/cli/test/fixtures/register-roundtrip/fence-in-fence.emd': { 'lift': ['S9'], 'lower': ['S9'], 'lower --markdown': ['S9'] },
   'packages/cli/test/fixtures/register-roundtrip/loose-list.emd': { 'lift': ['U2'], 'lower': ['U2'], 'lower --markdown': ['U2'] },
-  'packages/cli/test/fixtures/register-roundtrip/reference-link.emd': { 'lift': ['U9'], 'lower': ['U9'], 'lower --markdown': ['U9'] },
   'packages/cli/test/fixtures/register-roundtrip/task-list.emd': { 'lift': ['U10'], 'lower': ['U10'], 'lower --markdown': ['U10'] },
   'packages/cli/test/fixtures/register-roundtrip/unknown-tag-echo.emd': { 'lift': ['X1'], 'lower': ['X1'], 'lower --markdown': ['X1'] },
   'docs-source/authoring_guide/declarations-and-metadata.emd': { 'lift': ['U3'], 'lower': ['U3'] },

@@ -37,6 +37,16 @@ import { enscribeFromMarkdown } from './from-markdown.js'
 const NO_TAGS = new Set()
 
 /**
+ * Markdown's link syntax, which Enscribe does not read in any register (shorthand-syntax.md, "Markdown
+ * links and images are not read"): a bracket link or image (`[`, `![`, and the `](…)` or `][…]` that
+ * closes one) and a definition line `[label]: url`. Switched off, their characters are ordinary text,
+ * read as any text is, and a bracket never changes how the text around it is read: GFM's address
+ * reading refuses an address after a `[` that may yet open a link's words, and with no link syntax
+ * there is no such `[`. (GFM footnotes, `[^1]` and `[^1]: body`, are their own constructs and are read.)
+ */
+export const MARKDOWN_LINK_CONSTRUCTS = Object.freeze(['labelStartLink', 'labelStartImage', 'labelEnd', 'definition'])
+
+/**
  * GFM (pipe tables, strikethrough, footnotes, task lists, addresses), registered as remark-gfm
  * registers it, from the same two parts, with one change: an address is read once, as the text is
  * read (notes/specs/idioms.md, "An address in text is a link").
@@ -105,5 +115,6 @@ export default function remarkEnscribe(options = {}) {
   if (!data.fromMarkdownExtensions) data.fromMarkdownExtensions = []
 
   data.micromarkExtensions.push(enscribeSyntax({ sigils: options.sigils !== false, inlineTags: options.inlineTags }))
+  data.micromarkExtensions.push({ disable: { null: [...MARKDOWN_LINK_CONSTRUCTS] } })
   data.fromMarkdownExtensions.push(enscribeFromMarkdown())
 }
