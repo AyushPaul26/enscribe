@@ -16,7 +16,7 @@
 // cross-references; LaTeX's \label and \ref, its numbering by environment, its theorems and proofs.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1095,6 +1095,42 @@ const line = (s) => s.replace(/\s+/g, ' ').trim();
 function pathFor(p) {
   if (!_paths || !p || isAbsolute(p) || /^[a-z][a-z0-9+.-]*:/i.test(p)) return p;
   return relative(_paths.target, resolve(_paths.source, p)).split('\\').join('/') || '.';
+}
+
+/** The formats whose file holds its pictures inside it, which the import does not write out (#639). */
+const HOLDS_ITS_PICTURES = /\.(docx|odt|epub)$/i;
+
+/** Whether a picture's path names a file, from the source's folder: as written, or with its %-escapes read. */
+function fileIsThere(src) {
+  let read = src;
+  try { read = decodeURIComponent(src); } catch { /* not escaped: as written */ }
+  return [src, read].some((p) => { try { return statSync(resolve(_paths.source, p)).isFile(); } catch { return false; } });
+}
+
+/**
+ * A picture that is not there (#639; notes/specs/interchange.md, "Paths an import writes"): each picture the
+ * document names, a figure's or one in running text, looked for from the source's folder, where Pandoc read
+ * the document; one line for each that is not there. One that a `.docx`, an `.odt` or an `.epub` names by a
+ * relative path is one the file holds inside. An address is not looked for. Only where the run is given
+ * the source's folder: a tree alone (a row's example) has none.
+ */
+function sayMissingPictures(ast, inputName) {
+  if (!_paths?.source) return;
+  const looked = new Set();
+  (function walk(x) {
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    if (!x || typeof x !== 'object') return;
+    const src = x.t === 'Image' ? x.c?.[2]?.[0] : null;
+    if (src && !looked.has(src) && !/^[a-z][a-z0-9+.-]*:/i.test(src) && !src.startsWith('//')) {
+      looked.add(src);
+      if (!fileIsThere(src)) {
+        say(`picture ${src}`, HOLDS_ITS_PICTURES.test(inputName ?? '') && !isAbsolute(src)
+          ? `The picture \`${src}\` is inside \`${inputName}\` and was not brought over; the page names a file that is not there.`
+          : `The picture \`${src}\` is not there.`);
+      }
+    }
+    for (const v of Object.values(x)) if (v && typeof v === 'object') walk(v);
+  })(ast);
 }
 
 // ─── The mapping: each node by the rows it takes ────────────────────────────
@@ -2421,6 +2457,7 @@ export function convertPandoc(ast, opts = {}) {
     const docBuilt = docTaken ? [buildByRows(doc, FLOW, docTaken, 'Pandoc') ?? []].flat() : [];
     if (docTaken) _onTaken?.(doc, docTaken);
     const body = mapBlocks(ast.blocks ?? [], DOCUMENT);
+    sayMissingPictures(ast, opts.source?.name);
     // The last heading heads the list where Pandoc puts the list under it: the document cites a work and
     // names a bibliography, and has no `refs` block and no `reference-section-title` ("The list of references").
     const lastBlock = (ast.blocks ?? []).at(-1);
