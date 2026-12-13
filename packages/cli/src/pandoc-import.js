@@ -1486,7 +1486,7 @@ function* tagsOf(node) {
  * follow. Made once the whole tree is mapped, since a reference may stand before its target. A label
  * no element of the tree carries is left as written, so a reference to it is Enscribe's missing-target
  * mark. Two labels that would become one id are reported, and the second keeps its whole label after
- * the prefix. `report(message)` hears that.
+ * the prefix (and a number after that, if that id is given too). `report(message)` hears that.
  */
 export function renameLabelsByTarget(root, report = () => {}) {
   const renamed = new Map();
@@ -1497,9 +1497,12 @@ export function renameLabelsByTarget(root, report = () => {}) {
     const colon = tag.id.indexOf(':');
     let id = `${prefix}:${colon >= 0 ? tag.id.slice(colon + 1) : tag.id}`;
     if (given.has(id)) {
+      // The second keeps its whole label after the prefix, and, if that too is given, a number after it.
       const first = [...renamed].find(([, to]) => to === id)?.[0];
-      report(`Two labels, ${first} and ${tag.id}, would both become the id ${id}; ${tag.id} becomes ${prefix}:${tag.id}.`);
-      id = `${prefix}:${tag.id}`;
+      let free = `${prefix}:${tag.id}`;
+      for (let k = 2; given.has(free); k++) free = `${prefix}:${tag.id}-${k}`;
+      report(`Two labels, ${first} and ${tag.id}, would both become the id ${id}; ${tag.id} becomes ${free}.`);
+      id = free;
     }
     given.add(id);
     renamed.set(tag.id, id);

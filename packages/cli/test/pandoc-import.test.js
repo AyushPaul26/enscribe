@@ -436,6 +436,20 @@ export function run_tests() {
     assert.equal(r1.kwargs.format, 'number', 'a reference keeps its own attributes');
     assert.equal(a1.kwargs.href, '#thm:thm1', 'a link to a label follows it');
     assert.equal(a2.kwargs.href, 'https://example.org/#thm1', 'a link elsewhere is not a link to a label');
+    // A fallback that is itself taken: `w:q:x` is eqn:q:x, `p:x` is eqn:x, so `q:x` can be neither, and
+    // takes a free id; each reference reaches its own label's element.
+    const three = { type: 'root', children: [
+      makeOpaqueTag('display-math', 'a', { contentHandler: 'math-display', id: 'w:q:x' }),
+      makeOpaqueTag('display-math', 'b', { contentHandler: 'math-display', id: 'p:x' }),
+      makeOpaqueTag('display-math', 'c', { contentHandler: 'math-display', id: 'q:x' }),
+      { type: 'paragraph', children: [ref('w:q:x'), ref('p:x'), ref('q:x')] },
+    ] };
+    const said = [];
+    renameLabelsByTarget(three, (m) => said.push(m));
+    const ids = three.children.slice(0, 3).map((n) => n.id);
+    assert.equal(new Set(ids).size, 3, `three labels give three ids: ${JSON.stringify(ids)}`);
+    assert.deepEqual(three.children[3].children.map((r) => r.atRefs[0]), ids, 'each reference reaches its own label\'s element');
+    assert.ok(said.length === 1 && said[0].includes(ids[2]), `the line names the id given: ${JSON.stringify({ said, ids })}`);
     console.log('PASS: pandoc-import — labels: target renames each label by the element it names, references and links follow, a collision is reported');
   }
 

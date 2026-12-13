@@ -674,7 +674,8 @@ The renaming is made once the whole document is mapped, since a reference may st
 before its target. A label that names no element of the document (an `\item`'s, or a
 label written nowhere) is left as it stands, so a reference to it is Enscribe's
 missing-target mark. Two labels that would become one id are reported, and the second
-keeps its whole label after the prefix (`eqn:eqn:one` beside `eqn:one`). It is not one
+keeps its whole label after the prefix (`eqn:eqn:one` beside `eqn:one`), with a number
+after it when that id is given too (`eqn:q:x-2`); the report names the id given. It is not one
 to one, and need not be: writing the format, Enscribe's ids are written as labels as
 they stand, and read back as themselves.
 
