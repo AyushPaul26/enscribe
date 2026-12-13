@@ -271,7 +271,9 @@ paper.emd
   `message`, for each node (`report: each`) or once in the run (`summary`), through the
   same account as the import's ("Import loss accounting"): the same message said again
   is printed once, with its count (`pandoc-export:dropped`). What Pandoc says while
-  writing reaches the seam in Pandoc's words (`pandoc-export:pandoc-warning`).
+  writing reaches the seam in Pandoc's words (`pandoc-export:pandoc-warning`). A LaTeX
+  file that includes an SVG picture (LaTeX's own `\includesvg`) needs Inkscape where it
+  is compiled: the run says so once.
 - **The metadata.** An element of `<meta>` becomes an entry of Pandoc's metadata, built
   from what it holds: an author from its `<name>` (what else it holds takes rows of its
   own, and a line of it follows the name), the keywords one item for each, split at the
