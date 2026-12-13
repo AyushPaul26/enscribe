@@ -156,6 +156,6 @@ Some text <b | that is never closed
 The next paragraph still renders.
 </minipage>
 
-In a list, the next item stops a tag that is never closed: the flag stands in the item
-where the `>` was left out, and the items after it are read as usual, whether the list
-is written with `<li>` or with `-`.
+In a list, a tag left open among an item's words stops at the next item, even when a
+`>` comes later: the flag stands in the item where the `>` was left out, and the items
+after it are read as usual, whether the list is written with `<li>` or with `-`.
