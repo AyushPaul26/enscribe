@@ -115,10 +115,9 @@ function Reader(inputs, opts)
     end
     return (text:gsub(SHORTCODE, function(sc) return placeholder('shortcode', sc, sc) end))
   end
-  local sources, texts = {}, {}
+  local sources = {}
   for i, source in ipairs(inputs) do
-    texts[i] = prepass(source.text)
-    sources[i] = { name = source.name, text = texts[i] }
+    sources[i] = { name = source.name, text = prepass(source.text) }
   end
 
   -- Every extension of Pandoc's Markdown, on or off as the reader was named: a list of only the
@@ -128,12 +127,8 @@ function Reader(inputs, opts)
   for name in pairs(Extensions) do extensions[name] = on[name] or false end
   local flavor = { format = 'markdown', extensions = extensions }
 
-  -- The text under the input's name, so Pandoc's messages name the file and the line. A Pandoc that
-  -- takes no named text (3.6.3 takes only its own sources) refuses it before reading, and is given the
-  -- text alone: its messages name the line. LIFESPAN: the second read, until Enscribe requires a
-  -- Pandoc that takes named text (3.10 does).
-  local ok, doc = pcall(pandoc.read, sources, flavor, opts)
-  if not ok then doc = pandoc.read(table.concat(texts), flavor, opts) end
+  -- The text under the input's name, so Pandoc's messages name the file and the line.
+  local doc = pandoc.read(sources, flavor, opts)
 
   -- A string, each placeholder character put back as the text it stands for: a whole placeholder as
   -- the text as written, a piece as the part of it Pandoc alone reads there.

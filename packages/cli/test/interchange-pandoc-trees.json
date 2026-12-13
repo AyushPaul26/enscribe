@@ -10046,7 +10046,7 @@
  "quarto frame body": {
   "pandoc": "3.10",
   "from": "quarto.lua-smart",
-  "reader-sha256": "9c03bb32a2a87e5810c39651d46ea7fbef8e69c4f95595bb48bd82d4fe53b772",
+  "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
   "source-sha256": "9199a96eab61d8997779ac9d3f9f47a9dc62db84969c7ca3818304cb708c236b",
   "tree": {
    "pandoc-api-version": [
@@ -10095,7 +10095,7 @@
  "quarto row cell": {
   "pandoc": "3.10",
   "from": "quarto.lua-smart",
-  "reader-sha256": "9c03bb32a2a87e5810c39651d46ea7fbef8e69c4f95595bb48bd82d4fe53b772",
+  "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
   "source-sha256": "a36e543b80f67c9e5ca4347cc2a92b563b34145691965f991983709a07e3c0a4",
   "tree": {
    "pandoc-api-version": [
@@ -10163,7 +10163,7 @@
  "quarto row code-expression": {
   "pandoc": "3.10",
   "from": "quarto.lua-smart",
-  "reader-sha256": "9c03bb32a2a87e5810c39651d46ea7fbef8e69c4f95595bb48bd82d4fe53b772",
+  "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
   "source-sha256": "75b6e4fcf3950f7c9e99de19825dce3d820ac83756f098b70c28f8f709899dba",
   "tree": {
    "pandoc-api-version": [
@@ -10256,7 +10256,7 @@
  "quarto row shortcode": {
   "pandoc": "3.10",
   "from": "quarto.lua-smart",
-  "reader-sha256": "9c03bb32a2a87e5810c39651d46ea7fbef8e69c4f95595bb48bd82d4fe53b772",
+  "reader-sha256": "4a27560fe176b993348b9a0fb835d226bc2c3689471c7b3ae37d90bfc9a17145",
   "source-sha256": "afd4ea216da75c31214fb4ef4d0150d135784477cbf59bef49460a5e11c2a2bf",
   "tree": {
    "pandoc-api-version": [

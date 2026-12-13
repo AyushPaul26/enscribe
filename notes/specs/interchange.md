@@ -855,14 +855,12 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   and shortcodes than the two planes have characters for (about 131,000 columns of distinct
   text) stops the read, with one line saying so. A heading that holds a
   shortcode has the id Quarto gives it, the shortcode left out (`## Results for
-  {{< meta title >}}` has `results-for`, measured with Quarto 1.8.27). A cell's placeholder
+  {{< meta title >}}` has `results-for`, measured with Quarto 1.8.27 and 1.11.9). A cell's placeholder
   stands where its braces stood, so Pandoc reads the fence as an ordinary fenced code block,
   which ends where Pandoc ends it. Pandoc's Markdown
   reader is given every extension of Pandoc's Markdown, on or off as the reader's name
   says (`-smart`), and the text under the input's name, so Pandoc's messages name the
-  file and the line as they do for any input. A Pandoc that takes no named text (3.6.3
-  takes only its own sources) is given the text alone: its messages name the line, and
-  the run's report names the file above them.
+  file and the line as they do for any input.
 - **What is put back,** in the tree Pandoc returns, before the tree leaves Pandoc. A
   cell's placeholder, where it is a code block's first class, gives that block the cell's
   language as its first class, the class `cell`, and, when the header holds more than the
@@ -878,7 +876,7 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   `markdown-smart` gives; the read-back guard's stored trees are made with the reader.
 
 It needs the Pandoc features Quarto's own reader needs (a custom reader that takes
-extensions, and `pandoc.read`); it is run with Pandoc 3.6.3 and 3.10. What the reader
+extensions, and `pandoc.read` given text under a name), as the project's Pandoc, 3.10, has them. What the reader
 does not keep is not Pandoc's and not a row's: the number of backticks of a cell's fence,
 its indentation in a list item, the spaces around its braces, and the space or comma
 after its language. Pandoc keeps none of these for any fence, and knitr and Quarto read

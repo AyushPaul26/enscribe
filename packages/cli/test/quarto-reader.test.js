@@ -179,16 +179,11 @@ export function run_tests() {
     }
   });
 
-  check('a warning of Pandoc\'s names the line, and the file where Pandoc takes named text', true, () => {
+  check('a warning of Pandoc\'s names the file and the line', true, () => {
     const said = [];
     read('warn.qmd', READER, (m) => said.push(m.text));
     assert.equal(said.length, 1, `one warning: ${said.join(' | ')}`);
-    assert.match(said[0], /Duplicate note reference '1' at (warn\.qmd )?line 5 column 1/, said[0]);
-    // Pandoc 3.10 takes text under a name; 3.6.3 takes only its own sources, and is given the text alone
-    // (measured on both). LIFESPAN: the second branch, until Enscribe requires a Pandoc that takes it.
-    const [major, minor] = String(version).split('.').map(Number);
-    if (major > 3 || (major === 3 && minor >= 10)) { assert.ok(said[0].includes('at warn.qmd line 5'), `names the file: ${said[0]}`); return `Pandoc ${version}: the file and the line`; }
-    return `Pandoc ${version} takes no named text: the line, under the file's name in the run's report`;
+    assert.match(said[0], /Duplicate note reference '1' at warn\.qmd line 5 column 1/, said[0]);
   });
 
   check('the reader writes no file', true, () => {
