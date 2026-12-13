@@ -1772,6 +1772,9 @@ function* tagsOf(node) {
  * mark. Two labels that would become one id are reported, and the second keeps its whole label after
  * the prefix (and a number after that, if that id is given too). `report(message)` hears that.
  */
+/** The characters an Enscribe identifier never holds: whitespace and the structural delimiters (shorthand-syntax.md). */
+const NOT_IN_AN_ID = /[\s<>|"'\[\],]/g;
+
 export function renameLabelsByTarget(root, report = () => {}, othersOf = new Map()) {
   const renamed = new Map();
   const given = new Set();
@@ -1779,7 +1782,11 @@ export function renameLabelsByTarget(root, report = () => {}, othersOf = new Map
     const prefix = tag.id ? idPrefixOf(tag.tagname, tag.kwargs ?? {}) : null;
     if (!prefix) continue;
     const colon = tag.id.indexOf(':');
-    let id = `${prefix}:${colon >= 0 ? tag.id.slice(colon + 1) : tag.id}`;
+    const rest = colon >= 0 ? tag.id.slice(colon + 1) : tag.id;
+    // A character an Enscribe id cannot hold (shorthand-syntax.md, "identifier") is written `-`, and said.
+    const written = rest.replace(NOT_IN_AN_ID, '-');
+    if (written !== rest) report(`The label ${tag.id} holds a character an Enscribe id cannot hold; it is written ${prefix}:${written}.`);
+    let id = `${prefix}:${written}`;
     if (given.has(id)) {
       // The second keeps its whole label after the prefix, and, if that too is given, a number after it.
       const first = [...renamed].find(([, to]) => to === id)?.[0];

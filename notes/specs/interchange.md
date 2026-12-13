@@ -673,7 +673,8 @@ prefixes a `<ref>` knows (`ref.md`), since the compiler does not read the engine
 `target`: each label is renamed by the element it names. Its new id is that element's
 prefix (`id_prefix` in the element's entry, the one statement of which prefix an
 element's id takes, `packages/ehtml/SPEC.md`), a colon, and the label after its own
-first colon, or the whole label when it has none: `eq:newton` on a display is
+first colon, or the whole label when it has none, each character an Enscribe id cannot
+hold (whitespace, `< > | " ' [ ] ,`) written `-` and said: `eq:newton` on a display is
 `eqn:newton`, `thm1` on a theorem is `thm:thm1`, `fig:river` on a figure stays
 `fig:river`. Every reference to the label and every link to it (`#eq:newton`) follow.
 The renaming is made once the whole document is mapped, since a reference may stand

@@ -774,6 +774,20 @@ export function run_tests() {
     assert.equal(new Set(ids).size, 3, `three labels give three ids: ${JSON.stringify(ids)}`);
     assert.deepEqual(three.children[3].children.map((r) => r.atRefs[0]), ids, 'each reference reaches its own label\'s element');
     assert.ok(said.length === 1 && said[0].includes(ids[2]), `the line names the id given: ${JSON.stringify({ said, ids })}`);
+    // A label holding a character an Enscribe id cannot hold (whitespace, `< > | " ' [ ] ,`): the character is
+    // written `-`, the reference follows, and the run says so (the review: `thm:a|b` wrote a broken .emd).
+    const odd = { type: 'root', children: [
+      makeTag('theorem', [{ type: 'text', value: 'One.' }], { id: 'thm:a|b' }),
+      makeOpaqueTag('display-math', 'x', { contentHandler: 'math-display', id: 'eq:a b' }),
+      { type: 'paragraph', children: [ref('thm:a|b'), ref('eq:a b')] },
+    ] };
+    const saidOdd = [];
+    renameLabelsByTarget(odd, (m) => saidOdd.push(m));
+    assert.deepEqual(odd.children.slice(0, 2).map((n) => n.id), ['thm:a-b', 'eqn:a-b'], 'a character an id cannot hold is written -');
+    assert.deepEqual(odd.children[2].children.map((r) => r.atRefs[0]), ['thm:a-b', 'eqn:a-b'], 'and the references follow');
+    assert.equal(saidOdd.length, 2, `each is said: ${JSON.stringify(saidOdd)}`);
+    const back = writeImported(structuredClone(odd), new VFile({ path: 'odd.emd' }), null);
+    assert.ok(back.includes('<theorem #thm:a-b') && back.includes('#eqn:a-b'), `the .emd holds ids that read back: ${back}`);
     console.log('PASS: pandoc-import — labels: target renames each label by the element it names, references and links follow, a collision is reported');
   }
 
