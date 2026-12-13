@@ -197,8 +197,11 @@ paper.emd
   the page's: a path is written relative to the folder the output is written to (the
   current folder for standard output), so that it names the same file; an address
   (`https:`, `data:`) is written as it is. A picture the export cannot find is said,
-  with its line and its path as the document names it: `file not found`. It is still
-  written, so the format's tool says so too. Pandoc's LaTeX writer writes no picture
+  with its path as the document names it, `file not found`, at the line of the
+  construct it stands in (what a tag holds is parsed apart, and its places count from
+  its own start). It is still written, so the format's tool says so too. A picture the
+  render cannot resolve (an asset in a format it does not show) is said in the render's
+  words, and its caption is written. Pandoc's LaTeX writer writes no picture
   held in a `data:` address, nor an SVG drawing (`<svg>`, which Pandoc's tree holds as
   HTML): LaTeX's table says so, and the caption is written.
 - **Code read from a file** (`<code-block src=…>`, `<diagram src=…>`) is the code the
