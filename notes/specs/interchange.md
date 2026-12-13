@@ -1175,7 +1175,8 @@ are read by it.
   carries a label, and a reference prints Quarto's word, with its capital ("Figure 1").
   The row keyed by the document, `Pandoc`, sets both in the document's `<config>`:
   `number-equations=labeled` and the same for figures and tables, and
-  `ref-prefix-fig=Figure` and the same for tables, equations and sections. The words are
+  `ref-prefix-fig=Figure` and the same for tables, equations and sections, and for the
+  theorems and proofs Enscribe has an element for (`ref-prefix-thm=Theorem`, …, `Remark`). The words are
   the default of the choice of reference words (ruled on #187, 2026-12-10; its value
   `source` since 2026-12-11), which the `quarto-choices` slice turns into a flag and a pin.
 - **Labels.** `labels` renames Quarto's prefixes `fig-`, `tbl-`, `eq-` and `sec-`, and
