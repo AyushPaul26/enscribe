@@ -341,13 +341,16 @@ paper.emd
   document's date.
 - **Where it goes.** To standard output, or to the file `-o` names; the library's
   BibTeX file and the folder of the pictures the document holds beside it.
-- **Accepted.** The acceptance run exports each document of the corpus to both formats
-  and has the format's tool make it (`quarto render`, `latexmk -xelatex`). A pair is
-  accepted when every step exits 0 and nothing warns that something is missing or
-  unresolved (a layout warning does not count). A pair that is not is in a registry
-  beside the run, judged by `judgeRegistry` as the guards' registries are: classes with
-  owners, a list that only shrinks. It runs before a merge, where Quarto and LaTeX are;
-  CI has neither.
+- **Accepted.** The acceptance run (`packages/cli/test/export-acceptance.mjs`) exports
+  each document of the corpus (the register guard's: every `.emd` under its roots) to
+  both formats and has the format's tool make it (`quarto render`, `latexmk -xelatex`),
+  one command at a time. A pair is accepted when every step exits 0 and nothing warns
+  that something is missing or unresolved (a layout warning does not count). A pair
+  that is not is in the registry beside the run (`export-acceptance.known-failures.js`),
+  judged by `judgeRegistry` as the guards' registries are: classes with owners, a list
+  that only shrinks. It runs before a merge, where Quarto and LaTeX are; CI has
+  neither. Given documents, it runs those only (the documents a merge changed), and
+  judges the registry's entries for them.
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 
