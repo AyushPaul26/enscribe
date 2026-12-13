@@ -513,8 +513,12 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   gives such a block one class (Pandoc's LaTeX reader gives a theorem's block the name
   of its environment) makes no node that meets both.
 - **A tie at run time.** A node that does carry both such classes meets two rows of one
-  rank that disagree. It takes neither: its kind's main row maps it, a loss mark stands
-  at its place, and the run names both rows. No other pair of rows is left to run time,
+  rank that disagree. It takes neither: its kind's main row maps it, and a loss mark at
+  its place and a line in the run say what happened in the document, for an author:
+  the block is marked as both of two kinds (its two classes, named), Enscribe cannot
+  tell which it is, and it is imported as plain content. The two rows' ids follow in
+  brackets, for whoever debugs; the export's line says the same of what it writes. No
+  other pair of rows is left to run time,
   so which rows a node takes never depends on the order of the rows: two deciding rows
   of one rank that it can meet together agree, and are taken together, or are told
   apart at run time, or are refused here.
@@ -896,9 +900,14 @@ they are the forms the LaTeX export writes: an equation environment with its `\l
   title at its head. A row for each name (amsthm's `theorem`, `lemma`, `corollary`,
   `proposition`, `definition`, `example`, `remark`, and the short names authors use,
   `thm`, `lem`, …) makes the element: the label its id, the title its `name`; what
-  Pandoc printed is taken in. `proof` is `<proof>`. An environment of a name no row
-  knows keeps its printed text, as any block Pandoc's table does not keep, and the
-  report names the environment, so a reference to it is explained.
+  Pandoc printed is taken in, and the italics Pandoc gives a statement in amsthm's plain
+  style. `proof` is `<proof>`, its title its `name`, and Pandoc's closing box taken in;
+  a title holding a reference keeps its words, and says so. An environment of a name no
+  row knows (a theorem-like block: Pandoc prints a name and a number in bold at its
+  head) keeps its printed text, as any block Pandoc's table does not keep, and loses its
+  label; its row's line names the environment (`conjecture`), so a reference to it,
+  which shows Enscribe's missing-target mark, is explained. A row for each further name
+  real papers use joins the table (ruled 2026-12-12).
 
 ### The checks, when the tables are compiled
 
