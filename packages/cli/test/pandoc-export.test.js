@@ -11,7 +11,7 @@
 //               construct the run reported (needs no Pandoc);
 //   command     `enscribe export <file> --to quarto|latex` writes the file with Pandoc's writer, to
 //               `-o` or standard output, and prints the losses in the rows' words (needs Pandoc);
-//   refusals    a document the export does not read yet (a table, a book, a master document) stops it
+//   refusals    a document the export does not read yet (a minipage, a book, a master document) stops it
 //               with one line and writes nothing; `--to` that names no format, and a bad limit, are one
 //               line too (needs no Pandoc).
 //
@@ -179,7 +179,7 @@ function refusals() {
     const write = (name, text) => { const p = join(dir, name); writeFileSync(p, text); return p; };
     const out = join(dir, 'out.qmd');
     const cases = [
-      [write('table.emd', 'Alpha.\n\n<table csv>\na,b\n1,2\n</table>\n'), /^enscribe: export: .*<table>.* is not exported yet/],
+      [write('minipage.emd', 'Alpha.\n\n<minipage | Boxed words.>\n'), /^enscribe: export: .*<minipage>.* not .*yet/],
       [write('book.emd', '<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter | One>\n\nText.\n'), /^enscribe: export: a book .* is not exported yet/],
       [write('master.emd', `<meta type=article>\n<title | M>\n</meta>\n\n<section src="${write('child.emd', 'Child text.\n')}" | One>\n`), /^enscribe: export: a document assembled from other files .* is not exported yet/],
     ];
@@ -197,7 +197,7 @@ function refusals() {
     assert.deepEqual(other.lines, ['enscribe: export cannot write docx yet: --to takes quarto or latex'], 'a format the export does not offer: one line');
     const limit = invoke(['export', plain, '--to', 'latex', '--pandoc-time', '2x']);
     assert.deepEqual(limit.lines, ['enscribe: --pandoc-time takes a whole number of seconds (got 2x)'], 'a bad limit: one line, as for import');
-    console.log('PASS: pandoc-export — a table, a book and a master document are refused in one line with nothing written; --to and a bad limit are one line');
+    console.log('PASS: pandoc-export — a minipage, a book and a master document are refused in one line with nothing written; --to and a bad limit are one line');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -362,8 +362,80 @@ function stepTwoA() {
     for (const id of ['fig-align', 'fig-type', 'fig-border', 'fig-unnumbered']) assert.ok(reports.includes(message(id)), `${id}: ${JSON.stringify(reports)}`);
   });
 
+  // A table's header cells and its rows' cells, each as its words (a cell's markup as its kind).
+  const cellsOf = (table) => {
+    const cell = (c) => c[4].map((b) => b.c.map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' ? ' ' : `[${x.t}]`)).join('')).join('|');
+    const head = table.c[3][1].map((row) => row[1].map(cell));
+    const body = table.c[4].flatMap((b) => b[3]).map((row) => row[1].map(cell));
+    return { head, body };
+  };
+  check('a table: its id, its caption, its header row and rows, the cells as the render reads them', () => {
+    const body = ARTICLE('| Kilo | Lima |\n|---|---|\n| a *b* | c |\n\n<table #tbl:p csv caption="Prices">\nname,price\nfoo,1\n</table>\n\n<table csv -headers>\nx,y\n</table>\n\n<table csv parse-text>\nm,n\n*o*,p\n</table>\n\n<data>\n<dataset #sales csv>\nq,r\nQ1,100\n</dataset>\n</data>\n\n<table #tbl:s src="@sales" />');
+    const { tree, reports, said } = inFolder(body);
+    const [md, prices, bare, parsed, sales] = nodesNamed(tree, 'Table');
+    assert.deepEqual(cellsOf(md), { head: [['Kilo', 'Lima']], body: [['a [Emph]', 'c']] }, 'a Markdown table: the cells the gate carries');
+    assert.equal(prices.c[0][0], 'tbl:p', 'the id');
+    assert.equal(textOf(prices.c[1]).trim(), 'Prices', 'the caption');
+    assert.deepEqual(cellsOf(prices), { head: [['name', 'price']], body: [['foo', '1']] }, 'a data table: its handler\'s rows');
+    assert.deepEqual(cellsOf(bare), { head: [], body: [['x', 'y']] }, '-headers: no header row');
+    assert.deepEqual(cellsOf(parsed), { head: [['m', 'n']], body: [['[Emph]', 'p']] }, 'cells the author opted into markup');
+    assert.equal(sales.c[0][0], 'tbl:s');
+    assert.deepEqual(cellsOf(sales), { head: [['q', 'r']], body: [['Q1', '100']] }, 'a dataset the table places');
+    assert.deepEqual(said, [], JSON.stringify(said));
+    assert.deepEqual(reports.filter((r) => r !== message('dataset') && r !== message('table-uncaptioned')), [], 'only the dataset and the tables with no caption are said');
+    assert.equal(reports.filter((r) => r === message('table-uncaptioned')).length, 4, 'each table with no caption');
+  });
+  check('a table the render cannot read is said in the render\'s words; its caption is kept', () => {
+    const { tree, said } = inFolder(ARTICLE('Alpha.\n\n<table csv src=gone.csv caption="Lost rows" />'));
+    assert.deepEqual(nodesNamed(tree, 'Table'), []);
+    assert.ok(textOf(tree.blocks).includes('Lost rows'), 'the caption');
+    assert.ok(said.length === 1 && /^7: pandoc-export: the table: cannot read file "gone.csv"/.test(said[0]), JSON.stringify(said));
+  });
+  check('a table the render does not number is said; a table in HTML is HTML\'s, and LaTeX\'s table leaves it out and says so', () => {
+    const { reports } = inFolder(ARTICLE('<table csv -numbered>\na,b\n</table>'));
+    assert.ok(reports.includes(message('table-unnumbered')), JSON.stringify(reports));
+    const html = ARTICLE('<table>\n<tr><td>Quebec</td></tr>\n</table>');
+    assert.deepEqual(nodesNamed(exportOf(html, 'probe.emd').tree, 'RawBlock').map((x) => x.c[0]), ['html']);
+    const latex = exportOf(html, 'probe.emd', 'latex');
+    assert.deepEqual(nodesNamed(latex.tree, 'RawBlock'), []);
+    const latexMessage = INTERCHANGE.latex.export.find((r) => r.id === 'table-html')?.message;
+    assert.ok(latexMessage && latex.reports.includes(latexMessage), JSON.stringify(latex.reports));
+  });
+
+  check('an SVG drawing is a figure whose picture is the drawing as an SVG file; one the page does not frame is the picture alone', () => {
+    const { tree, reports } = inFolder(ARTICLE('<svg #fig:c viewBox="0 0 100 100" caption="A circle" |\n  <circle cx="50" cy="50" r="40" />\n>\n\n<svg -numbered width=20 |\n  <rect width="5" height="5" />\n>\n\n<svg viewBox="0 0 9 9" |\n  <rect width="5" height="5" />\n>'));
+    const [framed, uncaptioned] = nodesNamed(tree, 'Figure');
+    assert.equal(framed.c[0][0], 'fig:c');
+    assert.equal(textOf(framed.c[1]).trim(), 'A circle');
+    const file = (img) => Buffer.from(img.c[2][0].replace(/^data:image\/svg\+xml;base64,/, ''), 'base64').toString('utf8');
+    assert.match(file(images(framed.c[2])[0]), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 100 100">\s*<circle cx="50" cy="50" r="40" \/>\s*<\/svg>$/, 'the drawing as an SVG file, with its attributes');
+    const bare = images(tree.blocks).find((x) => !images(framed).includes(x) && !images(uncaptioned).includes(x));
+    assert.ok(bare && file(bare).includes('width="20"') && file(bare).includes('<rect'), 'the drawing the page does not frame: the picture alone');
+    assert.ok(reports.includes(message('svg-uncaptioned')), JSON.stringify(reports));
+  });
+  check('the command writes a picture the document holds as a file beside the output, which the output names', () => {
+    if (!hasPandoc()) return;
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-media-'));
+    try {
+      const input = join(dir, 'paper.emd');
+      writeFileSync(input, `<meta type=article>\n<title | Probe>\n</meta>\n\n<data>\n<fig #fig:dot png>${png}</fig>\n</data>\n\n<fig src="@fig:dot" | A dot.>\n`);
+      mkdirSync(join(dir, 'out'));
+      for (const [to, ext] of [['latex', 'tex'], ['quarto', 'qmd']]) {
+        const r = invoke(['export', input, '--to', to, '-o', join(dir, 'out', `paper.${ext}`)]);
+        assert.equal(r.code, 0, `${to}: ${r.err}`);
+        const written = readFileSync(join(dir, 'out', `paper.${ext}`), 'utf8');
+        const named = /paper-media\/[0-9a-f]+\.png/.exec(written)?.[0];
+        assert.ok(named, `${to}: the output names a file in paper-media/:\n${written}`);
+        assert.equal(readFileSync(join(dir, 'out', named)).toString('base64'), png, `${to}: the file holds the picture's bytes`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
-  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures');
+  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files');
 }
 
 export function run_tests() {

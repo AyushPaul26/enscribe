@@ -77,7 +77,7 @@ const WORD_RULE_REASONS = {
   W2: 'its words reach the output only further than one element inside its target (a figure\'s caption, or its alt text inside its picture; a book part\'s title group, the article\'s metadata, a note in a note group)',
   W3: 'its target\'s words are generated (the title "Untitled"; the number of a cross-reference)',
   W4: 'the Enscribe tree keeps a section flat, so the body of the section the shape becomes is not inside it',
-  W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI)',
+  W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI, or as a file of its own)',
   W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
 };
 const WORD_RULE_LIST = {
@@ -156,6 +156,13 @@ const WORD_RULE_LIST = {
   'pandoc export fig-align': { to: 'W2' },
   'pandoc export fig-type': { to: 'W2' },
   'pandoc export fig-border': { to: 'W2' },
+  'pandoc export fig-uncaptioned': { to: 'W1', back: 'W1' },
+  // A drawing is a picture written as an SVG file: its words are markup the output carries encoded.
+  'pandoc export svg': { to: 'W5' },
+  'pandoc export svg-unnumbered': { to: 'W5' },
+  'pandoc export svg-border': { to: 'W5' },
+  'pandoc export svg-bare': { to: 'W5', back: 'W5' },
+  'pandoc export svg-uncaptioned': { to: 'W5', back: 'W5' },
   'pandoc import horizontal-rule': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
 };
@@ -173,7 +180,7 @@ let countingPairs = true; // false while the false rows run: they are not rows o
 // attribute no row says anything about fails, and nothing an author writes is left out of the rows in
 // silence. The list only shrinks: a name a row now covers, or one the vocabulary no longer declares, fails.
 const ATTRIBUTE_REASONS = {
-  A1: 'read by the exporter itself: what the element is built from (a link\'s address, a code\'s language, a figure\'s picture), or the document\'s class',
+  A1: 'read by the exporter itself: what the element is built from (a link\'s address, a code\'s language, a figure\'s picture, a table\'s rows, an opaque frame\'s caption), or the document\'s class',
   A2: 'lifted by the gate into a child element, which takes rows of its own',
   A3: 'named in the message of its element\'s main row',
   A4: 'its element is left out whole, by a `none` row that reports it',
@@ -183,14 +190,16 @@ const ATTRIBUTE_REASONS = {
   A8: 'decided by the render\'s own run, which a case reads (whether it numbered the node)',
 };
 const ATTRIBUTES_WITHOUT_ROW = {
-  'a.href': 'A1', 'fig.src': 'A1', 'fig.alt': 'A1', 'fig.width': 'A1', 'code.language': 'A1', 'diagram.engine': 'A1', 'ref.format': 'A1', 'meta.type': 'A1',
+  'a.href': 'A1', 'fig.src': 'A1', 'fig.alt': 'A1', 'fig.width': 'A1', 'code.language': 'A1',
+  'svg.width': 'A1', 'svg.height': 'A1', 'svg.viewBox': 'A1', 'svg.caption': 'A1',
+  'table.format': 'A1', 'table.headers': 'A1', 'table.parse-text': 'A1', 'table.parse-columns': 'A1', 'table.src': 'A1', 'table.caption': 'A1', 'diagram.engine': 'A1', 'ref.format': 'A1', 'meta.type': 'A1',
   'aside.title': 'A2', 'aside.caption': 'A2', 'fig.caption': 'A2', 'frame.title': 'A2', 'frame.caption': 'A2', 'minipage.title': 'A2', 'minipage.caption': 'A2', 'author.name': 'A2', 'author.affiliation': 'A2', 'author.orcid': 'A2', 'author.email': 'A2',
   'abbr.title': 'A3', 'lost.what': 'A3', 'lost.line': 'A3', 'aside.numbered': 'A3', 'aside.border': 'A3', 'frame.numbered': 'A3', 'frame.border': 'A3', 'theorem.numbered': 'A3', 'lemma.numbered': 'A3', 'corollary.numbered': 'A3', 'proposition.numbered': 'A3', 'definition.numbered': 'A3', 'example.numbered': 'A3', 'remark.numbered': 'A3', 'proof.numbered': 'A3', 'details.open': 'A3', 'diagram.caption': 'A3',
   'config.notes': 'A4', 'editor.name': 'A4', 'editor.affiliation': 'A4', 'editor.orcid': 'A4', 'editor.email': 'A4', 'editor.role': 'A4', 'item.src': 'A4', 'nav-group.title': 'A4', 'license.href': 'A4', 'dataset.format': 'A4',
   'bib-entry.type': 'A5', 'note-list.type': 'A5',
-  'bibliography.style': 'A6', 'bibliography.sort': 'A6', 'bibliography.type': 'A6', 'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'cite.keys': 'A6', 'cite.page': 'A6', 'cite.chapter': 'A6', 'cite.section': 'A6', 'cite.prefix': 'A6', 'cite.suffix': 'A6', 'cite.style': 'A6', 'library.format': 'A6', 'library.src': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 'svg.width': 'A6', 'svg.height': 'A6', 'svg.viewBox': 'A6', 'svg.caption': 'A6', 'svg.numbered': 'A6', 'svg.border': 'A6', 'table.parse-columns': 'A6', 'table.caption': 'A6', 'table.src': 'A6', 'table.type': 'A6', 'table.headers': 'A6', 'table.numbered': 'A6', 'table.parse-text': 'A6', 'table.format': 'A6',
-  'ref.preview': 'A7', 'ref.title': 'A7',
-  'display-math.numbered': 'A8', 'fig.numbered': 'A8',
+  'bibliography.style': 'A6', 'bibliography.sort': 'A6', 'bibliography.type': 'A6', 'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'cite.keys': 'A6', 'cite.page': 'A6', 'cite.chapter': 'A6', 'cite.section': 'A6', 'cite.prefix': 'A6', 'cite.suffix': 'A6', 'cite.style': 'A6', 'library.format': 'A6', 'library.src': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
+  'ref.preview': 'A7', 'ref.title': 'A7', 'table.type': 'A7',
+  'display-math.numbered': 'A8', 'fig.numbered': 'A8', 'svg.numbered': 'A8', 'table.numbered': 'A8',
 };
 
 /** The attribute check over the export rows of the table of Pandoc's tree: what fails, as messages. */

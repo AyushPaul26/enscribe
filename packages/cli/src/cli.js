@@ -33,7 +33,7 @@ import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
 import { detectFormat, tableFor, runPandoc, convertPandoc, pandocSaid, writePandoc, PANDOC_WRITERS, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
-import { exportPandocTree, exportTableFor, ExportRefusal } from './pandoc-export.js';
+import { exportPandocTree, exportTableFor, documentWriterOptions, ExportRefusal } from './pandoc-export.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -715,9 +715,11 @@ function doExport(opts, diag) {
     }
     const { tree, file } = made;
     losses.report(file);
+    // The output's name, which what is written beside it takes (its pictures' folder).
+    const stem = basename(opts.output ?? opts.input).replace(/\.[^.]*$/, '');
     try {
       return writePandoc(tree, writer.writer, {
-        options: writer.options,
+        options: [...writer.options, ...documentWriterOptions(tree, { stem })],
         cwd: outDir,
         label: opts.output ?? `the export of ${opts.input}`,
         limits,

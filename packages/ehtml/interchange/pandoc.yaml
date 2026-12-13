@@ -2825,6 +2825,18 @@ export:
     to: Figure
     back: fig
     round-trip: maps
+  - id: fig-uncaptioned
+    from: fig
+    variant: "numbered by the render, with no caption"
+    example: |-
+      <fig src=elephant.png />
+    disposition: degrades
+    to: Figure
+    message: "A figure with no caption is written with none, and the format's tool numbers only a figure with a caption: its number is not written."
+    limit: format
+    back: fig
+    round-trip: maps
+    note: "The import numbers the figure again, as the render does."
   - id: fig-unnumbered
     from: fig
     variant: "not numbered by the render"
@@ -2902,6 +2914,46 @@ export:
     to: Table
     back: table
     round-trip: maps
+  - id: table-unnumbered
+    from: table
+    variant: "not numbered by the render"
+    example: |-
+      <table csv -numbered caption="Prices">
+      name,price
+      foo,1
+      </table>
+    disposition: degrades
+    to: Table
+    message: "A table the render does not number is written as Pandoc's table, which the format's tool numbers where it has a caption: it has no captioned table without a number."
+    limit: format
+    back: table
+    round-trip: degrades
+  - id: table-uncaptioned
+    from: table
+    variant: "numbered by the render, with no caption"
+    example: |-
+      <table csv>
+      name,price
+      foo,1
+      </table>
+    disposition: degrades
+    to: Table
+    message: "A table with no caption is written with none, and the format's tool numbers only a table with a caption: its number is not written."
+    limit: format
+    back: table
+    round-trip: maps
+    note: "The import numbers the table again, as the render does."
+  - id: table-html
+    from: table
+    variant: "written in HTML (no format word)"
+    example: |-
+      <table>
+      <tr><td>Quebec</td></tr>
+      </table>
+    disposition: maps
+    to: RawBlock[format=html]
+    round-trip: none
+    note: "Raw HTML: a writer of another format leaves it out (the format's own table says so)."
   - id: svg
     from: svg
     example: |-
@@ -2909,9 +2961,60 @@ export:
         <circle cx="50" cy="50" r="40" />
       >
     disposition: maps
-    to: RawBlock[format=html]
-    round-trip: none
-    note: "Raw HTML: a writer of another format leaves it out (the format's own table says so)."
+    to: Figure
+    back: fig
+    round-trip: degrades
+    note: "A figure whose picture is the drawing, an SVG file Pandoc writes beside the output. It comes back as a figure placing that file."
+  - id: svg-bare
+    from: svg
+    variant: "not framed by the render (no caption, no title, no number)"
+    example: |-
+      <svg -numbered viewBox="0 0 100 100" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: maps
+    to: Image
+    back: fig
+    round-trip: degrades
+    note: "The drawing alone, an SVG file Pandoc writes beside the output. It comes back as an unnumbered figure placing that file."
+  - id: svg-unnumbered
+    from: svg
+    variant: "not numbered by the render, with a caption"
+    example: |-
+      <svg -numbered viewBox="0 0 100 100" caption="A circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Figure
+    message: "A drawing the render does not number is written as Pandoc's figure, which the format's tool may number: it has no figure without a number."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: svg-uncaptioned
+    from: svg
+    variant: "numbered by the render, with no caption"
+    example: |-
+      <svg viewBox="0 0 100 100" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Figure
+    message: "A drawing with no caption is written as a figure with none, and the format's tool numbers only a figure with a caption: its number is not written."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: svg-border
+    from: svg[border]
+    example: |-
+      <svg +border viewBox="0 0 100 100" caption="A circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Figure
+    message: "A drawing's border is not written: Pandoc's figure has none."
+    limit: format
+    back: fig
+    round-trip: degrades
   - id: diagram
     from: diagram
     example: |-

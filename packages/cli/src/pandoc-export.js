@@ -9,6 +9,7 @@ import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/intercha
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
 import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
+import { readTableData, rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION } from './pandoc-import.js';
@@ -78,15 +79,31 @@ const CASES = {
   'title-id': (n, at) => at.inMeta && Boolean(n.id),
   // A list whose items carry a box (`- [x]`): the parser keeps it as the item's `checked`.
   'list-task': (n) => (n.children ?? []).some((item) => typeof item.checked === 'boolean'),
+  // Whether the render numbered a figure, a drawing or a table (its run), and whether it has a caption
+  // or a title (what it holds, or its attributes, as the render reads them: frameParts).
   'fig-unnumbered': (n, at) => !at.doc.numbered(n),
+  'fig-uncaptioned': (n, at) => !at.doc.inData.has(n) && at.doc.numbered(n) && !frameParts(n).hasCaption,
   // A `<fig>` inside `<data>` declares an asset (the render's store), which figures place by `src=@id`.
   'fig-asset': (n, at) => at.doc.inData.has(n),
+  'svg-bare': (n, at) => !at.doc.numbered(n) && !frameParts(n).hasCaption && !frameParts(n).title,
+  'svg-unnumbered': (n, at) => !at.doc.numbered(n) && (frameParts(n).hasCaption || Boolean(frameParts(n).title)),
+  'svg-uncaptioned': (n, at) => at.doc.numbered(n) && !frameParts(n).hasCaption,
+  // A table with no format word, as the render's run holds it, is written in HTML (the escape hatch).
+  'table-html': (n, at) => isHtmlTable(n, at),
+  'table-unnumbered': (n, at) => !isHtmlTable(n, at) && !at.doc.numbered(n),
+  'table-uncaptioned': (n, at) => !isHtmlTable(n, at) && at.doc.numbered(n) && !frameParts(n).hasCaption,
 };
+
+/** Whether a table is written in HTML: no format word and no cells, in the render's run (a table that places a dataset has its word there). */
+function isHtmlTable(n, at) {
+  const r = at.doc.rendered(n) ?? n;
+  return !r.positional?.[0] && !r._parsedCells && !n._parsedCells;
+}
 
 // LIFESPAN: pandoc-export part 2 (#536) builds these rows and deletes this list. Until then a node that
 // takes one stops the export with one line naming it, so nothing is written in a form the table does
 // not say.
-const NOT_EXPORTED_YET = new Set(['table', 'cite', 'bibliography', 'bib-entry', 'library', 'svg', 'display-math-environment',
+const NOT_EXPORTED_YET = new Set(['cite', 'bibliography', 'bib-entry', 'library', 'display-math-environment',
   'code-src', 'code-block-src', 'diagram-src',
   'book', 'book-title', 'book-subtitle', 'book-front', 'book-body', 'book-back', 'book-part', 'book-part-title', 'book-part-subtitle']);
 
@@ -265,10 +282,14 @@ function attributesFor(n, taken, kind, rows) {
 const COMMENT_IN = {
   latex: (words, inline) => words.trim().split(/\r?\n/).map((l) => (l.trim() ? `% ${l.trimEnd()}` : '%')).join('\n') + (inline ? '\n' : ''),
 };
-/** What a raw node of a format holds: a comment in that format's spelling; any other node's text as typed. */
+/** A construct written in HTML, as the page holds it, where the engine says how (a table's escape hatch). */
+const HTML_OF = { table: rawTableHtml };
+/** What a raw node of a format holds: a comment in that format's spelling; a construct in HTML as the page holds it; any other node's text as typed. */
 function rawText(n, format, inline = false) {
   const comment = n.type === 'html' ? /^<!--([\s\S]*)-->$/.exec(String(n.value ?? '').trim()) : null;
-  return comment && COMMENT_IN[format] ? COMMENT_IN[format](comment[1], inline) : codeText(n);
+  if (comment && COMMENT_IN[format]) return COMMENT_IN[format](comment[1], inline);
+  if (format === 'html' && HTML_OF[n.tagname]) return HTML_OF[n.tagname](n);
+  return codeText(n);
 }
 
 /** A code node's text and language: a tag's opaque content, or a Markdown node's value. */
@@ -371,33 +392,114 @@ const BUILDERS = {
   HorizontalRule: () => ({ t: 'HorizontalRule' }),
   LineBreak: () => ({ t: 'LineBreak' }),
   RawBlock: (n, at, a) => ({ t: 'RawBlock', c: [a.fields.format, rawText(n, a.fields.format)] }),
-  // A figure: its caption (its `<caption>`, or what it holds, as the render reads it), its picture
-  // where it names one, and what else it holds. Its address, and the id of an asset's first
-  // placement, are the render's (interchange.md, "A figure").
+  // A picture alone (a drawing the page does not frame), with the node's id and classes.
+  Image(n, at, a) {
+    const picture = pictureOf(n, at, []);
+    if (picture) picture.c[0] = [a.id ?? '', a.classes, picture.c[0][2]];
+    return picture ?? [];
+  },
+  // A table: its caption, its header row and its rows, the cells as the render reads them; a title it
+  // has goes before it (Pandoc's table has none, and the title takes rows of its own).
+  Table(n, at, a) {
+    const rendered = at.doc.rendered(n) ?? n;
+    const { caption, title } = frameParts(n);
+    const block = { ...at, inline: false, inMeta: false };
+    const before = title ? asBlocks(mapNodes([title], block)) : [];
+    const captionBlocks = asBlocks(mapNodes(caption, block), true);
+    const carried = rendered._parsedCells ?? n._parsedCells;
+    let grid;
+    if (carried) {
+      const cell = (c) => (Array.isArray(c?.inline) ? tidy(asInlines(mapNodes(c.inline, { ...at, inline: true, inMeta: false }))) : textInlines(c?.text ?? ''));
+      grid = { headers: carried.headers?.map(cell) ?? null, rows: carried.rows.map((row) => row.map(cell)) };
+    } else {
+      const read = readTableData(rendered, { assetsDir: at.doc.folder });
+      if (read.error !== undefined) {
+        // The page shows the reason in place of the rows: it is said, and the caption is kept.
+        at.doc.say(`the table: ${read.error}`, n, at, 'table-unread');
+        return [...before, ...captionBlocks.map((b) => ({ t: 'Para', c: b.c }))];
+      }
+      const cell = (c) => textInlines(c == null ? '' : String(c));
+      grid = { headers: read.headers?.map(cell) ?? null, rows: read.rows.map((row) => row.map(cell)) };
+    }
+    const width = Math.max(grid.headers?.length ?? 0, ...grid.rows.map((r) => r.length), 1);
+    const noAttr = ['', [], []];
+    const cellOf = (inlines) => [noAttr, { t: 'AlignDefault' }, 1, 1, inlines.length ? [{ t: 'Plain', c: inlines }] : []];
+    const rowOf = (cells) => [noAttr, Array.from({ length: width }, (_, i) => cellOf(cells[i] ?? []))];
+    return [...before, { t: 'Table', c: [
+      attr(a), [null, captionBlocks],
+      Array.from({ length: width }, () => [{ t: 'AlignDefault' }, { t: 'ColWidthDefault' }]),
+      [noAttr, grid.headers ? [rowOf(grid.headers)] : []],
+      [[noAttr, 0, [], grid.rows.map(rowOf)]],
+      [noAttr, []],
+    ] }];
+  },
+  // A figure (a `<fig>`, or a drawing the page frames): its caption, its title, its picture where it
+  // has one, and what else it holds (interchange.md, "A figure"). The id of an asset's first
+  // placement is the render's.
   Figure(n, at, a) {
     const rendered = at.doc.rendered(n);
-    const kids = children(n);
-    const caption = kids.find((c) => c.type === 'enscribeTag' && c.tagname === 'caption');
-    const isTitle = (c) => c.type === 'enscribeTag' && c.tagname === 'title';
-    const words = caption ? children(caption) : kids.filter((c) => !isTitle(c));
-    const held = caption ? kids.filter((c) => c !== caption) : kids.filter(isTitle);
+    const { caption, title, held } = frameParts(n);
     const block = { ...at, inline: false, inMeta: false };
-    const captionBlocks = asBlocks(mapNodes(words, block), true);
-    const body = [];
-    const failed = at.doc.renderedError(n);
-    const src = rendered?.kwargs?.src ?? n.kwargs?.src;
-    // The render's reason, framed as the export frames a picture it cannot find.
-    if (failed) at.doc.say(`the picture "${n.kwargs?.src}": ${failed.kwargs?.message ?? 'not resolved'}`, n, at, 'picture-unresolved');
-    else if (src != null && src !== '') {
-      const alt = n.kwargs?.alt != null ? textInlines(String(n.kwargs.alt)) : structuredClone(lineOfBlocks(captionBlocks));
-      const kv = n.kwargs?.width != null ? [['width', String(n.kwargs.width)]] : [];
-      body.push({ t: 'Plain', c: [{ t: 'Image', c: [['', [], kv], alt, [pictureAddress(String(src), n, at), '']] }] });
-    }
+    const captionBlocks = asBlocks(mapNodes(caption, block), true);
+    const body = title ? asBlocks(mapNodes([title], block)) : [];
+    const picture = pictureOf(n, at, captionBlocks);
+    if (picture) body.push({ t: 'Plain', c: [picture] });
     body.push(...asBlocks(mapNodes(held, block)));
     return { t: 'Figure', c: [[a.id ?? rendered?.id ?? '', a.classes, a.kv], [null, captionBlocks], body] };
   },
   RawInline: (n, at, a) => ({ t: 'RawInline', c: [a.fields.format, rawText(n, a.fields.format, true)] }),
 };
+
+/**
+ * A frame's parts, as the render reads them (lib/frameable.js): its caption, its `<caption>`'s content
+ * or, where its content is opaque (a table, a drawing), its `caption=`; with neither, what it holds is
+ * its caption (a figure's pipe content). Its title, its `<title>` or its `title=` (as a `<title>`, which
+ * takes rows of its own). What else it holds, beside a caption.
+ */
+function frameParts(n) {
+  const kids = typeof n.content === 'string' ? [] : children(n);
+  const isTag = (c, name) => c.type === 'enscribeTag' && c.tagname === name;
+  const captionTag = kids.find((c) => isTag(c, 'caption'));
+  const titleTag = kids.find((c) => isTag(c, 'title'));
+  const rest = kids.filter((c) => c !== captionTag && c !== titleTag);
+  const words = (v) => [{ type: 'text', value: String(v) }];
+  let caption = rest;
+  let held = [];
+  if (captionTag) { caption = children(captionTag); held = rest; }
+  else if (typeof n.kwargs?.caption === 'string') { caption = words(n.kwargs.caption); held = rest; }
+  const title = titleTag ?? (typeof n.kwargs?.title === 'string'
+    ? { type: 'enscribeTag', tagname: 'title', positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content: words(n.kwargs.title) }
+    : null);
+  const hasCaption = caption.some((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
+  return { caption, title, held, hasCaption };
+}
+
+// An SVG drawing as a file of its own: the attributes the page puts on its `<svg>` (the vocabulary's
+// mapping), and the drawing.
+const SVG_ATTRIBUTES = Object.entries(VOCABULARY.svg?.enscribe_attributes?.kwargs ?? {}).filter(([, d]) => d?.maps_to?.html).map(([k, d]) => [k, d.maps_to.html]);
+const escapeAttribute = (v) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function svgFile(n) {
+  const attributes = SVG_ATTRIBUTES.filter(([k]) => n.kwargs?.[k] != null).map(([k, html]) => ` ${html}="${escapeAttribute(String(n.kwargs[k]))}"`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg"${attributes}>${typeof n.content === 'string' ? n.content : ''}</svg>`;
+}
+/** Where a construct's picture is, where it is not its `src=`: a drawing's is the drawing, as a file the document holds. */
+const PICTURE_OF = { svg: (n) => `data:image/svg+xml;base64,${Buffer.from(svgFile(n), 'utf8').toString('base64')}` };
+
+/**
+ * A node's picture, as the page shows it: its address (the render's, which resolves an asset to the
+ * `data:` address the page uses), its alt text (`alt=`, or the caption's words) and its width. A
+ * picture the render could not resolve is said in its words, and there is none.
+ */
+function pictureOf(n, at, captionBlocks) {
+  const failed = at.doc.renderedError(n);
+  // The render's reason, framed as the export frames a picture it cannot find.
+  if (failed) { at.doc.say(`the picture "${n.kwargs?.src}": ${failed.kwargs?.message ?? 'not resolved'}`, n, at, 'picture-unresolved'); return null; }
+  const src = PICTURE_OF[n.tagname]?.(n) ?? at.doc.rendered(n)?.kwargs?.src ?? n.kwargs?.src;
+  if (src == null || src === '') return null;
+  const alt = n.kwargs?.alt != null ? textInlines(String(n.kwargs.alt)) : structuredClone(lineOfBlocks(captionBlocks));
+  const kv = n.kwargs?.width != null ? [['width', String(n.kwargs.width)]] : [];
+  return { t: 'Image', c: [['', [], kv], alt, [pictureAddress(String(src), n, at), '']] };
+}
 
 /** The words of blocks as one line (a caption's, for a picture's alt text). */
 function lineOfBlocks(blocks) {
@@ -546,10 +648,36 @@ const pandocTypography = (literal) => ({
   setText: (x, value) => { x.c = value; },
 });
 
+// ─── The writer's options a document needs ──────────────────────────────────
+
+/** Whether a tree places a picture it holds (a `data:` address): Pandoc writes each as a file. */
+function holdsPicture(tree) {
+  let found = false;
+  (function walk(x) {
+    if (found || !x || typeof x !== 'object') return;
+    if (x.t === 'Image' && /^data:/i.test(x.c?.[2]?.[0] ?? '')) { found = true; return; }
+    for (const v of Array.isArray(x) ? x : Object.values(x)) if (v && typeof v === 'object') walk(v);
+  })(tree.blocks);
+  return found;
+}
+
+/**
+ * The options of Pandoc's writer that a document needs beyond its format's (PANDOC_WRITERS), the
+ * output named by `stem` (interchange.md, "A figure"): a document that holds pictures has them written
+ * as files, into `<stem>-media/` beside the output, each named from its bytes.
+ */
+export function documentWriterOptions(tree, { stem }) {
+  return holdsPicture(tree) ? [`--extract-media=${stem}-media`] : [];
+}
+
 // ─── The export ─────────────────────────────────────────────────────────────
 
-/** A node's place in the source: its tag, its span, and its text (a sub-parse counts from its own start). */
-const placeOf = (n) => `${n.tagname}:${n.position?.start?.offset}:${n.position?.end?.offset}:${typeof n.content === 'string' ? n.content : ''}`;
+/**
+ * A node's place in the source: its tag, its span and its arguments as typed, and its text (a sub-parse
+ * counts from its own start, so its text tells two apart). `bare` leaves the text out: the render's
+ * run fills some in (a table that places a dataset).
+ */
+const placeOf = (n, bare = false) => `${n.tagname}:${n.position?.start?.offset}:${n.position?.end?.offset}:${n.rawArgs ?? ''}${bare ? '' : `:${typeof n.content === 'string' ? n.content : ''}`}`;
 /** A node's span alone: where the render's run turned it into an error node in place. */
 const spanAt = (n) => `${n.position?.start?.offset}:${n.position?.end?.offset}`;
 
@@ -593,17 +721,21 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, onDro
   const renderedAt = new Map();
   const shared = new Set();
   const errorsAt = new Map();
+  const place = (key, x) => {
+    if (renderedAt.has(key) && renderedAt.get(key) !== x) shared.add(key);
+    renderedAt.set(key, x);
+  };
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
     if (x.type === 'enscribeTag' && x.position) {
-      const key = placeOf(x);
-      if (renderedAt.has(key) && renderedAt.get(key) !== x) shared.add(key);
-      renderedAt.set(key, x);
+      place(placeOf(x), x);
+      place(placeOf(x, true), x);
       if (/^__.+-error$/.test(x.tagname)) errorsAt.set(spanAt(x), x);
     }
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
-  const renderedOf = (n) => (shared.has(placeOf(n)) ? null : renderedAt.get(placeOf(n)) ?? null);
+  const at1 = (key) => (shared.has(key) ? null : renderedAt.get(key) ?? null);
+  const renderedOf = (n) => at1(placeOf(n)) ?? at1(placeOf(n, true));
   // The nodes inside `<data>`: what they declare is the render's store.
   const inData = new WeakSet();
   (function walk(x, inside) {

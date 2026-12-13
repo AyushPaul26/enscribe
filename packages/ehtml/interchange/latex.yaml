@@ -51,4 +51,17 @@ export:
     note: "LaTeX's comment, after a `%`, and the line ends after it, so the words that follow it are not in the comment. Pandoc's LaTeX reader skips a comment, so it does not come back."
     vocabulary: "not an element: an HTML comment, kept in the source and hidden on render"
 
+  # ── Raw HTML: Pandoc's LaTeX writer writes none ──────────────────────────────────────────────────
+  - id: table-html
+    from: table
+    variant: "written in HTML (no format word)"
+    example: |-
+      <table>
+      <tr><td>Quebec</td></tr>
+      </table>
+    disposition: none
+    message: "A table written in HTML is not written: LaTeX takes no HTML."
+    limit: format
+    round-trip: none
+
 import: []
