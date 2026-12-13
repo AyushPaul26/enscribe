@@ -1414,9 +1414,11 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @param {Code} code — the first char of same-line content */
     function sameLine(code) {
       // Same-line path: content begins on the opener's line. Scan it for a
-      // matching `</tagname>` (see sameLineContent). If none is found before
-      // the line ending/EOF, sameLineContent rejects and the named-tag
-      // tokenizer claims `<tagname attrs>` as an empty short-form.
+      // matching `</tagname>` (see sameLineContent): at block position on this
+      // line, then at the start of a later line; in a line, anywhere in the rest
+      // of its paragraph (#596). In a line, if none is found, sameLineContent
+      // rejects and the named-tag tokenizer claims `<tagname attrs>` as an empty
+      // short-form.
       effects.exit('enscribeLongFormOpen')
       effects.enter('enscribeLongFormContent')
       return sameLineContent(code)
@@ -1445,6 +1447,15 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         // No matching `</tagname>` on this line. At block position the content goes on to a closer at
         // the start of a later line, as the multi-line form's does; with none, the tag is unclosed (#596).
         if (multiLine) return content(code)
+        // In a line, a line break inside the paragraph means nothing (#596, reply 35-2): the content goes
+        // on past the line ending to a closer anywhere in the paragraph's words, which hold exactly the
+        // paragraph. The line ending stays inside the content token. The line-by-line reading that
+        // decides the paragraph's extent (held-paragraph.js) does not wait on it: there the opener is a
+        // tag with no content, so the paragraph ends where it would without the long form.
+        if (code !== null && !self._enscribeReadingLines) {
+          effects.consume(code)
+          return sameLineContent
+        }
         // In a line: not a long form. Reject so the named-tag tokenizer can claim the opener as a tag
         // with no content. (nok rewinds the entered-but-unbalanced LongFormContent.)
         return nok(code)
