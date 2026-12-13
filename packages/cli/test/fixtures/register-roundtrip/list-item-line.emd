@@ -1,0 +1,50 @@
+What follows an item marker on its line is read as a line of its own (#484).
+
+A line under an item's first line continues its paragraph.
+
+<list>
+<li> An item.
+More words.
+<li> Second item.
+</list>
+
+A tag opened on the marker's line is held open.
+
+<list ordered>
+<li> First: <b | alpha
+bravo> here.
+<li> Second.
+</list>
+
+<list>
+<li> one <note | a note
+across lines> end
+<li> two
+</list>
+
+A code fence opened on the marker's line is in the item.
+
+<list>
+<li> ```
+code line
+```
+<li> b
+</list>
+
+A quote, and a Markdown item, may begin right after the marker.
+
+<list>
+<li> > a quote
+<li> b
+</list>
+
+<list>
+<li> > a quote
+> more quote
+<li> b
+</list>
+
+<list>
+<li> - inner
+<li> b
+</list>
