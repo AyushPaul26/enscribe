@@ -1016,6 +1016,29 @@ export function run_tests() {
       { bibliography: { t: 'MetaList', c: [{ t: 'MetaInlines', c: [S('a.bib')] }, { t: 'MetaInlines', c: [S('b.bib')] }] } });
     assert.ok(/Text\.\n\n<bibliography \/>\n\n<book-part/.test(natbib.emd), `\\bibliography{…}: the list where it stands, before the appendix:\n${natbib.emd}`);
     assert.equal(tagged(natbib.tree, 'library').length, 2, 'and both its libraries');
+
+    // The review of part 2. A list's mark is the list's place for the last-heading step too: an empty last
+    // section after the list stays the section it is, and no second list is made.
+    const cite = { t: 'Cite', c: [[{ citationId: 'a1', citationPrefix: [], citationSuffix: [], citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 }], [S('[a1]')]] };
+    const lastEmpty = emdOf([H(1, 'sec:main', 'Main'), P(S('Text'), { t: 'Space' }, cite, S('.')), P(list()), P(appendix), H(1, 'sec:supp', 'Supplementary')],
+      { bibliography: { t: 'MetaInlines', c: [S('refs.bib')] } });
+    assert.equal(tagged(lastEmpty.tree, 'bibliography').length, 1, `one list, where its mark stands:\n${lastEmpty.emd}`);
+    assert.ok(/<book-part #app:supp type=appendix \| Supplementary>/.test(lastEmpty.emd), `the empty last section stays an appendix:\n${lastEmpty.emd}`);
+    // The options line says only that the options are not read: a heading of the author's may head the list.
+    const headedOptions = emdOf([H(1, 'sec:main', 'Main'), P(S('Text.')), H(1, 'sec:refs', 'References', ['unnumbered']), P(list([S('heading=none')]))]);
+    assert.ok(!headedOptions.said.some((m) => /own heading/.test(m)), `the line does not say the list has Enscribe's heading, where the author's heads it: ${JSON.stringify(headedOptions.said)}`);
+    assert.deepEqual(headedOptions.said, [`${msg('latex-printbibliography-options')}: \`heading=none\`.`], 'it names the options');
+    // A second place for the list: the line names no format.
+    const second = emdOf([H(1, 'sec:a', 'Refs one'), P(list()), H(1, 'sec:b', 'Refs two'), P(mark('enscribe:bibliography'))]);
+    assert.ok(second.said.length > 0 && !second.said.some((m) => /`refs`/.test(m)), `the second list's line names no \`refs\` block: ${JSON.stringify(second.said)}`);
+    // A mark that builds nothing at a paragraph's start leaves no space before the words after it.
+    const lead = emdOf([H(1, 'sec:main', 'Main'), P(S('Text.')), P(list(), { t: 'SoftBreak' }, S('Hello.'))]);
+    assert.ok(!/&#x20;/.test(lead.emd) && /\nHello\.\n/.test(lead.emd), `no stray space before the words after a mark:\n${lead.emd}`);
+    // The entry for a command the template defines, its name read with any space Pandoc keeps after it.
+    const named = [];
+    convertPandoc({ meta: {}, blocks: [], log: [{ type: 'MacroAlreadyDefined', verbosity: 'WARNING', name: '\\pandocbounded ', source: 'doc.tex', line: 5, column: 1 }] },
+      { table: 'latex', onDropped: (m) => named.push(m) });
+    assert.deepEqual(named, [], `the template's command is taken with nothing said, its name read trimmed: ${JSON.stringify(named)}`);
     console.log('PASS: pandoc-import — LaTeX, reply 32-12: starred only where declared; a bounded picture kept; the list where \\printbibliography or \\bibliography stands, its options named');
   }
 
@@ -1480,7 +1503,7 @@ export function run_tests() {
       // A second refs block: its heading stays a section, and the run says the list is shown once.
       const twice = run([H(1, 'introduction', 'Introduction'), CITE, H(1, 'references', 'References', ['unnumbered']), REFS(), H(1, 'more', 'More'), REFS()]);
       assert.deepEqual(twice.sections, ['introduction', 'more'], `the second refs block's heading stays a section: ${JSON.stringify(twice.sections)}`);
-      assert.ok(twice.reports.some((m) => /second `refs` block/.test(m)), `and the run says the list is shown once: ${JSON.stringify(twice.reports)}`);
+      assert.ok(twice.reports.some((m) => /second place for the list of references/.test(m)), `and the run says the list is shown once: ${JSON.stringify(twice.reports)}`);
       // A LaTeX theorem whose label is `refs`: a class row and an attribute row, one test each (the widened rule):
       // a tie at run time, plain content, one mark, one line naming both as written.
       const tieSaid = [];

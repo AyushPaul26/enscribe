@@ -173,7 +173,7 @@ const ROW_FIELDS = {
  * A line of the macro file ("The macro file", interchange.md): the definition of one command whose body
  * sets one reserved label. The command's name, and the body, are read from it.
  */
-const MACRO_HEAD = /^\\(?:re)?newcommand\{\\([A-Za-z@]+)\}(?:\[([1-9])\](?:\[[^\]%]*\])?)?\{/;
+const MACRO_HEAD = /^\\(?:re)?newcommand\{\\([A-Za-z@]+)\}(?:\[([1-9])\](\[[^\]%]*\])?)?\{/;
 // A reserved mark: a label, or an anchor that carries text (`\hypertarget{enscribe:…}{…}`).
 const RESERVED_MARK = /\\(?:label|hypertarget)\{(enscribe:[^{}]+)\}/g;
 /** Where the group opened at `open` closes: the index of its `}`, or -1 when its braces do not balance. */
@@ -204,7 +204,9 @@ export function macroLineOf(line) {
   if (close !== line.length - 1) return { problem: 'has something after its body (one line defines one command)' };
   const body = line.slice(m[0].length, close);
   const command = `\\${m[1]}`;
-  if (body === '#1' && m[2] === '1') return { command, kind: 'template' };
+  // A command of Pandoc's template is read as its argument: one argument, with no default (with one, `#1`
+  // would be the default).
+  if (body === '#1' && m[2] === '1' && m[3] === undefined) return { command, kind: 'template' };
   const marks = [...body.matchAll(RESERVED_MARK)].map((x) => x[1]);
   if (marks.length !== 1) return { problem: `sets ${marks.length} marks beginning "enscribe:", not one` };
   return { command, kind: 'mark', label: marks[0] };

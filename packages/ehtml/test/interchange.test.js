@@ -287,6 +287,7 @@ provoke('a line that reads a command as its argument, in a row not keyed by that
 provoke('a line that reads a command as its argument, its row keyed by another command', 14, (f) => withBounded(f, { from: 'MacroAlreadyDefined[command=\\other]' }), { file: 'ext', row: 'bounded' });
 provoke('a line that reads a command as its argument, its row naming no Pandoc version', 14, (f) => withBounded(f, { note: 'The upstream report is on the list of #654.' }), { file: 'ext', row: 'bounded' });
 provoke('a line that reads a command as its argument, its row naming no upstream report', 14, (f) => withBounded(f, { note: 'Measured with Pandoc 3.10.' }), { file: 'ext', row: 'bounded' });
+provoke('a line that reads a command as its argument, with a default for it', 14, (f) => withBounded(f, { macro: '\\newcommand{\\pandocbounded}[1][junk]{#1}' }), { file: 'ext', row: 'bounded' });
 provoke('a line whose body is more than its argument and sets no mark', 14, (f) => withBounded(f, { macro: '\\newcommand{\\pandocbounded}[1]{\\fbox{#1}}' }), { file: 'ext', row: 'bounded' });
 
 // `starred` (reply 32-12): a file's own, only in a file that extends another, and only `true`.

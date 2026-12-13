@@ -600,7 +600,7 @@ export function pandocView(node, table = _table) {
       break;
     }
     case 'MacroAlreadyDefined':
-      if (typeof node.entry?.name === 'string') attrs.set('command', node.entry.name);
+      if (typeof node.entry?.name === 'string') attrs.set('command', node.entry.name.trim());
       break;
     default:
   }
@@ -1468,7 +1468,7 @@ const IS_LIST_HEADING = Symbol('this last heading heads the list');
 /** The run's lines of the step that takes in the list's heading (notes/specs/interchange.md, "The list of references"). */
 const LIST_HEADING_MARKUP = 'The heading of the list of references keeps its words; its markup is not kept.';
 const LIST_HEADING_FIELD = 'The front matter\'s `reference-section-title` is not used: the heading written before the list of references heads it.';
-const LIST_SECOND = 'A second `refs` block holds no list of its own: the page shows the list once, and the heading before the block stays a section.';
+const LIST_SECOND = 'A second place for the list of references shows the list again, without the heading before it: that heading stays a section.';
 const noTarget = (what, ids) => `${what} (${ids.map((id) => `\`#${id}\``).join(', ')}) is not kept, so a link or a reference to it finds no target.`;
 /** The ids of `ids` that a link or a reference in the tree points at. */
 const pointedAt = (root, ids) => ids.filter((id) => [...tagsOf(root)].some((t) => (t.tagname === 'ref' && (t.atRefs ?? []).includes(id)) || (t.tagname === 'a' && t.kwargs?.href === `#${id}`)));
@@ -1507,6 +1507,12 @@ const BUILDERS = {
     if (last?.type === 'text' && / $/.test(last.value)) {
       last.value = last.value.replace(/ +$/, '');
       if (last.value === '') children.pop();
+    }
+    // The same at its start: a mark that builds nothing there takes the break after it.
+    const first = children[0];
+    if (first?.type === 'text' && /^ /.test(first.value)) {
+      first.value = first.value.replace(/^ +/, '');
+      if (first.value === '') children.shift();
     }
     const shown = children.filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
     if (shown.length > 0 && shown.every((c) => c[STANDS_ALONE])) return Object.assign(shown.map(({ [STANDS_ALONE]: _, ...c }) => c), { [TAKEN_IN]: true });
@@ -2183,7 +2189,9 @@ export function bibliographyPaths(meta) {
  * @returns {import('mdast').Root}
  */
 /** Whether a document has a `refs` block anywhere. */
-const hasRefsBlock = (ast) => [...pandocNodes(ast)].some(({ node }) => node.t === 'Div' && attrOf(node)[0] === 'refs');
+const hasRefsBlock = (ast) => [...pandocNodes(ast)].some(({ node }) => (node.t === 'Div' && attrOf(node)[0] === 'refs') || isListMark(node));
+/** A mark LaTeX's macro file leaves for the list of references (`\printbibliography`, `\bibliography`): the list's place, as a `refs` block is. */
+const isListMark = (x) => isMark(x) && decidingRows(_rows.take(x, FLOW) ?? { deciding: null, also: [], adding: [] }).some((r) => r.selectors.to?.name === 'bibliography');
 /** Whether a document cites a work (a citation one of whose keys is not a label of the table), or names `nocite`. */
 function citesAWork(ast) {
   if (ast.meta?.nocite !== undefined) return true;

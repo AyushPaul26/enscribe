@@ -195,8 +195,8 @@ const WORD_RULE_LIST = {
   'pandoc export data': { to: 'W7', back: 'W7' },
   'pandoc export library': { to: 'W7', back: 'W7' },
   'pandoc export library-converted': { to: 'W7', back: 'W7' },
-  'latex export bibliography': { to: 'W1' },
-  'latex export bibliography-id': { to: 'W1' },
+  'latex export bibliography': { to: 'W1', back: 'W1' },
+  'latex export bibliography-id': { to: 'W1', back: 'W1' },
   'latex export bibliography-auto': { back: 'W6' },
   'latex export glossary': { to: 'W2' },
   // LaTeX's own rows for an SVG picture (#536, step 2b): as Pandoc's drawing and figure rows.
