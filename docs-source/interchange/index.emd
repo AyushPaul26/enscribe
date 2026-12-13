@@ -730,7 +730,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 | Pandoc's tree | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
-| `Meta` |  | — | does not translate | A metadata field with no row of its own is not imported. (a limit of Enscribe) | once per run, in one line |
+| `Meta` |  | — | does not translate | A metadata field with no row of its own is not imported. (a limit of Enscribe) | once per run, in one line that names the fields |
 | `Meta[key=title]` |  | `title` | maps |  |  |
 | `Meta[key=title]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `title` | degrades | A title given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=subtitle]` |  | `subtitle` | maps |  |  |
@@ -844,3 +844,37 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Figure` | with a short caption | `fig` | degrades | A figure's short caption, for a list of figures, is not kept. (a limit of Enscribe) | each time |
 | `Block` |  | — | does not translate | A block of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |
 | `Inline` |  | — | does not translate | An inline node of a kind this table has no row for is not imported; a marker stands in its place. | where it stood |
+
+<section | Quarto>
+
+Quarto is read through Pandoc's tree (every format Pandoc reads and writes): every row of that table applies, and the rows below are Quarto's own. Pandoc reads it with the reader `markdown-smart`.
+
+A label's prefix is renamed, on ids, on the targets of references and on links to an id: Quarto's on the left, Enscribe's on the right.
+
+| Quarto | Enscribe |
+|---|---|
+| `fig-` | `fig:` |
+| `tbl-` | `tab:` |
+| `eq-` | `eqn:` |
+| `sec-` | `sec:` |
+
+<sub-section | From Quarto to Enscribe>
+
+"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run.
+
+<sub-sub-section | Front matter>
+
+| Quarto | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `Meta[key=number-sections]` |  | `config[number-sections]` | maps |  |  |
+| `Meta[key=toc]` |  | `config[toc]` | maps |  |  |
+
+<sub-sub-section | Body>
+
+| Quarto | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `Pandoc` |  | `config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]` | maps |  |  |
+| `Math[type=DisplayMath]` | followed by a label, `{#eq-…}`, with only spaces between | `display-math[id]` | maps |  |  |
+| `Cite` | each of whose keys is a label | `ref` | maps |  |  |
+| `Cite` | with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma | `cite` | degrades | The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are. (a limit of Enscribe) | each time |
+| `Cite` | whose items have different forms | `cite` | degrades | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) | each time |

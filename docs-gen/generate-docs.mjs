@@ -324,7 +324,7 @@ function shorthandSection(name) {
 
 const DISPOSITION_WORDS = { maps: 'maps', choice: 'maps with a choice', degrades: 'degrades', none: 'does not translate' };
 // How the page names a format in its headings and columns: a format's own word, else its name in capitals.
-const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree" };
+const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree", quarto: 'Quarto' };
 const formatLabel = (format) => FORMAT_LABEL[format] ?? format.toUpperCase();
 const LIMIT_WORDS = { format: (t) => `a limit of ${formatLabel(t.format)}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };
 
@@ -384,7 +384,9 @@ function importRegions(format, table) {
 function reportedOf(r) {
   if (r.disposition === 'degrades') return 'each time';
   if (r.disposition !== 'none') return '';
-  return r.report === 'summary' ? 'once per run, in one line' : 'where it stood';
+  if (r.report !== 'summary') return 'where it stood';
+  // The main row of the metadata names the fields it leaves out ("Import loss accounting").
+  return r.selectors.from.name === 'Meta' && isMainRow(r) ? 'once per run, in one line that names the fields' : 'once per run, in one line';
 }
 
 function buildInterchangeEmd() {
@@ -420,6 +422,18 @@ function buildInterchangeEmd() {
     const t = { ...compiled, export: (compiled.export ?? []).filter((r) => !r.inherited), import: (compiled.import ?? []).filter((r) => !r.inherited) };
     if (!t.export.length && !t.import.length) continue;
     out += `<section | ${t.name}>\n\n`;
+    // A table that extends another: how its files are read, and its labels ("`extends`", "`reader`",
+    // "`labels`", notes/specs/interchange.md). Its other rows are the extended table's, listed there.
+    if (compiled.extends) {
+      const base = INTERCHANGE[compiled.extends];
+      out += `${formatLabel(format)} is read through ${base.name}: every row of that table applies, and the rows below are ${formatLabel(format)}'s own.`;
+      out += compiled.reader ? ` Pandoc reads it with the reader ${code(compiled.reader)}.\n\n` : '\n\n';
+      const labels = Object.entries(compiled.labels ?? {});
+      if (labels.length) {
+        out += `A label's prefix is renamed, on ids, on the targets of references and on links to an id: ${formatLabel(format)}'s on the left, Enscribe's on the right.\n\n`;
+        out += mdTable([formatLabel(format), 'Enscribe'], labels.map(([theirs, ours]) => [code(theirs), code(ours)])) + '\n';
+      }
+    }
     if (t.export?.length) {
       out += `<sub-section | From Enscribe to ${formatLabel(format)}>\n\n`;
       const famOf = (r) => VOCABULARY[r.selectors.from.name]?.semantic_family ?? null;
@@ -437,7 +451,7 @@ function buildInterchangeEmd() {
     if (t.import?.length) {
       out += `<sub-section | From ${formatLabel(format)} to Enscribe>\n\n`;
       // Before the groups: after the last group's heading it would read as part of that group.
-      out += PRINTS_FROM_TABLE.has(format)
+      out += PRINTS_FROM_TABLE.has(format) || PRINTS_FROM_TABLE.has(compiled.extends)
         ? '"Reported" is how the table says a loss is reported: the importer prints each loss in its row\'s own words, once for each node, or once in the run.\n\n'
         : '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
       for (const [title, frames] of importRegions(format, t)) {
