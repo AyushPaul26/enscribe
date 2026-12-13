@@ -889,6 +889,10 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | `bibliography` |  | `Meta[key=biblio-title]` | maps |  | nothing (does not translate) |
 | `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps); **not working yet (#188)** |
 | `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | nothing (does not translate) |
+| `ref` |  | `RawInline[format=latex]` | maps |  | `ref` (maps); **not working yet (#188)** |
+| `ref` | to a target LaTeX does not number as the render does (one the render does not number, a section, a figure with no caption, a box) | `RawInline[format=latex]` | degrades | A cross-reference to a target LaTeX does not number as the page does is written as a link holding the words Enscribe prints for it (`\hyperref`): LaTeX does not keep it up to date. (a limit of LaTeX) | `a` (degrades) |
+| `ref[type]` |  | `RawInline[format=latex]` | degrades | The `type` of a reference is not written. (a limit of LaTeX) | `ref` (degrades); **not working yet (#188)** |
+| `ref[link=false]` |  | `RawInline[format=latex]` | maps |  | `ref` (degrades); **not working yet (#188)** |
 
 <sub-sub-section | Exhibit>
 

@@ -8,7 +8,7 @@ import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
-import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
+import { referenceText, referenceAroundNumber } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
 import { readTableData, rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
 import { keepAddressAsTyped } from '@enscribejs/enscribe/interpreter/handlers/a';
@@ -87,6 +87,11 @@ const CASES = {
   'list-marker': (n) => n.ordered !== true && /list-style-type:/.test(n.data?.hProperties?.style ?? ''),
   'comment-inline': (n, at) => at.inline,
   'ref-unresolved': (n, at) => at.doc.refWords(n) === null,
+  // A reference whose target's form in LaTeX carries no number of LaTeX's, the render's (latexNumbers).
+  'ref-words': (n, at) => {
+    const target = at.doc.refWords(n) === null ? null : at.doc.targetOf(String(n.atRefs?.[0] ?? n.kwargs?.target ?? ''));
+    return target !== null && !latexNumbers(target, at);
+  },
   // Whether the render numbered it: the one decision (numbering.js), read from the render's own run.
   'display-math-numbered': (n, at) => at.doc.numbered(n),
   // A proof the render numbers (`+numbered`): amsthm's proof has no number.
@@ -374,7 +379,7 @@ const COMMENT_IN = {
  */
 const FORM_OF = {
   html: { table: (n) => ({ text: rawTableHtml(n) }) },
-  latex: { 'display-math': latexDisplay, ...Object.fromEntries([...THEOREM_PREFIXES.keys()].map((kind) => [kind, latexTheorem])) },
+  latex: { 'display-math': latexDisplay, ref: latexReference, ...Object.fromEntries([...THEOREM_PREFIXES.keys()].map((kind) => [kind, latexTheorem])) },
 };
 /** What the forms of a format need in the file's preamble, from what they used (`doc.preamble`). */
 const PREAMBLE_OF = { latex: (environments) => theoremPreamble(environments) };
@@ -464,6 +469,37 @@ function latexTheorem(n, at) {
     ? [{ t: first.t, c: [...opening, { t: 'SoftBreak' }, ...first.c] }, ...blocks.slice(1)]
     : [{ t: 'Plain', c: opening }, ...blocks];
   return { nodes: [...body, { t: 'RawBlock', c: ['latex', `\\end{${env}}`] }], label };
+}
+
+/**
+ * A reference in LaTeX (interchange.md, "A reference"): to a target whose form carries a number of
+ * LaTeX's own, the render's (latexNumbers), the words the render prints round LaTeX's `\\ref` for the
+ * number (`\\ref*` where the reference links nothing); to any other, its words, linked to the id
+ * (`\\hyperref`), or alone where it links nothing. The words are Pandoc's, which its writer escapes.
+ */
+function latexReference(n, at) {
+  const id = String(n.atRefs?.[0] ?? n.kwargs?.target ?? '');
+  const label = latexLabel(id);
+  const links = valueOf(n, 'link') !== 'false';
+  const raw = (text) => ({ t: 'RawInline', c: ['latex', text] });
+  const target = at.doc.targetOf(id);
+  const parts = target && latexNumbers(target, at) ? at.doc.refParts(n) : null;
+  if (parts) return { nodes: [...textInlines(parts.before), raw(`\\ref${links ? '' : '*'}{${label}}`), ...textInlines(parts.after)] };
+  const words = textInlines(at.doc.refWords(n) ?? '');
+  return { nodes: links ? [raw(`\\hyperref[${label}]{`), ...words, raw('}')] : words };
+}
+
+/**
+ * Whether a target's form in LaTeX carries a number of LaTeX's own, the render's: a display or a
+ * theorem the render numbers (LaTeX's rows write its environment and its `\\label`), or a figure or a
+ * table the render numbers, with a caption (the row it takes makes Pandoc's figure or table, whose
+ * `\\caption` and `\\label` Pandoc's writer writes, and LaTeX numbers only a captioned one).
+ */
+function latexNumbers(target, at) {
+  if (target.type !== 'enscribeTag' || !at.doc.numbered(target)) return false;
+  if (target.tagname === 'display-math' || AMSTHM_STYLE[target.tagname]) return true;
+  const kind = at.doc.rows.take(target, { ...at, inline: false, inMeta: false })?.deciding?.selectors.to?.name;
+  return (kind === 'Figure' || kind === 'Table') && frameParts(target).hasCaption;
 }
 
 /** amsthm's style of each environment of the theorem family, as amsthm's own documentation sets them. */
@@ -1258,6 +1294,21 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     // What the forms written in the format's own spelling need in the file's preamble (PREAMBLE_OF).
     preamble: new Set(),
     refWords: (n) => referenceText(n, registry, config),
+    // The words of a reference round its number, for a form that prints the number itself (LaTeX's \\ref).
+    refParts: (n) => referenceAroundNumber(n, registry, config),
+    // The node of the document that carries an id: a reference's target.
+    targetOf(id) {
+      if (!this.ids) {
+        this.ids = new Map();
+        const walk = (x) => {
+          if (!x || typeof x !== 'object') return;
+          if (x.type === 'enscribeTag' && x.id && !this.ids.has(String(x.id))) this.ids.set(String(x.id), x);
+          for (const k of ['children', 'content']) if (Array.isArray(x[k])) for (const c of x[k]) walk(c);
+        };
+        walk(canonical);
+      }
+      return this.ids.get(id) ?? null;
+    },
     // A node the render's run numbered, as it numbered it. One the numbering never reached is numbered
     // as its kind is by default (a remark, a proof: not), and one that cannot be matched to the render is
     // taken as numbered: a loss said that did not happen is the safer error.

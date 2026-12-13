@@ -80,8 +80,10 @@ const DEFAULT_FORMAT = FORMAT_KWARG.default;
  *   4. entry.number === null                 →  "energy"      (title, else label-tail; any format)
  *
  * @param {string|null} format - an accepted `format` value (processRef has checked it), or null
+ * @param {Function} numberText - how the number is written (the render's: formatScopedNumber); a
+ *   writer that prints the number itself passes a placeholder (referenceAroundNumber)
  */
-function computeRefText(id, entry, config, format) {
+function computeRefText(id, entry, config, format, numberText = formatScopedNumber) {
   const parsed = parseColonId(id);
   const prefix    = parsed ? parsed.prefix : null;
   const labelTail = parsed ? parsed.tail   : id;
@@ -112,7 +114,7 @@ function computeRefText(id, entry, config, format) {
   // caption / label render path can apply the *same* format (RQ-BOOK-M4).
   // entry.number is non-null here (guarded above), so the helper always
   // returns a string. This is a no-op extraction — output is unchanged.
-  const numberStr = formatScopedNumber(entry.number, entry.data?.scope);
+  const numberStr = numberText(entry.number, entry.data?.scope);
 
   return FORMAT_TEXT.get(format ?? DEFAULT_FORMAT)(prefixWord, numberStr);
 }
@@ -134,6 +136,21 @@ export function referenceText(node, registry, config) {
   const targetId = node.atRefs?.[0] ?? node.kwargs?.target ?? null;
   const entry = targetId ? registry.findByLabel(targetId) : null;
   return entry ? computeRefText(targetId, entry, config, acceptedFormat(node)) : null;
+}
+
+/**
+ * A <ref>'s words split round its number, for a writer that prints the number itself (the LaTeX export
+ * writes LaTeX's `\ref`, #536): `{ before, after }`, the words the render prints being `before`, the
+ * number, then `after`, composed by the one composer (computeRefText). Null where the target is not
+ * found, or the render prints no number for it (its words are referenceText's).
+ */
+export function referenceAroundNumber(node, registry, config) {
+  const targetId = node.atRefs?.[0] ?? node.kwargs?.target ?? null;
+  const entry = targetId ? registry.findByLabel(targetId) : null;
+  if (!entry || entry.number === null) return null;
+  const place = '\u0000';
+  const [before, after = ''] = computeRefText(targetId, entry, config, acceptedFormat(node), () => place).split(place);
+  return { before, after };
 }
 
 function makeRefMarker(targetId, entry, config, srcNode, format) {

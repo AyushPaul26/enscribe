@@ -186,6 +186,11 @@ const WORD_RULE_LIST = {
   'latex export svg': { to: 'W5' },
   'latex export svg-bare': { to: 'W5', back: 'W5' },
   'latex export fig-svg': { to: 'W2' },
+  // LaTeX's references (#536, step 2b): the words the render prints, round `\\ref` or linked.
+  'latex export ref': { to: 'W1', back: 'W1' },
+  'latex export ref-words': { to: 'W1', back: 'W1' },
+  'latex export ref-type': { to: 'W1', back: 'W1' },
+  'latex export ref-unlinked': { to: 'W1', back: 'W1' },
   // LaTeX's theorems and proofs (#536, step 2b): amsthm's environments round their content.
   'latex export theorem': { to: 'W8' },
   'latex export lemma': { to: 'W8' },

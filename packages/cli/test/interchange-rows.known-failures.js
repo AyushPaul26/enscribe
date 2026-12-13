@@ -50,7 +50,7 @@ export const CLASSES = {
   },
   // LaTeX's export rows write LaTeX's own forms (#536, step 2b); LaTeX's import rows read them back.
   L1: {
-    root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import rows, which read back what its export rows write (a display\'s `\\label` as its id, its environment, its number; a theorem environment, which Pandoc\'s reader gives as a block of its class with its printed head, as its element: "The LaTeX table", interchange.md), are not in this table yet; Pandoc\'s own import rows keep the `\\label` inside the mathematics, and a theorem\'s block as its words',
+    root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import rows, which read back what its export rows write (a display\'s `\\label` as its id, its environment, its number; a theorem environment, which Pandoc\'s reader gives as a block of its class with its printed head, as its element; `\\ref` after the word, as `<ref format=number>`: "The LaTeX table", interchange.md), are not in this table yet; Pandoc\'s own import rows keep the `\\label` inside the mathematics, and a theorem\'s block as its words',
     owner: 'the LaTeX reader\'s import rows (#188)',
   },
   D1: {
@@ -89,6 +89,9 @@ export const KNOWN_FAILURES = {
   'latex export proof': { 'round trip': ['L1', 'D1'], back: ['L1'] },
   'latex export proof-name': { 'round trip': ['L1', 'D1'], back: ['L1'] },
   'latex export proof-numbered': { back: ['L1'] },
+  'latex export ref': { 'round trip': ['L1', 'D1'], back: ['L1'] },
+  'latex export ref-type': { back: ['L1'] },
+  'latex export ref-unlinked': { back: ['L1'] },
   'pandoc export code-block-src': { 'round trip': ['G1'] },
   'pandoc export bib-entry': { from: ['B1'] },
   'pandoc export minipage': { converter: ['E1'] },

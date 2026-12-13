@@ -166,7 +166,9 @@ function theCommand() {
     const t = invoke(['export', REGRESSION, '--to', 'latex']);
     assert.equal(t.code, 0, `export --to latex exits 0: ${t.err}`);
     assert.equal(t.out.trimEnd(), written('latex').trimEnd(), 'with no -o, the LaTeX file goes to standard output: what Pandoc\'s LaTeX writer writes for the tree');
-    for (const w of ['The model', 'Eq. 1', 'eqn:rss', 'eqn:slope']) assert.ok(t.out.includes(w), `the .tex holds "${w}"`);
+    // A reference to a numbered display is the render's word and LaTeX's \ref, which LaTeX numbers (step 2b).
+    for (const w of ['The model', 'Eq. \\ref{eqn:rss}', 'Eq. \\ref{eqn:slope}', '\\label{eqn:rss}', '\\label{eqn:slope}']) assert.ok(t.out.includes(w), `the .tex holds "${w}"`);
+    assert.ok(!t.err.includes('cross-reference'), `a reference LaTeX numbers loses nothing:\n${t.err}`);
     console.log('PASS: pandoc-export — export --to quarto and --to latex write what Pandoc\'s writer writes for the tree, and print the losses in the rows\' words');
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -864,6 +866,23 @@ function stepTwoB() {
     const quarto = exportOf(ARTICLE(body), 'probe.emd', 'quarto').tree;
     assert.equal(quarto.meta['header-includes'], undefined);
     assert.ok(nodesNamed(quarto, 'Div').some((d) => d.c[0][1].includes('theorem')));
+  });
+
+  check('a reference in LaTeX is the render\'s words round \\ref where LaTeX numbers the target; else its words, linked', () => {
+    const body = [
+      '<section #sec:intro | Introduction>',
+      '<$$ #eqn:one | a = b $$>',
+      '<theorem #thm:one | A statement.>',
+      '<svg #fig:two viewBox="0 0 9 9" caption="Two" |\n  <rect width="5" height="5" />\n>',
+      '<$$ -numbered #eqn:free | c = d $$>',
+      'See <ref @eqn:one>, <ref @thm:one>, <ref @fig:two>, <ref @sec:intro>, <ref @eqn:free>, <ref @eqn:one -link>, <ref @sec:intro -link> and <ref format=number @eqn:one>.',
+    ].join('\n\n');
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'latex');
+    const see = tree.blocks.flatMap((b) => [...nodesOf([b])]).find((b) => b.t === 'Para' && b.c[0]?.t === 'Str' && b.c[0].c === 'See');
+    const text = see.c.map((x) => (x.t === 'RawInline' ? x.c[1] : x.t === 'Str' ? x.c : x.t === 'Space' || x.t === 'SoftBreak' ? ' ' : `<${x.t}>`)).join('');
+    assert.equal(text, 'See equation \\ref{eqn:one}, theorem \\ref{thm:one}, figure \\ref{fig:two}, \\hyperref[sec:intro]{Introduction}, \\hyperref[eqn:free]{free}, equation \\ref*{eqn:one}, Introduction and \\ref{eqn:one}.');
+    assert.deepEqual(reports.filter((r) => /reference/i.test(r)), [latexMessage('ref-words'), latexMessage('ref-words'), latexMessage('ref-words')], JSON.stringify(reports));
+    assert.ok(/does not keep/.test(latexMessage('ref-words')), latexMessage('ref-words'));
   });
 
   check('an id is spelled in LaTeX as Pandoc\'s LaTeX writer spells the ids it writes itself', () => {

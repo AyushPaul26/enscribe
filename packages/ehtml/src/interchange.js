@@ -14016,111 +14016,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "ref",
-          "from": "ref",
-          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro>.",
-          "disposition": "degrades",
-          "to": "Link[target]",
-          "message": "A cross-reference is written as a link holding the words Enscribe prints for it; the format does not keep it up to date.",
-          "limit": "format",
-          "back": "a",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Link",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "target",
-                  "op": "present",
-                },
-              ],
-            },
-            "back": {
-              "name": "a",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "ref-type",
-          "from": "ref[type]",
-          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref type=see @sec:intro>.",
-          "disposition": "degrades",
-          "to": "Link[target]",
-          "message": "The `type` of a reference is not written.",
-          "limit": "format",
-          "back": "a",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Link",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "target",
-                  "op": "present",
-                },
-              ],
-            },
-            "back": {
-              "name": "a",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "ref-unlinked",
-          "from": "ref[link=false]",
-          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro -link>.",
-          "disposition": "maps",
-          "to": "Span",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its words, with no link, as the page shows them.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "link",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
-            },
-            "to": {
-              "name": "Span",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "ref-unresolved",
           "from": "ref",
           "variant": "to an id that does not exist",
@@ -16306,6 +16201,156 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref",
+          "from": "ref",
+          "example": "<$$ #eqn:sum | a + b = c $$>\n\nAs <ref @eqn:sum> shows.",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "ref",
+          "round-trip": "maps",
+          "note": "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<ref format=number>`, which prints the same.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-words",
+          "from": "ref",
+          "variant": "to a target LaTeX does not number as the render does (one the render does not number, a section, a figure with no caption, a box)",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro>.",
+          "disposition": "degrades",
+          "to": "RawInline[format=latex]",
+          "message": "A cross-reference to a target LaTeX does not number as the page does is written as a link holding the words Enscribe prints for it (`\\hyperref`): LaTeX does not keep it up to date.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-type",
+          "from": "ref[type]",
+          "example": "<$$ #eqn:sum | a + b = c $$>\n\nAs <ref type=see @eqn:sum> shows.",
+          "disposition": "degrades",
+          "to": "RawInline[format=latex]",
+          "message": "The `type` of a reference is not written.",
+          "limit": "format",
+          "back": "ref",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-unlinked",
+          "from": "ref[link=false]",
+          "example": "<$$ #eqn:sum | a + b = c $$>\n\nAs <ref @eqn:sum -link> shows.",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "ref",
+          "round-trip": "degrades",
+          "note": "`\\ref*`, which prints the number and links nothing, where LaTeX numbers the target as the render does; its words alone otherwise. It comes back linked.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "link",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "ref",
               "classes": [],
               "attrs": [],
             },
