@@ -92,7 +92,7 @@ const _a = Object.freeze({
       {
         "source": "See <a https://example.com/docs | the documentation>.",
         "ehtml": "<p>See <a href=\"https://example.com/docs\">the documentation</a>.</p>",
-        "notes": "The positional URL form — the target is the first argument, the pipe\ncontent is the link text. The most common authoring path. (Markdown\n`[text](url)` is not an enscribe idiom; it renders as literal text.)\n",
+        "notes": "The positional URL form — the target is the first argument, the pipe\ncontent is the link text. The most common authoring path. (Markdown\n`[text](url)` is not read; it shows as typed.)\n",
       },
       {
         "source": "See <a https://example.com/docs | https://example.com/docs>.",

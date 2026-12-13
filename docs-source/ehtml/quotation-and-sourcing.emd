@@ -28,7 +28,7 @@ See <a https://example.com/docs | the documentation>.
 
 *The positional URL form — the target is the first argument, the pipe
 content is the link text. The most common authoring path. (Markdown
-`[text](url)` is not an enscribe idiom; it renders as literal text.)*
+`[text](url)` is not read; it shows as typed.)*
 
 <code #code:eh-a-2>
 See <a https://example.com/docs | https://example.com/docs>.

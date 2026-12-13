@@ -65,7 +65,7 @@ shorthand_examples:
     notes: |
       The positional URL form — the target is the first argument, the pipe
       content is the link text. The most common authoring path. (Markdown
-      `[text](url)` is not an enscribe idiom; it renders as literal text.)
+      `[text](url)` is not read; it shows as typed.)
   - source: 'See <a https://example.com/docs | https://example.com/docs>.'
     ehtml: '<p>See <a href="https://example.com/docs">https://example.com/docs</a>.</p>'
     notes: |
@@ -114,7 +114,7 @@ Anchor — a hyperlink to another resource (external URL, internal fragment, fil
 See <a https://example.com/docs | the documentation>.
 ```
 
-The first argument is the URL; the pipe content is the link text. Bare markdown `[text](url)` is **not** an enscribe idiom — it renders as literal text.
+The first argument is the URL; the pipe content is the link text. Markdown's `[text](url)` is **not** read: its characters show as typed, and an address in them is a link like any other (`notes/specs/shorthand-syntax.md`, "Markdown links and images are not read").
 
 **An address typed in text is a link.** A web address (`https://…`, `www.…`) or an email address standing in a sentence is an `<a>` that shows the address as typed; a backslash before its `:`, its `.` after `www` or its `@` keeps it as words (`notes/specs/idioms.md`, "An address in text is a link"). A link's words hold no link: an address typed inside an `<a>`'s words is words, so `<a https://example.com | https://example.com>` is one link.
 
