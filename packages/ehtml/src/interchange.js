@@ -11,7 +11,7 @@
 // import it, so the browser bundle does not carry it.
 
 export { meetsSelector, excludeEachOther } from './selector.js';
-export { loadRows, rowDecides, valueTests, isMainRow, ENSCRIBE_SIDE } from './rows.js';
+export { loadRows, rowDecides, valueTests, isMainRow, namedRows, ENSCRIBE_SIDE } from './rows.js';
 
 const deepFreeze = (value) => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {

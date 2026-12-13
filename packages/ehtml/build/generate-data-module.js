@@ -289,7 +289,7 @@ function generateInterchange(vocabulary) {
   lines.push('// import it, so the browser bundle does not carry it.');
   lines.push('');
   lines.push("export { meetsSelector, excludeEachOther } from './selector.js';");
-  lines.push("export { loadRows, rowDecides, valueTests, isMainRow, ENSCRIBE_SIDE } from './rows.js';");
+  lines.push("export { loadRows, rowDecides, valueTests, isMainRow, namedRows, ENSCRIBE_SIDE } from './rows.js';");
   lines.push('');
   lines.push('const deepFreeze = (value) => {');
   lines.push("  if (value && typeof value === 'object' && !Object.isFrozen(value)) {");
