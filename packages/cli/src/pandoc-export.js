@@ -12,6 +12,7 @@ import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-reso
 import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
 import { readTableData, rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
 import { keepAddressAsTyped } from '@enscribejs/enscribe/interpreter/handlers/a';
+import { MATH_ENVIRONMENTS, DEFAULT_MATH_ENVIRONMENT, displayMathTex } from '@enscribejs/enscribe/core/math-environments';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
@@ -86,6 +87,8 @@ const CASES = {
   'ref-unresolved': (n, at) => at.doc.refWords(n) === null,
   // Whether the render numbered it: the one decision (numbering.js), read from the render's own run.
   'display-math-numbered': (n, at) => at.doc.numbered(n),
+  // A display whose word is no display of LaTeX's: an environment LaTeX does not number (cases, a matrix).
+  'display-math-inner': (n) => !MATH_ENVIRONMENTS.get(valueOf(n, 'environment'))?.latexNumbers,
   'title-id': (n, at) => at.inMeta && Boolean(n.id),
   // A list whose items carry a box (`- [x]`): the parser keeps it as the item's `checked`.
   'list-task': (n) => (n.children ?? []).some((item) => typeof item.checked === 'boolean'),
@@ -124,7 +127,7 @@ function isHtmlTable(n, at) {
 // LIFESPAN: pandoc-export part 2 (#536) builds these rows and deletes this list. Until then a node that
 // takes one stops the export with one line naming it, so nothing is written in a form the table does
 // not say.
-const NOT_EXPORTED_YET = new Set(['bib-entry', 'display-math-environment',
+const NOT_EXPORTED_YET = new Set(['bib-entry',
   'book', 'book-title', 'book-subtitle', 'book-front', 'book-body', 'book-back', 'book-part', 'book-part-title', 'book-part-subtitle']);
 
 /**
@@ -360,14 +363,109 @@ function attributesFor(n, taken, kind, rows) {
 const COMMENT_IN = {
   latex: (words, inline) => words.trim().split(/\r?\n/).map((l) => (l.trim() ? `% ${l.trimEnd()}` : '%')).join('\n') + (inline ? '\n' : ''),
 };
-/** A construct written in HTML, as the page holds it, where the engine says how (a table's escape hatch). */
-const HTML_OF = { table: rawTableHtml };
-/** What a raw node of a format holds: a comment in that format's spelling; a construct in HTML as the page holds it; any other node's text as typed. */
-function rawText(n, format, inline = false) {
+/**
+ * A construct in a format's own form, where a row writes it as a raw node of that format: a table in
+ * HTML, as the page holds it (a table's escape hatch); a display in LaTeX ("LaTeX's own forms",
+ * interchange.md). Each gives the text, and the id it writes as its own label, if it writes one.
+ */
+const FORM_OF = {
+  html: { table: (n) => ({ text: rawTableHtml(n) }) },
+  latex: { 'display-math': latexDisplay },
+};
+/** What a raw node of a format holds: a construct in the format's own form; a comment in its spelling; any other node's text as typed. */
+function rawForm(n, format, inline, at) {
+  if (n.type === 'enscribeTag' && FORM_OF[format]?.[n.tagname]) return FORM_OF[format][n.tagname](n, at);
   const comment = n.type === 'html' ? /^<!--([\s\S]*)-->$/.exec(String(n.value ?? '').trim()) : null;
-  if (comment && COMMENT_IN[format]) return COMMENT_IN[format](comment[1], inline);
-  if (format === 'html' && HTML_OF[n.tagname]) return HTML_OF[n.tagname](n);
-  return codeText(n);
+  if (comment && COMMENT_IN[format]) return { text: COMMENT_IN[format](comment[1], inline) };
+  return { text: codeText(n) };
+}
+/** A raw node of a format; one whose form writes the node's id as its label is marked so (`carries`). */
+function rawNode(kind, n, at, a) {
+  const form = rawForm(n, a.fields.format, kind === 'RawInline', at);
+  const made = { t: kind, c: [a.fields.format, form.text] };
+  if (form.label) LABELLED.set(made, form.label);
+  return made;
+}
+/** The raw nodes whose text writes an id as its label: the id, by node. */
+const LABELLED = new WeakMap();
+
+/**
+ * An id as Pandoc's LaTeX writer spells the ids it writes itself (its `toLabel`, measured on Pandoc
+ * 3.10): the characters a URL escapes are escaped as LaTeX writes a URL (`\` as `/`), then each
+ * character but an ASCII letter, a digit and `_-+=:;.` is `ux` and its code. A `\label` and a `\ref`
+ * the export writes so meet those Pandoc writes (interchange.md, "A reference").
+ */
+const URL_SPELLING = { '%': '\\%', '#': '\\#', '{': '\\%7B', '}': '\\%7D', '^': '\\%5E', '|': '\\%7C', '`': '\\%60', '\\': '/' };
+export const latexLabel = (id) => [...[...String(id)].map((c) => URL_SPELLING[c] ?? c).join('')]
+  .map((c) => (/^[A-Za-z0-9_\-+=:;.]$/.test(c) ? c : `ux${c.codePointAt(0).toString(16)}`)).join('');
+
+/**
+ * A display in LaTeX (interchange.md, "A display"). Numbered by the render: `equation`, or the
+ * environment its word names, with its id as the `\label` at the end of its last row; an environment
+ * LaTeX numbers row by row has `\nonumber` on each other row, so that LaTeX prints the page's one
+ * number (#541). Not numbered: `\[ … \]`, or the environment starred, its id an anchor before it (the
+ * form writes no label). A word that is no display of LaTeX's (`cases`, a matrix) stands inside
+ * `equation`, or inside `\[ … \]`.
+ */
+function latexDisplay(n, at) {
+  const word = valueOf(n, 'environment') ?? DEFAULT_MATH_ENVIRONMENT;
+  const body = codeText(n).trim();
+  const numbered = at.doc.numbered(n);
+  const label = numbered && n.id ? String(n.id) : null;
+  const mark = label ? `\\label{${latexLabel(label)}}` : null;
+  const env = MATH_ENVIRONMENTS.get(word);
+  if (!env?.latexNumbers) {
+    // A word the table does not hold renders an error block, which the render's run has said.
+    const inner = env ? `\\begin{${word}}\n${body}\n\\end{${word}}` : body;
+    return numbered ? { text: `\\begin{equation}\n${markRow({ text: inner, sep: '' }, mark, true)}\n\\end{equation}`, label } : { text: `\\[\n${inner}\n\\]` };
+  }
+  if (!numbered) return { text: word === DEFAULT_MATH_ENVIRONMENT ? `\\[\n${body}\n\\]` : `\\begin{${word}*}\n${body}\n\\end{${word}*}` };
+  // `equation` numbers its one row; every other environment LaTeX numbers numbers each row.
+  const rows = word === DEFAULT_MATH_ENVIRONMENT ? [{ text: body, sep: '' }] : rowsOf(body);
+  const last = rows.findLastIndex((r) => r.text.trim() !== '');
+  const marked = rows.map((r, i) => markRow(r, i === last ? mark : /\\(nonumber|notag)(?![A-Za-z])/.test(r.text) ? null : '\\nonumber', i === 0)).join('');
+  return { text: `\\begin{${word}}\n${marked}\n\\end{${word}}`, label };
+}
+
+/**
+ * The rows of an environment's body, each with the separator after it (`\\`, `\\*`, `\\[2pt]`; none
+ * after the last): split at each `\\` that stands outside braces, a nested environment and a comment.
+ */
+function rowsOf(tex) {
+  const rows = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < tex.length; i++) {
+    const c = tex[i];
+    if (c === '%') { const end = tex.indexOf('\n', i); i = end < 0 ? tex.length : end; continue; }
+    if (c === '{') depth++;
+    else if (c === '}') depth--;
+    else if (c === '\\') {
+      if (tex[i + 1] === '\\' && depth === 0) {
+        const sep = /^\\\\\*?(\[[^\]]*\])?/.exec(tex.slice(i))[0];
+        rows.push({ text: tex.slice(start, i), sep });
+        i += sep.length - 1;
+        start = i + 1;
+        continue;
+      }
+      // A command (`\begin` and `\end` open and close a nested environment), or an escaped character.
+      const name = /^\\([A-Za-z]+)/.exec(tex.slice(i))?.[1];
+      if (name === 'begin') depth++;
+      else if (name === 'end') depth--;
+      i += name ? name.length : 1;
+    }
+  }
+  rows.push({ text: tex.slice(start), sep: '' });
+  return rows;
+}
+
+/** A row with a mark at its end (`\label{…}`, `\nonumber`), before its separator; on a line of its own after a comment. */
+function markRow(row, mark, first) {
+  if (!mark) return row.text + row.sep;
+  const words = row.text.trimEnd();
+  const comment = /(^|[^\\])%/.test(words.slice(words.lastIndexOf('\n') + 1));
+  const before = words ? `${words}${comment ? '\n' : ' '}` : first ? '' : ' ';
+  return `${before}${mark}${row.sep ? ` ${row.sep}` : row.text.slice(words.length)}`;
 }
 
 /** A code node's text and language: a tag's opaque content, or a Markdown node's value. */
@@ -454,7 +552,13 @@ const BUILDERS = {
     const lang = codeLanguage(r);
     return { t: 'CodeBlock', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(r).replace(/\n$/, '')] };
   },
-  Math: (n, at, a) => ({ t: 'Math', c: [{ t: a.fields.type ?? 'InlineMath' }, codeText(n).trim()] }),
+  // A display's environment is handed over as the render hands it to KaTeX: the form that prints no
+  // number of its own (`align` as `aligned`, displayMathTex); Pandoc's display math has no environment.
+  Math(n, at, a) {
+    const type = a.fields.type ?? 'InlineMath';
+    const tex = codeText(n).trim();
+    return { t: 'Math', c: [{ t: type }, type === 'DisplayMath' ? displayMathTex(valueOf(n, 'environment'), tex) : tex] };
+  },
   // A link: its words, or, for an address with none, the address.
   Link(n, at, a) {
     const target = [a.fields.target ?? '', a.fields.title ?? ''];
@@ -493,7 +597,7 @@ const BUILDERS = {
   BlockQuote: (n, at) => ({ t: 'BlockQuote', c: blocksOf(n, at) }),
   HorizontalRule: () => ({ t: 'HorizontalRule' }),
   LineBreak: () => ({ t: 'LineBreak' }),
-  RawBlock: (n, at, a) => ({ t: 'RawBlock', c: [a.fields.format, rawText(n, a.fields.format)] }),
+  RawBlock: (n, at, a) => rawNode('RawBlock', n, at, a),
   // A citation: each item as the render reads it (the engine's reader), its locator and suffix as
   // the engine's writer writes them after the key, which is how Pandoc reads a suffix. What Pandoc's
   // readers hold beside the items is the citation as typed. An item the render cannot read follows
@@ -578,7 +682,7 @@ const BUILDERS = {
     body.push(...asBlocks(mapNodes(held, block)));
     return { t: 'Figure', c: [[a.id ?? rendered?.id ?? '', a.classes, a.kv], [null, captionBlocks], body] };
   },
-  RawInline: (n, at, a) => ({ t: 'RawInline', c: [a.fields.format, rawText(n, a.fields.format, true)] }),
+  RawInline: (n, at, a) => rawNode('RawInline', n, at, a),
 };
 
 /**
@@ -770,8 +874,8 @@ function carriesWithin(nodes, id) {
   return found;
 }
 
-/** Whether a Pandoc node carries this id (in its `Attr`). */
-const carries = (x, id) => (x.t === 'Header' ? x.c[1][0] : PANDOC_ATTR_KINDS.has(x.t) ? x.c[0][0] : null) === id;
+/** Whether a Pandoc node carries this id: in its `Attr`, or, a raw node, as the label its text writes. */
+const carries = (x, id) => LABELLED.get(x) === id || (x.t === 'Header' ? x.c[1][0] : PANDOC_ATTR_KINDS.has(x.t) ? x.c[0][0] : null) === id;
 
 /**
  * A node's id kept (interchange.md, "Export through Pandoc's tree"): on the node it becomes, where

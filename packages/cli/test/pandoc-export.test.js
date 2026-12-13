@@ -750,9 +750,79 @@ function theSecondReviewsCases() {
   console.log('PASS: pandoc-export — the second review\'s cases: pictures, HTML tables, keys, citations, the lookup, unresolved code, LaTeX\'s blocks, ids, and five smaller');
 }
 
+/** Step 2b: LaTeX's own forms, written as raw LaTeX where Pandoc's tree has no node (interchange.md). */
+function stepTwoB() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const latexIn = (tree) => nodesNamed(tree, 'RawInline').filter((x) => x.c[0] === 'latex').map((x) => x.c[1]);
+  const latexMessage = (id) => INTERCHANGE.latex.export.find((r) => r.id === id)?.message ?? `(no row ${id})`;
+
+  check('a display the render numbers is LaTeX\'s equation or its environment, its \\label at the end of its last row; one it does not number is \\[ \\] or the environment starred', () => {
+    const body = [
+      'Alpha.',
+      '<$$ #eq:one | a = b $$>',
+      'Bravo <$$ c = d $$> charlie.',
+      '<math align #eq:two>\nx &= y \\\\\nz &= w\n</math>',
+      '<math align -numbered>\np &= q \\\\\nr &= s\n</math>',
+      '<$$ gather* | g = h $$>',
+      '<math alignat #eq:three>\n{2} a &= b & c &= d\n</math>',
+      '<math cases #eq:four>\n1 & x > 0 \\\\\n0 & x \\le 0\n</math>',
+      '<math cases -numbered>\n1 & x > 0\n</math>',
+      '<$$ -numbered | u = v $$>',
+      '<$$ -numbered #eq:five | e = f $$>',
+    ].join('\n\n');
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'latex');
+    assert.deepEqual(latexIn(tree), [
+      '\\begin{equation}\na = b \\label{eq:one}\n\\end{equation}',
+      '\\begin{equation}\nc = d\n\\end{equation}',
+      '\\begin{align}\nx &= y \\nonumber \\\\\nz &= w \\label{eq:two}\n\\end{align}',
+      '\\begin{align*}\np &= q \\\\\nr &= s\n\\end{align*}',
+      '\\begin{gather*}\ng = h\n\\end{gather*}',
+      '\\begin{alignat}\n{2} a &= b & c &= d \\label{eq:three}\n\\end{alignat}',
+      '\\begin{equation}\n\\begin{cases}\n1 & x > 0 \\\\\n0 & x \\le 0\n\\end{cases} \\label{eq:four}\n\\end{equation}',
+      '\\[\n\\begin{cases}\n1 & x > 0\n\\end{cases}\n\\]',
+    ]);
+    // An unnumbered display with no environment is Pandoc's own display math, its id an anchor before it.
+    assert.deepEqual(nodesNamed(tree, 'Math').map((m) => [m.c[0].t, m.c[1]]), [['DisplayMath', 'u = v'], ['DisplayMath', 'e = f']]);
+    assert.deepEqual(nodesNamed(tree, 'Span').map((s) => s.c[0][0]), ['eq:five'], 'a \\label is written once: an id the form holds has no anchor besides');
+    const line = tree.blocks.find((b) => b.t === 'Para' && textOf(b).includes('Bravo'));
+    assert.deepEqual(line.c.map((x) => x.t), ['Str', 'Space', 'RawInline', 'Space', 'Str'], 'a display in a line stays in its line');
+    assert.deepEqual(reports.filter((r) => /equation|display|environment/i.test(r)), [], `a display in LaTeX loses nothing: ${JSON.stringify(reports)}`);
+  });
+
+  check('an environment LaTeX numbers row by row: \\nonumber on each row but the last that holds words, braces, nested environments and comments kept whole', () => {
+    const body = '<math align #eq:six>\nf(x) &= \\begin{cases} 1 \\\\ 0 \\end{cases} \\\\[2pt]\n{a \\\\ b} &= c % not \\\\ a row\n\\\\\n</math>';
+    assert.deepEqual(latexIn(exportOf(ARTICLE(body), 'probe.emd', 'latex').tree),
+      ['\\begin{align}\nf(x) &= \\begin{cases} 1 \\\\ 0 \\end{cases} \\nonumber \\\\[2pt]\n{a \\\\ b} &= c % not \\\\ a row\n\\label{eq:six} \\\\ \\nonumber\n\\end{align}']);
+  });
+
+  check('in the table of Pandoc\'s tree, an environment is handed over as the render hands it to KaTeX, and its row says the word is not written', () => {
+    const body = '<math align #eq:two>\nx &= y \\\\\nz &= w\n</math>\n\n<math cases -numbered>\n1 & x > 0\n</math>';
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'quarto');
+    assert.deepEqual(nodesNamed(tree, 'Math').map((m) => m.c[1]), ['\\begin{aligned}\nx &= y \\\\\nz &= w\n\\end{aligned}', '\\begin{cases}\n1 & x > 0\n\\end{cases}']);
+    assert.equal(reports.filter((r) => r === message('display-math-environment')).length, 2, JSON.stringify(reports));
+    assert.ok(/not written/.test(message('display-math-environment')), message('display-math-environment'));
+  });
+
+  check('an id is spelled in LaTeX as Pandoc\'s LaTeX writer spells the ids it writes itself', () => {
+    const ids = ['eq:one', 'a_b', 'a/b', 'a%b', 'a#b', 'é', 'a{b}', 'a~b', 'a&b', 'a^b', 'a?b=c', 'a-b.c+d;e=f', 'Ω1', 'a`b', 'a@b', 'a(b)'];
+    const body = ids.map((id) => `<$$ #${id} | x $$>`).join('\n\n');
+    const written = latexIn(exportOf(ARTICLE(body), 'probe.emd', 'latex').tree).map((t) => /\\label\{([^}]*)\}/.exec(t)?.[1]);
+    const expected = ['eq:one', 'a_b', 'aux2fb', 'aux5cux25b', 'aux5cux23b', 'uxe9', 'aux5cux257Bbux5cux257D', 'aux7eb', 'aux26b', 'aux5cux255Eb', 'aux3fb=c', 'a-b.c+d;e=f', 'ux3a91', 'aux5cux2560b', 'aux40b', 'aux28bux29'];
+    assert.deepEqual(written, expected, 'as Pandoc 3.10 spelled them, measured');
+    if (!hasPandoc()) return;
+    const tree = { 'pandoc-api-version': [1, 23, 1], meta: {}, blocks: ids.map((id) => ({ t: 'Header', c: [1, [id, [], []], [{ t: 'Str', c: 'H' }]] })) };
+    const pandoc = [...writePandoc(tree, 'latex', { onMessage: () => {} }).matchAll(/\\label\{([^}]*)\}/g)].map((m) => m[1]);
+    assert.deepEqual(written, pandoc, 'as the project\'s Pandoc spells them');
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of step 2b's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — step 2b: LaTeX\'s displays');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

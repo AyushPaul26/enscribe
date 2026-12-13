@@ -366,6 +366,47 @@ export:
     back: text
     round-trip: degrades
 
+  # ── A display: LaTeX's equation, or its environment, numbered as the page numbers it ─────────────
+  - id: display-math-numbered
+    from: display-math
+    variant: "numbered by the render"
+    example: |-
+      Alpha.
+
+      <$$ #eq:sum | \sum_{i=1}^{n} x_i = X $$>
+
+      Bravo.
+    disposition: maps
+    to: RawInline[format=latex]
+    back: display-math
+    round-trip: maps
+    note: "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541)."
+  - id: display-math-environment
+    from: display-math[environment]
+    example: |-
+      <$$ align -numbered |
+      x^2 + y^2 &= z^2 \\
+      a + b &= c
+      $$>
+    disposition: maps
+    to: RawInline[format=latex]
+    back: display-math
+    round-trip: maps
+    note: "The environment starred (`align*`), where the render does not number the display; its id, if it has one, is an anchor before it."
+  - id: display-math-inner
+    from: display-math[environment]
+    variant: "whose word is no display of LaTeX's (cases, a matrix)"
+    example: |-
+      <$$ cases #eq:sign |
+      1 & x > 0 \\
+      0 & x \le 0
+      $$>
+    disposition: maps
+    to: RawInline[format=latex]
+    back: display-math
+    round-trip: degrades
+    note: "Written inside `equation`, or inside `\\[ … \\]` where the render does not number it: LaTeX has no display of that name. It comes back as display math that holds the environment, without its word."
+
   # ── An SVG picture: LaTeX's own \includesvg, which needs Inkscape where the file is compiled ──────
   - id: svg
     from: svg

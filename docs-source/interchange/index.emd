@@ -629,7 +629,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `inline-math` |  | `Math[type=InlineMath]` | maps |  | `inline-math` (maps) |
 | `display-math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
 | `display-math` | numbered by the render | `Math[type=DisplayMath]` | degrades | An equation's number is not written: Pandoc's tree has no numbered equation. (a limit of Pandoc's tree) | `display-math` (maps) |
-| `display-math[environment]` |  | `Math[type=DisplayMath]` | degrades; **not working yet (#536)** | An equation's environment is not written: Pandoc's display math holds one equation, without its environment. (a limit of Pandoc's tree) | `display-math` (degrades) |
+| `display-math[environment]` |  | `Math[type=DisplayMath]` | degrades | A display's environment is not written: Pandoc's display math has none, so the display holds the form that prints no number of its own (`align` as `aligned`). (a limit of Pandoc's tree) | `display-math` (degrades) |
 | `math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
 
 <sub-sub-section | Stores>
@@ -922,6 +922,14 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | `remark[name]` |  | `Div.remark[name]` | degrades | A remark's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
 | `proof` |  | `Div.proof` | degrades | Pandoc's tree has no proof, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label is not written. (a limit of LaTeX) | its words only (degrades) |
 | `proof[name]` |  | `Div.proof[name]` | degrades | A proof's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+
+<sub-sub-section | Notation>
+
+| Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `display-math` | numbered by the render | `RawInline[format=latex]` | maps |  | `display-math` (maps); **not working yet (#188)** |
+| `display-math[environment]` |  | `RawInline[format=latex]` | maps |  | `display-math` (maps) |
+| `display-math[environment]` | whose word is no display of LaTeX's (cases, a matrix) | `RawInline[format=latex]` | maps |  | `display-math` (degrades) |
 
 <sub-sub-section | Constructs with no vocabulary file>
 

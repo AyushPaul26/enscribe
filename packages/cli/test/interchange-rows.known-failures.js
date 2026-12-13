@@ -15,7 +15,7 @@ export const ROUND_TRIP_CHECKS = ['round trip', 'back'];
 // CLASSES: the root of each kind of failure, where it is, and the issue that removes it.
 export const CLASSES = {
   E1: {
-    root: 'packages/cli/src/pandoc-export.js — the exporter refuses, in one line, a construct whose builder comes with part 2 of pandoc-export (NOT_EXPORTED_YET: a table, a figure, a citation and its library, inline SVG, display math with an environment, a book, code or a diagram read from a file; and a minipage, whose content it does not read yet), so the row is not run past the converter',
+    root: 'packages/cli/src/pandoc-export.js — the exporter refuses, in one line, a construct whose builder comes with part 2 of pandoc-export (NOT_EXPORTED_YET: a table, a figure, a citation and its library, inline SVG, a book, code or a diagram read from a file; and a minipage, whose content it does not read yet), so the row is not run past the converter',
     owner: 'pandoc-export part 2 (#536)',
   },
   B1: {
@@ -48,15 +48,20 @@ export const CLASSES = {
     root: 'packages/cli/src/jats-import — a footnote in <back> that no marker points at is not imported',
     owner: '#119',
   },
+  // LaTeX's export rows write LaTeX's own forms (#536, step 2b); LaTeX's import rows read them back.
+  L1: {
+    root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import rows, which read back what its export rows write (a display\'s `\\label` as its id, its environment, its number: "The LaTeX table", interchange.md), are not in this table yet; Pandoc\'s own import rows keep the `\\label` inside the mathematics',
+    owner: 'the LaTeX reader\'s import rows (#188)',
+  },
 };
 
 // KNOWN_FAILURES: "<format> <list> <row id>" → check → the classes that block it.
 export const KNOWN_FAILURES = {
   // The export rows of Pandoc's tree (#536).
+  'latex export display-math-numbered': { 'round trip': ['L1'] },
   'pandoc export code-block-src': { 'round trip': ['G1'] },
   'pandoc export bib-entry': { from: ['B1'] },
   'pandoc export minipage': { converter: ['E1'] },
-  'pandoc export display-math-environment': { converter: ['E1'] },
   'pandoc export book': { converter: ['E1'] },
   'pandoc export book-title': { converter: ['E1'] },
   'pandoc export book-subtitle': { converter: ['E1'] },

@@ -13982,85 +13982,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "display-math-numbered",
-          "from": "display-math",
-          "variant": "numbered by the render",
-          "example": "Alpha.\n\n<$$ \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
-          "disposition": "degrades",
-          "to": "Math[type=DisplayMath]",
-          "message": "An equation's number is not written: Pandoc's tree has no numbered equation.",
-          "limit": "format",
-          "back": "display-math",
-          "round-trip": "maps",
-          "note": "The import numbers the equation again, as the render does: the round trip gives the same document.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "display-math",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Math",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "=",
-                  "value": "DisplayMath",
-                },
-              ],
-            },
-            "back": {
-              "name": "display-math",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "display-math-environment",
-          "from": "display-math[environment]",
-          "example": "<$$ align |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
-          "disposition": "degrades",
-          "to": "Math[type=DisplayMath]",
-          "message": "An equation's environment is not written: Pandoc's display math holds one equation, without its environment.",
-          "limit": "format",
-          "back": "display-math",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "display-math",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "environment",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Math",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "=",
-                  "value": "DisplayMath",
-                },
-              ],
-            },
-            "back": {
-              "name": "display-math",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "math",
           "from": "math",
           "example": "Alpha.\n\n<math -numbered>\na = b\n</math>\n\nBravo.",
@@ -16223,6 +16144,120 @@ export const INTERCHANGE = deepFreeze({
                   "op": "present",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "display-math-numbered",
+          "from": "display-math",
+          "variant": "numbered by the render",
+          "example": "Alpha.\n\n<$$ #eq:sum | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-environment",
+          "from": "display-math[environment]",
+          "example": "<$$ align -numbered |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "The environment starred (`align*`), where the render does not number the display; its id, if it has one, is an anchor before it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-inner",
+          "from": "display-math[environment]",
+          "variant": "whose word is no display of LaTeX's (cases, a matrix)",
+          "example": "<$$ cases #eq:sign |\n1 & x > 0 \\\\\n0 & x \\le 0\n$$>",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "note": "Written inside `equation`, or inside `\\[ … \\]` where the render does not number it: LaTeX has no display of that name. It comes back as display math that holds the environment, without its word.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -23792,7 +23827,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<$$ align |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
           "disposition": "degrades",
           "to": "Math[type=DisplayMath]",
-          "message": "An equation's environment is not written: Pandoc's display math holds one equation, without its environment.",
+          "message": "A display's environment is not written: Pandoc's display math has none, so the display holds the form that prints no number of its own (`align` as `aligned`).",
+          "note": "It comes back as display math that holds that form.",
           "limit": "format",
           "back": "display-math",
           "round-trip": "degrades",
@@ -32775,7 +32811,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<$$ align |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
           "disposition": "degrades",
           "to": "Math[type=DisplayMath]",
-          "message": "An equation's environment is not written: Pandoc's display math holds one equation, without its environment.",
+          "message": "A display's environment is not written: Pandoc's display math has none, so the display holds the form that prints no number of its own (`align` as `aligned`).",
+          "note": "It comes back as display math that holds that form.",
           "limit": "format",
           "back": "display-math",
           "round-trip": "degrades",
