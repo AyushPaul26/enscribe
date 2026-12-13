@@ -1033,7 +1033,13 @@ carries the id: an `<appendix>` whose id is `sec:x` is reached by `<ref @sec:x>`
 prints "Section A", as Quarto's PDF prints a reference to an appendix. The renaming holds for every id a converter
 writes, every reference's target and the address of every link to an id (`#sec-x`), so
 that a reference and a link still reach their target. An id that begins with no prefix
-of the map is written as it stands, both ways. Which citations are references is a
+of the map is written as it stands, both ways. Reading, the renaming is made once the
+whole document is mapped, by the one step `labels: target` takes (below), with the map
+as its rule. So an id the map renames onto an id another element already has (Quarto's
+`fig-a` beside a heading the author gave `fig:a`) is said in the same words, and the
+second keeps its whole label after its element's prefix (`fig:fig-a`), as there (#638).
+Every reference to each label and every link to it follow the id its element ends with;
+one to a label no element carries is renamed by the map. Which citations are references is a
 row of the format's table, whose case reads this map ("The Quarto table").
 
 So that each direction undoes the other, the map is one to one: the format's prefixes
