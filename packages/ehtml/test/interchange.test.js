@@ -338,7 +338,15 @@ provoke('`labels: target` in a file that extends no other', 13, (f) => { f.base.
     ['Header[level>=4]', 'Header[level=four]', true],
     ['Header[level>=4]', 'Header[id=x]', false],
     ['Header.a', 'Header.b', false],
-    ['Header[id^=a]', 'Header[id^=b]', false],
+    // Two "starts with" tests exclude each other when neither value starts with the other, and one excludes an
+    // `=` test whose value does not start with its own (ruled 2026-12-13, reply 29-11); where one value starts
+    // with the other, no value is ruled out.
+    ['Header[id^=a]', 'Header[id^=b]', true],
+    ['Div[id^=thm-]', 'Div[id^=lem-]', true],
+    ['Div[id^=th]', 'Div[id^=thm-]', false],
+    ['Div[id^=thm-]', 'Div[id=refs]', true],
+    ['Div[id^=thm-]', 'Div[id=thm-x]', false],
+    ['Div[id^=thm-]', 'Div[lang^=thm-]', false],
   ];
   for (const [a, b, want] of EXCLUDE) {
     check(`${a} and ${b} ${want ? 'exclude' : 'do not exclude'} each other`, excludeEachOther(parseSelector(a), parseSelector(b)) === want);
