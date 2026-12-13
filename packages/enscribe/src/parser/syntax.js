@@ -3,6 +3,7 @@
  */
 
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character'
+import { factorySpace } from 'micromark-factory-space'
 import { makeHeldParagraph } from './held-paragraph.js'
 import { SIGIL_TO_TAGNAME } from '../core/tagname-sigil-map.js'
 import { FOOTNOTE_SIGIL_TAGNAME } from './from-markdown.js'
@@ -168,7 +169,7 @@ function isTagNameContinueCode(code) {
  *
  * Options: `{ sigils = true }`. When `sigils` is false, the SIGIL register is
  * removed from the finder — the `<# #>` / `<$ $>` / `` <` `> `` sigil-tag
- * tokenizers are omitted, and the item-marker tokenizer admits only the
+ * tokenizers are omitted, and the item-marker container admits only the
  * canonical `<li>` (rejecting the `<->` / `<*>` sigil markers). Canonical named
  * tags, long-form, and the `^{}` / `_{}` shortcuts are unaffected. This is the
  * parser side of the #36 `canonical` strict-mode rung: only the canonical
@@ -190,14 +191,9 @@ function isTagNameContinueCode(code) {
  * @returns {import('micromark-util-types').Extension}
  */
 export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS } = {}) {
-  // Open list-item markers, tried FIRST so `<li>` is claimed as a marker ahead of
-  // the long-form tokenizer and micromark's HTML-block construct. The marker
-  // tokenizer requires `>` immediately after the marker char(s), so `<list>` and
-  // every other `<tag…>` reject here and fall through. Registered only in `flow`,
-  // never `text`, so prose `<-`/`->` (inline) is never claimed. With `sigils:
-  // false` it admits only `<li>` (canonical); the `<->`/`<*>` sigil markers reject.
+  // The open list-item markers `<li>` / `<->` / `<*>` are a container (`document`, below), claimed
+  // at the start of a line ahead of every flow construct, as Markdown's `-` is (#484).
   const flowConstructs = [
-    { tokenize: makeItemMarkerTokenizer({ sigils }), concrete: true },
     { tokenize: makeLongFormTokenizer({ multiLine: true, inlineTags }), concrete: true },
   ]
   // Sigil tags `<# #>` / `<$ $>` / `` <` `> `` and the `<^ …>` footnote sigil (#416)
@@ -231,6 +227,7 @@ export function enscribeSyntax({ sigils = true, inlineTags = NO_TAGS } = {}) {
   textConstructs.push({ tokenize: tokenizeNamedTagText })
 
   return {
+    document: { [LT]: makeItemContainer({ sigils }) },
     flow: { [LT]: flowConstructs, null: [heldParagraph.firstLineHeld, heldParagraph.anywhere] },
     text: {
       [LT]: textConstructs,
@@ -875,91 +872,152 @@ function makeCaretTagTokenizer({ multiLine, inlineTags = NO_TAGS }) {
 
 const tokenizeCaretTagText = makeCaretTagTokenizer({ multiLine: false })
 
-// ─── List item-marker tokenizer (flow only) ───────────────────────────────────
+// ─── List item marker: a container (#484) ────────────────────────────────────
 
 /**
- * Flow-position tokenizer for the open list-item markers: `<li>`, `<->`, `<*>`.
+ * The open list-item markers `<li>`, `<->`, `<*>`, read as a micromark container, as Markdown's `-`
+ * is (notes/specs/lists.md, "Item content"). The marker is only the marker: the container claims
+ * the marker and the spaces or tabs after it, and the rest of the line goes to flow, read as that
+ * line would be on its own. So the item's first paragraph is a paragraph like any other (a held
+ * paragraph, #562), and a quote, a code fence or a `-` item may begin right after the marker.
  *
- * Open-marker model (notes/specs/lists.md): a marker introduces an item; the
- * item's content is the flow that FOLLOWS it, peer-closed at lowering by the next
- * marker / nested `<list>` / `</list>`. The marker has no closer. The construct is
- * whole-line (like the sibling flow tags), so it claims the marker plus its
- * same-line content; any following paragraphs are separate blocks that
- * enscribeListStructuring absorbs into the item.
+ * Where an item ends (lists.md, "Where an item ends"): a line that begins with a marker starts the
+ * next item — a tag still open in the item's paragraph is unclosed there, as in a Markdown list
+ * item — unless a block begun in the item still owns its lines (a code fence, an HTML block, a
+ * nested `<list>`, a tag that begins its own line). The continuation asks `blockStillOpen`.
  *
- * Block-scoped by design — registered ONLY in `flow`, never `text` — so an inline
- * `<-`/`->` in prose (R `x <- y`, an arrow) is left untouched. The marker requires
- * `>` immediately after its char(s): a `<-` / `<*` not followed by `>` (the prose
- * `<- y`) rejects, and `<li…` longer than `<li>` (e.g. `<list>`) rejects at the
- * next char — both fall through to the other tokenizers.
+ * Registered only under `document`, so a marker begins a line (after at most three spaces, as
+ * any container) and prose `<-` / `->` is never claimed. from-markdown flattens the container
+ * back to the shape the list stage reads: an empty marker node, then the item's blocks as its
+ * siblings.
  *
- * Emits the same `enscribeTag` / `enscribeTagRaw` pair as the sibling tokenizers;
- * from-markdown's `exitEnscribeTag` recognizes the `<li>` / `<->` / `<*>` prefix
- * and builds the marker node directly (no grammar rule). See notes/specs/lists.md.
- *
- * `sigils` (default true): when false, the `<->` / `<*>` SIGIL markers reject —
- * only the canonical `<li>` marker is admitted (the #36 `canonical` rung). Lists
- * stay authorable in canonical mode via `<li>`.
+ * `sigils` (default true): when false, only the canonical `<li>` is a marker (the #36 `canonical`
+ * rung); `<->` / `<*>` are text.
  *
  * @param {{ sigils?: boolean }} opts
- * @returns {Tokenizer}
+ * @returns {import('micromark-util-types').Construct}
  */
-function makeItemMarkerTokenizer({ sigils = true } = {}) {
-  return function tokenizeItemMarker(effects, ok, nok) {
-  return start
-
-  /** @param {Code} code */
-  function start(code) {
-    if (code !== LT) return nok(code)
-    effects.enter('enscribeTag')
-    effects.enter('enscribeTagRaw')
-    effects.consume(code) // <
-    return afterLt
+function makeItemContainer({ sigils = true } = {}) {
+  /** The marker and the spaces or tabs after it, as the token `enscribeItemPrefix`. */
+  const marker = { tokenize: tokenizeMarker, partial: true }
+  return {
+    name: 'enscribeItem',
+    tokenize: tokenizeItemStart,
+    continuation: { tokenize: tokenizeItemContinuation },
+    exit: exitItem,
   }
 
-  /** @param {Code} code — char after `<` */
-  function afterLt(code) {
-    // `<->` / `<*>` are sigil markers — admitted only when the sigil register is
-    // on. In `canonical` mode they reject here and fall through to literal text.
-    if (sigils && (code === DASH || code === STAR)) {
-      effects.consume(code) // - or *
-      return expectGt
+  /** @type {Tokenizer} */
+  function tokenizeItemStart(effects, ok, nok) {
+    return start
+    /** @param {Code} code */
+    function start(code) {
+      if (code !== LT) return nok(code)
+      effects.enter('enscribeItem', { _container: true })
+      return effects.attempt(marker, ok, nok)(code)
     }
-    if (code === LI_L) {
-      effects.consume(code) // l
-      return afterL
+  }
+
+  /** @type {Tokenizer} */
+  function tokenizeMarker(effects, ok, nok) {
+    return start
+    /** @param {Code} code */
+    function start(code) {
+      if (code !== LT) return nok(code)
+      effects.enter('enscribeItemPrefix')
+      effects.consume(code) // <
+      return afterLt
     }
-    return nok(code)
-  }
-
-  /** @param {Code} code — char after `<l` */
-  function afterL(code) {
-    if (code === LI_I) {
-      effects.consume(code) // i
-      return expectGt
+    /** @param {Code} code — the character after `<` */
+    function afterLt(code) {
+      if (sigils && (code === DASH || code === STAR)) { effects.consume(code); return expectGt }
+      if (code === LI_L) { effects.consume(code); return afterL }
+      return nok(code)
     }
-    return nok(code) // e.g. `<list>` rejects here (the `s`)
-  }
-
-  /** @param {Code} code — the `>` that closes the marker */
-  function expectGt(code) {
-    if (code !== GT) return nok(code)
-    effects.consume(code) // >
-    return content
-  }
-
-  /** @param {Code} code — same-line content following the marker `>` */
-  function content(code) {
-    if (code === null || markdownLineEnding(code)) {
-      effects.exit('enscribeTagRaw')
-      effects.exit('enscribeTag')
+    /** @param {Code} code — the character after `<l` */
+    function afterL(code) {
+      if (code === LI_I) { effects.consume(code); return expectGt }
+      return nok(code) // `<list>` and every other tag
+    }
+    /** @param {Code} code */
+    function expectGt(code) {
+      if (code !== GT) return nok(code)
+      effects.consume(code)
+      return afterGt
+    }
+    /** @param {Code} code — the spaces or tabs after the marker are the marker's */
+    function afterGt(code) {
+      if (markdownSpace(code)) { effects.consume(code); return afterGt }
+      effects.exit('enscribeItemPrefix')
       return ok(code)
     }
-    effects.consume(code)
-    return content
   }
-  } // end returned tokenizeItemMarker
+
+  /**
+   * Every line continues the item, except a line that begins with a marker where no block begun in
+   * the item still owns its lines: there the item ends, and the document starts the next one with
+   * the same construct. The marker is asked for with the indent micromark's document allows before
+   * a container (its `tokenizeContainer`), so the two agree on which lines begin with one.
+   * @type {Tokenizer}
+   */
+  function tokenizeItemContinuation(effects, ok, nok) {
+    const self = this
+    const indent = self.parser.constructs.disable.null.includes('codeIndented') ? undefined : 4
+    const markerAhead = {
+      tokenize: (e, onMarker, noMarker) => factorySpace(e, e.attempt(marker, onMarker, noMarker), 'linePrefix', indent),
+      partial: true,
+    }
+    return effects.check(markerAhead, atMarker, ok)
+    /** @param {Code} code */
+    function atMarker(code) {
+      return blockStillOpen(self) ? ok(code) : nok(code)
+    }
+  }
+
+  function exitItem(effects) {
+    effects.exit('enscribeItem')
+  }
 }
+
+/**
+ * Does a block begun in the current item still own its lines? True when the document's child flow
+ * is inside a `concrete` construct (a code fence, an HTML block, Enscribe's whole-line tags, a
+ * `<list>`) that is not a paragraph held open by a tag: the item ends a paragraph, held or not, as
+ * every container does (lists.md, "Where an item ends"; held-paragraph.js marks its constructs).
+ *
+ * The one read of micromark's internal state (#484). micromark's document asks the same question
+ * of the same object at the same moment, to keep a new container out of concrete content
+ * (`checkNewContainers` in micromark/lib/initialize/document.js), but not when a container's
+ * continuation runs, which is where an item needs the answer. The read relies on three fields:
+ *   1. the document's `events` hold a `chunkFlow` token for each line it hands to its child flow;
+ *   2. that token's `_tokenizer` is the child flow (declared, marked internal, in micromark's types);
+ *   3. the child flow's `currentConstruct`, with its `concrete` flag (public in those types).
+ * Measured against micromark 4.0.2 (through remark-parse 11 and mdast-util-from-markdown 2.0.3),
+ * the copy the Node parser and the browser bundle both run. If any of the three is missing it
+ * throws rather than guesses. test/item-container.test.js holds the read against the installed
+ * micromark, so an upgrade that changes it fails there.
+ *
+ * @param {import('micromark-util-types').TokenizeContext} document
+ * @returns {boolean}
+ */
+export function blockStillOpen(document) {
+  const events = document.events
+  for (let index = events.length - 1; index >= 0; index--) {
+    const token = events[index][1]
+    if (token.type !== 'chunkFlow') continue
+    const flow = token._tokenizer
+    if (!flow) throw new Error(READ_FAILED)
+    const construct = flow.currentConstruct
+    return Boolean(construct && construct.concrete && !construct.heldParagraph)
+  }
+  throw new Error(READ_FAILED)
+}
+
+const READ_FAILED =
+  'enscribe: cannot tell whether a block in a list item is still open. The read relies on ' +
+  "micromark's document events holding a `chunkFlow` token per line, that token's `_tokenizer`, " +
+  "and the tokenizer's `currentConstruct.concrete` (measured on micromark 4.0.2); one of them has " +
+  'changed (#484; parser/syntax.js blockStillOpen; test/item-container.test.js).'
 
 /**
  * Text-position named-tag tokenizer: single-line only.
