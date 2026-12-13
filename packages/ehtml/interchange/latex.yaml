@@ -1,0 +1,54 @@
+# The disposition table of LaTeX (#188, slice L1, latex-reader-core): the conventions LaTeX lays on
+# Pandoc's tree, as Pandoc's LaTeX reader (3.10 or later) hands them over.
+#
+# The design of record is notes/specs/interchange.md, "The LaTeX table", "`extends`", "`reader`" and
+# "`labels: target`". This table extends the table of Pandoc's tree (`pandoc.yaml`) and holds only
+# LaTeX's own conventions; every row of Pandoc's tree applies as it stands. A `.tex` and a `.latex` are
+# read by it. The forms it reads are the forms the LaTeX export writes (an equation environment with
+# its `\label`, `\ref` after the word Enscribe prints, LaTeX's own theorem environments, ids unchanged).
+#
+# Compiled by packages/ehtml/build/generate-data-module.js with the other tables, and held to the
+# importer by packages/cli/test/interchange-rows.test.js, which runs this table's own rows from the trees
+# Pandoc made of their examples, read with `reader` (packages/cli/test/make-pandoc-trees.mjs).
+
+format: latex
+name: LaTeX
+
+extends: pandoc
+
+# In LaTeX, quotation marks and dashes are markup, so Pandoc's smart reading is kept; a heading has an id
+# only where the author wrote a \label (a LaTeX author cannot link to any other).
+reader: latex-auto_identifiers
+
+# Each label is renamed by the element it names: that element's prefix, then the label after its own
+# first colon (`eq:newton` on a display is `eqn:newton`).
+labels: target
+
+frames:
+  import:
+    # A LaTeX document. The environment `example` cannot be declared here: `{example}` is the frame's
+    # placeholder (#648); a row that needs it declares it in its own example.
+    body: |
+      \documentclass{article}
+      \usepackage{amsmath,amsthm,hyperref,cleveref}
+      \newtheorem{theorem}{Theorem}
+      \newtheorem{lemma}[theorem]{Lemma}
+      \theoremstyle{definition}
+      \newtheorem{definition}{Definition}
+      \begin{document}
+      Alpha bravo.
+
+      {example}
+
+      Charlie delta.
+      \end{document}
+
+import:
+
+  # ── The document ───────────────────────────────────────────────────────────────────────────────────
+  - id: latex-document
+    from: Pandoc
+    example: \section{Methods}
+    disposition: maps
+    to: config[number-sections=true]
+    note: LaTeX's article class numbers its sections. A book's class is the later slice that reads a book (L8).

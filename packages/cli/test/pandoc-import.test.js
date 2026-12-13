@@ -51,14 +51,15 @@ const errorNodes = (tree) => {
 export function run_tests() {
   // ── format detection ─────────────────────────────────────────────────────
   {
-    assert.equal(detectFormat('paper.tex'), 'latex');
+    // A .tex is read by the LaTeX table, with its reader ("The LaTeX table").
+    assert.equal(detectFormat('paper.tex'), 'latex-auto_identifiers');
     // A .qmd is read by the Quarto table, with its reader (notes/specs/interchange.md, "Which table
     // reads a file"; ruled on #187, 2026-12-10: quotes and dashes as typed).
     assert.equal(detectFormat('slides.qmd'), 'markdown-smart');
     assert.equal(detectFormat('slides.qmd'), INTERCHANGE.quarto.reader, 'the reader is the Quarto table\'s own');
     assert.equal(tableFor('slides.qmd'), 'quarto');
     assert.equal(tableFor('notes.md'), 'pandoc', 'a plain Markdown file is read by the table of Pandoc\'s tree');
-    assert.equal(tableFor('paper.tex'), 'pandoc');
+    assert.equal(tableFor('paper.tex'), 'latex');
     assert.equal(tableFor('slides.qmd', 'markdown'), 'pandoc', 'a reader given by hand is read by the table of Pandoc\'s tree');
     assert.equal(detectFormat('slides.qmd', 'markdown'), 'markdown', '--from overrides the table\'s reader');
     assert.equal(detectFormat('report.docx'), 'docx');
@@ -71,7 +72,7 @@ export function run_tests() {
   // ── the tables that read Pandoc's tree (notes/specs/interchange.md, "`extends`") ──
   {
     const tables = loadPandocTables(INTERCHANGE, IMPORTER_CASES);
-    assert.deepEqual(Object.keys(tables).sort(), ['pandoc', 'quarto'], 'every table that reads Pandoc\'s tree is loaded: Pandoc\'s, and each that extends it');
+    assert.deepEqual(Object.keys(tables).sort(), ['latex', 'pandoc', 'quarto'], 'every table that reads Pandoc\'s tree is loaded: Pandoc\'s, and each that extends it');
     assert.throws(() => loadPandocTables(INTERCHANGE, { ...IMPORTER_CASES, 'case-of-no-row': () => true }),
       /case-of-no-row/, 'a case that names a row of no table the importer loads is refused');
     // A .qmd read by the Quarto table takes the rows it inherits (a heading is a section).
@@ -403,6 +404,28 @@ export function run_tests() {
     console.log('PASS: pandoc-import — a display that is one whole environment takes its word; one number each, none from the mathematics engine');
   }
 
+  // ── The LaTeX table ("The LaTeX table", notes/specs/interchange.md): a .tex is read by it, with its reader;
+  //    an article numbers its sections; each label is renamed by the element it names (`labels: target`).
+  {
+    const str = (w) => ({ t: 'Str', c: w });
+    const head = (id, words) => ({ t: 'Header', c: [1, [id, [], []], [str(words)]] });
+    assert.equal(tableFor('paper.tex'), 'latex', 'a .tex is read by the LaTeX table');
+    assert.equal(tableFor('paper.latex'), 'latex', 'and a .latex');
+    assert.equal(detectFormat('paper.tex'), 'latex-auto_identifiers', 'with its reader');
+    const tree = convertPandoc({ meta: {}, blocks: [
+      head('intro', 'Intro'),
+      { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [str('the start')], ['#intro', '']] }] },
+      head('0th', 'Zero'),
+    ] }, { table: 'latex', onDropped: () => {} });
+    const config = tree.children.find((c) => c.tagname === 'config');
+    assert.equal(config?.kwargs['number-sections'], 'true', 'an article numbers its sections');
+    const sections = tree.children.filter((c) => c.tagname === 'section');
+    assert.deepEqual(sections.map((c) => c.id), ['sec:intro', 'sec:0th'], 'each section\'s label takes the section\'s prefix');
+    const link = tree.children.find((c) => c.type === 'paragraph').children[0];
+    assert.equal(link.kwargs.href, '#sec:intro', 'a link to a label follows it');
+    console.log('PASS: pandoc-import — the LaTeX table reads a .tex: its reader, an article\'s numbered sections, labels renamed by their target');
+  }
+
   // ── A tie at run time, told to an author (interchange.md, "A tie at run time"): what happened in the
   //    document (the block is marked as both of two kinds, Enscribe cannot tell which, it is imported as
   //    plain content), and the two rows' ids in brackets, for whoever debugs.
@@ -533,11 +556,12 @@ export function run_tests() {
     const titles = (name) => tagged(book.tree, name).map((n) => JSON.stringify(n).match(/"value":"([^"]*)"/)?.[1]);
     assert.deepEqual(titles('sub-sub-section'), ['Echo Section', 'Foxtrot Detail'], 'the level-7 heading of the LaTeX file is a sub-sub-section, as its level-3 heading is');
     assert.deepEqual(book.reports.filter((m) => m === deep.message), [deep.message], 'the LaTeX file\'s level-7 heading is reported once');
-    for (const [id, title] of [['echo-section', 'Echo Section'], ['foxtrot-detail', 'Foxtrot Detail']]) {
-      assert.ok(new RegExp(`<sub-sub-section id="${id}">\\s*<sub-sub-section-title>\\s*<h4>${title}</h4>`).test(book.html),
+    // The LaTeX file's tree is read with the LaTeX table's reader, so its headings carry no id Pandoc made up.
+    for (const title of ['Echo Section', 'Foxtrot Detail']) {
+      assert.ok(new RegExp(`<sub-sub-section>\\s*<sub-sub-section-title>\\s*<h4>${title}</h4>`).test(book.html),
         `the HTML path renders ${title} as a sub-sub-section, inside the part and the chapter`);
     }
-    assert.ok(book.emd.includes('<sub-sub-section #foxtrot-detail | Foxtrot Detail>'), `--emd writes it as a sub-sub-section: ${book.emd}`);
+    assert.ok(book.emd.includes('<sub-sub-section | Foxtrot Detail>'), `--emd writes it as a sub-sub-section: ${book.emd}`);
     console.log('PASS: pandoc-import — a heading at level 4, 7, 9 or 12 (and LaTeX\'s \\subparagraph at level 7) is a third-level section, reported once, on the HTML path and with --emd');
   }
 

@@ -304,7 +304,7 @@ export class PandocMissingError extends Error {
  * Markdown (#187). Pandoc reads an R Markdown chunk whose header is braced (```{r}) as inline code, not a
  * code block: slice 7's pre-pass is its.
  */
-const EXT_TO_TABLE = { '.qmd': 'quarto', '.rmd': 'quarto' };
+const EXT_TO_TABLE = { '.qmd': 'quarto', '.rmd': 'quarto', '.tex': 'latex', '.latex': 'latex' };
 
 /**
  * The table that reads an input: its format's own, or the table of Pandoc's tree. A reader given by
@@ -1540,7 +1540,9 @@ export function convertPandoc(ast, opts = {}) {
   _paths = opts.paths ?? null;
   _rows = PANDOC_TABLES[opts.table ?? 'pandoc'];
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
-  _labels = INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null;
+  // A map of prefixes renames as it reads; `labels: target` renames once the tree is mapped (renameLabelsByTarget).
+  const labels = INTERCHANGE[opts.table ?? 'pandoc'].labels;
+  _labels = labels && typeof labels === 'object' ? labels : null;
   _takenIn = new WeakMap();
   _labelOf = new WeakMap();
   try {

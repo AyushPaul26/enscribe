@@ -324,7 +324,7 @@ function shorthandSection(name) {
 
 const DISPOSITION_WORDS = { maps: 'maps', choice: 'maps with a choice', degrades: 'degrades', none: 'does not translate' };
 // How the page names a format in its headings and columns: a format's own word, else its name in capitals.
-const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree", quarto: 'Quarto' };
+const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree", quarto: 'Quarto', latex: 'LaTeX' };
 const formatLabel = (format) => FORMAT_LABEL[format] ?? format.toUpperCase();
 const LIMIT_WORDS = { format: (t) => `a limit of ${formatLabel(t.format)}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };
 
@@ -428,7 +428,10 @@ function buildInterchangeEmd() {
       const base = INTERCHANGE[compiled.extends];
       out += `${formatLabel(format)} is read through ${base.name}: every row of that table applies, and the rows below are ${formatLabel(format)}'s own.`;
       out += compiled.reader ? ` Pandoc reads it with the reader ${code(compiled.reader)}.\n\n` : '\n\n';
-      const labels = Object.entries(compiled.labels ?? {});
+      if (compiled.labels === 'target') {
+        out += `Each label is renamed by the element it names: that element's prefix (a display's ${code('eqn:')}, a theorem's ${code('thm:')}), then the label after its own first colon (${code('eq:newton')} on a display is ${code('eqn:newton')}). References and links to it follow.\n\n`;
+      }
+      const labels = compiled.labels === 'target' ? [] : Object.entries(compiled.labels ?? {});
       if (labels.length) {
         out += `A label's prefix is renamed, on ids, on the targets of references and on links to an id: ${formatLabel(format)}'s on the left, Enscribe's on the right.\n\n`;
         out += mdTable([formatLabel(format), 'Enscribe'], labels.map(([theirs, ours]) => [code(theirs), code(ours)])) + '\n';

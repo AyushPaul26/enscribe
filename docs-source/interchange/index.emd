@@ -483,6 +483,22 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `diagram` | a rendered picture, in `<graphic>` |
 | `diagram` | the picture and the source |
 
+<section | LaTeX>
+
+LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): every row of that table applies, and the rows below are LaTeX's own. Pandoc reads it with the reader `latex-auto_identifiers`.
+
+Each label is renamed by the element it names: that element's prefix (a display's `eqn:`, a theorem's `thm:`), then the label after its own first colon (`eq:newton` on a display is `eqn:newton`). References and links to it follow.
+
+<sub-section | From LaTeX to Enscribe>
+
+"Reported" is how the table says a loss is reported: the importer prints each loss in its row's own words, once for each node, or once in the run.
+
+<sub-sub-section | Body>
+
+| LaTeX | Case | Enscribe | Disposition | What is lost | Reported |
+|---|---|---|---|---|---|
+| `Pandoc` |  | `config[number-sections=true]` | maps |  |  |
+
 <section | Pandoc's tree (every format Pandoc reads and writes)>
 
 <sub-section | From Enscribe to Pandoc's tree>

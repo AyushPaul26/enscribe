@@ -174,7 +174,8 @@ export function run_tests() {
       assert.ok(html.out.includes('<article>'), 'import → an <article>');
       assert.ok(html.out.includes('<b>bold</b>') && html.out.includes('<i>italic</i>'), 'LaTeX bold/italic imported');
       assert.ok(html.out.includes('katex'), 'LaTeX math rendered via KaTeX');
-      assert.match(html.out, /<section-title>\s*<h2>Introduction<\/h2>/, 'sections imported');
+      // An article numbers its sections, as LaTeX's article class does ("The LaTeX table").
+      assert.match(html.out, /<section-title>\s*<h2><section-number>1<\/section-number>Introduction<\/h2>/, 'sections imported, numbered as LaTeX numbers them');
       // ── #414: import default → the same standalone shell as render (#395 D2) ──
       assert.ok(html.out.startsWith('<!DOCTYPE html>'), 'import default opens with the doctype (standards mode)');
       assert.ok(html.out.includes('<title>A Tiny LaTeX Paper</title>'), 'a real <title> derived from the imported document title');
@@ -183,7 +184,8 @@ export function run_tests() {
       assert.ok(!frag.out.startsWith('<!DOCTYPE html>') && !frag.out.trimEnd().endsWith('</html>'), 'import --fragment has no shell');
       assert.ok(frag.out.includes('<article>'), 'import --fragment still carries the document');
       const emd = invoke(['import', TEX_FIXTURE, '--emd']);
-      assert.ok(emd.out.includes('<section #') && (emd.out.includes('<b | bold>') || emd.out.includes('<b>bold</b>')), '--emd → canonical source');
+      // A heading has an id only where the author wrote a \label: the LaTeX table's reader gives none of Pandoc's own.
+      assert.ok(emd.out.includes('<section | Introduction>') && (emd.out.includes('<b | bold>') || emd.out.includes('<b>bold</b>')), '--emd → canonical source');
       console.log('PASS: import .tex via pandoc (styled standalone #414, --fragment, --emd)');
 
       // My R Markdown note imports, its chunk's code kept (as Pandoc's Markdown reads it).
