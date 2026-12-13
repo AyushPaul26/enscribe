@@ -696,7 +696,8 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   becomes, whatever row decides, when the vocabulary gives that element an id: a
   paragraph that keeps one is the `<p>` tag. The id of a node that becomes `text` is
   lost, and its row says so.
-- **Every `degrades` and `none` row the node takes is reported**, by its `report`.
+- **Every `degrades` and `none` row the node takes is reported**, by its `report`; two
+  rows of one node that say the same line say it once.
 - **A tie fails when the converter loads the table.** Two deciding rows decide
   differently when they decide another element, another value, `text` or nothing, or
   give another disposition. Two deciding rows of one kind with the same rank that decide
@@ -1100,9 +1101,12 @@ are kept.
     than words, or a block inside another block), whose heading stays a section, while
     the list has a heading of its own. They add to `div-refs`, which decides, so a block
     can take both.
-  - **The list carries its id on the page**: the render gives the rendered list the id of
-    the marker it replaces, so a link or a reference to an id the list takes (its
-    heading's, or `refs`) reaches it.
+  - **The list carries one id on the page**: the render gives the rendered list the id of
+    the marker it replaces, so a link to it reaches it. Where the step takes in a
+    heading, the heading's id is the list's, and `refs` is not kept: a link to `#refs`
+    then finds no target, and the run says so, once. A reference (`@…`) to the list
+    shows Enscribe's missing-target mark, as Quarto prints `?@…` (measured): the page's
+    references do not reach a list.
   - **A heading that is not `.unnumbered`**, in a document whose sections are numbered,
     is numbered by Quarto; the list's heading has no number. The row's note says so.
 - **What a figure takes in.** A figure is built from its first image, which gives it its
@@ -1194,13 +1198,18 @@ are read by it.
   finds the title (`STATEMENT_PARTS.quarto`): `name=`, or else a heading that is the
   block's first block, which is taken in and opens no section. With both, `name=` is the
   title and the heading stays in the statement, as Quarto shows (measured, Quarto
-  1.11.9); there it is a paragraph, and `header-nested` says so in one line. A title with
-  markup (a heading's mathematics or reference, or Markdown typed in `name=`) keeps its
-  words, and its row says the line of every format (`quarto-…-title`). **A kind Enscribe
+  1.11.9); there it is a paragraph, and `header-nested` says so in one line. A heading
+  taken in as the title keeps no id, as in Quarto, where it is removed: a link or a
+  reference to it finds no target, and the run says so, once. A title with markup (a
+  heading's mathematics or reference, or Markdown typed in `name=`) keeps its words, and
+  its row says the line of every format (`quarto-…-title`). A statement's classes and
+  attributes other than `name=` are not kept, and its row says so (`quarto-…-attributes`).
+  **A kind Enscribe
   has no element for** (`cnj-` a conjecture, `exr-` an exercise, `alg-` an algorithm,
   `sol-` and `.solution` a solution) keeps its text, headed by its kind's `word`
   (Quarto's English word) and its title in bold ("**Conjecture (A guess).**"), with no
-  number, and loses its label: `labels` maps its prefix to nothing, so a reference to it
+  number; its blocks stand as a statement's do (a heading among them is a paragraph), and
+  Markdown typed in its `name=` says the title's line. It loses its label: `labels` maps its prefix to nothing, so a reference to it
   shows as missing and a link to it finds no target. Its row says the line of every
   format for a statement of a kind with no element, naming the kind by its `word`. **A
   block marked as two kinds** (`::: {#thm-x .proof}`, where Quarto prints both heads) is a
