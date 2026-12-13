@@ -864,8 +864,6 @@ const isLabelItem = (it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp
 const allLabels = (n) => n.c[0].length > 0 && n.c[0].every(isLabelItem);
 /** A citation some of whose keys are labels and some works: both (#638). */
 const someLabels = (n) => n.c[0].some(isLabelItem) && !n.c[0].every(isLabelItem);
-/** A citation of its works only, the labels taken out: what a citation of works says of it. */
-const worksOf = (n) => ({ ...n, c: [n.c[0].filter((it) => !isLabelItem(it)), n.c[1]] });
 
 /**
  * The Quarto table's statements, read from its own rows by their shape, so that a kind added to the table
@@ -891,8 +889,8 @@ const CASES = {
   'math-display-label': (n, at) => equationLabel(n, at) !== null,
   // Pandoc's `cite-markup` and `cite-mixed`, for a citation that is not a reference (a reference keeps its
   // words' markup and each key's form).
-  'cite-markup-of-works': (n) => !allLabels(n) && CASES['cite-markup'](worksOf(n)),
-  'cite-mixed-of-works': (n) => !allLabels(n) && CASES['cite-mixed'](worksOf(n)),
+  'cite-markup-of-works': (n) => !n.c[0].some(isLabelItem) && CASES['cite-markup'](n),
+  'cite-mixed-of-works': (n) => !n.c[0].some(isLabelItem) && CASES['cite-mixed'](n),
   // A key-value attribute that no row the block meets keeps: the presence tests in the `to` of the rows
   // of its kind, without a case, whose `from` it meets (the Quarto table's `cell` keeps `options`). An
   // attribute from another format whose name an Enscribe attribute has is not that attribute.
@@ -1286,7 +1284,7 @@ const VALUE_OF = {
     if (n.t === 'Math') return _labelOf.get(n) ?? null;
     return ['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table'].includes(n.t) ? attrOf(n)[0] || null : null;
   },
-  // A link's address; one to an id follows its renaming by the table's labels.
+  // A link's address, as written; one to an id follows the table's labels once the tree is mapped (renameLabels).
   href: (n) => (n.t === 'Link' ? n.c[2][0] || null : null),
   title: (n) => (n.t === 'Link' ? n.c[2][1] || null : null),
   start: (n) => (n.t === 'OrderedList' ? String(n.c[0][0]) : null),
@@ -1332,7 +1330,8 @@ function attributesFor(n, taken, element) {
       if (v !== null && v !== '') out[a.name] = v;
     }
   }
-  // A node's id is the id of the element it becomes, whatever row decides, renamed by the table's labels.
+  // A node's id is the id of the element it becomes, whatever row decides; the table's labels rename it once the
+  // tree is mapped (renameLabels).
   const id = VALUE_OF.id(n);
   if (id) out.id = id;
   return out;
@@ -1421,14 +1420,20 @@ const TAKEN_IN = Symbol('a paragraph taken in by the node standing alone in it')
 /** Where a table's cell stands: a line of its own, in which nothing stands alone. */
 const IN_CELL = Object.freeze({ container: 'cell', wrappers: 0, paragraph: null });
 
-/** A cell's line written as Enscribe source, or, in a column that is not parsed, as its words. */
+/**
+ * A cell's line written as Enscribe source, or, in a column that is not parsed, as its words. The line is mapped
+ * once and kept (`_cellLines`), so that the renaming of labels reaches a reference or a link in it before the
+ * table is written again (`_writtenTables`; notes/specs/interchange.md, "`labels`").
+ */
 function cellText(cell, parsed) {
   const blocks = cell[4] ?? [];
   // What a cell holds beyond one paragraph is the table's (`table-cell-blocks`): the cell holds its words.
-  const nodes = isLine(blocks) ? mapInlines(blocks[0]?.c ?? [], IN_CELL) : [text(line(wordsOf(blocks)))];
+  if (!_cellLines.has(cell)) _cellLines.set(cell, isLine(blocks) ? mapInlines(blocks[0]?.c ?? [], IN_CELL) : [text(line(wordsOf(blocks)))]);
   if (!parsed) return line(isLine(blocks) ? wordsOf(blocks[0]?.c ?? []) : wordsOf(blocks));
-  return line(inlineToCanonicalSource(nodes));
+  return line(inlineToCanonicalSource(_cellLines.get(cell)));
 }
+let _cellLines = new Map(); // per run: a table's cell → its line, mapped
+let _writtenTables = []; // per run: each table written from its cells, and how to write its text again
 /** A cell holds markup: its line holds a node that is not a word. */
 const cellHasMarkup = (cell) => { const blocks = cell[4] ?? []; return !isLine(blocks) || !plainWords(blocks[0]?.c ?? []); };
 /** Quote a CSV cell when it holds a comma, a quote or a line break (RFC 4180). */
@@ -1576,6 +1581,12 @@ const BUILDERS = {
   // HTML rows when it takes `table-spans`, which keeps the spans and the head rows; otherwise a CSV
   // table whose first row is its head row. Its caption is its words.
   table(n, at, taken, attrs) {
+    const write = () => BUILDERS.tableOnce(n, at, taken, attrs);
+    const tag = write();
+    _writtenTables.push({ tag, text: () => write().content });
+    return tag;
+  },
+  tableOnce(n, at, taken, attrs) {
     const t = tableParts(n);
     const caption = line(wordsOf(t.caption[1] ?? []));
     const kwargs = caption ? { caption } : {};
@@ -1631,26 +1642,25 @@ const BUILDERS = {
     return { ...makeTag('config', [], { kwargs }), selfClosing: true, content: null };
   },
   // A reference: built from a citation each of whose keys is a label, one `<ref>` for each key, its target
-  // the key as Quarto looks it up, renamed by the table's labels; several are separated by commas, as Quarto
+  // the key as Quarto looks it up, renamed by the table's labels once the tree is mapped; several are separated by commas, as Quarto
   // prints them. Its `format` is what its rows give it. A reference holds no content: its words are made.
   // Each is built from its key as Quarto builds it ("The Quarto table", notes/specs/interchange.md), one key
   // at a time: a key written `-@x` prints its number alone; words written before a key are the reference's
   // word, so they stand before it, markup and all, and it prints its number alone (`[Fig. @x]` is "Fig. 1");
   // words written after the key, which Quarto does not print, stand after it, so nothing of them is lost.
   //
-  // A citation that mixes labels and works (`ref-and-cite`, #638) is both, in the order written: each label a
-  // reference, built so, and each run of works written next to each other one citation, built as a citation of
-  // works is; `; ` between the parts, as typed.
+  // A citation that mixes labels and works (`ref-and-cite`, #638) is both, in the order written: each run of
+  // labels written next to each other, and each run of works, a citation of its own that takes the rows a
+  // citation takes (a reference, or a citation with its form and what it loses said); `; ` between them, as typed.
   ref(n, at, taken, attrs) {
     if (n.t === 'Link') return latexReference(n, taken, attrs);
     if (someLabels(n)) {
       const runs = [];
       for (const it of n.c[0]) {
-        if (!isLabelItem(it) && runs.at(-1)?.works) runs.at(-1).items.push(it);
-        else runs.push({ works: !isLabelItem(it), items: [it] });
+        if (runs.at(-1)?.labels === isLabelItem(it)) runs.at(-1).items.push(it);
+        else runs.push({ labels: isLabelItem(it), items: [it] });
       }
-      return runs.flatMap((r, i) => [...(i ? [text('; ')] : []),
-        ...[r.works ? BUILDERS.cite({ ...n, c: [r.items, n.c[1]] }, at, taken, {}) : BUILDERS.ref({ ...n, c: [r.items, n.c[1]] }, at, taken, attrs)].flat()]);
+      return runs.flatMap((r, i) => [...(i ? [text('; ')] : []), ...mapInlines([{ t: 'Cite', c: [r.items, n.c[1]] }], at)]);
     }
     const inLine = { ...at, wrappers: at.wrappers + 1 };
     return n.c[0].flatMap((it, i) => {
@@ -2203,11 +2213,13 @@ function* tagsOf(node) {
 /** The characters an Enscribe identifier never holds: whitespace and the structural delimiters (shorthand-syntax.md). */
 const NOT_IN_AN_ID = /[\s<>|"'\[\],]/g;
 
-export function renameLabels(root, labels, report = () => {}, othersOf = new Map()) {
+export function renameLabels(root, labels, report = () => {}, othersOf = new Map(), cells = []) {
   const byTarget = labels === 'target';
+  // A table's cells are mapped beside the tree (cellText): the renaming reaches them too.
+  const all = { type: 'root', children: [root, ...cells.flat()] };
   const renamed = new Map();
-  const given = new Set();
-  for (const tag of tagsOf(root)) {
+  const given = new Map(); // an id given → the label of the element that took it
+  for (const tag of tagsOf(all)) {
     if (!tag.id) continue;
     const prefix = idPrefixOf(tag.tagname, tag.kwargs ?? {});
     let id;
@@ -2221,15 +2233,16 @@ export function renameLabels(root, labels, report = () => {}, othersOf = new Map
       id = `${prefix}:${written}`;
     } else id = renameLabel(tag.id);
     if (given.has(id)) {
-      // The second keeps its whole label after its element's prefix, and, if that too is given, a number after it.
-      const first = [...renamed].find(([, to]) => to === id)?.[0];
-      const whole = prefix ? `${prefix}:${tag.id}` : tag.id;
+      // The second keeps its whole label after its element's prefix (an element with none keeps the id), and, if
+      // that too is given, a number after it. A reference to a label given twice follows the last.
+      const first = given.get(id);
+      const whole = prefix ? `${prefix}:${tag.id}` : id;
       let free = whole;
       for (let k = 2; given.has(free); k++) free = `${whole}-${k}`;
       report(`Two labels, ${first} and ${tag.id}, would both become the id ${id}; ${tag.id} becomes ${free}.`);
       id = free;
     }
-    given.add(id);
+    given.set(id, tag.id);
     renamed.set(tag.id, id);
     // The labels of a display's other rows reach the display (`latex-math-labels`): `othersOf` maps a
     // label to them.
@@ -2237,7 +2250,7 @@ export function renameLabels(root, labels, report = () => {}, othersOf = new Map
     tag.id = id;
   }
   const follow = (label) => renamed.get(label) ?? (byTarget ? label : renameLabel(label));
-  for (const tag of tagsOf(root)) {
+  for (const tag of tagsOf(all)) {
     if (tag.tagname === 'ref') tag.atRefs = (tag.atRefs ?? []).map(follow);
     if (tag.tagname === 'a') {
       const href = tag.kwargs?.href;
@@ -2478,6 +2491,8 @@ export function convertPandoc(ast, opts = {}) {
   _labelOf = new WeakMap();
   _texLabels = new WeakMap();
   _otherLabels = new Map();
+  _cellLines = new Map();
+  _writtenTables = [];
   try {
     const { head, tail } = mapMeta(ast.meta);
     if (_metaFieldsRow) say(_metaFieldsRow.id, fieldsLine(_metaFieldsRow.message, _metaFields));
@@ -2507,7 +2522,10 @@ export function convertPandoc(ast, opts = {}) {
     // The list of references: its heading taken in, once the whole tree is mapped ("The list of references").
     takeInListHeading(root);
     // The table's labels: each label renamed, by its map or by the element it names, once the whole tree is mapped.
-    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels) renameLabels(root, INTERCHANGE[opts.table ?? 'pandoc'].labels, (m) => say(`labels:${m}`, m), _otherLabels);
+    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels) {
+      renameLabels(root, INTERCHANGE[opts.table ?? 'pandoc'].labels, (m) => say(`labels:${m}`, m), _otherLabels, [..._cellLines.values()]);
+      for (const { tag, text: written } of _writtenTables) tag.content = written();
+    }
     // What the reader left out: Pandoc's log beside the tree, and the source's comments (`source`: the
     // main file's name, as Pandoc names it in its log, and its text).
     mapOutside(ast.log, opts.source);

@@ -41176,7 +41176,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "See [@fig-probe; @probe2024] here.",
           "disposition": "maps",
           "to": "ref",
-          "note": "Both, in the order written: each label a `<ref>`, built as the row `ref` builds one, and each run of works written next to each other one `<cite>`, built as a citation of works is, with `;` and a space between the parts, as typed. Nothing is lost. Quarto itself prints the references and drops the works without a word.",
+          "note": "Both, in the order written: each run of labels written next to each other a reference, as the row `ref` builds one, and each run of works one `<cite>`, taking the rows a citation takes (its form, and `cite-markup` and `cite-mixed` said of that run), with `;` and a space between the runs, as typed. Quarto itself prints the references and drops the works without a word.",
           "selectors": {
             "from": {
               "name": "Cite",
