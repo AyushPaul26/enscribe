@@ -373,19 +373,33 @@ export function run_tests() {
       para(math('\\begin{align}\nc &= d \\\\\ne &= f\n\\end{align}')),
       para(math('\\begin{equation*}\ng = h\n\\end{equation*}')),
       para(math('\\begin{aligned} i &= j \\end{aligned}')),
+      para(math('\\begin{pmatrix*}[r] 1 & -2 \\end{pmatrix*}')),
     ] };
     const tree = convertPandoc(ast, { onDropped: () => {} });
-    const [eq, al, star, aligned] = tree.children;
+    const [eq, al, star, aligned, mstar] = tree.children;
     assert.deepEqual([eq.tagname, eq.positional, eq.content.trim()], ['display-math', ['equation'], 'a = b'], 'an equation environment is the display with its word, its body the content');
     assert.deepEqual([al.positional, al.content.includes('\\begin')], [['align'], false], 'an align environment is the display with the word align');
-    assert.deepEqual(star.positional, ['equation*'], 'a starred environment keeps its star, which the gate reads as unnumbered');
+    // Whether a display is numbered is each format's convention (LaTeX by environment, Quarto by label), so the
+    // word is written without its star; a star that is not LaTeX's numbering star (mathtools') is no word.
+    assert.deepEqual(star.positional, ['equation'], 'a starred environment takes its word without the star');
+    assert.ok(mstar.content.includes('\\begin{pmatrix*}') && mstar.positional.length === 0, 'a mathtools star (pmatrix*) is no word: the TeX stays as written');
     assert.ok(aligned.content.includes('\\begin{aligned}') && aligned.positional.length === 0, 'a word Enscribe has no entry for (aligned) stays in the TeX');
     const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' }));
     const numbers = [...html.matchAll(/<equation-number>([^<]*)<\/equation-number>/g)].map((m) => m[1]);
-    assert.deepEqual(numbers, ['(1)', '(2)', '(3)'], `one number each, Enscribe's, the starred one none: ${JSON.stringify(numbers)}`);
+    assert.deepEqual(numbers, ['(1)', '(2)', '(3)', '(4)', '(5)'], `one number each, Enscribe's, by the document's setting as before: ${JSON.stringify(numbers)}`);
     assert.ok(!/class="tag"/.test(html), 'and the mathematics engine prints no number of its own');
     const emd = writeImported(structuredClone(tree), new VFile({ path: 'x.emd' }), null);
-    assert.ok(/<\$\$ align \|/.test(emd) && /<\$\$ -numbered \|/.test(emd), `the .emd writes the word: ${emd}`);
+    assert.ok(/<\$\$ align \|/.test(emd) && !/-numbered/.test(emd), `the .emd writes the word, and no flag of numbering: ${emd}`);
+    // A labelled Quarto display holding a starred environment: Quarto numbers a labelled equation, so it keeps its
+    // label as its id and its number, and a reference to it its word and number.
+    const q = convertPandoc({ meta: {}, blocks: [
+      para(math('\\begin{gather*} m = n \\end{gather*}'), { t: 'Space' }, { t: 'Str', c: '{#eq-star}' }),
+      para({ t: 'Str', c: 'See' }, { t: 'Space' }, { t: 'Cite', c: [[{ citationId: 'eq-star', citationPrefix: [], citationSuffix: [], citationMode: { t: 'AuthorInText' }, citationNoteNum: 0, citationHash: 0 }], [{ t: 'Str', c: '@eq-star' }]] }),
+    ] }, { table: 'quarto', onDropped: () => {} });
+    const qmath = q.children.find((c) => c.tagname === 'display-math');
+    assert.ok(qmath.id === 'eqn:star' && qmath.positional[0] === 'gather' && qmath.booleans?.numbered !== false, `the labelled starred display keeps its id and is not unnumbered: ${JSON.stringify({ id: qmath.id, positional: qmath.positional, booleans: qmath.booleans })}`);
+    const qhtml = String(renderArticleTreeFile(structuredClone(q), { assetsDir: '.' }));
+    assert.ok(/class="ref"[^>]*>Equation 1</.test(qhtml), `and a reference to it prints its word and number: ${(qhtml.match(/class="ref"[^>]*>[^<]*</) ?? [''])[0]}`);
     console.log('PASS: pandoc-import — a display that is one whole environment takes its word; one number each, none from the mathematics engine');
   }
 

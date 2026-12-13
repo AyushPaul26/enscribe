@@ -25,7 +25,8 @@ import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-k
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { inlineToCanonicalSource } from './serialize-canonical.js';
-import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
+import { escapeHtml } from '@enscribejs/enscribe/core/escape-html';
+import { starredMathEnvironment } from '@enscribejs/enscribe/core/math-environments'; // #263: shared 3-entity element-text escaper
 
 // ─── pandoc invocation ──────────────────────────────────────────────────────
 
@@ -569,8 +570,20 @@ export function mathEnvironment(format, value) {
   if (!m || m[3].includes(`\\end{${m[1]}${m[2]}}`)) return null;
   return MATH_ENVIRONMENTS.has(m[1]) ? { word: m[1] + m[2], body: m[3] } : null;
 }
-/** A display's environment and body: a Math node's TeX, or a raw TeX block's or inline's, as one environment. */
-const displayEnvironment = (n) => (n.t === 'Math' ? mathEnvironment('latex', n.c[1]) : mathEnvironment(n.c?.[0], n.c?.[1]));
+/**
+ * A display's environment and body: a raw TeX block's or inline's, or a Math node's TeX, as one environment.
+ * A Math node is any format's display, so its word is written without its star: whether a display is
+ * numbered is each format's convention (LaTeX's by environment, in the LaTeX table; Quarto's by label), not
+ * the word's. A star that is not LaTeX's numbering star (mathtools' `pmatrix*`) is no word, so such a
+ * display is no environment and its TeX stays as written (the engine's table says which stars number).
+ */
+function displayEnvironment(n) {
+  if (n.t !== 'Math') return mathEnvironment(n.c?.[0], n.c?.[1]);
+  const env = mathEnvironment('latex', n.c[1]);
+  if (!env || !env.word.endsWith('*')) return env;
+  const base = starredMathEnvironment(env.word);
+  return base ? { word: base, body: env.body } : null;
+}
 /** Raw HTML holding only one comment. */
 const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[\s\S])*-->\s*$/.test(value);
 const attrOf = (node) => (node.t === 'Header' ? node.c[1] : node.c[0]);
@@ -697,7 +710,7 @@ const CASES = {
   'code-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
   'math-display-alone': (n, at) => alone(at),
   'math-display-wrapped': (n, at) => at.wrappers > 0,
-  'math-display-environment': (n) => mathEnvironment('latex', n.c[1]) !== null,
+  'math-display-environment': (n) => displayEnvironment(n) !== null,
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).length > 0,
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),

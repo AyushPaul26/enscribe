@@ -703,8 +703,12 @@ are kept.
   word, and the environment's body is its content: `$$\begin{align} … \end{align}$$` in
   Markdown, and an `equation` or `align` as Pandoc's LaTeX reader keeps it inside the
   mathematics, become `<math align | … >`. The mathematics engine is then given the form
-  that prints no number of its own, so the display has one number, Enscribe's; a
-  starred word is the display unnumbered, as the gate reads it. A raw TeX block or inline
+  that prints no number of its own, so the display has one number, Enscribe's. The word
+  is written without its star: whether a display is numbered is each format's
+  convention (LaTeX numbers by environment, "The LaTeX table"; Quarto by label, "The
+  Quarto table"), not the word's. A star that is not LaTeX's numbering star (mathtools'
+  `pmatrix*`, which the environment table does not name) is no word, and the display's
+  TeX stays as written. A raw TeX block or inline
   holding one such environment is read the same way (the rows `raw-*-math-*`). `multline`,
   which the mathematics engine cannot draw, is written as `gather`, and that is reported
   (ruled 2026-12-12, #188).
@@ -871,7 +875,8 @@ they are the forms the LaTeX export writes: an equation environment with its `\l
 - **The document.** An article numbers its sections: the row keyed by the document,
   `Pandoc`, sets `number-sections` in the document's `<config>`.
 - **Displays.** LaTeX numbers a display by its environment. A display with no
-  environment (`\[ … \]`, `$$ … $$`) has no number. A `\label` in the TeX is the
+  environment (`\[ … \]`, `$$ … $$`) or with a starred one (`equation*`, `align*`) has
+  no number. A `\label` in the TeX is the
   display's id, and leaves the TeX. Every row ending in `\nonumber` or `\notag` makes it
   unnumbered. These map. A `\tag` is printed by the display, which has no number of
   Enscribe's, and a reference to it prints its label; several labels give one id, the

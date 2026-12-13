@@ -17458,7 +17458,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "$$\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}$$",
           "disposition": "maps",
           "to": "display-math[environment]",
-          "note": "The environment's name is the display's word and its body the display's content (#543), so the mathematics engine is given the form that prints no number of its own and the display has one number, Enscribe's. A Markdown display and an environment that Pandoc's LaTeX reader keeps inside the mathematics are read alike. A word Enscribe has no entry for (`aligned`) stays in the TeX.",
+          "note": "The environment's name is the display's word and its body the display's content (#543), so the mathematics engine is given the form that prints no number of its own and the display has one number, Enscribe's. A Markdown display and an environment that Pandoc's LaTeX reader keeps inside the mathematics are read alike. A word Enscribe has no entry for (`aligned`) stays in the TeX. The word is written without its star, since whether a display is numbered is each format's convention (LaTeX's star, Quarto's label), and a star that is not LaTeX's numbering star (`pmatrix*`) is no word.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -25868,7 +25868,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "$$\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}$$",
           "disposition": "maps",
           "to": "display-math[environment]",
-          "note": "The environment's name is the display's word and its body the display's content (#543), so the mathematics engine is given the form that prints no number of its own and the display has one number, Enscribe's. A Markdown display and an environment that Pandoc's LaTeX reader keeps inside the mathematics are read alike. A word Enscribe has no entry for (`aligned`) stays in the TeX.",
+          "note": "The environment's name is the display's word and its body the display's content (#543), so the mathematics engine is given the form that prints no number of its own and the display has one number, Enscribe's. A Markdown display and an environment that Pandoc's LaTeX reader keeps inside the mathematics are read alike. A word Enscribe has no entry for (`aligned`) stays in the TeX. The word is written without its star, since whether a display is numbered is each format's convention (LaTeX's star, Quarto's label), and a star that is not LaTeX's numbering star (`pmatrix*`) is no word.",
           "frame": "body",
           "selectors": {
             "from": {
