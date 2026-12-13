@@ -42,6 +42,7 @@ import { fileURLToPath } from 'node:url';
 import { delimiter, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { run } from '../src/cli.js';
 import * as pandocImport from '../src/pandoc-import.js';
 
@@ -382,6 +383,22 @@ export function run_tests() {
     try { return invoke(argv); } finally { process.env.PATH = saved; }
   };
   const warningsOf = (r) => r.lines.filter((l) => /^\s*warning\s/.test(l));
+
+  // Every stand-in is executable in git's index, not only on disk: a checkout makes a file executable from
+  // the index, and a repository with core.fileMode off records a new file as 100644 whatever the disk says,
+  // so a stand-in that runs here would not run in a clean checkout. Every stand-in on disk is in the index.
+  check('every stand-in Pandoc is executable in git\'s index (a clean checkout can start it)', false, () => {
+    const dir = join(INPUTS, 'stand-in');
+    const git = spawnSync('git', ['ls-files', '-s', '--', '.'], { cwd: dir, encoding: 'utf8' });
+    assert.ok(git.status === 0, `git ls-files must run here, to read the stand-ins' modes in the index: ${git.error?.message ?? git.stderr}`);
+    const indexed = new Map(git.stdout.split('\n').filter(Boolean).map((l) => { const [meta, path] = l.split('\t'); return [path, meta.split(' ')[0]]; }));
+    const onDisk = readdirSync(dir).map((d) => `${d}/pandoc`).filter((f) => existsSync(join(dir, f)));
+    assert.ok(onDisk.length > 0, 'there are stand-ins');
+    for (const f of onDisk) {
+      assert.ok(indexed.has(f), `the stand-in ${f} is not in git's index`);
+      assert.equal(indexed.get(f), '100755', `the stand-in ${f} is ${indexed.get(f)} in git's index, not executable: git update-index --chmod=+x it`);
+    }
+  });
   if (process.platform === 'win32') skipped++;
   else check('a line a kill cut in the middle is not reported (a stand-in Pandoc)', false, () => {
     const input = join(INPUTS, 'include', 'main.tex');
