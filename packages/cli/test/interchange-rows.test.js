@@ -121,6 +121,8 @@ const WORD_RULE_LIST = {
   'latex import latex-appendix': { to: 'W1' },
   'latex import latex-maketitle': { to: 'W1' },
   'latex import latex-tableofcontents': { to: 'W1' },
+  'latex import latex-secnumdepth-off': { to: 'W1' },
+  'latex import latex-secnumdepth-on': { to: 'W1' },
   'latex import latex-pandocbounded': { to: 'W1' },
   'latex import latex-printbibliography': { to: 'W1' },
   'latex import latex-printbibliography-moved': { to: 'W1' },

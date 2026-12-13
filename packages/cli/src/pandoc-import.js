@@ -597,6 +597,8 @@ export function pandocView(node, table = _table) {
     case 'SkippedContent': {
       const command = node.entry ? subjectOf(node.entry) : null;
       if (command && String(node.entry.contents ?? '').trim() === command) attrs.set('command', command);
+      // The whole of what it holds, so that a row can be keyed by one exact line (the template's numbering).
+      if (typeof node.entry?.contents === 'string') attrs.set('contents', node.entry.contents.trim());
       break;
     }
     case 'MacroAlreadyDefined':
@@ -1003,7 +1005,9 @@ const CASES = {
     && r.selectors.from.attrs.length === 0 && r.selectors.from.classes.length === 1 && r.selectors.from.classes[0] === pandocView(n).classes[0]),
   // Pandoc's log ("The LaTeX table"): where an entry stands, a package or a class, and a command the
   // reading table's macro file defines (condition 4 of "The macro file").
-  'latex-skipped-preamble': (n) => n.stands === 'preamble',
+  // A setting of the preamble that no row of its own takes (the template's numbering line has one).
+  'latex-skipped-preamble': (n) => n.stands === 'preamble' && !(_rows.rowsOf('SkippedContent') ?? []).some((r) => r.variant === undefined
+    && r.selectors.from.attrs.length > 0 && meetsSelector(r.selectors.from, pandocView(n))),
   // The list's marks ("The LaTeX table"): its options, carried in the mark, and a list placed elsewhere than
   // where its mark stands, by the rules of "The list of references".
   'latex-printbibliography-options': (n) => lineHasWords(n.c[1] ?? []),

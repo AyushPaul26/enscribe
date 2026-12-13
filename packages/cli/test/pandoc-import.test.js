@@ -1042,6 +1042,29 @@ export function run_tests() {
     console.log('PASS: pandoc-import — LaTeX, reply 32-12: starred only where declared; a bounded picture kept; the list where \\printbibliography or \\bibliography stands, its options named');
   }
 
+  // ── Item 9 of L4: the template's section-numbering line, read. Pandoc's LaTeX template writes
+  //    `\setcounter{secnumdepth}{-\maxdimen}` for no numbers and `{5}` for numbers; each sets number-sections and
+  //    says nothing. An author's own `\setcounter{secnumdepth}{0}` is a setting of the preamble, counted.
+  {
+    const preamble = (contents) => ({ type: 'SkippedContent', verbosity: 'INFO', contents, source: 'doc.tex', line: 3, column: 40 });
+    const run = (contents) => {
+      const said = [];
+      const tree = convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [S('Text.')] }], log: [preamble(contents)] },
+        { table: 'latex', source: { name: 'doc.tex', text: '\\documentclass{article}\n\n\\setcounter{secnumdepth}{x}\n\\begin{document}\nText.\n' }, onDropped: (m) => said.push(m) });
+      return { said, config: tree.children.find((c) => c.tagname === 'config')?.kwargs ?? {} };
+    };
+    const off = run('\\setcounter{secnumdepth}{-\\maxdimen}');
+    assert.equal(off.config['number-sections'], 'false', `the template's line for no numbers: ${JSON.stringify(off.config)}`);
+    assert.deepEqual(off.said, [], 'and nothing is said');
+    const on = run('\\setcounter{secnumdepth}{5}');
+    assert.equal(on.config['number-sections'], 'true', `the template's line for numbers: ${JSON.stringify(on.config)}`);
+    assert.deepEqual(on.said, [], 'and nothing is said');
+    const own = run('\\setcounter{secnumdepth}{0}');
+    assert.equal(own.config['number-sections'], 'true', 'an author\'s own setting is not read: the article\'s numbering stands');
+    assert.equal(own.said.length, 1, `and it is counted with the preamble's settings: ${JSON.stringify(own.said)}`);
+    console.log('PASS: pandoc-import — LaTeX, item 9: the template\'s section-numbering line read; an author\'s own counted');
+  }
+
   // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each
   //    first-level heading after it is an appendix, renamed by its own prefix (`labels: target`). The mark
   //    on a line of its own is a paragraph of its own, which is not made; at a paragraph's end it leaves

@@ -71,6 +71,15 @@ frames:
 
       Charlie delta.
       \end{document}
+    # A preamble that first turns section numbering off, as Pandoc's template writes it: a numbering line
+    # after it is seen to turn it on.
+    unnumbered: |
+      \documentclass{article}
+      \setcounter{secnumdepth}{-\maxdimen}
+      {example}
+      \begin{document}
+      Alpha bravo.
+      \end{document}
     # The example in the preamble, for the rows of what the preamble holds.
     preamble: |
       \documentclass{article}
@@ -1070,6 +1079,20 @@ import:
     report: summary
     limit: language
     note: One line in the run, naming the commands, counted. What a thing is is carried; how LaTeX was told to set it is not. Where an entry stands is read from the main file ("The LaTeX table").
+  - id: latex-secnumdepth-off
+    from: SkippedContent[contents=\setcounter{secnumdepth}{-\maxdimen}]
+    frame: preamble
+    example: \setcounter{secnumdepth}{-\maxdimen}
+    disposition: maps
+    to: config[number-sections=false]
+    note: Pandoc's LaTeX template writes this line for a document that numbers no sections, and the export writes it so (#536). It is read, and nothing is said; it wins over the article's own numbering (`latex-document`).
+  - id: latex-secnumdepth-on
+    from: SkippedContent[contents=\setcounter{secnumdepth}{5}]
+    frame: unnumbered
+    example: \setcounter{secnumdepth}{5}
+    disposition: maps
+    to: config[number-sections=true]
+    note: Pandoc's LaTeX template writes this line for a document that numbers its sections. It is read, and nothing is said. An author's own `\setcounter{secnumdepth}{…}` of another depth is a setting of the preamble, counted.
   - id: latex-file-missing
     from: CouldNotLoadIncludeFile
     frame: plain

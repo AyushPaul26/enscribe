@@ -49,20 +49,12 @@ export const CLASSES = {
     owner: '#119',
   },
   // LaTeX's export rows write LaTeX's own forms (#536, step 2b); LaTeX's import rows read them back (#188, L4).
-  // The export's own (#536, reply 28-12), registered beside session 32's classes, which it does not change.
-  S1: {
-    root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import marks every article\'s sections numbered (its row keyed by the document) and reads neither Pandoc\'s `numbersections` nor the template\'s `\\setcounter{secnumdepth}{-\\maxdimen}`, so an article whose page does not number its sections comes back numbered; and the empty date Pandoc\'s template writes comes back as an empty <date>',
-    owner: 'the LaTeX reader (#188)',
-  },
 };
 
 // KNOWN_FAILURES: "<format> <list> <row id>" → check → the classes that block it.
 export const KNOWN_FAILURES = {
   // The export rows of Pandoc's tree (#536).
   // LaTeX's own rows, run through the file Pandoc's LaTeX writer makes and the tree its reader reads back.
-  'latex export section': { 'round trip': ['S1'] },
-  'latex export sub-section': { 'round trip': ['S1'] },
-  'latex export sub-sub-section': { 'round trip': ['S1'] },
   'pandoc export code-block-src': { 'round trip': ['G1'] },
   'pandoc export bib-entry': { from: ['B1'] },
   'pandoc export minipage': { converter: ['E1'] },
