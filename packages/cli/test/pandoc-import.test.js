@@ -201,6 +201,33 @@ export function run_tests() {
     console.log('PASS: pandoc table conversion (CSV / raw HTML)');
   }
 
+  // ── A display that is one whole environment (interchange.md, "The table of Pandoc's tree"; #543) ──
+  // Pandoc 3.10's LaTeX reader keeps a numbered equation's environment inside the mathematics; the display
+  // takes the environment's word and its body, so the page shows one number, Enscribe's, not KaTeX's too.
+  {
+    const para = (...inl) => ({ t: 'Para', c: inl });
+    const math = (tex) => ({ t: 'Math', c: [{ t: 'DisplayMath' }, tex] });
+    const ast = { 'pandoc-api-version': [1, 23, 1, 2], meta: {}, blocks: [
+      para(math('\\begin{equation}\na = b\n\\end{equation}')),
+      para(math('\\begin{align}\nc &= d \\\\\ne &= f\n\\end{align}')),
+      para(math('\\begin{equation*}\ng = h\n\\end{equation*}')),
+      para(math('\\begin{aligned} i &= j \\end{aligned}')),
+    ] };
+    const tree = convertPandoc(ast, { onDropped: () => {} });
+    const [eq, al, star, aligned] = tree.children;
+    assert.deepEqual([eq.tagname, eq.positional, eq.content.trim()], ['display-math', ['equation'], 'a = b'], 'an equation environment is the display with its word, its body the content');
+    assert.deepEqual([al.positional, al.content.includes('\\begin')], [['align'], false], 'an align environment is the display with the word align');
+    assert.deepEqual(star.positional, ['equation*'], 'a starred environment keeps its star, which the gate reads as unnumbered');
+    assert.ok(aligned.content.includes('\\begin{aligned}') && aligned.positional.length === 0, 'a word Enscribe has no entry for (aligned) stays in the TeX');
+    const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' }));
+    const numbers = [...html.matchAll(/<equation-number>([^<]*)<\/equation-number>/g)].map((m) => m[1]);
+    assert.deepEqual(numbers, ['(1)', '(2)', '(3)'], `one number each, Enscribe's, the starred one none: ${JSON.stringify(numbers)}`);
+    assert.ok(!/class="tag"/.test(html), 'and the mathematics engine prints no number of its own');
+    const emd = writeImported(structuredClone(tree), new VFile({ path: 'x.emd' }), null);
+    assert.ok(/<\$\$ align \|/.test(emd) && /<\$\$ -numbered \|/.test(emd), `the .emd writes the word: ${emd}`);
+    console.log('PASS: pandoc-import — a display that is one whole environment takes its word; one number each, none from the mathematics engine');
+  }
+
   // ── `labels: target` (notes/specs/interchange.md, "`labels: target`"): a label renamed by the element it names ──
   {
     const ref = (target, kwargs = {}) => ({ ...makeTag('ref', [], { kwargs }), atRefs: [target], content: null });

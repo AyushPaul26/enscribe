@@ -564,8 +564,12 @@ const MATH_ENV = /^\s*\\begin\{([A-Za-z]+)(\*?)\}([\s\S]*)\\end\{\1\2\}\s*$/;
 export function mathEnvironment(format, value) {
   if (format !== 'latex' && format !== 'tex') return null;
   const m = MATH_ENV.exec(value);
-  return m && MATH_ENVIRONMENTS.has(m[1]) ? { word: m[1] + m[2], body: m[3] } : null;
+  // One environment, not two side by side: its body does not end it again.
+  if (!m || m[3].includes(`\\end{${m[1]}${m[2]}}`)) return null;
+  return MATH_ENVIRONMENTS.has(m[1]) ? { word: m[1] + m[2], body: m[3] } : null;
 }
+/** A display's environment and body: a Math node's TeX, or a raw TeX block's or inline's, as one environment. */
+const displayEnvironment = (n) => (n.t === 'Math' ? mathEnvironment('latex', n.c[1]) : mathEnvironment(n.c?.[0], n.c?.[1]));
 /** Raw HTML holding only one comment. */
 const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[\s\S])*-->\s*$/.test(value);
 const attrOf = (node) => (node.t === 'Header' ? node.c[1] : node.c[0]);
@@ -639,6 +643,7 @@ const CASES = {
   'code-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
   'math-display-alone': (n, at) => alone(at),
   'math-display-wrapped': (n, at) => at.wrappers > 0,
+  'math-display-environment': (n) => mathEnvironment('latex', n.c[1]) !== null,
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).length > 0,
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
@@ -838,7 +843,7 @@ const VALUE_OF = {
   // Pandoc's number style, as the list-style word the vocabulary's lists take (LowerRoman → lower-roman).
   marker: (n) => (n.t === 'OrderedList' ? n.c[0][1].t.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase() : null),
   language: (n) => (n.t === 'Code' ? classesOf(n)[0] ?? null : null),
-  environment: (n) => mathEnvironment(n.c?.[0], n.c?.[1])?.word ?? null,
+  environment: (n) => displayEnvironment(n)?.word ?? null,
   // An image's `width`; a figure's is its first image's.
   width: (n) => imageKv(n.t === 'Figure' ? figureImages(n)[0] : n.t === 'Image' ? n : null, 'width'),
 };
@@ -971,7 +976,8 @@ const BUILDERS = {
   // Display mathematics: built from its TeX, or from a raw LaTeX math environment's body, whose name
   // is the display's environment word.
   'display-math'(n, at, taken, attrs) {
-    const body = n.t === 'Math' ? n.c[1] : mathEnvironment(n.c[0], n.c[1]).body;
+    // A display that is one environment (its rows give it the word) holds the environment's body.
+    const body = n.t === 'Math' && !attrs.environment ? n.c[1] : displayEnvironment(n).body;
     const node = makeOpaqueTag('display-math', body, { contentHandler: 'math-display', ...placed('display-math', attrs) });
     // The row that takes in the paragraph may decide or add (a display's case adds to the display).
     if ([taken.deciding, ...taken.adding].some((r) => TAKES_IN_PARAGRAPH.has(r.id))) node[STANDS_ALONE] = true;

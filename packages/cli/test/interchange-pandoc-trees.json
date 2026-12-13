@@ -8089,6 +8089,68 @@
    ]
   }
  },
+ "row math-display-environment": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "1552d95acebc190cdd9f754542366e744ef65c9592ee23e0755eafb0afafe5f0",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "row link": {
   "pandoc": "3.10",
   "from": "markdown",
