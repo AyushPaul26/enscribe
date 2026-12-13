@@ -973,7 +973,8 @@ const BUILDERS = {
   'display-math'(n, at, taken, attrs) {
     const body = n.t === 'Math' ? n.c[1] : mathEnvironment(n.c[0], n.c[1]).body;
     const node = makeOpaqueTag('display-math', body, { contentHandler: 'math-display', ...placed('display-math', attrs) });
-    if (TAKES_IN_PARAGRAPH.has(taken.deciding.id)) node[STANDS_ALONE] = true;
+    // The row that takes in the paragraph may decide or add (a display's case adds to the display).
+    if ([taken.deciding, ...taken.adding].some((r) => TAKES_IN_PARAGRAPH.has(r.id))) node[STANDS_ALONE] = true;
     return node;
   },
   // A comment: built from the raw HTML, which holds only the comment.
@@ -1185,7 +1186,19 @@ function byRows(n, at, family) {
   return built;
 }
 
+/**
+ * A node that meets two rows the rule cannot tell apart ("A tie at run time", interchange.md) takes
+ * neither: its kind's main row maps it, the run names both rows, and a loss mark stands before it.
+ */
+function tieMark(n, taken, family) {
+  const message = `A ${n.t} meets two rows that cannot be told apart, ${taken.tie.map((r) => r.id).join(' and ')} (it carries the classes of both); it is imported as a ${n.t} with no row of its own.`;
+  if (_onDropped) _onDropped(message, null);
+  else console.warn(`[pandoc-import] ${message}`);
+  return lostMark(n.t, message, family === BLOCKS);
+}
+
 function buildByRows(n, at, taken, family) {
+  if (taken.tie) return [tieMark(n, taken, family), ...[buildByRows(n, at, { deciding: taken.deciding, adding: taken.adding }, family)].flat().filter(Boolean)];
   for (const row of [taken.deciding, ...taken.adding]) reportRow(row);
   const row = taken.deciding;
   if (row.disposition === 'none') {

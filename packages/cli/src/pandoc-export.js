@@ -388,6 +388,9 @@ function mapNode(n, at) {
     // LIFESPAN: pandoc-export part 2 (#536) gives it a row, from the corpus.
     throw new ExportRefusal(`export: ${describe(n)}, which no row of the table names, is not exported yet (#536).`);
   }
+  // A node that meets two rows the rule cannot tell apart takes neither: its kind's main row maps it,
+  // and the run names both rows ("A tie at run time", interchange.md).
+  if (taken.tie) at.doc.onDropped?.(`${describe(n)} meets two rows that cannot be told apart, ${taken.tie.map((r) => r.id).join(' and ')} (it carries the classes of both); it is exported as ${describe(n)} with no row of its own.`);
   const rows = [taken.deciding, ...taken.adding];
   if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
   at.doc.onTaken?.(n, taken);

@@ -2,8 +2,11 @@
 // one statement of it, for every converter that reads a table and for the guard that runs the
 // tables. A node meets every row of its kind whose `from` its view matches and, for a row with a
 // `variant`, whose case holds; it takes the deciding row of highest rank it meets and every adding
-// row it meets. Everything here is computed from the rows; the only code that names a row is a
-// converter's cases, one for each row with a variant.
+// row it meets. A row with a case adds or decides against its base, the row of its own `from` with no
+// case where that row decides. Two deciding rows that each test one class, a different one, do not
+// tie at load; a node carrying both meets a tie, named in what `take` returns. Everything here is
+// computed from the rows; the only code that names a row is a converter's cases, one for each row with
+// a variant.
 //
 // The two sides of a row differ by direction: an import row's `from` is the other format's shape and
 // its `to` an Enscribe element; an export row the other way round. What a side knows (which names are
@@ -52,6 +55,9 @@ export function rowDecides(row, main, side = ENSCRIBE_SIDE) {
   return !valueTests(main.selectors.to).every((t) => mine.has(t));
 }
 
+/** A row whose `from` tests one class and nothing else, with no case (`Div.theorem`). */
+const oneClass = (row) => row.variant === undefined && row.selectors.from.attrs.length === 0 && row.selectors.from.classes.length === 1;
+
 /** What a deciding row decides, as one string: an element with its value tests, `text`, or nothing. */
 function decision(row, side) {
   if (row.disposition === 'none' || !row.to) return 'nothing';
@@ -88,7 +94,11 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
     // decides, and a node takes the one of the name it is written under (`take`, below).
     const main = list.find((r) => isMainRow(r) && from.key(r.selectors.from.name) === r.selectors.from.name) ?? list.find(isMainRow);
     if (!main) throw new Error(`${table}: the kind ${kind} has no main row (one with no test and no case)`);
-    for (const row of list) deciding.set(row.id, isMainRow(row) || rowDecides(row, main, to));
+    // A row's base: its kind's main row, except that a row with a case whose own `from` has a row with
+    // no case, which decides, is compared with that row (`math-display-alone` with `math-display`), so
+    // a display's cases add to the display and combine.
+    const ownFrom = (row) => list.find((r) => r.variant === undefined && !isMainRow(r) && r.from === row.from && rowDecides(r, main, to));
+    for (const row of list) deciding.set(row.id, isMainRow(row) || rowDecides(row, (row.variant !== undefined && ownFrom(row)) || main, to));
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
         const [a, b] = [list[i], list[j]];
@@ -99,6 +109,9 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
           // must then have selectors that exclude each other: else the order of the rows would decide.
           const differ = decision(a, to) !== decision(b, to) || a.disposition !== b.disposition;
           const cased = a.variant !== undefined && b.variant !== undefined;
+          // Two rows that each test one class, a different one, are told apart at run time ("A tie at
+          // run time"): a reader that gives such a block one class makes no node that meets both.
+          if (oneClass(a) && oneClass(b) && a.selectors.from.classes[0] !== b.selectors.from.classes[0]) continue;
           if (differ && (rankOf(a) === rankOf(b) || cased)) {
             throw new Error(`${table}: the rows ${a.id} and ${b.id} tie: ${cased ? 'both have a case' : 'one rank'}, and they decide ${decision(a, to)} (${a.disposition}) and ${decision(b, to)} (${b.disposition})`);
           }
@@ -130,7 +143,10 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
     decides: (row) => deciding.get(row.id),
     /**
      * The rows a node takes: `{ deciding, adding }`, or null for a node of a kind with no row of its
-     * own. `at` is where the node stands, for the cases.
+     * own. `at` is where the node stands, for the cases. A node that meets two deciding rows of the top
+     * rank that disagree (two rows of one class each, the only pair the checks above let stand) takes
+     * neither: `deciding` is its kind's main row, and `tie` names the two, for the converter to report
+     * ("A tie at run time").
      */
     take(node, at) {
       const v = view(node);
@@ -145,7 +161,13 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
       }
       let top = null;
       for (const r of met) if (deciding.get(r.id) && (top === null || rankOf(r) > rankOf(top))) top = r;
-      return { deciding: top, adding: met.filter((r) => !deciding.get(r.id)) };
+      const adding = met.filter((r) => !deciding.get(r.id));
+      const rivals = met.filter((r) => deciding.get(r.id) && rankOf(r) === rankOf(top) && decision(r, to) !== decision(top, to));
+      if (rivals.length > 0) {
+        const own = met.find(isMainRow) ?? list.find(isMainRow);
+        return { deciding: own, adding, tie: [top, ...rivals] };
+      }
+      return { deciding: top, adding };
     },
     /** The tests an adding row gives the element a node becomes, if the element takes them. */
     takesTests,
