@@ -233,7 +233,10 @@ paper.emd
   Quarto hands to LaTeX and leaves out of HTML. What the page puts in an appendix is
   written in it: everything after it, up to the next appendix, so a section after an
   appendix is a heading one level down (a `<section>` second-level, as the page numbers
-  it A.1), which LaTeX letters, and the import reads, as the appendix's. An appendix
+  it A.1), which LaTeX letters as the appendix's. The import reads it back inside the
+  appendix, at the level it is written (a `<sub-section>`): reading it a level up is the
+  import's (Quarto's #187, LaTeX's #188; Pandoc's LaTeX reader keeps no `\appendix`, so
+  a LaTeX import loses the appendices until #188 reads them). An appendix
   the page does not number (`-numbered`) is an unnumbered heading, one it does not list
   (`-listed`) an unlisted one; its numbering style and the place of its notes are said.
   An appendix inside another construct, and a title, a subtitle or an author written

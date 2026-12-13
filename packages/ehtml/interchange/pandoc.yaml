@@ -3387,7 +3387,69 @@ export:
     to: RawBlock[format=latex]
     back: book-part[type=appendix]
     round-trip: maps
-    note: "An article's appendix: a first-level heading, with its id, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`). A book's appendices are a book's (step 2c)."
+    note: "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which comes back a sub-section of the appendix until the import reads it a level up (#187). A book's appendices are a book's (step 2c)."
+  - id: book-part-appendix-unnumbered
+    from: book-part[type=appendix][numbered=false]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix -numbered | Notation>
+
+      The symbols.
+    disposition: maps
+    to: Header[level=1].unnumbered
+    back: book-part[type=appendix][numbered=false]
+    round-trip: maps
+    note: "Its heading is unnumbered: LaTeX gives it no letter, as the page does not."
+  - id: book-part-appendix-unlisted
+    from: book-part[type=appendix][listed=false]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix -listed | Notation>
+
+      The symbols.
+    disposition: maps
+    to: Header[level=1].unlisted
+    back: book-part[type=appendix][listed=false]
+    round-trip: maps
+    note: "Its heading is unlisted: it is in no table of contents, as on the page."
+  - id: book-part-appendix-numbering-style
+    from: book-part[type=appendix][numbering-style]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix numbering-style=roman | Notation>
+
+      The symbols.
+    disposition: degrades
+    to: Header[level=1]
+    message: "An appendix's numbering style is not written."
+    limit: format
+    back: book-part[type=appendix]
+    round-trip: degrades
+  - id: book-part-appendix-note-position
+    from: book-part[type=appendix][note-position]
+    example: |-
+      # Introduction
+
+      The paper begins here.
+
+      <appendix note-position=end | Notation>
+
+      The symbols.
+    disposition: degrades
+    to: Header[level=1]
+    message: "An appendix's place for its notes is not written: each format places them itself."
+    limit: format
+    back: book-part[type=appendix]
+    round-trip: degrades
   - id: book-part-title
     from: book-part-title
     frame: book

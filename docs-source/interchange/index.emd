@@ -726,6 +726,10 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `book-back` |  | `Pandoc` | maps; **not working yet (#536)** |  | `article-body` (degrades) |
 | `book-part` |  | `Header[level=1]` | maps; **not working yet (#536)** |  | `section` (degrades) |
 | `book-part[type=appendix]` |  | `RawBlock[format=latex]` | maps |  | `book-part[type=appendix]` (maps) |
+| `book-part[type=appendix][numbered=false]` |  | `Header[level=1].unnumbered` | maps |  | `book-part[type=appendix][numbered=false]` (maps) |
+| `book-part[type=appendix][listed=false]` |  | `Header[level=1].unlisted` | maps |  | `book-part[type=appendix][listed=false]` (maps) |
+| `book-part[type=appendix][numbering-style]` |  | `Header[level=1]` | degrades | An appendix's numbering style is not written. (a limit of Pandoc's tree) | `book-part[type=appendix]` (degrades) |
+| `book-part[type=appendix][note-position]` |  | `Header[level=1]` | degrades | An appendix's place for its notes is not written: each format places them itself. (a limit of Pandoc's tree) | `book-part[type=appendix]` (degrades) |
 | `nav` |  | — | does not translate | A website's navigation is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `nav-group` |  | — | does not translate | A website's navigation is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
 | `item` |  | — | does not translate | A website's navigation is not written. (a limit of Pandoc's tree) | nothing (does not translate) |
