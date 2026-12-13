@@ -444,6 +444,8 @@ function buildInterchangeEmd() {
     }
     if (t.export?.length) {
       out += `<sub-section | From Enscribe to ${formatLabel(format)}>\n\n`;
+      // What the export writes as typed and the format's tools decide, said once ("`export-note`").
+      if (compiled['export-note']) out += `${compiled['export-note']}\n\n`;
       const famOf = (r) => VOCABULARY[r.selectors.from.name]?.semantic_family ?? null;
       const groups = [...FAMILY_ORDER.map(([fam, title]) => [title, t.export.filter((r) => famOf(r) === fam)]),
         ['Constructs with no vocabulary file', t.export.filter((r) => famOf(r) === null)]];

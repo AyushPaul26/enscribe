@@ -9893,6 +9893,7 @@ export const INTERCHANGE = deepFreeze({
       "name": "LaTeX",
       "extends": "pandoc",
       "reader": "latex-auto_identifiers",
+      "export-note": "Characters are written as typed: whether one prints depends on the LaTeX engine and its font. pdfLaTeX stops at a character it has no definition for, and XeLaTeX and LuaLaTeX leave blank what the font lacks (#663).",
       "labels": "target",
       "frames": {
         "export": {

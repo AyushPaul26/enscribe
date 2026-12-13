@@ -891,6 +891,8 @@ Each label is renamed by the element it names: that element's prefix (a display'
 
 <sub-section | From Enscribe to LaTeX>
 
+Characters are written as typed: whether one prints depends on the LaTeX engine and its font. pdfLaTeX stops at a character it has no definition for, and XeLaTeX and LuaLaTeX leave blank what the font lacks (#663).
+
 <sub-sub-section | Aside>
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |

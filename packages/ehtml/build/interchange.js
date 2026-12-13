@@ -118,6 +118,8 @@ export function compileInterchange(files, vocabulary) {
     if (base) table.extends = base;
     // A file's own, never inherited ("reader", "labels"; check 13 keeps them to a file that extends).
     if (typeof src?.reader === 'string') table.reader = src.reader;
+    // What the export writes as typed and the format's tools decide, said once on the page ("`export-note`").
+    if (typeof src?.['export-note'] === 'string') table['export-note'] = src['export-note'];
     if (isObject(src?.labels)) table.labels = { ...src.labels };
     else if (src?.labels === 'target') table.labels = 'target'; // a label renamed by the element it names ("`labels: target`")
     // A row's example sits in a frame of its own file: an inherited row (`inherited: <file>`)
@@ -160,7 +162,7 @@ function compileChoices(choices) {
 
 /** A Pandoc reader as `-f` takes it: a name (a word, or a path to a custom reader), then extensions. */
 const READER_FORM = /^[A-Za-z0-9_./-]+(?:[+-][A-Za-z0-9_]+)*$/;
-const FILE_KEYS = new Set(['format', 'name', 'extends', 'reader', 'labels', 'frames', 'choices', 'export', 'import']);
+const FILE_KEYS = new Set(['format', 'name', 'extends', 'reader', 'labels', 'frames', 'choices', 'export-note', 'export', 'import']);
 const ROW_FIELDS = {
   export: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'back', 'round-trip', 'vocabulary']),
   import: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note']),
@@ -213,6 +215,9 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
     }
   }
   if (src.extends !== undefined && typeof src.extends !== 'string') err(1, '"extends" must name a file');
+  if (src['export-note'] !== undefined && (typeof src['export-note'] !== 'string' || /\n\s*\n/.test(src['export-note']) || !Array.isArray(src.export))) {
+    err(1, '"export-note" must be one paragraph of text, in a file with an export list');
+  }
   for (const list of LISTS) {
     if (src[list] === undefined) continue;
     if (!Array.isArray(src[list])) { err(1, `"${list}" must be a list of rows`); continue; }
