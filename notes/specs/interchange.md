@@ -891,10 +891,14 @@ tree, where a row reads it. Ruled on #188 (Q2, 2026-12-11), on five conditions:
    through the same door as an author's own macro file. Nothing is written into the
    author's folder.
 2. **Each line belongs to one row, and lives beside it, as data.** A row's `macro`
-   holds one line: the definition of one command, whose body sets a reserved label
-   (`\renewcommand{\appendix}{\label{enscribe:appendix}}`). The row's `from` is the span
-   Pandoc gives that label (`Span[id=enscribe:appendix]`). The table's lines, in the
-   order of its rows, are the file. A line no row holds cannot be written (check 14).
+   holds one line: the definition of one command, whose body is one group that sets a
+   reserved label (`\renewcommand{\appendix}{{}\label{enscribe:appendix}}`). The row's
+   `from` is the span Pandoc gives that label (`Span[id=enscribe:appendix]`). The body
+   begins with an empty group because Pandoc's reader looks ahead after a heading for
+   a `\label`, expanding macros as it goes: a mark that began with `\label` would become
+   the id of a heading written just before the command (measured, Pandoc 3.10). The
+   table's lines, in the order of its rows, are the file. A line no row holds cannot be
+   written (check 14).
 3. **A class's lines are given only when the document uses that class.** No line yet is
    a class's own. The field for one comes with the first (L2: the margin notes of
    tufte's classes).
@@ -1369,10 +1373,17 @@ entry of Pandoc's log (below).
   package, and it does not use an author's second definition of a command. It says
   these things only in its log. Each entry is a node named by its type, and a row of
   this table takes it:
-  - `SkippedContent`, in the body, is a loss: one line for each command (an
-    environment is named by its `\begin{…}`), with its count and its lines. In the
-    preamble it is a setting, how LaTeX was told to set the document: one line in the
-    run, naming the commands, counted.
+  - `SkippedContent`, in the body, is a loss: one line for each command, with its
+    count and its lines. An environment Pandoc does not know is one of two things
+    (measured, Pandoc 3.10). One whose content Pandoc keeps, as a block of the
+    environment's class (`landscape`, `spacing`), gives an entry for its `\begin{…}` and
+    one for its `\end{…}`. It is said by its own row, named by its `\begin{…}`, with its
+    count and the lines of its `\begin{…}`: the environment is not kept, and what it
+    holds is imported as it stands. Its `\end{…}` is part of that line, not a command
+    of its own. One Pandoc reads as verbatim (`tikzpicture`) gives one entry holding it
+    whole: it is left out with all it holds, named by its `\begin{…}`. In the preamble,
+    an entry is a setting, how LaTeX was told to set the document: one line in the run,
+    naming the commands, counted.
   - `CouldNotLoadIncludeFile` for a package or a class (`.sty`, `.cls`) is a setting:
     one line in the run, counted. A command of the package that Enscribe does not
     read is reported where the body uses it. For any other file (`\input`,
@@ -1381,14 +1392,17 @@ entry of Pandoc's log (below).
     condition 4 ("The macro file"). Any other is a command the document defines twice:
     the second definition is not used. One line for each command, with its line.
 
-  **Where an entry stands.** An entry of the main file stands in the preamble when its
-  line is above the line of `\begin{document}`, and in the body otherwise. An entry of
+  **Where an entry stands.** Pandoc's log places an entry where it finished reading the
+  command (its line and column), and that is the line the run gives. An entry of the
+  main file stands in the preamble when it is placed before `\begin{document}` (above
+  its line, or on its line at or before its column), and in the body otherwise. A file
+  with no `\begin{document}` (a chapter that another file reads in) is all body. An entry of
   a package or a class stands in the preamble. An entry of another file stands where
   the main file reads that file in (`\input`, `\include`, by its name with or without
   `.tex`). A file the main file does not name (one another file reads in) stands in the
   body, and the line names it (`part.tex, line 1`). That is all the importer reads of
-  the source for the log: the line of `\begin{document}` and the lines that read files
-  in, in the main file, outside comments.
+  the source for the log: where `\begin{document}` is and the lines that read files in,
+  in the main file, outside comments.
 
   A line names at most ten lines, or ten names, then says how many more. Pandoc's own
   warning for an entry a row takes (a missing file, a command defined twice) is not
@@ -1397,10 +1411,13 @@ entry of Pandoc's log (below).
   tree holds no positions, so a command that is left out leaves a line in the run,
   not a mark where it stood (#546).
 - **Comments (#652).** Pandoc's reader drops a comment before its tree and logs
-  nothing. The importer counts the comments of the main file's body: a `%` to the end
-  of its line. It does not count `\%`, nor a `%` in a `verbatim`, `Verbatim`,
-  `lstlisting` or `minted` environment, in `\verb`, or in the address of `\url` or
-  `\href`. The row keyed by `Comment` says one line, counted, with their lines, when
+  nothing. The importer counts the comments of the main file's body (all of a file with
+  no `\begin{document}`): a `%` to the end of its line. It does not count `\%`, nor a
+  `%` inside a `verbatim`, `Verbatim`, `lstlisting` or `minted` environment (the text
+  after its `\begin{…}` and before its `\end{…}`, on their own lines too), in `\verb`,
+  `\lstinline` or `\mintinline`, or in the address of `\url` (braced, nested braces
+  included, or between two of one character) or `\href`. The row keyed by `Comment`
+  says one line, counted, with their lines, when
   there are some. A comment is not kept, since keeping it would mean rewriting the
   source before Pandoc reads it. The preamble's comments are not counted: the preamble
   is not carried, and its settings are said above.
@@ -1455,9 +1472,10 @@ The generator refuses to write the module, naming the file and the row, when:
     the word `target` nor a map of strings, or, as a map, has an empty prefix, gives two of the format's prefixes or two of
     Enscribe's the same value, has a prefix that begins with another prefix of the same
     side, or has an Enscribe prefix that does not end with `:`.
-14. a `macro` is in a file with no `reader` (on an export row, check 1 refuses it); it is not one line
-    that defines one command (`\newcommand` or `\renewcommand`) whose body sets one
-    label beginning `enscribe:`; that label is not the `id` the row's `from` tests;
+14. a `macro` is in a file with no `reader` (on an export row, check 1 refuses it); it is not one line,
+    with no space round it and no `%`, that defines one command (`\newcommand` or
+    `\renewcommand`) whose body is one balanced group, with nothing after it, that sets
+    one label beginning `enscribe:`; that label is not the `id` the row's `from` tests;
     or two rows' lines define one command ("The macro file").
 
 The Quarto table extends the table of Pandoc's tree. A check that its file does not
