@@ -128,6 +128,14 @@ Three checks go with it: the register laws' two, and one of its own:
 
 The guard is `packages/cli/test/import-readback.test.js`. It shares the comparison and the registry rules with the register guard. Its corpus is every input with a stored tree (and every JATS input), and also the stored tree of each row of the table of Pandoc's tree (its example in its frame, `packages/cli/test/interchange-pandoc-trees.json`; `interchange.md`, "The table of Pandoc's tree"): so what each row makes reads back, and holds only the vocabulary's tags. A row's tree is named in the registry by the row, as an input is by its path.
 
+**The acceptance set** (#679; the first point of the import and export finish line, 2026-12-12). A list in the guard, `ACCEPTANCE`, names a small fixed set of real documents: the Quarto acceptance paper, the split paper, the LaTeX acceptance paper and the R Markdown acceptance paper. Each is imported as `enscribe import` imports it, with the source's text, its folder and its reader, and three things must hold:
+
+- the import does not stop: no throw from the importer or the writer, which is what `enscribe import`'s exit 0 rests on (the guard runs from stored trees, with no Pandoc);
+- its page holds no error mark;
+- the read-back law: the saved `.emd`, built again, gives the same page.
+
+An error mark is any of the engine's marks for what it could not do: a `ref-error` (`??ref:`), a `cite-error` (`??cite:`), a `parse-error` (`??parse:`), a `tag-error` (`??tag:`), and an element of the `role="alert"` family (`enscribe-*-error`). The import's loss mark, `import-error` (`<lost>`, `??import:`), is not one, because the run says each in a line. A failure names the document and the mark. A listed document cannot be in the registry: the guard refuses one there, in one line. An acceptance paper is a document an author would write, so a fault put in on purpose belongs in a small input of its own.
+
 ## Scope
 
 This covers the `.emd` authoring registers, including the source an importer writes in them (the read-back law above). The JATS axis (`import-jats` / `export-jats`) is a separate round trip with its own, lossier contract and is out of scope here. That round trip compares a document with its JATS; the read-back law compares an importer's two outputs with each other, and applies to `import-jats` as it does to `import`. (#141 is the live law-1 lossiness bug — re-parsing dense serialized output blows up; #6's named modes, merged-cell table IDs and dense math, are fixed; #66 is the pipeline-spec re-sync; none is this document.)
