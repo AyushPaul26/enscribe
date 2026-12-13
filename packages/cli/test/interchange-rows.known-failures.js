@@ -59,7 +59,7 @@ export const CLASSES = {
   },
   U1: {
     root: 'Pandoc 3.10 — its LaTeX reader, reading a file its LaTeX writer made, expands the template\'s own `\\pandocbounded` (round every picture with no size) and loses the picture inside it: nothing of it comes back, and nothing says so',
-    owner: 'the LaTeX reader (#188); upstream, on the list of #654',
+    owner: 'pictures lost on import (#661): the LaTeX reader (#188); upstream, on the list of #654',
   },
 };
 
