@@ -26,10 +26,10 @@
 //
 // NOTE: process() returns EITHER one node (the 1-to-1 case) OR an array of nodes
 // (a 1-to-N fragment splice). 1-to-1 is the norm — most normalizers replace one
-// mdast node with one canonical node. The 1-to-N form exists for the degenerate
-// markdown-link fallback (`liftLink`), which splices the link's literal source in
-// place as sibling text + inline nodes (no wrapper element), so it never emits an
-// unhandled `<span>`. Each returned node is descended into (it may carry further
+// mdast node with one canonical node. The 1-to-N form exists for the literal print of
+// a GFM footnote definition (`liftFootnoteDefinition`), which splices its `[^1]: `
+// prefix into the body's first paragraph and the body's other blocks after it (no
+// wrapper element). Each returned node is descended into (it may carry further
 // normalizable content). A `null`/empty-array return deletes the node.
 
 import { isEnscribeTag } from '../tag.js';
@@ -59,10 +59,10 @@ function walkNormalizeNodes(nodes, predicate, process) {
       if (Array.isArray(result)) {
         // 1-to-N: splice the fragment in place and DO NOT advance — the while loop
         // re-visits each spliced node from `i`, so any raw mdast among them (e.g. a
-        // strong/emphasis child carried out of a lifted link) is itself normalized,
-        // and its children are descended into by the normal loop. The 1-to-N producer
-        // must not return a node that re-matches `predicate` (else re-visiting loops);
-        // liftLink returns only text + already-canonical children, so it terminates.
+        // footnote body's strong/emphasis) is itself normalized, and its children are
+        // descended into by the normal loop. The 1-to-N producer must not return a node
+        // that re-matches `predicate` (else re-visiting loops); liftFootnoteDefinition
+        // returns only paragraphs and the body's blocks, so it terminates.
         nodes.splice(i, 1, ...result);
       } else {
         nodes.splice(i, 1, result);

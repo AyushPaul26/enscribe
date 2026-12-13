@@ -184,7 +184,7 @@ call ends, also when the call throws.
 
 | Rule | The serializer's callback | When | In the written source | Position |
 |------|------|------|------|------|
-| `serializer:no-source-form` | `onNoSourceForm(node)` | the tree holds a node the serializer has no case for in the place where it stands: a type it has no case for at all (a reference-style link or image), or a block where only inline content is written (a second paragraph in a section's title) | a marker stands where the node stood, `??serializer: no source form for a "<type>" node??`, and the node's own text is not written (always-renders: a visible marker, never a silent drop) | the node's own |
+| `serializer:no-source-form` | `onNoSourceForm(node)` | the tree holds a node the serializer has no case for in the place where it stands: a type it has no case for at all, or a block where only inline content is written (a second paragraph in a section's title) | a marker stands where the node stood, `??serializer: no source form for a "<type>" node??`, and the node's own text is not written (always-renders: a visible marker, never a silent drop) | the node's own |
 | `serializer:register-not-read` | `onRegisterNotRead({ asked, written, strictMode })` | the document's strict mode does not read the register that was asked for, so the shortest one it does read is written (`lower` on a `strict-mode=canonical` document; `lower --markdown` on `sigil` or `canonical`) | nothing is lost and nothing is flagged: the output is only longer than asked | none; the message names the file and the strict mode |
 
 The message texts, with the event's facts filled in:

@@ -49,9 +49,8 @@ export const DISABLED_IDIOMS = [
   'codeFenced',       // ``` fenced code
   'codeIndented',     // 4-space indented code
   'codeText',         // `inline code`
-  'labelStartLink',   // [ link
-  'labelStartImage',  // ![ image
-  'labelEnd',         // ](url) link/image tail
+  // (Link and image syntax, `[…](…)` / `![…](…)`, is not read in any register: the parser
+  // switches it off itself, MARKDOWN_LINK_CONSTRUCTS in parser/index.js.)
   'thematicBreak',    // --- *** ___ rule
   'autolink',         // <http://…> (enscribe owns `<`; this idiom goes literal)
 ];

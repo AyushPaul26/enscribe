@@ -20,31 +20,86 @@ See <a https://example.com/docs | the documentation>.
 
 *The positional URL form — the target is the first argument, the pipe
 content is the link text. The most common authoring path. (Markdown
-`[text](url)` is not an enscribe idiom; it renders as literal text.)*
+`[text](url)` is not read; it shows as typed.)*
 
 <code #code:sh-a-2>
-<a href=https://example.com | the example site>
+The data are at https://example.com/data, or write to jane@example.org.
 </code>
 
 <minipage #mp:sh-a-2>
-<a href=https://example.com | the example site>
+The data are at https://example.com/data, or write to jane@example.org.
 </minipage>
 
+*An address typed in a sentence is a link that shows what was typed: a
+web address (https://…, www.…) or an email address. A full stop or a
+comma after it is not part of it.*
+
 <code #code:sh-a-3>
-<a href=https://example.com target=_blank rel=noopener | external link>
+Not a link: https\://example.com/data.
 </code>
 
 <minipage #mp:sh-a-3>
+Not a link: https\://example.com/data.
+</minipage>
+
+*A backslash before the character that makes an address one (its
+colon, the dot after www, or its @) keeps it as words.*
+
+<code #code:sh-a-4>
+See <a https://example.com/docs | https://example.com/docs>.
+</code>
+
+<minipage #mp:sh-a-4>
+See <a https://example.com/docs | https://example.com/docs>.
+</minipage>
+
+*A link's words hold no link: an address typed as a link's words is
+words, so this is one link.*
+
+<code #code:sh-a-5>
+See <a https://example.com/docs> for more.
+</code>
+
+<minipage #mp:sh-a-5>
+See <a https://example.com/docs> for more.
+</minipage>
+
+*A link with no words shows its address (also the slash form,
+&lt;a https://example.com/docs /&gt;).*
+
+<code #code:sh-a-6>
+Write to <a mailto:jane@example.org> today.
+</code>
+
+<minipage #mp:sh-a-6>
+Write to <a mailto:jane@example.org> today.
+</minipage>
+
+*An email link with no words shows the address without mailto:.*
+
+<code #code:sh-a-7>
+<a href=https://example.com | the example site>
+</code>
+
+<minipage #mp:sh-a-7>
+<a href=https://example.com | the example site>
+</minipage>
+
+<code #code:sh-a-8>
+<a href=https://example.com target=_blank rel=noopener | external link>
+</code>
+
+<minipage #mp:sh-a-8>
 <a href=https://example.com target=_blank rel=noopener | external link>
 </minipage>
 
-<code-block #code:sh-a-4>
+<code-block #code:sh-a-9>
 <a href=#section-2 | jump to Section 2>
 
 <section #section-2 | Section 2>
 </code-block>
 
-<minipage #mp:sh-a-4>
+<minipage #mp:sh-a-9>
 <a href=#section-2 | jump to Section 2>
 
 <section #section-2 | Section 2>

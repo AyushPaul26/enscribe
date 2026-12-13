@@ -24,14 +24,7 @@ export const CLASSES = {
 
 // KNOWN_FAILURES: input → command → the classes that block it.
 export const KNOWN_FAILURES = {
-  'packages/cli/test/fixtures/import-readback/findings/14c-autolink/t.qmd': { 'import --emd': ['U5'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p13-shortcodes.qmd': { 'import --emd': ['R13'] },
-  'packages/cli/test/fixtures/import-readback/quarto/p15-markdown.qmd': { 'import --emd': ['R13', 'U5'] },
-  'packages/cli/test/fixtures/import-readback/shapes/bare-url.qmd': { 'import --emd': ['R13'] },
   'packages/cli/test/fixtures/document-57-jats-complex-table.xml': { 'import-jats --emd': ['R7', 'R9'] },
   'packages/cli/test/fixtures/import-readback/jats/layout-whitespace.xml': { 'import-jats --emd': ['R7'] },
   'packages/cli/test/fixtures/pnas_sample.xml': { 'import-jats --emd': ['R7'] },
-  // The rows of the table of Pandoc's tree (lift-lower-round-trip.md, "Imported trees"): the bare
-  // address (R13, U5).
-  'pandoc row link-uri': { 'import --emd': ['R13', 'U5'] },
 };

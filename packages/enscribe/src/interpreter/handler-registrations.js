@@ -21,6 +21,7 @@
 // they have no vocab entry and are outside this registry.
 
 import { aHandler } from './handlers/a.js';
+import { emailHandler } from './handlers/email.js';
 import { figureHandler } from './handlers/figure.js';
 import { mathHandler } from './handlers/math.js';
 import { codeHandler } from './handlers/code.js';
@@ -46,6 +47,7 @@ import { lostHandler } from './handlers/lost.js';
 // vocab entries in `ehtml/elements/<tag>.md`) → `handler` (the fn).
 export const HANDLER_REGISTRATIONS = [
   { handlerModule: './handlers/a.js', handler: aHandler },
+  { handlerModule: './handlers/email.js', handler: emailHandler },
   { handlerModule: './handlers/figure.js', handler: figureHandler },
   { handlerModule: './handlers/math.js', handler: mathHandler },
   { handlerModule: './handlers/code.js', handler: codeHandler },

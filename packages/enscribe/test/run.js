@@ -48,6 +48,7 @@ import { run as runSameLineLongForm } from './same-line-long-form.test.js';
 import { run as runNestedNavGroup } from './nested-nav-group.test.js';
 import { run as runSvgContent } from './svg-content.test.js';
 import { run as runLinksImages } from './links-images.test.js';
+import { run as runAddresses } from './addresses.test.js';
 import { run as runIntegration } from './integration.test.js';
 import { run as runIdScoping } from './id-scoping.test.js';
 import { run as runToc } from './lib/toc.test.js';
@@ -178,6 +179,7 @@ const suites = [
   ['nested-nav-group',             runNestedNavGroup],
   ['svg-content',                  runSvgContent],
   ['links-images',                 runLinksImages],
+  ['addresses',                    runAddresses],
   ['integration',                  runIntegration],
   ['id-scoping',                   runIdScoping],
   ['lib/toc',                      runToc],
