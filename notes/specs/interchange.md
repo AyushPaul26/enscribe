@@ -542,9 +542,15 @@ choices:                     # each key declared once
     options:                 # each option: what it does, and what it writes (a selector)
       boxed-text: { description: "…", writes: "boxed-text[content-type=marginnote]" }
       fn: { description: "…", writes: fn }
+export-note: "…"            # optional, with export: one paragraph the page shows under the export
 export: [ … ]                # rows keyed by the Enscribe construct
 import: [ … ]                # rows keyed by the other format's shape
 ```
+
+**`export-note`** says, once, what the export writes as typed and the format's own
+tools decide, which no row can: a row is about a construct, and this is about the file
+(LaTeX's: whether a character prints depends on the LaTeX engine and its font, #663).
+"What translates" shows it under the format's export, before its rows.
 
 **Two lists.** Export rows are keyed by the Enscribe construct (`from` is an
 Enscribe selector, `to` the other format's). Import rows are keyed by the other
