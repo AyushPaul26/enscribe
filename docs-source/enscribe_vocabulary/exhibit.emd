@@ -146,6 +146,19 @@ holds is its caption, the table included. To make the table the
 figure's body and the line its caption, give the caption apart
 (`caption=` or a &lt;caption&gt; child).*
 
+<code #code:sh-fig-5>
+<fig #fig:sites src=sites.png caption="The study area." | Survey sites are marked in red.>
+</code>
+
+<minipage #mp:sh-fig-5>
+<fig #fig:sites src=sites.png caption="The study area." | Survey sites are marked in red.>
+</minipage>
+
+*A caption given apart (`caption=`, or a &lt;caption&gt; child): the pipe
+content is the figure's body, placed after the &lt;img&gt; and before the
+figcaption (#653). With no caption given apart, the same words would
+be the caption.*
+
 <sub-section | Arguments>
 
 | attribute | kind | values / default | notes |
