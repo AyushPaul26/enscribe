@@ -171,7 +171,9 @@ shortcodes. Each code cell (` ```{r} `, ` ```{python} `, ` ```{r setup, echo=FAL
 becomes a listing of its code, its `#|` lines included, with its header's options
 kept for export; nothing runs, and the run says so once. Inline expressions
 (`` `r mean(x)` ``) and shortcodes (`{{< meta title >}}`) are kept as typed, and
-reported. **Requires Pandoc 3.10 or later on `PATH`**;
+reported. A line holding only `{{< include _part.qmd >}}` is replaced by that file's
+text, as Quarto does, and the run names the files; the split into files is not kept.
+**Requires Pandoc 3.10 or later on `PATH`**;
 if it's missing or older you get one line and a pointer to <https://pandoc.org/installing.html>. The
 format is detected from the extension (`.tex .qmd .Rmd .md .docx .rst .adoc .org …`),
 overridable with `--from`. A `.qmd` or `.Rmd` is read with Quarto's own conventions,
