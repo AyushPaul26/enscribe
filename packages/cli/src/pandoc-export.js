@@ -111,7 +111,6 @@ function isHtmlTable(n, at) {
 // takes one stops the export with one line naming it, so nothing is written in a form the table does
 // not say.
 const NOT_EXPORTED_YET = new Set(['bib-entry', 'display-math-environment',
-  'code-src', 'code-block-src', 'diagram-src',
   'book', 'book-title', 'book-subtitle', 'book-front', 'book-body', 'book-back', 'book-part', 'book-part-title', 'book-part-subtitle']);
 
 /**
@@ -370,14 +369,20 @@ const BUILDERS = {
   Emph: wrap('Emph'), Strong: wrap('Strong'), Underline: wrap('Underline'), Strikeout: wrap('Strikeout'),
   Superscript: wrap('Superscript'), Subscript: wrap('Subscript'), SmallCaps: wrap('SmallCaps'),
   Quoted: (n, at, a) => ({ t: 'Quoted', c: [{ t: a.fields.type ?? 'DoubleQuote' }, spanOf(n, at)] }),
-  // Code: its first class is its language (as Pandoc's readers give it).
+  // Code: its first class is its language (as Pandoc's readers give it). Its text and language are the
+  // render's: a dataset it places (`src="@id"`) is read there. Code the render could not read (a file a
+  // path names, which it does not read) is none, and the render says why.
   Code(n, at, a) {
-    const lang = codeLanguage(n);
-    return { t: 'Code', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(n).trim()] };
+    if (at.doc.renderedError(n)) return [];
+    const r = at.doc.rendered(n) ?? n;
+    const lang = codeLanguage(r);
+    return { t: 'Code', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(r).trim()] };
   },
   CodeBlock(n, at, a) {
-    const lang = codeLanguage(n);
-    return { t: 'CodeBlock', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(n).replace(/\n$/, '')] };
+    if (at.doc.renderedError(n)) return [];
+    const r = at.doc.rendered(n) ?? n;
+    const lang = codeLanguage(r);
+    return { t: 'CodeBlock', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(r).replace(/\n$/, '')] };
   },
   Math: (n, at, a) => ({ t: 'Math', c: [{ t: a.fields.type ?? 'InlineMath' }, codeText(n).trim()] }),
   // A link: its words, or, for an address with none, the address.

@@ -514,8 +514,16 @@ function stepTwoA() {
     }
   });
 
+  check('code a dataset holds is the code the render reads; a file a path names, which the render does not read, is written as nothing, and the render says so', () => {
+    const body = ARTICLE('<data>\n<dataset #snip python>\nx = 1\nprint(x)\n</dataset>\n<dataset #flow mermaid>\ngraph TD\n  A --> B\n</dataset>\n</data>\n\nAlpha <code src="@snip"> bravo.\n\n<code-block python src="@snip" />\n\n<diagram mermaid src="@flow" />\n\n<code-block python src=probe.py />');
+    const { tree, said } = inFolder(body, { 'probe.py': 'y = 2\n' });
+    assert.deepEqual(nodesNamed(tree, 'CodeBlock').map((x) => [x.c[0][1][0], x.c[1]]), [['python', 'x = 1\nprint(x)'], ['mermaid', 'graph TD\n  A --> B']]);
+    assert.deepEqual(nodesNamed(tree, 'Code').map((x) => x.c[1]), ['x = 1\nprint(x)']);
+    assert.ok(said.some((m) => /file-path src is not loaded/.test(m)), JSON.stringify(said));
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
-  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files; citations and the library');
+  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files; citations and the library; code from a dataset');
 }
 
 export function run_tests() {

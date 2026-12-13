@@ -10722,12 +10722,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-src",
           "from": "code[src]",
-          "example": "Alpha <code src=probe.py> bravo.",
+          "example": "<data>\n<dataset #snippet python>\nx = 1\n</dataset>\n</data>\n\nAlpha <code src=\"@snippet\"> bravo.",
           "disposition": "maps",
           "to": "Code",
           "back": "code",
           "round-trip": "maps",
-          "note": "The code is read from its file.",
+          "note": "The code the render reads: a dataset the document holds (`src=\"@id\"`). The render reads no file a path names, and says so; the export writes nothing for it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -10756,12 +10756,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-src",
           "from": "code-block[src]",
-          "example": "<code-block python src=probe.py />",
+          "example": "<data>\n<dataset #snippet python>\nx = 1\nprint(x)\n</dataset>\n</data>\n\n<code-block python src=\"@snippet\" />",
           "disposition": "maps",
           "to": "CodeBlock",
           "back": "code-block",
           "round-trip": "maps",
-          "note": "The code is read from its file.",
+          "note": "The code the render reads: a dataset the document holds (`src=\"@id\"`). The render reads no file a path names, and says so; the export writes nothing for it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15622,7 +15622,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "diagram-src",
           "from": "diagram[src]",
-          "example": "<diagram mermaid src=probe.mmd />",
+          "example": "<data>\n<dataset #flow mermaid>\ngraph TD\n  A --> B\n</dataset>\n</data>\n\n<diagram mermaid src=\"@flow\" />",
           "disposition": "degrades",
           "to": "CodeBlock",
           "message": "A diagram is written as its source, in a code block marked with its engine; its caption is not written.",
@@ -19654,12 +19654,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-src",
           "from": "code[src]",
-          "example": "Alpha <code src=probe.py> bravo.",
+          "example": "<data>\n<dataset #snippet python>\nx = 1\n</dataset>\n</data>\n\nAlpha <code src=\"@snippet\"> bravo.",
           "disposition": "maps",
           "to": "Code",
           "back": "code",
           "round-trip": "maps",
-          "note": "The code is read from its file.",
+          "note": "The code the render reads: a dataset the document holds (`src=\"@id\"`). The render reads no file a path names, and says so; the export writes nothing for it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -19687,12 +19687,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-src",
           "from": "code-block[src]",
-          "example": "<code-block python src=probe.py />",
+          "example": "<data>\n<dataset #snippet python>\nx = 1\nprint(x)\n</dataset>\n</data>\n\n<code-block python src=\"@snippet\" />",
           "disposition": "maps",
           "to": "CodeBlock",
           "back": "code-block",
           "round-trip": "maps",
-          "note": "The code is read from its file.",
+          "note": "The code the render reads: a dataset the document holds (`src=\"@id\"`). The render reads no file a path names, and says so; the export writes nothing for it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -24570,7 +24570,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "diagram-src",
           "from": "diagram[src]",
-          "example": "<diagram mermaid src=probe.mmd />",
+          "example": "<data>\n<dataset #flow mermaid>\ngraph TD\n  A --> B\n</dataset>\n</data>\n\n<diagram mermaid src=\"@flow\" />",
           "disposition": "degrades",
           "to": "CodeBlock",
           "message": "A diagram is written as its source, in a code block marked with its engine; its caption is not written.",
@@ -28335,12 +28335,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-src",
           "from": "code[src]",
-          "example": "Alpha <code src=probe.py> bravo.",
+          "example": "<data>\n<dataset #snippet python>\nx = 1\n</dataset>\n</data>\n\nAlpha <code src=\"@snippet\"> bravo.",
           "disposition": "maps",
           "to": "Code",
           "back": "code",
           "round-trip": "maps",
-          "note": "The code is read from its file.",
+          "note": "The code the render reads: a dataset the document holds (`src=\"@id\"`). The render reads no file a path names, and says so; the export writes nothing for it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -28369,12 +28369,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "code-block-src",
           "from": "code-block[src]",
-          "example": "<code-block python src=probe.py />",
+          "example": "<data>\n<dataset #snippet python>\nx = 1\nprint(x)\n</dataset>\n</data>\n\n<code-block python src=\"@snippet\" />",
           "disposition": "maps",
           "to": "CodeBlock",
           "back": "code-block",
           "round-trip": "maps",
-          "note": "The code is read from its file.",
+          "note": "The code the render reads: a dataset the document holds (`src=\"@id\"`). The render reads no file a path names, and says so; the export writes nothing for it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -33407,7 +33407,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "diagram-src",
           "from": "diagram[src]",
-          "example": "<diagram mermaid src=probe.mmd />",
+          "example": "<data>\n<dataset #flow mermaid>\ngraph TD\n  A --> B\n</dataset>\n</data>\n\n<diagram mermaid src=\"@flow\" />",
           "disposition": "degrades",
           "to": "CodeBlock",
           "message": "A diagram is written as its source, in a code block marked with its engine; its caption is not written.",

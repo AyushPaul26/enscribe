@@ -53,10 +53,8 @@ export const CLASSES = {
 // KNOWN_FAILURES: "<format> <list> <row id>" → check → the classes that block it.
 export const KNOWN_FAILURES = {
   // The export rows of Pandoc's tree (#536).
+  'pandoc export code-block-src': { 'round trip': ['G1'] },
   'pandoc export bib-entry': { from: ['B1'] },
-  'pandoc export code-src': { converter: ['E1'] },
-  'pandoc export code-block-src': { converter: ['E1'] },
-  'pandoc export diagram-src': { converter: ['E1'] },
   'pandoc export minipage': { converter: ['E1'] },
   'pandoc export display-math-environment': { converter: ['E1'] },
   'pandoc export book': { converter: ['E1'] },

@@ -174,6 +174,10 @@ const WORD_RULE_LIST = {
   'pandoc export library-converted': { to: 'W7', back: 'W7' },
   'latex export bibliography': { to: 'W1' },
   'latex export bibliography-not-last': { to: 'W1' },
+  // Code a dataset holds: the construct's words are the dataset's.
+  'pandoc export code-src': { to: 'W1', back: 'W1' },
+  'pandoc export code-block-src': { to: 'W1', back: 'W1' },
+  'pandoc export diagram-src': { to: 'W1', back: 'W1' },
   'pandoc import horizontal-rule': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
 };
