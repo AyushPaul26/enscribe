@@ -224,6 +224,12 @@ paper.emd
   (by design: it says so and shows a mark), and the export writes nothing for it.
   Inline code is one line, as the page reflows it (the render says so of code that
   holds lines): its line breaks are spaces, as CommonMark reads a code span.
+- **An appendix** of an article (`<appendix>`, `book-part[type=appendix]` in the
+  canonical tree) is a first-level heading, with its id, and before the first of them
+  LaTeX's `\appendix`, once, as raw LaTeX (step 2c). It is the form LaTeX's own
+  appendices take, and the line the import reads (`raw-block-appendix-latex`,
+  `header-appendix`), so in Quarto too it is written as that raw line, which Quarto
+  hands to LaTeX and leaves out of HTML. A book's appendices are a book's (step 2c).
 - **A table** becomes Pandoc's table: its id, its caption, its header row and its
   rows, the cells as the render reads them (a cell the author opted into markup keeps
   it; a table written as HTML rows is read as the render reads its grid, spans and
