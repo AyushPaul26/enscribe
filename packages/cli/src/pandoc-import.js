@@ -1018,9 +1018,17 @@ const ALL_IMPORT_ROWS = Object.values(INTERCHANGE).flatMap((t) => t.import ?? []
 export function sameLineProblems(rows) {
   return Object.entries(SAME_LINE).flatMap(([what, ids]) => {
     const said = new Set(rows.filter((r) => ids.includes(r.id)).map((r) => r.message));
-    return said.size > 1 ? [`the rows of one line (${what}) say different things: ${[...said].join(' | ')}`] : [];
+    const out = said.size > 1 ? [`the rows of one line (${what}) say different things: ${[...said].join(' | ')}`] : [];
+    // A line said for every format names no format (reply 32-6): a row's own note says what is one format's.
+    for (const message of said) {
+      const format = FORMAT_WORDS.find((w) => new RegExp(`\\b${w}\\b`).test(message));
+      if (format) out.push(`the line of ${what} names a format, ${format}: ${message}`);
+    }
+    return out;
   });
 }
+/** The words that name a format: each table's name's first word (JATS, Pandoc, Quarto, LaTeX). */
+const FORMAT_WORDS = [...new Set(Object.values(INTERCHANGE).map((t) => t.name.split(/[\s']/)[0]))];
 const lineProblems = sameLineProblems(ALL_IMPORT_ROWS);
 if (lineProblems.length) throw new Error(`the importer: ${lineProblems.join('; ')}`);
 

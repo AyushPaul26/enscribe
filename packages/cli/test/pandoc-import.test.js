@@ -669,6 +669,9 @@ export function run_tests() {
     assert.deepEqual(sameLineProblems(rowsNow), [], 'the rows of one line say one thing');
     const falseRows = rowsNow.map((r) => (r.id === 'latex-lemma-title' ? { ...r, message: 'A lemma\'s title is lost.' } : r));
     assert.equal(sameLineProblems(falseRows).length, 1, 'and the importer refuses a table where one of them says another');
+    // A line said for every format names no format, and nothing only one format has (reply 32-6).
+    const named = rowsNow.map((r) => (r.id === 'latex-theorem-unknown' ? { ...r, message: 'A LaTeX environment of no kind is kept.' } : r));
+    assert.equal(sameLineProblems(named).length, 1, 'the importer refuses a shared line that names a format');
     const unknown = said.filter((m) => m.startsWith(message('latex-theorem-unknown').replace(/\.$/, '')));
     assert.deepEqual(unknown, [`${message('latex-theorem-unknown').replace(/\.$/, '')}: \`conjecture\`.`, `${message('latex-theorem-unknown').replace(/\.$/, '')}: \`conjecture\`.`],
       `an environment of a name no row knows: its line names it, once for each (the run counts them): ${JSON.stringify(said)}`);

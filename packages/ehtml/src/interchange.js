@@ -18888,7 +18888,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\begin{theorem}[Bound on $x$]\\label{thm:b}\n$a = a$.\n\\end{theorem}",
           "disposition": "degrades",
           "to": "theorem[name]",
-          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it.",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -18918,7 +18918,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\begin{lemma}[Bound on $x$]\\label{lem:b}\n$a = a$.\n\\end{lemma}",
           "disposition": "degrades",
           "to": "lemma[name]",
-          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it.",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -18948,7 +18948,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\begin{definition}[The set $X$]\\label{def:b}\nA word.\n\\end{definition}",
           "disposition": "degrades",
           "to": "definition[name]",
-          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it.",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -19006,9 +19006,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\begin{theorem}\\label{thm:t} $a = a$. \\end{theorem}\n\\begin{proof}[Proof of \\cref{thm:t}]\nTrivial.\n\\end{proof}",
           "disposition": "degrades",
           "to": "proof[name]",
-          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it.",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
           "limit": "language",
-          "note": "One line for every format and every kind of statement (the importer holds the rows of this line to one message).",
+          "note": "One line for every format and every kind of statement (the importer holds the rows of this line to one message). In LaTeX, a reference in a title keeps the number Pandoc printed for it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -19037,9 +19037,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\newtheorem{conjecture}{Conjecture}\n\\begin{conjecture}\\label{conj:a}\nHard.\n\\end{conjecture}",
           "disposition": "degrades",
           "to": "text",
-          "message": "A theorem-like environment that the LaTeX import has no kind for is kept as plain content, with its printed name and number; its label is not kept, so a reference to it shows as missing.",
+          "message": "A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.",
           "limit": "language",
-          "note": "The line names the environment, once for each one (#655 asks how an author could define such a kind).",
+          "note": "The line, shared with every format's row of its kind, names the environment, once for each one; in LaTeX the content kept holds the name and number Pandoc printed at its head (#655 asks how an author could define such a kind).",
           "frame": "body",
           "selectors": {
             "from": {

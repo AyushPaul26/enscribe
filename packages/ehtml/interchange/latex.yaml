@@ -193,7 +193,7 @@ import:
       \end{theorem}
     disposition: degrades
     to: theorem[name]
-    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it."
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
     limit: language
   - id: latex-lemma-title
     from: Div.lemma
@@ -204,7 +204,7 @@ import:
       \end{lemma}
     disposition: degrades
     to: lemma[name]
-    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it."
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
     limit: language
   - id: latex-definition-title
     from: Div.definition
@@ -215,7 +215,7 @@ import:
       \end{definition}
     disposition: degrades
     to: definition[name]
-    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it."
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
     limit: language
   - id: latex-proof
     from: Div.proof
@@ -236,9 +236,9 @@ import:
       \end{proof}
     disposition: degrades
     to: proof[name]
-    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it."
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
     limit: language
-    note: One line for every format and every kind of statement (the importer holds the rows of this line to one message).
+    note: One line for every format and every kind of statement (the importer holds the rows of this line to one message). In LaTeX, a reference in a title keeps the number Pandoc printed for it.
   - id: latex-theorem-unknown
     from: Div
     variant: a theorem-like environment of a name no row knows (Pandoc prints a name and a number in bold at its head)
@@ -249,6 +249,6 @@ import:
       \end{conjecture}
     disposition: degrades
     to: text
-    message: A theorem-like environment that the LaTeX import has no kind for is kept as plain content, with its printed name and number; its label is not kept, so a reference to it shows as missing.
+    message: A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.
     limit: language
-    note: The line names the environment, once for each one (#655 asks how an author could define such a kind).
+    note: The line, shared with every format's row of its kind, names the environment, once for each one; in LaTeX the content kept holds the name and number Pandoc printed at its head (#655 asks how an author could define such a kind).
