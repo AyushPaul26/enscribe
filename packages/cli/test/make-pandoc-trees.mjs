@@ -131,7 +131,8 @@ export function framedPandocExample(table, frame, example) {
 /** What the table's stored trees are made from: `{ key, text, reader }`, for each row and frame a reader reads. */
 export function rowTreeJobs(table = INTERCHANGE.pandoc) {
   const jobs = [];
-  for (const frame of Object.keys(table.frames.import)) {
+  // A table with no import frames of its own (one that only writes, so far) has no bare frame to read.
+  for (const frame of Object.keys(table.frames?.import ?? {})) {
     const reader = readerOfFrame(frame, table);
     if (reader) jobs.push({ key: rowTreeKey(table, 'frame', frame), text: framedPandocExample(table, frame, ''), reader });
   }

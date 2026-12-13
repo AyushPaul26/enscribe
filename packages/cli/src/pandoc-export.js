@@ -85,11 +85,37 @@ const NOT_EXPORTED_YET = new Set(['table', 'fig', 'figure', 'cite', 'bibliograph
   'code-src', 'code-block-src', 'diagram-src',
   'book', 'book-title', 'book-subtitle', 'book-front', 'book-body', 'book-back', 'book-part', 'book-part-title', 'book-part-subtitle']);
 
-/** The export rows of the table of Pandoc's tree, loaded: a tie, a case with no row and a row with no case are refused. */
-export const EXPORT_ROWS = loadRows(INTERCHANGE.pandoc.export, {
-  cases: CASES, view: enscribeView, from: ENSCRIBE_SIDE, to: PANDOC_SIDE, table: "the table of Pandoc's tree", converter: 'the exporter',
-});
+/**
+ * The export rows of every table that writes through Pandoc's tree, loaded: the table of Pandoc's tree,
+ * and each table that extends it, with the rows it inherits ("`extends`", interchange.md). A table is
+ * loaded with the cases of its own rows and of those it inherits; a case that names a row of no table
+ * is refused, as is a tie, or a row with a case and none for it (loadRows).
+ */
+export function loadExportTables(interchange, cases) {
+  const names = Object.keys(interchange).filter((n) => n === 'pandoc' || interchange[n].extends === 'pandoc');
+  const cased = (rows) => new Set(rows.filter((r) => r.variant !== undefined).map((r) => r.id));
+  for (const id of Object.keys(cases)) {
+    if (!names.some((n) => cased(interchange[n].export ?? []).has(id))) {
+      throw new Error(`the exporter has a case named ${id}, and no table that writes Pandoc's tree has a row with a case of that id`);
+    }
+  }
+  return Object.fromEntries(names.map((n) => {
+    const rows = interchange[n].export ?? [];
+    const own = cased(rows);
+    return [n, loadRows(rows, {
+      cases: Object.fromEntries(Object.entries(cases).filter(([id]) => own.has(id))),
+      view: enscribeView, from: ENSCRIBE_SIDE, to: PANDOC_SIDE,
+      table: n === 'pandoc' ? "the table of Pandoc's tree" : `the ${interchange[n].name} table`, converter: 'the exporter',
+    })];
+  }));
+}
+const EXPORT_TABLES = loadExportTables(INTERCHANGE, CASES);
+/** The export rows of the table of Pandoc's tree, loaded. */
+export const EXPORT_ROWS = EXPORT_TABLES.pandoc;
 export { CASES as EXPORT_CASES };
+
+/** The table a format is written by: its own, where it has one that extends Pandoc's; else Pandoc's. */
+export const exportTableFor = (format) => (format !== 'pandoc' && EXPORT_TABLES[format] ? format : 'pandoc');
 
 /** Thrown for a document the export does not write: the CLI prints its message as one line. */
 export class ExportRefusal extends Error {
@@ -205,9 +231,9 @@ const VALUE_OF = {
 const valueOf = (n, name) => (VALUE_OF[name] ? VALUE_OF[name](n) : enscribeView(n)?.attrs.get(name) ?? null);
 
 /** The attributes the rows a node takes give the Pandoc node it becomes: its id, classes, fields and key-value attributes. */
-function attributesFor(n, taken, kind) {
+function attributesFor(n, taken, kind, rows) {
   const tests = [taken.deciding.selectors.to,
-    ...taken.adding.filter((r) => r.to && r.to !== 'text' && EXPORT_ROWS.takesTests(kind, r)).map((r) => r.selectors.to)];
+    ...taken.adding.filter((r) => r.to && r.to !== 'text' && rows.takesTests(kind, r)).map((r) => r.selectors.to)];
   const a = { id: PANDOC_ATTR_KINDS.has(kind) && n.id ? String(n.id) : null, classes: [], kv: [], fields: {} };
   // The node's own classes, after the rows' (interchange.md: kept as its id is).
   const own = PANDOC_ATTR_KINDS.has(kind) ? (n.classes ?? []) : [];
@@ -223,6 +249,21 @@ function attributesFor(n, taken, kind) {
   }
   for (const c of own) if (!a.classes.includes(c)) a.classes.push(c);
   return a;
+}
+
+/**
+ * A comment in a format's own spelling, from the words between its `<!--` and `-->`: how each format
+ * writes a comment, which Pandoc's tree has no node for (a raw node of the format holds it). HTML's is
+ * the comment as typed. LaTeX's puts each line after a `%`; in a line, the line ends after it, so that
+ * the words that follow are not in the comment.
+ */
+const COMMENT_IN = {
+  latex: (words, inline) => words.trim().split(/\r?\n/).map((l) => (l.trim() ? `% ${l.trimEnd()}` : '%')).join('\n') + (inline ? '\n' : ''),
+};
+/** What a raw node of a format holds: a comment in that format's spelling; any other node's text as typed. */
+function rawText(n, format, inline = false) {
+  const comment = n.type === 'html' ? /^<!--([\s\S]*)-->$/.exec(String(n.value ?? '').trim()) : null;
+  return comment && COMMENT_IN[format] ? COMMENT_IN[format](comment[1], inline) : codeText(n);
 }
 
 /** A code node's text and language: a tag's opaque content, or a Markdown node's value. */
@@ -324,8 +365,8 @@ const BUILDERS = {
   BlockQuote: (n, at) => ({ t: 'BlockQuote', c: blocksOf(n, at) }),
   HorizontalRule: () => ({ t: 'HorizontalRule' }),
   LineBreak: () => ({ t: 'LineBreak' }),
-  RawBlock: (n, at, a) => ({ t: 'RawBlock', c: [a.fields.format, codeText(n)] }),
-  RawInline: (n, at, a) => ({ t: 'RawInline', c: [a.fields.format, codeText(n)] }),
+  RawBlock: (n, at, a) => ({ t: 'RawBlock', c: [a.fields.format, rawText(n, a.fields.format)] }),
+  RawInline: (n, at, a) => ({ t: 'RawInline', c: [a.fields.format, rawText(n, a.fields.format, true)] }),
 };
 
 function itemsOf(n, at) {
@@ -340,10 +381,13 @@ function itemsOf(n, at) {
   });
 }
 
-// Every deciding row's `to` names a kind a builder makes, or the row waits for part 2.
-for (const r of INTERCHANGE.pandoc.export) {
-  if (NOT_EXPORTED_YET.has(r.id) || r.disposition === 'none' || r.to === 'text' || !EXPORT_ROWS.decides(r)) continue;
-  if (!BUILDERS[r.selectors.to.name]) throw new Error(`the table of Pandoc's tree: the export row ${r.id} names ${r.selectors.to.name}, which the exporter cannot build`);
+// Every deciding row's `to`, in every table the exporter loads, names a kind a builder makes, or the
+// row waits for part 2.
+for (const [name, rows] of Object.entries(EXPORT_TABLES)) {
+  for (const r of INTERCHANGE[name].export ?? []) {
+    if (NOT_EXPORTED_YET.has(r.id) || r.disposition === 'none' || r.to === 'text' || !rows.decides(r)) continue;
+    if (!BUILDERS[r.selectors.to.name]) throw new Error(`the ${name} table: the export row ${r.id} names ${r.selectors.to.name}, which the exporter cannot build`);
+  }
 }
 for (const id of NOT_EXPORTED_YET) {
   if (!INTERCHANGE.pandoc.export.some((r) => r.id === id)) throw new Error(`the exporter waits for the row ${id}, which the table of Pandoc's tree does not have`);
@@ -382,7 +426,7 @@ const describe = (n) => (n.type === 'enscribeTag' ? `<${n.tagname}>` : `a Markdo
 
 function mapNode(n, at) {
   if (n.type === 'text') return textInlines(n.value);
-  const taken = EXPORT_ROWS.take(n, at);
+  const taken = at.doc.rows.take(n, at);
   if (!taken) {
     if (n.type === 'root') return mapNodes(n.children, at);
     // LIFESPAN: pandoc-export part 2 (#536) gives it a row, from the corpus.
@@ -395,7 +439,7 @@ function mapNode(n, at) {
   const d = taken.deciding;
   if (d.disposition === 'none' || !d.to) return [];
   const made = d.to === 'text' ? mapNodes(contentOf(n, at), at)
-    : [].concat(BUILDERS[d.selectors.to.name](n, at, attributesFor(n, taken, d.selectors.to.name), taken));
+    : [].concat(BUILDERS[d.selectors.to.name](n, at, attributesFor(n, taken, d.selectors.to.name, at.doc.rows), taken));
   return anchored(n, made, at);
 }
 
@@ -419,12 +463,15 @@ const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own fi
  * @param {string} source - the document's text
  * @param {string} path - its path (its folder is the render's)
  * @param {object} [opts]
+ * @param {string} [opts.table] - the table the format is written by (exportTableFor), Pandoc's by default
  * @param {(message: string) => void} [opts.onDropped] - each loss, in its row's words
  * @param {(node: object, taken: object) => void} [opts.onTaken] - the rows each node takes (the guard reads them)
  * @returns {{ tree: object, file: import('vfile').VFile }}
  * @throws {ExportRefusal} for a document the export does not write yet, naming what
  */
-export function exportPandocTree(source, path, { onDropped, onTaken } = {}) {
+export function exportPandocTree(source, path, { table = 'pandoc', onDropped, onTaken } = {}) {
+  const rows = EXPORT_TABLES[table];
+  if (!rows) throw new Error(`the exporter has no table ${table}: it writes by ${Object.keys(EXPORT_TABLES).join(', ')}`);
   // LIFESPAN: pandoc-export part 2 (#536) reads a master document assembled, and a book.
   if (hasMasterSrcEntries(buildEnscribePipeline({}).parse(source))) {
     throw new ExportRefusal('export: a document assembled from other files (a master document) is not exported yet (#536).');
@@ -446,7 +493,7 @@ export function exportPandocTree(source, path, { onDropped, onTaken } = {}) {
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
   const doc = {
-    meta: {}, summarized: new Set(), onDropped, onTaken,
+    meta: {}, summarized: new Set(), onDropped, onTaken, rows,
     refWords: (n) => referenceText(n, registry, config),
     // A node the render's run did not number, or that it cannot be matched to, is taken as numbered:
     // a loss said that did not happen is the safer error.

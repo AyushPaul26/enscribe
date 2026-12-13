@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
-import { exportPandocTree } from '../src/pandoc-export.js';
+import { exportPandocTree, exportTableFor } from '../src/pandoc-export.js';
 import { hasPandoc, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -66,10 +66,10 @@ function canonicalWords(n) {
   return out;
 }
 
-function exportOf(source, path) {
+function exportOf(source, path, table = 'pandoc') {
   const reports = [];
   const taken = [];
-  const { tree } = exportPandocTree(source, path, { onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) });
+  const { tree } = exportPandocTree(source, path, { table, onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) });
   return { tree, reports, taken };
 }
 
@@ -153,8 +153,9 @@ function theCommand() {
   // test here names words and ids, which are Enscribe's, never Pandoc's markup.
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-'));
   try {
-    const { tree } = exportOf(readFileSync(REGRESSION, 'utf8'), REGRESSION);
-    const written = (to) => writePandoc(tree, PANDOC_WRITERS[to].writer, { options: PANDOC_WRITERS[to].options, cwd: dir, label: 'the probe' });
+    // Each format's tree, by the table it is written by.
+    const treeFor = (to) => exportOf(readFileSync(REGRESSION, 'utf8'), REGRESSION, exportTableFor(to)).tree;
+    const written = (to) => writePandoc(treeFor(to), PANDOC_WRITERS[to].writer, { options: PANDOC_WRITERS[to].options, cwd: dir, label: 'the probe' });
     const qmd = join(dir, 'article.qmd');
     const q = invoke(['export', REGRESSION, '--to', 'quarto', '-o', qmd]);
     assert.equal(q.code, 0, `export --to quarto exits 0: ${q.err}`);

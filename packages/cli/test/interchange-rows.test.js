@@ -971,11 +971,11 @@ function pandocExportRun(table, row, example, dir) {
   let tree = null;
   let error = null;
   try {
-    ({ tree } = exportPandocTree(readFileSync(probe, 'utf8'), probe, { onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) }));
+    ({ tree } = exportPandocTree(readFileSync(probe, 'utf8'), probe, { table: table.format, onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) }));
   } catch (e) { error = e; }
   let back = null;
   if (tree) {
-    const imported = convertPandoc(structuredClone(tree), { onDropped: () => {} });
+    const imported = convertPandoc(structuredClone(tree), { table: table.format, onDropped: () => {} });
     const backPath = join(dir, 'back.emd');
     writeFileSync(backPath, writeImported(imported, new VFile({ path: join(dir, 'back.md') }), null));
     back = source(backPath);
