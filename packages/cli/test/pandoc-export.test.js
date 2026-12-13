@@ -971,6 +971,19 @@ function theReviewOfStepTwoB() {
   check('8. the message of a reference written as its words says it may link nothing', () => {
     assert.ok(/links nothing/.test(INTERCHANGE.latex.export.find((r) => r.id === 'ref-words').message));
   });
+  check('7 (reply 28-9). a display whose environment Enscribe does not hold is said in one line of the export\'s run', () => {
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-word-'));
+    try {
+      writeFileSync(join(dir, 'paper.emd'), ARTICLE('<$$ matrix* #eq:m | a & b $$>'));
+      const r = invoke(['export', join(dir, 'paper.emd'), '--to', 'latex', '-o', join(dir, 'paper.tex')]);
+      assert.equal(r.code, 0, r.err);
+      assert.equal(r.lines.filter((l) => /matrix\*/.test(l)).length, 1, r.err);
+      assert.ok(r.lines.some((l) => /"matrix\*" is not an accepted display-math format/.test(l)), r.err);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   check('9, 10. a style the render does not know is the render\'s default, as on the page, and the default option is for the render\'s default', () => {
     const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
     const { tree, reports } = latex(`<config citation-style=chicagoo />\n\nCite <cite @g24>.\n\n${LIBRARY}`);
