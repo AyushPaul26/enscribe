@@ -1,6 +1,7 @@
 {
  "pandoc": "3.10",
- "from": "markdown-smart",
+ "from": "quarto.lua-smart",
+ "reader-sha256": "9c03bb32a2a87e5810c39651d46ea7fbef8e69c4f95595bb48bd82d4fe53b772",
  "source-sha256": "3943bd36e0090e66c07128c023a209d82872e6c63e54f236d92b8b7fb0a304c1",
  "tree": {
   "pandoc-api-version": [
@@ -21,19 +22,17 @@
     ]
    },
    {
-    "t": "Para",
+    "t": "CodeBlock",
     "c": [
-     {
-      "t": "Code",
-      "c": [
-       [
-        "",
-        [],
-        []
-       ],
-       "{python} #| label: fig-polar #| echo: false import numpy as np print(np.pi)"
-      ]
-     }
+     [
+      "",
+      [
+       "python",
+       "cell"
+      ],
+      []
+     ],
+     "#| label: fig-polar\n#| echo: false\nimport numpy as np\nprint(np.pi)"
     ]
    },
    {
