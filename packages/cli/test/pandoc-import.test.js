@@ -889,8 +889,8 @@ export function run_tests() {
     const div = (id, classes, inlines) => ({ t: 'Div', c: [[id, classes, []], [{ t: 'Para', c: inlines }]] });
     const strong = (...ws) => ({ t: 'Strong', c: words(...ws) });
     const emph = (...ws) => ({ t: 'Emph', c: words(...ws) });
-    assert.deepEqual(pandocView({ t: 'Div', c: [['', ['remark*'], []], []] }).classes, ['remark'], 'a class ending in * is seen without it');
-    assert.equal(pandocView({ t: 'Div', c: [['', ['remark*'], []], []] }).attrs.get('starred'), 'true', 'with the attribute starred');
+    assert.deepEqual(pandocView({ t: 'Div', c: [['', ['remark*'], []], []] }, 'latex').classes, ['remark'], 'a class ending in * is seen without it');
+    assert.equal(pandocView({ t: 'Div', c: [['', ['remark*'], []], []] }, 'latex').attrs.get('starred'), 'true', 'with the attribute starred');
     const said = [];
     const tree = convertPandoc({ meta: { date: { t: 'MetaInlines', c: [] }, title: { t: 'MetaInlines', c: words('A', 'Probe') } }, blocks: [
       div('cor:even', ['corollary'], [strong('Corollary', '1'), str('.'), sp, sp, emph('Even', 'sums.')]),
@@ -954,6 +954,69 @@ export function run_tests() {
     assert.equal(JSON.stringify(kw?.children ?? kw?.content).match(/"value":"([^"]*)"/g)?.join(''), '"value":"tea"', `an item with no words makes no item: ${JSON.stringify(kw)}`);
     assert.ok(!tagged(tree, 'abstract').length, 'an abstract with no blocks makes no <abstract>');
     console.log('PASS: pandoc-import — LaTeX, the review of L4: a command holding more is said; "(sketch)" kept; no element and no item from no words');
+  }
+
+  // ── Reply 32-12: `starred` only for a table that declares it; a picture in the command of Pandoc's template
+  //    keeps its picture (#661); the list of references where its mark stands, by the rules of "The list of
+  //    references" unchanged; its options named, not read.
+  {
+    const starredDiv = { t: 'Div', c: [['', ['remark*'], []], []] };
+    assert.deepEqual(pandocView(starredDiv, 'pandoc').classes, ['remark*'], 'from a reader no table declares starred for, a class ending in * stays as it is');
+    assert.equal(pandocView(starredDiv, 'pandoc').attrs.get('starred'), undefined, 'and is not starred');
+
+    // The pictures: files of my own, read with the macro file, from their stored trees.
+    const dir = join(FIXTURES, 'import-readback', 'latex', 'pictures');
+    const read = (name) => {
+      const said = [];
+      const stored = JSON.parse(readFileSync(join(dir, `${name}.tex.pandoc.json`), 'utf8'));
+      const tree = convertPandoc(stored.tree, { table: 'latex', source: { name: `${name}.tex`, text: readFileSync(join(dir, `${name}.tex`), 'utf8') }, onDropped: (m) => said.push(m) });
+      return { said, figs: tagged(tree, 'fig'), lost: tagged(tree, 'lost') };
+    };
+    const bounded = read('bounded');
+    assert.equal(bounded.figs.length, 1, `a file in the shape Pandoc writes, the template's definition in its preamble, keeps its picture: ${JSON.stringify(bounded.said)}`);
+    assert.equal(bounded.lost.length, 0, 'and no raw line of the template\'s definition is left as a loss');
+    // The preamble's own line counts the template's setup, as for any preamble (slice L3); nothing of the body
+    // (the definition's expansion) is said, and nothing of the command or its definition.
+    const preamble = INTERCHANGE.latex.import.find((r) => r.id === 'latex-skipped-preamble').message.replace(/\.$/, '');
+    assert.ok(!bounded.said.some((m) => !m.startsWith(preamble) && /pandoc@box|\\sbox|Gscale|pandocbounded|defin/.test(m)), `nothing of the command or its definition is said: ${JSON.stringify(bounded.said)}`);
+    const unbounded = read('unbounded');
+    assert.equal(unbounded.figs.length, 1, 'a file that uses the command with no definition reads as it did: its picture');
+    assert.ok(!unbounded.said.some((m) => /pandocbounded|defin/i.test(m)), `and nothing is said of the command: ${JSON.stringify(unbounded.said)}`);
+
+    // The list of references, where its mark stands.
+    const H = (level, id, words, classes = []) => ({ t: 'Header', c: [level, [id, classes, []], [S(words)]] });
+    const P = (...inlines) => ({ t: 'Para', c: inlines });
+    const mark = (id, inlines = []) => ({ t: 'Span', c: [[id, [], id === 'enscribe:printbibliography' ? [] : [['label', id]]], inlines] });
+    const list = (inlines) => mark('enscribe:printbibliography', inlines);
+    const appendix = mark('enscribe:appendix');
+    const emdOf = (blocks, meta = {}) => {
+      const said = [];
+      const tree = convertPandoc({ meta, blocks }, { table: 'latex', onDropped: (m) => said.push(m) });
+      return { said, tree, emd: writeImported(structuredClone(tree), new VFile({ path: 'list.emd' }), null).replace(/^<config [^\n]*\n\n/, '') };
+    };
+    const msg = (id) => INTERCHANGE.latex.import.find((r) => r.id === id).message.replace(/\.$/, '');
+    const atEnd = emdOf([H(1, 'sec:main', 'Main'), P(S('Text.')), P(list())]);
+    assert.equal(atEnd.emd, '<section #sec:main | Main>\n\nText.\n\n<bibliography />\n', `\\printbibliography at the end: the list there:\n${atEnd.emd}`);
+    assert.deepEqual(atEnd.said, [], 'and nothing is said');
+    const beforeAppendix = emdOf([H(1, 'sec:main', 'Main'), P(S('Text.')), P(list(), { t: 'SoftBreak' }, appendix), H(1, 'sec:extra', 'Extra'), P(S('More.'))]);
+    assert.equal(beforeAppendix.emd, '<section #sec:main | Main>\n\nText.\n\n<bibliography />\n\n<book-part #app:extra type=appendix | Extra>\n\nMore.\n',
+      `a list before \\appendix (on the next line) stays before the appendix:\n${beforeAppendix.emd}`);
+    assert.deepEqual(beforeAppendix.said, [], 'and nothing is said');
+    const headed = emdOf([H(1, 'sec:main', 'Main'), P(S('Text.')), H(1, 'sec:cited', 'Works cited', ['unnumbered']), P(list())]);
+    const headedConfig = headed.tree.children.find((c) => c.tagname === 'config')?.kwargs ?? {};
+    assert.equal(headedConfig['bibliography-heading'], 'Works cited', `the heading of the section that holds only the list heads it, as "The list of references" has it: ${JSON.stringify(headedConfig)}`);
+    assert.ok(/<bibliography #sec:cited \/>/.test(headed.emd), `and the list takes its id:\n${headed.emd}`);
+    assert.ok(!/<section[^>]*Works cited/.test(headed.emd), `and no section is written for it:\n${headed.emd}`);
+    const options = emdOf([H(1, 'sec:main', 'Main'), P(S('Text.')), P(list([S('title='), { t: 'Span', c: [['', [], []], [S('Works'), { t: 'Space' }, S('cited')]] }]))]);
+    assert.ok(/<bibliography \/>/.test(options.emd), 'a list with options: the list there');
+    assert.deepEqual(options.said, [`${msg('latex-printbibliography-options')}: \`title=Works cited\`.`], `its options named, not read: ${JSON.stringify(options.said)}`);
+    const moved = emdOf([P(list()), H(1, 'sec:after', 'After'), P(S('Text.'))]);
+    assert.deepEqual(moved.said, [`${msg('latex-printbibliography-moved')}`.replace(/$/, '.')], `a list with a section after it is placed elsewhere, and says so: ${JSON.stringify(moved.said)}`);
+    const natbib = emdOf([H(1, 'sec:main', 'Main'), P(S('Text.')), P(mark('enscribe:bibliography')), P(appendix), H(1, 'sec:extra', 'Extra')],
+      { bibliography: { t: 'MetaList', c: [{ t: 'MetaInlines', c: [S('a.bib')] }, { t: 'MetaInlines', c: [S('b.bib')] }] } });
+    assert.ok(/Text\.\n\n<bibliography \/>\n\n<book-part/.test(natbib.emd), `\\bibliography{…}: the list where it stands, before the appendix:\n${natbib.emd}`);
+    assert.equal(tagged(natbib.tree, 'library').length, 2, 'and both its libraries');
+    console.log('PASS: pandoc-import — LaTeX, reply 32-12: starred only where declared; a bounded picture kept; the list where \\printbibliography or \\bibliography stands, its options named');
   }
 
   // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each

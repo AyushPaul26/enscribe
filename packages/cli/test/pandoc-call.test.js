@@ -552,6 +552,32 @@ export function run_tests() {
     assert.ok(!r.err.includes('already defined'), `and not in Pandoc's words too:\n${r.err}`);
   });
 
+  // A picture with no size, exported to LaTeX and imported back (#661): Pandoc's LaTeX writer puts it in the
+  // template's `\\pandocbounded`, whose definition its reader expands and loses the picture by; the macro file's
+  // line for that command keeps it ("The macro file"). A PNG and an SVG, each a document written here.
+  check('a picture exported to LaTeX and imported back keeps its picture, a PNG and an SVG', true, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-picture-trip-'));
+    try {
+      copyFileSync(join(__dirname, 'fixtures', 'import-readback', 'latex', 'pictures', 'kettle.png'), join(dir, 'kettle.png'));
+      const docs = {
+        png: '<meta type=article>\n<title | A Kettle>\n</meta>\n\nBefore.\n\n<fig -numbered src=kettle.png | A kettle.>\n\nAfter.\n',
+        svg: '<meta type=article>\n<title | A Circle>\n</meta>\n\nBefore.\n\n<svg -numbered viewBox="0 0 100 100" |\n  <circle cx="50" cy="50" r="40" />\n>\n\nAfter.\n',
+      };
+      for (const [kind, text] of Object.entries(docs)) {
+        writeFileSync(join(dir, `${kind}.emd`), text);
+        const out = invoke(['export', join(dir, `${kind}.emd`), '--to', 'latex', '-o', join(dir, `${kind}.tex`)]);
+        assert.equal(out.code, 0, `${kind}: the export exits 0:\n${out.err}`);
+        assert.match(readFileSync(join(dir, `${kind}.tex`), 'utf8'), /\\pandocbounded\{/, `${kind}: Pandoc's writer puts the picture in \\pandocbounded`);
+        const back = invoke(['import', join(dir, `${kind}.tex`), '--emd']);
+        assert.equal(back.code, 0, `${kind}: the import exits 0:\n${back.err}`);
+        assert.match(back.out, /<fig\b[^>]*src=/, `${kind}: the picture comes back:\n${back.out}`);
+        assert.ok(!/pandoc@box|Gscale|ifdim/.test(back.out + back.err), `${kind}: nothing of the template's definition is left or said:\n${back.err}`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   check('a warning of several lines stays one message, on a run that failed as on one that finished', true, () => {
     const input = join(INPUTS, 'reader', 'text', 'two-lines.txt');
     // Each reader warns twenty times, `first line` then an indented `second A` or `second B`.

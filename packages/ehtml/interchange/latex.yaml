@@ -31,6 +31,10 @@ reader: latex-auto_identifiers
 # first colon (`eq:newton` on a display is `eqn:newton`).
 labels: target
 
+# Pandoc's LaTeX reader gives a starred environment's block the environment's name as its class
+# (`remark*`): such a class is seen without its `*`, with the attribute `starred` ("Selectors").
+starred: true
+
 frames:
   export:
     body: |
@@ -153,6 +157,7 @@ export:
     to: Cite
     back: cite
     round-trip: maps
+    note: "The citation comes back. Its style does not: the export writes it only as an option of biblatex (`\\usepackage[style=…]{biblatex}`), which Pandoc's reader drops, and the import reads no package's options (ruled 2026-12-13)."
 
   # ── The list of references: biblatex's (`--biblatex`) ────────────────────────────────────────────
   - id: bibliography
@@ -1066,6 +1071,93 @@ import:
     disposition: maps
     to: config[toc=true]
     note: "The author asked for a table of contents; the document's `<config>` sets `toc`, as Quarto's `toc: true` does on import, and the page shows one. Nothing is said."
+
+  - id: latex-pandocbounded
+    from: MacroAlreadyDefined[command=\pandocbounded]
+    frame: plain
+    example: |-
+      \makeatletter
+      \newsavebox\pandoc@box
+      \newcommand*\pandocbounded[1]{\sbox\pandoc@box{#1}\Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}\Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}\ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi\ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}\else\usebox{\pandoc@box}\fi}
+      \makeatother
+
+      \pandocbounded{\includegraphics[keepaspectratio]{probe.png}}
+    disposition: maps
+    to: fig
+    macro: \newcommand{\pandocbounded}[1]{#1}
+    note: "A command of Pandoc's template (\"The macro file\", its one exception; ruled 2026-12-13, #661): Pandoc's LaTeX writer defines `\\pandocbounded` in every complete document's preamble and wraps a picture with no size in it, and Pandoc's reader, measured with Pandoc 3.10, loses the picture by expanding that definition, though it reads the command itself where no definition is given (Pandoc's test 11140). The line reads it as its argument, so the picture is read; the entry for the document's definition is taken, and nothing is said: it bounded a picture to the page, which Enscribe does not keep. The upstream report is on the list of #654. When Pandoc's reader reads the command in a complete document, the line and this row are deleted."
+
+  # ── The list of references, where its mark stands (ruled 2026-12-13) ──────────────────────────────────
+  - id: latex-printbibliography
+    from: Span[id=enscribe:printbibliography]
+    frame: plain
+    example: |-
+      \printbibliography
+
+      \appendix
+
+      \section{Notation}
+      Text.
+    disposition: maps
+    to: bibliography
+    macro: \newcommand{\printbibliography}[1][]{{}\hypertarget{enscribe:printbibliography}{#1}}
+    note: "The mark `\\printbibliography` leaves, by the macro file's line beside this row; it carries the command's options as text. The rules of \"The list of references\" apply unchanged: a paragraph that holds only marks is the list's place, as a `refs` block is."
+  - id: latex-printbibliography-options
+    from: Span[id=enscribe:printbibliography]
+    variant: with options (`[title=…]`, `[heading=none]`)
+    frame: plain
+    example: |-
+      \printbibliography[title={Works cited}]
+
+      \appendix
+
+      \section{Notation}
+      Text.
+    disposition: degrades
+    to: bibliography
+    message: The options given to the list of references are not read; the list has Enscribe's own heading.
+    limit: language
+    note: The line names the options as the mark carries them. Options are not parsed.
+  - id: latex-printbibliography-moved
+    from: Span[id=enscribe:printbibliography]
+    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph
+    frame: plain
+    example: |-
+      \printbibliography
+
+      \section{After}
+      Text.
+    disposition: degrades
+    to: bibliography
+    message: The list of references is placed after the document's last section, not where it stands in the file (#521).
+    limit: language
+  - id: latex-bibliography
+    from: Span[id=enscribe:bibliography]
+    frame: plain
+    example: |-
+      \bibliography{probe}
+
+      \appendix
+
+      \section{Notation}
+      Text.
+    disposition: maps
+    to: bibliography
+    macro: \renewcommand{\bibliography}[1]{{}\label{enscribe:bibliography}\addbibresource{#1}}
+    note: "The mark `\\bibliography{…}` leaves, by the macro file's line beside this row; the line then hands its argument to `\\addbibresource`, which Pandoc reads into the document's libraries as it reads `\\bibliography`'s (measured: `{a,b.bib}` gives `a.bib` and `b.bib`). The rules of \"The list of references\" apply unchanged."
+  - id: latex-bibliography-moved
+    from: Span[id=enscribe:bibliography]
+    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph
+    frame: plain
+    example: |-
+      \bibliography{probe}
+
+      \section{After}
+      Text.
+    disposition: degrades
+    to: bibliography
+    message: The list of references is placed after the document's last section, not where it stands in the file (#521).
+    limit: language
 
   # ── Comments (#652): counted in the main file's body ─────────────────────────────────────────────────
   - id: latex-comment
