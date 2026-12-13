@@ -822,6 +822,26 @@ export function run_tests() {
     assert.ok(plain.startsWith('```python\n'), `a block with no fence line keeps three backticks: ${JSON.stringify(plain)}`);
     console.log('PASS: a fenced code block\'s fence is longer than every fence line its code holds (#641)');
   }
+
+  // ── Raw content is written between delimiters it does not hold (#649; escape-rules-spec.md, "Writing
+  //    text back"): a code block whose code holds its sigil's closer (```>) is written in the long form,
+  //    which the parser reads raw; otherwise in the sigil. A tag goes to the tag form when it carries a
+  //    class, as an imported cell does.
+  {
+    const block = (value) => ({ type: 'root', children: [{ ...makeTag('code-block', [], { classes: ['cell'], positional: ['r'] }), content: value, isOpaqueContent: true, contentHandler: 'code-block' }] });
+    const holds = 'cat("```>")\ny <- 2\n';
+    for (const target of TARGETS) {
+      const written = serializeCanonical(block(holds), { target });
+      assert.ok(/^<code-block [^>\n]*\.cell[^>\n]*>\n/.test(written) && written.trimEnd().endsWith('\n</code-block>'), `${target}: code holding the sigil's closer is written in the long form: ${JSON.stringify(written)}`);
+      const back = findTag(liftToCanonicalMdast(written), 'code-block');
+      assert.equal(back?.content, holds, `${target}: the code reads back as it was`);
+    }
+    const plain = serializeCanonical(block('x <- 1\n'));
+    assert.ok(plain.startsWith('<``` '), `code that holds no closer stays in the sigil: ${JSON.stringify(plain)}`);
+    const showsLongForm = serializeCanonical(block('x <- 1\n</code-block>\n'));
+    assert.ok(showsLongForm.startsWith('<``` '), `code holding the long form's closer, and not the sigil's, stays in the sigil: ${JSON.stringify(showsLongForm)}`);
+    console.log('PASS: a code block whose code holds its sigil\'s closer is written in the long form (#649)');
+  }
   const idioms = markdownIdiomsOnlyWhereTheyForm();
   console.log(`PASS: a Markdown idiom is written only where it forms (${idioms} cases)`);
 }

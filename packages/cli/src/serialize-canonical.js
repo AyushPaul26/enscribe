@@ -54,6 +54,7 @@ import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-k
 // A tag's sigil comes from the cipher map (DESIGN.md §"Lift and lower": its tagname → sigil
 // direction is this pass's). No sigil is spelled out by hand in this file.
 import { TAGNAME_TO_SIGIL } from '@enscribejs/enscribe/core/tagname-sigil-map';
+import { getContentHandler, ENSCRIBE_SOURCE_HANDLERS } from '@enscribejs/enscribe/core/dsl-registry';
 // The grammar's generated parser: asked which attribute values read back bare (grammarReads).
 import { parse as parseTag } from '@enscribejs/enscribe/parser/generated/parser';
 // The <cite> interior grammar's own writer (see ARGUMENT_INTERIORS).
@@ -350,10 +351,16 @@ function serializeTag(node, block, where = PROSE, beside = ON_ITS_OWN_LINE) {
   // is written in it (the named form of such a tag reads back as prose: case 1 in the
   // header). Any other tag goes in the long form, the one form whose content the grammar
   // does not scan (pipe-form content is escape-processed even for raw-text tags).
+  // Raw content is written between delimiters it does not hold (escape-rules-spec.md,
+  // "Writing text back"; #641, #649): content that holds its sigil's closer goes in the
+  // long form, where the parser reads that form raw and no line of the content closes it.
   if (typeof node.content === 'string') {
-    // Raw content is not scanned, so a `|` in it is a bare one: it needs the separator
-    // written ahead of it, or it would be read as the separator itself.
-    if (Object.hasOwn(TAGNAME_TO_SIGIL, tag)) return sigilForm(node, node.content, node.content.includes('|'));
+    if (Object.hasOwn(TAGNAME_TO_SIGIL, tag)) {
+      if (node.content.includes(`${TAGNAME_TO_SIGIL[tag]}>`) && longFormHolds(tag, node.content)) return rawLongForm(node);
+      // Raw content is not scanned, so a `|` in it is a bare one: it needs the separator
+      // written ahead of it, or it would be read as the separator itself.
+      return sigilForm(node, node.content, node.content.includes('|'));
+    }
     if (node.content !== '') return rawLongForm(node);
   }
 
@@ -428,6 +435,18 @@ function bareLongForm(node, where) {
  * otherwise the text sits on its own lines (a multi-line long form opens and closes on
  * line ends).
  */
+/**
+ * Whether a tag's long form holds raw content as written: the parser reads that form's content raw
+ * (its content handler is not prose; getContentHandler, the parser's own test, src/parser/from-markdown.js),
+ * and no line of the content is the closer `</tag>`, at which the long form ends (after any spaces).
+ * Inline code and inline and display mathematics have no such form (#488).
+ */
+function longFormHolds(tag, content) {
+  const handler = getContentHandler(tag);
+  if (handler === 'default' || ENSCRIBE_SOURCE_HANDLERS.has(handler)) return false;
+  return !new RegExp(`^[ \\t]*</${tag}>`, 'm').test(content);
+}
+
 function rawLongForm(node) {
   const raw = node.content;
   if (!raw.includes('\n')) return `${opener(node)}>${raw}</${node.tagname}>`;
