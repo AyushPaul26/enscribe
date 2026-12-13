@@ -762,7 +762,9 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `RawBlock` |  | — | does not translate | Raw content written for one output format is not imported; a marker stands in its place. (a limit of Enscribe) | where it stood |
 | `RawBlock[format=html]` | holding only an HTML comment | `comment` | maps |  |  |
 | `RawBlock[format=latex]` | holding one LaTeX math environment | `display-math[environment]` | maps |  |  |
+| `RawBlock[format=latex]` | holding only `\appendix`, in the flow of the document | `book-part[type=appendix]` | maps |  |  |
 | `RawBlock[format=tex]` | holding one LaTeX math environment | `display-math[environment]` | maps |  |  |
+| `RawBlock[format=tex]` | holding only `\appendix`, in the flow of the document | `book-part[type=appendix]` | maps |  |  |
 | `BlockQuote` |  | `blockquote` | maps |  |  |
 | `BulletList` |  | `list` | maps |  |  |
 | `BulletList` | loose, with blank lines between its items | `list` | degrades | The space between a list's items is not kept. (a limit of Enscribe) | each time |
@@ -779,6 +781,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Header[level=3]` |  | `sub-sub-section` | maps |  |  |
 | `Header[level>=4]` |  | `sub-sub-section` | degrades | A heading below the third level is imported as a third-level section. (a limit of Enscribe) | each time |
 | `Header` | inside a block quote, a list item, a definition, a note or an abstract | `p` | degrades | A heading inside a block quote, a list, a note or an abstract is imported as a paragraph; an imported document has sections only in the flow of the document. (a limit of Enscribe) | each time |
+| `Header[level=1]` | after `\appendix`, in the flow of the document | `book-part[type=appendix]` | maps |  |  |
 | `Header.unnumbered` |  | `section[numbered=false]` | maps |  |  |
 | `Header.unlisted` |  | `section[listed=false]` | maps |  |  |
 | `Header` | with classes other than `unnumbered` and `unlisted`, or key-value attributes | `section` | degrades | A heading's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
