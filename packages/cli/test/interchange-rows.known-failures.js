@@ -50,7 +50,7 @@ export const CLASSES = {
   },
   // LaTeX's export rows write LaTeX's own forms (#536, step 2b); LaTeX's import rows read them back.
   L1: {
-    root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import rows, which read back what its export rows write (a display\'s `\\label` as its id, its environment, its number; a theorem environment, which Pandoc\'s reader gives as a block of its class with its printed head, as its element; `\\ref` after the word, as `<ref format=number>`: "The LaTeX table", interchange.md), are not in this table yet; Pandoc\'s own import rows keep the `\\label` inside the mathematics, and a theorem\'s block as its words',
+    root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import rows read back a display\'s `\\label` as its id, its environment and its number, a theorem, a lemma, a definition and a proof, and `\\ref` after the word as `<ref format=number>` (#188, slice L1); what they do not read back yet: corollary, proposition, example and remark, and any starred environment (`remark*`), which have no row and come back as their words; a proof\'s title `Proof (X)`, whose name comes back as `(X)`, the parentheses kept; an id of another prefix than its element\'s, renamed by its target (`eq:sum` comes back `eqn:sum`); and the word the export writes before `\\ref`, which comes back as text outside the link',
     owner: 'the LaTeX reader\'s import rows (#188)',
   },
   D1: {
