@@ -473,3 +473,113 @@ import:
     message: A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.
     limit: language
     note: "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word."
+  - id: quarto-thm-attributes
+    from: Div[id^=thm-]
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {#thm-a .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: theorem
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language
+  - id: quarto-lem-attributes
+    from: Div[id^=lem-]
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {#lem-a .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: lemma
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language
+  - id: quarto-cor-attributes
+    from: Div[id^=cor-]
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {#cor-a .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: corollary
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language
+  - id: quarto-prp-attributes
+    from: Div[id^=prp-]
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {#prp-a .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: proposition
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language
+  - id: quarto-def-attributes
+    from: Div[id^=def-]
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {#def-a .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: definition
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language
+  - id: quarto-exm-attributes
+    from: Div[id^=exm-]
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {#exm-a .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: example
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language
+  - id: quarto-rem-attributes
+    from: Div[id^=rem-]
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {#rem-a .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: remark
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language
+  - id: quarto-prf-attributes
+    from: Div[id^=prf-]
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {#prf-a .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: proof
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language
+  - id: quarto-proof-attributes
+    from: Div.proof
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {.proof .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: proof
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language
+  - id: quarto-remark-attributes
+    from: Div.remark
+    variant: with classes or attributes other than its own and `name=`
+    example: |-
+      ::: {.remark .column-margin}
+      A statement in the margin.
+      :::
+    disposition: degrades
+    to: remark
+    message: A statement's classes and attributes other than its title are not kept.
+    limit: language

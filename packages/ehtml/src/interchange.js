@@ -18002,12 +18002,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "header-nested",
           "from": "Header",
-          "variant": "inside a block quote, a list item, a definition, a note or an abstract",
+          "variant": "inside a block quote, a list item, a definition, a note, an abstract or a statement",
           "example": "> ## A Probe Heading",
           "disposition": "degrades",
           "to": "p",
           "message": "A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document.",
-          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
+          "note": "A heading inside a statement is one its title does not take in (a second heading, or one beside `name=`). A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -27995,12 +27995,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "header-nested",
           "from": "Header",
-          "variant": "inside a block quote, a list item, a definition, a note or an abstract",
+          "variant": "inside a block quote, a list item, a definition, a note, an abstract or a statement",
           "example": "> ## A Probe Heading",
           "disposition": "degrades",
           "to": "p",
           "message": "A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document.",
-          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
+          "note": "A heading inside a statement is one its title does not take in (a second heading, or one beside `name=`). A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -37520,12 +37520,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "header-nested",
           "from": "Header",
-          "variant": "inside a block quote, a list item, a definition, a note or an abstract",
+          "variant": "inside a block quote, a list item, a definition, a note, an abstract or a statement",
           "example": "> ## A Probe Heading",
           "disposition": "degrades",
           "to": "p",
           "message": "A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document.",
-          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
+          "note": "A heading inside a statement is one its title does not take in (a second heading, or one beside `name=`). A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -40473,6 +40473,288 @@ export const INTERCHANGE = deepFreeze({
               "classes": [
                 "solution",
               ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-thm-attributes",
+          "from": "Div[id^=thm-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#thm-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "theorem",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "thm-",
+                },
+              ],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-lem-attributes",
+          "from": "Div[id^=lem-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#lem-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "lemma",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "lem-",
+                },
+              ],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-cor-attributes",
+          "from": "Div[id^=cor-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#cor-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "corollary",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "cor-",
+                },
+              ],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-prp-attributes",
+          "from": "Div[id^=prp-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#prp-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "proposition",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "prp-",
+                },
+              ],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-def-attributes",
+          "from": "Div[id^=def-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#def-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "definition",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "def-",
+                },
+              ],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-exm-attributes",
+          "from": "Div[id^=exm-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#exm-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "example",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "exm-",
+                },
+              ],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-rem-attributes",
+          "from": "Div[id^=rem-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#rem-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "remark",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "rem-",
+                },
+              ],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-prf-attributes",
+          "from": "Div[id^=prf-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#prf-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "proof",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "prf-",
+                },
+              ],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-proof-attributes",
+          "from": "Div.proof",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {.proof .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "proof",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-remark-attributes",
+          "from": "Div.remark",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {.remark .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "remark",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
               "attrs": [],
             },
           },

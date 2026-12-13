@@ -658,7 +658,7 @@ function numbersRows(n) {
 const appendixCommand = (n, at) => n.t === 'RawBlock' && (n.c[0] === 'tex' || n.c[0] === 'latex') && /^\s*\\appendix\s*$/.test(n.c[1]) && at.container === null;
 /** The test of raw-block-math-tex and raw-block-math-latex, each decided together with its format's appendix row: a raw block of one LaTeX math environment. */
 const rawMathEnvironment = (n) => mathEnvironment(n.c[0], n.c[1]) !== null;
-/** header-nested's test, decided together with header-appendix: a heading inside a block quote, a list item, a definition, a note or an abstract. */
+/** header-nested's test, decided together with header-appendix: a heading inside a block quote, a list item, a definition, a note, an abstract or a statement. */
 const nestedHeading = (n, at) => at.container !== null;
 /** Inlines that are words, with or without formatting: no note, citation, link, mathematics, code or raw content. */
 const FORMATTING = new Set(['Emph', 'Strong', 'Underline', 'Strikeout', 'Superscript', 'Subscript', 'SmallCaps']);
@@ -781,6 +781,7 @@ const keyAsLookedUp = (key) => key.charAt(0).toLowerCase() + key.slice(1);
  * which stand nowhere and are no node's words, and the label each node reads, which is its id.
  */
 let _takenIn = new WeakMap(); // a list of inlines → the indices of its words taken in
+let _titleIds = []; // per run: the ids of headings taken in as statements' titles, which are not kept
 let _fieldMarkup = false; // per run: whether `reference-section-title` held formatting (takeInListHeading says it where the field heads the list)
 let _inAppendix = false; // per run: whether a block the walk passed became an appendix (mapBlocks)
 let _afterAppendix = false; // per run: whether a block the walk has passed took a row of `\appendix` (mapBlocks, APPENDIX_COMMAND)
@@ -882,6 +883,10 @@ const CASES = {
   ...Object.fromEntries(['theorem', 'lemma', 'definition', 'proof'].map((kind) => [`latex-${kind}-title`, (n) => titleHasMarkup(latexStatementParts(n, kind).title)])),
   // The Quarto table's: a statement whose title holds markup (its heading's, or Markdown typed in name=).
   ...Object.fromEntries(QUARTO_STATEMENT_KINDS.map((kind) => [`quarto-${kind}-title`, quartoTitleMarkup])),
+  // A statement's classes and attributes other than its own class (`proof`, `remark`, which a `prf-` or a
+  // `rem-` block may carry too) and `name=`.
+  ...Object.fromEntries(QUARTO_STATEMENT_KINDS.map((kind) => [`quarto-${kind}-attributes`,
+    (n) => kvs(n).some(([k]) => k !== 'name') || classesOf(n).some((c) => c !== ({ prf: 'proof', rem: 'remark' }[kind] ?? kind))])),
   'latex-theorem-unknown': (n) => theoremShaped(n) && !_rows.rowsOf('Div')?.some((r) => r.variant === undefined
     && r.selectors.from.attrs.length === 0 && r.selectors.from.classes.length === 1 && r.selectors.from.classes[0] === classesOf(n)[0]),
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).some(([k]) => !CROSS_REFERENCE_KVS.includes(k)),
@@ -1327,6 +1332,9 @@ const IS_LIST_HEADING = Symbol('this last heading heads the list');
 const LIST_HEADING_MARKUP = 'The heading of the list of references keeps its words; its markup is not kept.';
 const LIST_HEADING_FIELD = 'The front matter\'s `reference-section-title` is not used: the heading written before the list of references heads it.';
 const LIST_SECOND = 'A second `refs` block holds no list of its own: the page shows the list once, and the heading before the block stays a section.';
+const noTarget = (what, ids) => `${what} (${ids.map((id) => `\`#${id}\``).join(', ')}) is not kept, so a link or a reference to it finds no target.`;
+/** The ids of `ids` that a link or a reference in the tree points at. */
+const pointedAt = (root, ids) => ids.filter((id) => [...tagsOf(root)].some((t) => (t.tagname === 'ref' && (t.atRefs ?? []).includes(id)) || (t.tagname === 'a' && t.kwargs?.href === `#${id}`)));
 
 const BUILDERS = {
   // Pandoc's `refs` block (div-refs): what it holds, then the marker where the list stands.
@@ -1631,11 +1639,11 @@ export function quartoStatementParts(n) {
   const blocks = blocksOf(n);
   const typed = kvs(n).find(([k]) => k === 'name')?.[1];
   if (typed) return { title: [{ t: 'Str', c: typed }], blocks, typed };
-  if (blocks[0]?.t === 'Header') return { title: blocks[0].c[2], blocks: blocks.slice(1) };
+  if (blocks[0]?.t === 'Header') return { title: blocks[0].c[2], blocks: blocks.slice(1), headingId: blocks[0].c[1][0] || null };
   return { title: null, blocks };
 }
 /** Markdown typed in a Quarto `name=` (mathematics, emphasis, code, a reference, a link): markup the title does not keep. */
-const MARKDOWN_IN_NAME = /[$*_`@\\[\]<]/;
+const MARKDOWN_IN_NAME = /[$*_`@\\[\]<~^]/;
 /** Whether a Quarto statement's title holds markup: its heading's, or Markdown typed in `name=`. */
 function quartoTitleMarkup(n) {
   const parts = quartoStatementParts(n);
@@ -1652,6 +1660,11 @@ const STATEMENT_PARTS = { latex: latexStatementParts, quarto: quartoStatementPar
  */
 function headedByItsWord(n, word) {
   const parts = STATEMENT_PARTS[_table]?.(n) ?? { title: null, blocks: blocksOf(n) };
+  // Markdown typed in its name= is shown as typed: the title's line of every format says so.
+  if (parts.typed !== undefined && MARKDOWN_IN_NAME.test(parts.typed)) {
+    const row = ALL_IMPORT_ROWS.find((r) => r.id === SAME_LINE['a statement titled with markup'][0]);
+    say(`${row.id}:${word}`, row.message);
+  }
   const head = { t: 'Strong', c: [{ t: 'Str', c: word }, ...(parts.title ? [{ t: 'Space' }, { t: 'Str', c: '(' }, ...parts.title, { t: 'Str', c: ').' }] : [{ t: 'Str', c: '.' }])] };
   const [first, ...rest] = parts.blocks;
   if (first && (first.t === 'Para' || first.t === 'Plain')) return [{ t: first.t, c: [head, { t: 'Space' }, ...first.c] }, ...rest];
@@ -1735,6 +1748,8 @@ function replaceInlines(x, inlines) {
 for (const name of ['theorem', 'lemma', 'corollary', 'proposition', 'definition', 'example', 'remark', 'proof']) {
   BUILDERS[name] = (n, at, taken, attrs) => {
     const parts = STATEMENT_PARTS[_table]?.(n, name) ?? { title: null, blocks: blocksOf(n) };
+    // A heading taken in as the title keeps no id: the step says so where a link or reference points at it.
+    if (parts.headingId) _titleIds.push(renameLabel(parts.headingId));
     return buildStatement(name, attrs, parts.title, parts.blocks);
   };
 }
@@ -1852,7 +1867,14 @@ function undecidedMark(n, taken, family) {
 function buildByRows(n, at, taken, family) {
   if (taken.tie) return [tieMark(n, taken, family), ...[buildByRows(n, at, { deciding: taken.deciding, also: [], adding: taken.adding, undecided: taken.undecided }, family)].flat().filter(Boolean)];
   if (taken.undecided) return [undecidedMark(n, taken, family), ...[buildByRows(n, at, { ...taken, undecided: undefined }, family)].flat().filter(Boolean)];
-  for (const row of [...decidingRows(taken), ...taken.adding]) reportRow(row, n);
+  // Two rows of one node that say the same line say it once ("How rows combine on one node").
+  const saidHere = new Set();
+  for (const row of [...decidingRows(taken), ...taken.adding]) {
+    const line = `${row.message ?? ''}\u0000${NAMED_IN_LINE[row.id]?.(n) ?? ''}`;
+    if (row.disposition !== 'maps' && row.message && saidHere.has(line)) continue;
+    saidHere.add(line);
+    reportRow(row, n);
+  }
   if (decidingRows(taken).some((r) => APPENDIX_COMMAND.has(r.id))) {
     _afterAppendix = true;
     return null;
@@ -1868,7 +1890,7 @@ function buildByRows(n, at, taken, family) {
   }
   if (row.to === 'text') {
     // A statement of a kind with no element: its text under its word and title in bold (`word`).
-    if (row.word) return mapBlocks(headedByItsWord(n, row.word), at);
+    if (row.word) return mapBlocks(headedByItsWord(n, row.word), { ...at, container: 'statement' });
     // Its content stands in its place: no element is made, so the node wraps nothing.
     const holdsBlocks = (PANDOC_CONTENT[n.t]?.(n.c) ?? []).some(([family]) => family === BLOCKS);
     return holdsBlocks ? mapBlocks(blocksOf(n), at) : mapInlines(inlinesOf(n), at);
@@ -1991,8 +2013,10 @@ function takeInListHeading(root) {
   };
   const field = kids.some((x) => x?.tagname === 'config' && x.kwargs?.['bibliography-heading'] !== undefined);
   // The heading is removed by itself, not by its place: configOf may put a <config> before it.
+  const replaced = [];
   const headList = (heading, list, { words, markup }) => {
     configOf().kwargs['bibliography-heading'] = words;
+    if (heading.id && list.id && list.id !== heading.id) replaced.push(list.id);
     if (heading.id) list.id = heading.id;
     if (markup) say('list-heading-markup', LIST_HEADING_MARKUP);
   };
@@ -2015,6 +2039,12 @@ function takeInListHeading(root) {
     taken = true;
   }
   if (!taken && field && _fieldMarkup) say('list-heading-markup', LIST_HEADING_MARKUP);
+  // The list carries one id: the `refs` block's gives way to the heading's.
+  const lost = pointedAt(root, replaced);
+  if (lost.length) say('list-refs-id', noTarget('The `refs` block\'s id, which the list\'s heading replaces,', lost));
+  // A heading taken in as a statement's title keeps no id ("The Quarto table").
+  const titles = pointedAt(root, _titleIds);
+  if (titles.length) say('title-id', noTarget('The id of a heading taken in as a statement\'s title', titles));
 }
 
 /** Every Enscribe tag in a tree, in document order. */
@@ -2092,6 +2122,7 @@ export function convertPandoc(ast, opts = {}) {
   _takenIn = new WeakMap();
   _afterAppendix = false;
   _inAppendix = false;
+  _titleIds = [];
   _fieldMarkup = false;
   _labelOf = new WeakMap();
   _texLabels = new WeakMap();

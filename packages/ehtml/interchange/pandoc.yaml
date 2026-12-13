@@ -520,12 +520,12 @@ import:
     limit: language
   - id: header-nested
     from: Header
-    variant: inside a block quote, a list item, a definition, a note or an abstract
+    variant: inside a block quote, a list item, a definition, a note, an abstract or a statement
     example: '> ## A Probe Heading'
     disposition: degrades
     to: p
     message: A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document.
-    note: A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).
+    note: A heading inside a statement is one its title does not take in (a second heading, or one beside `name=`). A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).
     limit: language
   - id: header-appendix
     from: Header[level=1]
