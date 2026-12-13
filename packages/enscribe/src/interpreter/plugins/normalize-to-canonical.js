@@ -638,9 +638,10 @@ function isAutolink(node) {
   return url === kids[0].value || url.replace(/^(mailto:|tel:)/, '') === kids[0].value;
 }
 
-// The tags whose words are a link's words: `<a>`. Inside them an address the reader found is
+// The tags whose words are a link's words: `<a>`, and `<email>`, which shows its address as a
+// mailto: link (packages/ehtml/elements/email.md). Inside them an address the reader found is
 // words (idioms.md, "An address in text is a link").
-const LINK_TAGNAMES = new Set(['a']);
+const LINK_TAGNAMES = new Set(['a', 'email']);
 
 // Replace each address the reader made a link, at any depth of `nodes`, with its words.
 function addressesAsWords(nodes) {

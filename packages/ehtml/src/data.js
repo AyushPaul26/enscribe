@@ -3116,8 +3116,14 @@ const _email = Object.freeze({
         "ehtml": "<author><name>Jane Goodall</name><email><a href=\"mailto:jane@example.org\">jane@example.org</a></email></author>",
         "notes": "Author contact email. Common in journal article metadata for\nthe corresponding author (see also the +corresponding boolean\nkwarg on <author>).\n",
       },
+      {
+        "source": "<author name=\"Jane Goodall\" email=jane@example.org />",
+        "ehtml": "<author><name>Jane Goodall</name><email><a href=\"mailto:jane@example.org\">jane@example.org</a></email></author>",
+        "notes": "The same field as an attribute of <author>: the same element, and\nthe same mailto: link.\n",
+      },
     ],
-    "interpreter_strategy": "schema",
+    "interpreter_strategy": "handler",
+    "handler_module": "./handlers/email.js",
     "_sourceFile": "email.md",
   });
 
