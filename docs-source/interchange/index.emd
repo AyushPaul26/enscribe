@@ -733,7 +733,6 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | Enscribe | Case | Pandoc's tree | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `unknown-tag` | no vocabulary file: not an element: any tag the vocabulary does not hold (`<span>` left it in #334) | its words only | degrades | A tag the vocabulary does not hold is written as typed, as the page shows it: its opener, what it holds, its closer. (a limit of Enscribe) | its words only (degrades) |
-| `link-reference` | no vocabulary file: not an element: a Markdown reference link, which Enscribe does not read | its words only | degrades | A reference link (`[words][label]`) is not a link in Enscribe: it is written as typed, as the page shows it. (a limit of Enscribe) | its words only (degrades) |
 | `parse-error` | no vocabulary file: not an element: what the parser could not read | its words only | degrades | What the parser could not read in a tag is written as typed; the page shows it in a mark (`??parse: …??`). (a limit of Enscribe) | its words only (degrades) |
 | `tag-error` | no vocabulary file: not an element: a tag that is never closed | its words only | degrades | A tag that is never closed is written as typed, its opener (the page shows it in a mark); what follows it is read as the page reads it. (a limit of Enscribe) | its words only (degrades) |
 | `list` | no vocabulary file: #484: `<list>` and `<li>` get a vocabulary page | `BulletList` | maps |  | `list` (maps) |
