@@ -748,7 +748,8 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   It never takes one of them quietly. The table of Pandoc's
   tree has three deciders, for `\appendix` ("The table of Pandoc's tree"):
   `raw-block-math-tex` with `raw-block-appendix-tex`, `raw-block-math-latex` with
-  `raw-block-appendix-latex`, and `header-nested` with `header-appendix`.
+  `raw-block-appendix-latex`, and `header-nested` with `header-appendix` and the rows of
+  the headings under an appendix (`header-appendix-2`, `-3`, `-4`, `-deep`).
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image, a table's cells and
@@ -1013,8 +1014,18 @@ are kept.
   appendix, as LaTeX does. Its row maps it to the appendices; the command itself stands
   nowhere, since the headings after it build them.
   `header-appendix` makes such a heading an `<appendix>` (a `book-part` of type
-  `appendix`) with the heading's id, and what follows it, its sub-sections included, is
-  the appendix's, up to the next first-level heading. With section numbers, the
+  `appendix`) with the heading's id, and what follows it is the appendix's, up to the
+  next first-level heading. **The headings under an appendix** are read one level up, as
+  Enscribe's export writes them (an appendix's `<section>`, A.1, is written `##`): once a
+  block has taken `header-appendix`, `##` is a `<section>` of the appendix
+  (`header-appendix-2`), `###` a `<sub-section>` (`header-appendix-3`), `####` a
+  `<sub-sub-section>` (`header-appendix-4`), and a deeper one a `<sub-sub-section>`,
+  reported as `header-deep` reports a heading below the third level
+  (`header-appendix-deep`). Read at their own level, they would render the same page but
+  hold one level less, and each round trip would write them one level further down
+  (measured 2026-12-13, #187). A document that uses `##` for its sections and starts no
+  appendix is read as before. "Under an appendix" is part of where a node stands
+  (`at.inAppendix`), set by the walk, as "after `\appendix`" is. With section numbers, the
   appendices are lettered A, B, … and their sections A.1, …; a reference to one prints
   its word and letter ("section A", for a Quarto `sec-` label). "After `\appendix`" is
   part of where a node stands (`at`, which the cases read): the importer's walk of the
