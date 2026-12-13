@@ -1242,16 +1242,23 @@ are kept.
   (`library-load: could not load library source "…": …`), and finishes. The import names
   only the files the document names: it does not look for a `.bib` the document does
   not name, as Pandoc does not. **A picture that is not there** (#639): each picture the
-  document names, a figure's or one in running text, is looked for from the source's
-  folder, where Pandoc read the document. Where no file is there, the run says so, one
-  line for each picture. A `.docx`, an `.odt` and an `.epub` hold their pictures inside
-  the file, and the import does not write them out: for a picture such a file names by
-  a relative path, the line is "The picture `media/rId9.png` is inside `paper.docx` and
-  was not brought over; the page names a file that is not there." For any other, "The
-  picture `kingfisher.png` is not there." A picture given as an address (a scheme, as
-  `https:` or `data:`) is not looked for. The look needs the source's folder, so it is
-  made where the import is given one (`enscribe import`), and not on a tree alone, as
-  the guards run a row's example. Writing the pictures out is an issue of its own (#677).
+  page names, a figure's or one in running text, is looked for from the source's folder,
+  where Pandoc read the document. Where no file is there, the run says so, one line for
+  each, and once for a file however its path is written (`a.png`, `./a.png`). A picture the
+  import does not write (one inside a link, a figure's panels after its first) is not
+  looked for. A path is read as written, with its %-escapes read, and without a `?` or a
+  `#` and what follows. Some files hold their pictures inside, and the import does not
+  write them out. By the reader that read the file: a Word, OpenDocument, EPUB or RTF
+  file holds each picture it names by a relative path, and a Jupyter notebook holds each
+  picture a cell printed, which Pandoc names by a hash of its bytes (a picture attached to
+  a notebook's cell comes under its own name, and is said as not there). For a picture held
+  inside, the line is "The picture `media/rId9.png` is inside `paper.docx` and was not
+  brought over; the page names a file that is not there." For any other, "The picture
+  `kingfisher.png` is not there." Not looked for: a picture given as an address (a
+  scheme, as `https:` or `data:`, or `//` and a host), and one with no path. The look
+  needs the source's folder, so it is made where the import is given one (`enscribe
+  import`), and not on a tree alone, as the guards run a row's example. Writing the
+  pictures out is an issue of its own (#677).
 
 ### The Quarto table
 
