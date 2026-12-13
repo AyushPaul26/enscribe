@@ -544,6 +544,15 @@ import:
     disposition: maps
     to: ref
     note: 'One `<ref>` for each key, its target renamed by `labels`, separated by commas, as Quarto prints several. Each is built from its key as Quarto builds it: a key written `-@x`, or with words of the author''s before it (`[Fig. @x]`), prints its number alone after them ("Fig. 1"); words after a key stand after it.'
+  # A citation that mixes labels and works (#638, item 2): both, in the order written.
+  - id: ref-and-cite
+    from: Cite
+    frame: cited
+    variant: some of whose keys are labels and some works
+    example: See [@fig-probe; @probe2024] here.
+    disposition: maps
+    to: ref
+    note: 'Both, in the order written: each label a `<ref>`, built as the row `ref` builds one, and each run of works written next to each other one `<cite>`, built as a citation of works is, with `;` and a space between the parts, as typed. Nothing is lost. Quarto itself prints the references and drops the works without a word.'
   # Pandoc's `cite-markup`, said of a citation of works only: a citation of labels is a reference, built from
   # its keys, and the words before a key keep their markup (notes/specs/interchange.md, "The Quarto table").
   - id: cite-markup-of-works

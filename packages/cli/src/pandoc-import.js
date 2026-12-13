@@ -858,9 +858,14 @@ function equationLabel(n, at) {
   const m = sib[i]?.t === 'Str' && /^\{#(eq-[^ }]+)\}$/.exec(sib[i].c);
   return m ? { id: m[1], list: sib, from, to: i } : null;
 }
+/** An item of a citation whose key is a label of the table. */
+const isLabelItem = (it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(it.citationId).startsWith(p));
 /** A citation each of whose keys is a label of the table: a reference. */
-const allLabels = (n) => n.c[0].length > 0
-  && n.c[0].every((it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(it.citationId).startsWith(p)));
+const allLabels = (n) => n.c[0].length > 0 && n.c[0].every(isLabelItem);
+/** A citation some of whose keys are labels and some works: both (#638). */
+const someLabels = (n) => n.c[0].some(isLabelItem) && !n.c[0].every(isLabelItem);
+/** A citation of its works only, the labels taken out: what a citation of works says of it. */
+const worksOf = (n) => ({ ...n, c: [n.c[0].filter((it) => !isLabelItem(it)), n.c[1]] });
 
 /**
  * The Quarto table's statements, read from its own rows by their shape, so that a kind added to the table
@@ -882,11 +887,12 @@ const OWN_CLASS = Object.fromEntries(QUARTO_OWN_ROWS.filter((r) => isStatementRo
 const CASES = {
   // The Quarto table (quarto.yaml): a citation of labels is a reference.
   ref: allLabels,
+  'ref-and-cite': someLabels,
   'math-display-label': (n, at) => equationLabel(n, at) !== null,
   // Pandoc's `cite-markup` and `cite-mixed`, for a citation that is not a reference (a reference keeps its
   // words' markup and each key's form).
-  'cite-markup-of-works': (n) => !allLabels(n) && CASES['cite-markup'](n),
-  'cite-mixed-of-works': (n) => !allLabels(n) && CASES['cite-mixed'](n),
+  'cite-markup-of-works': (n) => !allLabels(n) && CASES['cite-markup'](worksOf(n)),
+  'cite-mixed-of-works': (n) => !allLabels(n) && CASES['cite-mixed'](worksOf(n)),
   // A key-value attribute that no row the block meets keeps: the presence tests in the `to` of the rows
   // of its kind, without a case, whose `from` it meets (the Quarto table's `cell` keeps `options`). An
   // attribute from another format whose name an Enscribe attribute has is not that attribute.
@@ -1632,8 +1638,21 @@ const BUILDERS = {
   // at a time: a key written `-@x` prints its number alone; words written before a key are the reference's
   // word, so they stand before it, markup and all, and it prints its number alone (`[Fig. @x]` is "Fig. 1");
   // words written after the key, which Quarto does not print, stand after it, so nothing of them is lost.
+  //
+  // A citation that mixes labels and works (`ref-and-cite`, #638) is both, in the order written: each label a
+  // reference, built so, and each run of works written next to each other one citation, built as a citation of
+  // works is; `; ` between the parts, as typed.
   ref(n, at, taken, attrs) {
     if (n.t === 'Link') return latexReference(n, taken, attrs);
+    if (someLabels(n)) {
+      const runs = [];
+      for (const it of n.c[0]) {
+        if (!isLabelItem(it) && runs.at(-1)?.works) runs.at(-1).items.push(it);
+        else runs.push({ works: !isLabelItem(it), items: [it] });
+      }
+      return runs.flatMap((r, i) => [...(i ? [text('; ')] : []),
+        ...[r.works ? BUILDERS.cite({ ...n, c: [r.items, n.c[1]] }, at, taken, {}) : BUILDERS.ref({ ...n, c: [r.items, n.c[1]] }, at, taken, attrs)].flat()]);
+    }
     const inLine = { ...at, wrappers: at.wrappers + 1 };
     return n.c[0].flatMap((it, i) => {
       const target = renameLabel(keyAsLookedUp(it.citationId));
