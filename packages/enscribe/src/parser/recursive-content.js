@@ -41,6 +41,7 @@
  */
 
 import { visit, SKIP } from 'unist-util-visit'
+import { phrasing } from 'mdast-util-phrasing'
 import { ENSCRIBE_STRICT_MODE } from '../core/file-data-keys.js'
 
 const MAX_DEPTH = 10
@@ -166,7 +167,9 @@ function parseContent(content, processor, keepParagraph) {
  * are parsed through the inner pipeline; already-resolved nodes (sigil-produced
  * `<sup>`/`<sub>`, inline tags, escape-error markers) are spliced into the open
  * inline run AS-IS — terminal, never re-tokenized — so an inline node between
- * two text fragments stays inside one paragraph. A blank-line break inside a
+ * two text fragments stays inside one paragraph. A resolved node that is a block
+ * (an importer's built paragraph, list, …: isBuiltBlock) closes the run and stands
+ * as a block (#609). A blank-line break inside a
  * fragment (a non-final parsed paragraph) closes the current paragraph and
  * starts the next, so a genuinely multi-paragraph body still yields multiple
  * paragraphs (each correctly carrying its inline nodes).
@@ -194,6 +197,12 @@ function assembleMixedContent(content, processor) {
   for (let idx = 0; idx < content.length; idx += 1) {
     const item = content[idx]
     if (typeof item !== 'string') {
+      // A block that is already built ends the run of words before it, and stands as a block.
+      if (isBuiltBlock(item)) {
+        closeRun()
+        blocks.push(item)
+        continue
+      }
       // an already-resolved inline node — append to the open inline run (terminal)
       if (!run) run = []
       run.push(item)
@@ -266,6 +275,29 @@ function assembleMixedContent(content, processor) {
   }
   closeRun()
   return blocks
+}
+
+/**
+ * Whether an already-built node is a block (recursive-content-spec.md, "A block that is already
+ * built ends the run"; #609): Markdown's own answer for Markdown's own nodes (mdast-util-phrasing:
+ * phrasing content is words, anything else — a paragraph, a list, a code block, a quotation — a
+ * block), as the content-model check reads them. A tag, an error mark and raw HTML get no answer
+ * from Markdown, and the parser does not know what kind a tag is: they join the run of words, as a
+ * tag the outer parse resolved inside a pipe body always has.
+ *
+ * @param {object} node
+ * @returns {boolean}
+ */
+function isBuiltBlock(node) {
+  switch (node?.type) {
+    case 'enscribeTag':
+    case 'enscribeParseError':
+    case 'enscribeTagError':
+    case 'html':
+      return false
+    default:
+      return !phrasing(node)
+  }
 }
 
 /**

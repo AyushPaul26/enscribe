@@ -140,12 +140,12 @@ for (const [what, line, pattern] of blocks) {
     ok(pattern.test(got), `body: ${got}`);
   });
 }
-check('a link written with no text stays as it is today (a long-form opener with no closer)', () => {
-  ok(body(L('<a https://example.org>')).startsWith('<tag-error>'), body(L('<a https://example.org>')));
+check('a link written with no text, alone on a line, is the link showing its address (#596; ruled 2026-12-08)', () => {
+  equal(body(L('<a https://example.org>')), '<p><a href="https://example.org">https://example.org</a></p>', 'the page');
 });
-check('the multi-line long form stays a block form (#596 decides it)', () => {
-  equal(lifted(L('<b>', 'Warning.', '</b>')), '<b>["Warning."]', 'the tree');
-  equal(body(L('<b>', 'Warning.', '</b>')), '<b>Warning.</b>', 'the page, with no paragraph round it, as today');
+check('the multi-line long form is a paragraph holding the tag, as its one-line spellings are (#596)', () => {
+  equal(lifted(L('<b>', 'Warning.', '</b>')), 'p[<b>["Warning."]]', 'the tree');
+  equal(body(L('<b>', 'Warning.', '</b>')), '<p><b>Warning.</b></p>', 'the page');
 });
 check('the parser alone, without the set, reads a lone tag as a block (the vocabulary-free reading)', () => {
   const tree = unified().use(remarkParse).use(enscribeParser()).parse(L('<b | Warning.>'));

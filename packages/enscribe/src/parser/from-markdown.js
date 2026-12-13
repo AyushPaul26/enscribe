@@ -386,6 +386,9 @@ function exitEnscribeLongFormOpen(token) {
     // #171: carry @ref attributes from the opener — long-form `<ref @id>…</ref>`
     // must not silently drop the reference. Defaults to [] (canonical shape).
     node.atRefs = parsed.atRefs ?? []
+    // The arguments as written, as a short-form node keeps them (a <cite> reads its interior from them):
+    // an unclosed long form read as the tag with no content keeps them (#596, recover-unclosed-tags.js).
+    node.rawArgs = parsed.rawArgs ?? ''
     node.id = parsed.id
     node.classes = parsed.classes
     node.contentHandler = getContentHandler(parsed.tagname)

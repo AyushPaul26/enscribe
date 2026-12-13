@@ -65,7 +65,7 @@ import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
 import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, loadPandocTables, PANDOC_CASES, IMPORTER_CASES, casesFor, PANDOC_SIDE, fieldsLine, sayingOf, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tableFor } from '../src/pandoc-import.js';
 import { enscribeView, GATE_GAPS, exportPandocTree, EXPORT_ROWS, EXPORT_CASES, EXPORT_TABLES, loadExportTables } from '../src/pandoc-export.js';
-import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey, ROW_TREES_PATH, WRITTEN_TABLES, framedRowExample, exportTripJobs, exportTripKey, exportedTree, exportTreeSha256, makeExportTrip } from './make-pandoc-trees.mjs';
+import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, macrosSha256, probeName, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey, ROW_TREES_PATH, WRITTEN_TABLES, framedRowExample, exportTripJobs, exportTripKey, exportedTree, exportTreeSha256, makeExportTrip } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
 import { HANDLED_META, HANDLED_BACK, DROPPED_METADATA } from '../src/jats-import/index.js';
@@ -117,6 +117,7 @@ const WORD_RULE_LIST = {
   'quarto import meta-toc': { to: 'W1' },
   'latex import latex-document': { to: 'W1' },
   'latex import latex-eqref': { to: 'W1' },
+  'latex import latex-appendix': { to: 'W1' },
   'jats import xref-fn': { to: 'W1' },
   'jats export meta': { to: 'W2' },
   'jats export article-tag-form': { to: 'W2' },
@@ -865,6 +866,16 @@ let ROW_TREES = null;
 const rowTrees = () => (ROW_TREES ??= readRowTrees());
 const rowKinds = (table) => new Set((table.import ?? []).map((r) => r.selectors.from.name));
 
+/**
+ * The main file of a row's framed example, as convertPandoc is given it (`source`): the name Pandoc's log
+ * names the probe file by, and its text, from which where an entry stands and the comments are read. None
+ * for a frame that is Pandoc's tree itself.
+ */
+function sourceOf(table, row, example) {
+  const reader = readerOfFrame(row.frame, table);
+  return reader === null ? undefined : { name: probeName(reader), text: framedPandocExample(table, row.frame, example) };
+}
+
 /** The Pandoc tree of a row's framed example (`example` '' for the bare frame): the stored tree,
  *  or, for a `tree` frame, the frame itself, read as it stands. */
 function pandocTreeOf(table, row, example) {
@@ -905,7 +916,7 @@ function pandocRun(table, row, example, dir) {
   const ast = pandocTreeOf(table, row, example);
   const input = join(dir, 'probe.md');
   const reports = [];
-  const tree = convertPandoc(structuredClone(ast), { table: table.format, onDropped: (what) => reports.push(String(what)) });
+  const tree = convertPandoc(structuredClone(ast), { table: table.format, source: sourceOf(table, row, example), onDropped: (what) => reports.push(String(what)) });
   const out = join(dir, 'back.emd');
   const file = new VFile({ path: input });
   writeFileSync(out, writeImported(tree, file, null));
@@ -930,7 +941,7 @@ function checkPandocRow(table, row, dir, bare) {
   const takenMessages = new Set();
   const taking = (tree, example = false) => {
     const out = [];
-    convertPandoc(structuredClone(tree), { table: table.format, onDropped: () => {},
+    convertPandoc(structuredClone(tree), { table: table.format, source: sourceOf(table, row, example ? row.example : ''), onDropped: () => {},
       onTaken: (node, t) => {
         const all = [t.deciding, ...(t.also ?? []), ...t.adding];
         if (example) for (const r of all) if (r.message) takenMessages.add(r.message);
@@ -947,7 +958,7 @@ function checkPandocRow(table, row, dir, bare) {
   // it does not hold (notes/specs/interchange.md, "The table of Pandoc's tree").
   if (isMainRow(row)) {
     const cased = new Set();
-    convertPandoc(structuredClone(ast), { table: table.format, onDropped: () => {}, onTaken: (node, t) => {
+    convertPandoc(structuredClone(ast), { table: table.format, source: sourceOf(table, row, row.example), onDropped: () => {}, onTaken: (node, t) => {
       if (node.t !== fromSel.name) return;
       for (const r of [t.deciding, ...(t.also ?? []), ...t.adding]) if (r.variant !== undefined) cased.add(r.id);
     } });
@@ -1126,7 +1137,8 @@ function pandocExportRun(table, row, example, dir) {
   }
   let back = null;
   if (read) {
-    const imported = convertPandoc(structuredClone(read), { table: readBy, onDropped: () => {} });
+    const main = written === null ? undefined : { name: `probe.${PANDOC_WRITERS[table.format].extension}`, text: written };
+    const imported = convertPandoc(structuredClone(read), { table: readBy, source: main, onDropped: () => {} });
     const backPath = join(dir, 'back.emd');
     writeFileSync(backPath, writeImported(imported, new VFile({ path: join(dir, 'back.md') }), null));
     back = source(backPath);
@@ -1242,8 +1254,10 @@ function checkPandocTrees(tables) {
     if (rec['source-sha256'] !== textSha256(job.text)) { problems.push(`${job.key}: its framed example changed after its tree was made`); continue; }
     if (rec.from !== job.reader) { problems.push(`${job.key}: its tree was read with -f ${rec.from}, and its frame is read with -f ${job.reader}`); continue; }
     if ((rec['reader-sha256'] ?? null) !== readerSha256(job.reader)) { problems.push(`${job.key}: its tree was made by another version of the reader ${job.reader}`); continue; }
+    if (!Array.isArray(rec.tree?.log)) { problems.push(`${job.key}: its tree was made before Pandoc's log was kept beside it`); continue; }
+    if ((rec['macros-sha256'] ?? null) !== macrosSha256(job.table)) { problems.push(`${job.key}: its tree was read with another macro file than its table's`); continue; }
     if (rec.pandoc !== here) { notCompared[rec.pandoc] = (notCompared[rec.pandoc] ?? 0) + 1; continue; }
-    if (JSON.stringify(makeTextTree(job.text, job.reader).tree) !== JSON.stringify(rec.tree)) problems.push(`${job.key}: Pandoc ${here} gives another tree now`);
+    if (JSON.stringify(makeTextTree(job.text, job.reader, job.table).tree) !== JSON.stringify(rec.tree)) problems.push(`${job.key}: Pandoc ${here} gives another tree now`);
   }
   const keys = new Set(jobs.map((j) => j.key));
   // The stored round trips of the export rows of a table whose rows also run through its format's file:
@@ -1261,6 +1275,8 @@ function checkPandocTrees(tables) {
       if (!rec) { problems.push(`${job.key} has no stored round trip through the file Pandoc's writer makes`); continue; }
       if (rec['tree-sha256'] !== exportTreeSha256(tree)) { problems.push(`${job.key}: the exporter gives another tree than the one its stored round trip was made from`); continue; }
       if ((rec['reader-sha256'] ?? null) !== readerSha256(rec.from)) { problems.push(`${job.key}: its file was read back by another version of the reader ${rec.from}`); continue; }
+      if (!Array.isArray(rec.tree?.log)) { problems.push(`${job.key}: its tree read back was made before Pandoc's log was kept beside it`); continue; }
+      if ((rec['macros-sha256'] ?? null) !== macrosSha256(tableFor(`probe.${PANDOC_WRITERS[job.table.format].extension}`))) { problems.push(`${job.key}: its file was read back with another macro file than its table's`); continue; }
       if (rec.pandoc !== here) { notCompared[rec.pandoc] = (notCompared[rec.pandoc] ?? 0) + 1; continue; }
       const now = makeExportTrip(job.table, tree);
       if (now.written !== rec.written || JSON.stringify(now.tree) !== JSON.stringify(rec.tree)) problems.push(`${job.key}: Pandoc ${here} writes another file, or reads another tree back, now`);

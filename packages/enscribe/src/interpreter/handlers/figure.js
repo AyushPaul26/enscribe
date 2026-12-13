@@ -2,10 +2,10 @@
 // alias.
 //
 // Output: HTML5-native <figure> wrapper containing an optional <img>
-// (from the `src` kwarg) and an optional <figcaption> (from either the
-// new <caption> child tag — Phase 3 slice 3c canonical form — or the
-// legacy pipe-content-as-caption fallback when no <caption> child is
-// present).
+// (from the `src` kwarg), the figure's body, and an optional <figcaption>
+// (from the <caption> child tag — the lifted `caption=` among them — or,
+// when no caption is given apart, from what the figure holds, which is then
+// its caption and leaves no other body).
 //
 // Slice 3c refactor: this handler now extracts <caption> / <title>
 // child tags via the shared `extractFrameableChildren` helper, then
@@ -21,23 +21,6 @@ import { mapAttributes } from '../../core/map-attributes.js';
 import { htmlEmit, aggregateHtmlProps } from '../lib/html-emit.js';
 import { extractPlainText, convertChildren } from '../lib/ast-helpers.js';
 import { extractFrameableChildren, renderFrameable, frameableBorderLook, readFrameableBorder } from '../lib/frameable.js';
-
-/**
- * Legacy pipe-content-as-caption fallback. When the author writes
- * `<fig src=x.jpg | caption text>` without a `<caption>` child, the
- * pipe content (the remaining body after caption/title extraction)
- * becomes the figcaption. Returns hast children or null when the body
- * is empty.
- */
-function buildPipeAsCaptionHast(state, node, bodyContent) {
-  if (!bodyContent || bodyContent.length === 0) return null;
-  // The single-paragraph wrap/unwrap decision (#326) is made at parse time by
-  // the content-model gate (recursive-content.js extractFromRoot): <fig> is
-  // flow, so its single-paragraph pipe body keeps its <p>. Convert as-is — a
-  // re-unwrap here would undo that wrap.
-  const children = convertChildren(state, node, bodyContent);
-  return children.length > 0 ? children : null;
-}
 
 /**
  * Figure handler. Called by the interpret-plugin dispatcher when the
@@ -61,12 +44,13 @@ export function figureHandler(state, node, vocab) {
   const { captionHast: childCaptionHast, titleHast, bodyContent } =
     extractFrameableChildren(state, node);
 
-  // Fallback: pipe-content-as-caption when no <caption> child exists.
-  // Preserves the legacy figure-as-pipe-caption authoring form. The
-  // body content (post caption/title extraction) IS the caption in
-  // this fallback.
-  const captionHast =
-    childCaptionHast ?? buildPipeAsCaptionHast(state, node, bodyContent);
+  // What the figure holds beside its caption and title (notes/specs/frameable.md, "What a frameable
+  // holds beside its caption"). With no caption given apart (no <caption> child, no caption=), it IS
+  // the caption: the figure-as-pipe-caption form. With one, it is the figure's body, which
+  // renderFrameable places before the caption, as <frame> and <aside> place theirs (#653). Converted
+  // as the parse left it: <fig> is flow, so its one paragraph keeps its <p> (#326).
+  const heldHast = convertChildren(state, node, bodyContent);
+  const captionHast = childCaptionHast ?? (heldHast.length > 0 ? heldHast : null);
 
   // Image body: when src is present, generate an <img> as the body.
   // The alt text falls back to the caption (caption-as-content can be
@@ -101,6 +85,7 @@ export function figureHandler(state, node, vocab) {
       children: [],
     });
   }
+  if (childCaptionHast) bodyHast.push(...heldHast);
 
   // Phase 3 frameable surface: border opts in to the frameable-border class.
   // #250: read via the shared helper with defaultOn:false (fig defaults border

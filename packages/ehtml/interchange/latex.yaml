@@ -6,7 +6,9 @@
 # `enscribe export --to latex` writes by its export rows, and a `.tex` or a `.latex` is read by its import
 # rows, as Pandoc's LaTeX reader (3.10 or later) hands it over. The forms the import rows read are the
 # forms the export rows write (an equation environment with its `\label`, `\ref` after the word Enscribe
-# prints, LaTeX's own theorem environments, ids unchanged).
+# prints, LaTeX's own theorem environments, ids unchanged). The import rows' `macro` lines are the macro
+# file Pandoc reads before the document ("The macro file"), and the rows keyed by an entry of Pandoc's log
+# or by `Comment` say what the reader leaves out of its tree.
 #
 # Compiled by packages/ehtml/build/generate-data-module.js with the other tables, and held by
 # packages/cli/test/interchange-rows.test.js: the export rows through the exporter loaded with them, the
@@ -53,6 +55,24 @@ frames:
       {example}
 
       Charlie delta.
+      \end{document}
+    # A document with nothing in its preamble, for the rows of Pandoc's log: the frame above loads
+    # packages, and each of them is an entry of the log.
+    plain: |
+      \documentclass{article}
+      \begin{document}
+      Alpha bravo.
+
+      {example}
+
+      Charlie delta.
+      \end{document}
+    # The example in the preamble, for the rows of what the preamble holds.
+    preamble: |
+      \documentclass{article}
+      {example}
+      \begin{document}
+      Alpha bravo.
       \end{document}
 
 choices:
@@ -827,3 +847,97 @@ import:
     message: A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.
     limit: language
     note: The line, shared with every format's row of its kind, names the environment, once for each one; in LaTeX the content kept holds the name and number Pandoc printed at its head (#655 asks how an author could define such a kind).
+
+  # ── What Pandoc's reader leaves out (#647), from its log: each entry a node named by its type ─────────
+  - id: latex-skipped
+    from: SkippedContent
+    frame: plain
+    example: Set close \vspace{2em} together.
+    disposition: none
+    message: A command Enscribe does not read is left out, with all it holds.
+    limit: reader
+    note: Pandoc's reader skips a command it does not know, and an environment it does not know with all it holds, and says so only in its log. One line for each command (an environment by its `\begin{…}`), with how many times and its lines; the tree holds no positions, so no mark stands where it was (#546).
+  - id: latex-skipped-environment
+    from: SkippedContent
+    variant: the opening of an environment whose content Pandoc keeps
+    frame: plain
+    example: |-
+      \begin{landscape}
+      Wide words.
+      \end{landscape}
+    disposition: none
+    message: An environment Enscribe does not read is not kept, and what it holds is imported as it stands.
+    limit: reader
+    note: Pandoc keeps the content as a block of the environment's class, and logs the environment's `\begin{…}` and `\end{…}`; the `\end{…}` is part of this line. One line for each environment, with how many times and the lines of its `\begin{…}`. An environment Pandoc reads as verbatim (`tikzpicture`) is one entry, holding it whole, and `latex-skipped` says it.
+  - id: latex-skipped-preamble
+    from: SkippedContent
+    variant: in the preamble
+    frame: preamble
+    example: \geometry{margin=1in}
+    disposition: none
+    message: A setting in the preamble, which tells LaTeX how to set the document, is not carried.
+    report: summary
+    limit: language
+    note: One line in the run, naming the commands, counted. What a thing is is carried; how LaTeX was told to set it is not. Where an entry stands is read from the main file ("The LaTeX table").
+  - id: latex-file-missing
+    from: CouldNotLoadIncludeFile
+    frame: plain
+    example: \input{nowhere}
+    disposition: none
+    message: A file the document reads in is not found, and nothing of it is imported.
+    note: One line for each file, with the line that reads it in. Pandoc warns of it; the warning is said in this row's words, once.
+  - id: latex-package
+    from: CouldNotLoadIncludeFile
+    variant: a package or a class (`.sty`, `.cls`)
+    frame: preamble
+    example: \usepackage{tikz}
+    disposition: none
+    message: A package or class the document loads is not read; a command of it that Enscribe does not read is said where the document uses it.
+    report: summary
+    limit: reader
+    note: One line in the run, naming the packages, counted. Pandoc knows the commands of the common packages itself (amsmath's environments, hyperref's links), so a package that is not read loses nothing by itself.
+  - id: latex-macro-twice
+    from: MacroAlreadyDefined
+    frame: plain
+    example: |-
+      \newcommand{\twice}{once}
+      \newcommand{\twice}{again}
+      Said \twice.
+    disposition: none
+    message: A command the document defines twice keeps its first definition; the second is not used.
+    note: Pandoc keeps the first definition and warns; the warning is said in this row's words, once.
+  - id: latex-macro-ours
+    from: MacroAlreadyDefined
+    variant: of a command Enscribe defines before the document (`\appendix`)
+    frame: preamble
+    example: \newcommand{\appendix}{Appendices}
+    disposition: none
+    message: The document's own definition of a command Enscribe reads itself is not used.
+    note: The macro file is read first, and Pandoc keeps the first definition ("The macro file", condition 4). An author's `\renewcommand` wins over the macro file's, and is read as the author defined it.
+
+  # ── Comments (#652): counted in the main file's body ─────────────────────────────────────────────────
+  - id: latex-comment
+    from: Comment
+    frame: plain
+    example: Alpha bravo. % a comment
+    disposition: none
+    message: A comment is not kept.
+    report: summary
+    limit: reader
+    note: Pandoc's reader drops a comment before its tree and logs nothing, so the importer counts them itself. The count reads the main file only (not a file it reads in), line by line, and only its body (the preamble's are not counted; all of a file with no `\begin{document}`). A `%` is a comment unless written `\%`, or inside a form it knows as literal - a `verbatim`, `Verbatim`, `lstlisting` or `minted` environment, `\verb`, `\lstinline`, `\mintinline`, `\url`, or `\href`'s address. Another literal form can be miscounted; an exact count needs a reader of LaTeX (#671).
+
+  # ── Appendices (#659), by the macro file's line ──────────────────────────────────────────────────────
+  - id: latex-appendix
+    from: Span[id=enscribe:appendix]
+    example: |-
+      \section*{Appendices}
+      \appendix
+
+      \section{Notation}
+
+      Appendix text.
+    disposition: maps
+    to: book-part[type=appendix]
+    macro: \renewcommand{\appendix}{{}\label{enscribe:appendix}}
+    note: The mark `\appendix` leaves, by the macro file's line beside this row. It stands nowhere; each first-level heading after it is an appendix (`header-appendix`). The line's body begins with an empty group, so that a heading written just before `\appendix` does not take the mark as its id (Pandoc's reader looks ahead after a heading for a `\label`).
+
