@@ -12,7 +12,9 @@ import assert from 'node:assert/strict';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkMath from 'remark-math';
-import remarkGfm from 'remark-gfm';
+// GFM as the parser registers it: remark-gfm's two parts without its second pass over the text, which
+// is inline and touches no block (idioms.md, "An address in text is a link").
+import { remarkGfmReadOnce as remarkGfm } from '../src/parser/index.js';
 import { enscribeParser } from '../src/parser/index.js';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 

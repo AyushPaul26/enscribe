@@ -2,7 +2,9 @@
 //
 // What an author types and what the page shows, one case per line of the rule:
 //   - a link's words hold no link: an address the reader finds in the words of a link is words;
-//   - an <email> shows its address as a mailto: link, however the field is written.
+//   - an <email> shows its address as a mailto: link, however the field is written;
+//   - it is read once, as the text is read: a backslash before the character that makes it an
+//     address keeps it as words.
 import assert from 'node:assert';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 
@@ -62,4 +64,16 @@ export function run() {
     assert.ok(!/mailto:/.test(html), `an <email> with no words links nowhere: ${html}`);
     console.log('PASS: an <email> with no words links nowhere');
   }
+
+  // ── Read once, as the text is read: an escape keeps an address as words ───────
+  for (const [typed, shown] of [
+    ['One https\\://example.org link.', 'One https://example.org link.'],
+    ['Two www\\.example.org link.', 'Two www.example.org link.'],
+    ['Three jg\\@gombe.example link.', 'Three jg@gombe.example link.'],
+  ]) {
+    const html = render(typed);
+    assert.ok(html.includes(`<p>${shown}</p>`), `${typed} shows its address as words: ${html}`);
+    assert.strictEqual(links(html), 0, `${typed} is not a link: ${html}`);
+  }
+  console.log('PASS: a backslash before ":", "." after www or "@" keeps an address as words');
 }

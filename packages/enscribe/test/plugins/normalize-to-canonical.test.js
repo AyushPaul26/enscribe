@@ -3,7 +3,8 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkEnscribe from '../../src/parser/index.js';
 import remarkMath from 'remark-math';
-import remarkGfm from 'remark-gfm';
+// GFM as the parser registers it (remark-gfm's two parts, an address read once: idioms.md).
+import { remarkGfmReadOnce as remarkGfm } from '../../src/parser/index.js';
 import { enscribeNormalizeToCanonical, gfmTableToParsedCellsTag } from '../../src/interpreter/plugins/normalize-to-canonical.js';
 import { buildEnscribePipeline, liftToCanonicalMdast } from '../../src/interpreter/index.js';
 // Alias kept locally so the existing test bodies (which use the prior

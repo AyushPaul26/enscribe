@@ -1,0 +1,20 @@
+<meta>
+<author name="Jane Goodall" email=jg@gombe.example />
+<author>
+<name | Ada Lovelace>
+<email | ada@example.org>
+</author>
+</meta>
+
+Web and email addresses in text, each a link, and three written as words.
+
+## Data at https://example.org/data
+
+The data are at https://example.org/data, and the code is at https://example.org/code.
+Write to jg@gombe.example.
+
+A note.<note | See https://example.org/note for it.>
+
+In bold: **https://example.org/bold**. In a link's words: <a https://example.org/a | https://example.org/a>.
+
+As words: https\://example.org/words, www\.example.org and jg\@gombe.example.

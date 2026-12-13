@@ -4,7 +4,7 @@
  * Wires the micromark boundary finder (syntax.js) and the fromMarkdown
  * delegator (from-markdown.js) into the remark processor.
  *
- * Usage: through `enscribeParser()` below, which combines it after remark-math and remark-gfm, the
+ * Usage: through `enscribeParser()` below, which combines it after remark-math and GFM, the
  * order Enscribe reads in:
  *   unified().use(remarkParse).use(enscribeParser()).parse(source)
  * Alone (`enscribeParser({ markdown: false })`) it reads Enscribe's syntax without the Markdown
@@ -28,7 +28,8 @@
  */
 
 import remarkMath from 'remark-math'
-import remarkGfm from 'remark-gfm'
+import { gfm } from 'micromark-extension-gfm'
+import { gfmFromMarkdown, gfmToMarkdown } from 'mdast-util-gfm'
 import { enscribeSyntax } from './syntax.js'
 import { enscribeFromMarkdown } from './from-markdown.js'
 
@@ -36,12 +37,36 @@ import { enscribeFromMarkdown } from './from-markdown.js'
 const NO_TAGS = new Set()
 
 /**
+ * GFM (pipe tables, strikethrough, footnotes, task lists, addresses), registered as remark-gfm
+ * registers it, from the same two parts, with one change: an address is read once, as the text is
+ * read (notes/specs/idioms.md, "An address in text is a link").
+ *
+ * remark-gfm reads an address twice, as GitHub does: once as the text is read, where a backslash
+ * escape is seen and stops it, and again in a pass over the text already read, after the escape is
+ * gone. That second pass, the address extension's tree transform, is not registered here. Without
+ * it `https\://x` is words, an importer's words written back as source read back as words, and
+ * text the gate or an importer made is never made a link after it was read.
+ *
+ * @this {import('unified').Processor}
+ * @returns {undefined}
+ */
+export function remarkGfmReadOnce() {
+  const data = this.data()
+  ;(data.micromarkExtensions ??= []).push(gfm())
+  ;(data.fromMarkdownExtensions ??= []).push(gfmFromMarkdown().map(readOnce))
+  ;(data.toMarkdownExtensions ??= []).push(gfmToMarkdown())
+}
+
+/** The address extension (the one that builds a link from GFM's `literalAutolink` token), without its pass over text already read. */
+const readOnce = (extension) => (extension.enter?.literalAutolink ? { ...extension, transforms: [] } : extension)
+
+/**
  * The parser's registers, in the one order every parser Enscribe assembles uses (#562).
  *
  * micromark tries the constructs of an extension combined later before those of one combined
  * earlier: `combineExtensions` puts each extension's constructs ahead of the ones already there,
  * unless a construct says `add: 'after'`. Enscribe's syntax is therefore combined last, after the
- * Markdown extensions (remark-math, remark-gfm), so that wherever Enscribe and a Markdown
+ * Markdown extensions (remark-math, GFM), so that wherever Enscribe and a Markdown
  * extension register a construct for the same character, Enscribe's is tried first. That is how
  * the tokenizer claims `<tag …>` constructs before any other parser sees them
  * (notes/specs/idioms.md; notes/specs/shorthand-syntax.md, "Parser architecture"), and how the
@@ -52,7 +77,7 @@ const NO_TAGS = new Set()
  * strict-mode processors use it too (test/parser-assembly.test.js holds each of them to it).
  *
  * @param {{ markdown?: boolean, sigils?: boolean, inlineTags?: ReadonlySet<string> }} [options]
- *   markdown: the Markdown register's extensions (remark-math, remark-gfm). The strict modes'
+ *   markdown: the Markdown register's extensions (remark-math, GFM read once). The strict modes'
  *     processors leave them out (lib/strict-mode.js).
  *   sigils: forwarded to remarkEnscribe.
  *   inlineTags: the tags that sit in a line of text (#483), forwarded to remarkEnscribe. The
@@ -62,7 +87,7 @@ const NO_TAGS = new Set()
 export function enscribeParser({ markdown = true, sigils = true, inlineTags = NO_TAGS } = {}) {
   return {
     plugins: [
-      ...(markdown ? [remarkMath, remarkGfm] : []),
+      ...(markdown ? [remarkMath, remarkGfmReadOnce] : []),
       [remarkEnscribe, { sigils, inlineTags }],
     ],
   }
