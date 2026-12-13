@@ -16,8 +16,8 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import remarkParse from 'remark-parse';
 import remarkMath from 'remark-math';
-import remarkGfm from 'remark-gfm';
-import remarkEnscribe, { enscribeParser } from '../src/parser/index.js';
+// GFM, read once (an address is read as the text is read: idioms.md), in remark-gfm's place.
+import remarkEnscribe, { enscribeParser, remarkGfmReadOnce as remarkGfm } from '../src/parser/index.js';
 import { unified } from 'unified';
 import { buildEnscribePipeline, enscribeInterpreter, liftToCanonicalMdast, languageParser, INLINE_TAGNAMES } from '../src/interpreter/index.js';
 import { buildStrictOffProcessor } from '../src/interpreter/lib/strict-mode.js';
@@ -75,7 +75,7 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
   for (const file of files(SRC)) {
     const code = readFileSync(file, 'utf8').replace(/^\s*(\/\/|\*).*$/gm, ''); // comments out
     const rel = relative(SRC, file).split('\\').join('/');
-    for (const name of ['remarkMath', 'remarkGfm', 'remarkEnscribe']) {
+    for (const name of ['remarkMath', 'remarkGfm', 'remarkGfmReadOnce', 'remarkEnscribe']) {
       assert.ok(!new RegExp(`\\.use\\(\\s*${name}\\b`).test(code), `${rel}: attaches ${name} directly — use languageParser()`);
     }
     if (rel.startsWith('interpreter/') && rel !== 'interpreter/lib/content-model.js') {

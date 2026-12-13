@@ -34,7 +34,13 @@ shorthand_examples:
       Author contact email. Common in journal article metadata for
       the corresponding author (see also the +corresponding boolean
       kwarg on <author>).
-interpreter_strategy: schema
+  - source: '<author name="Jane Goodall" email=jane@example.org />'
+    ehtml: '<author><name>Jane Goodall</name><email><a href="mailto:jane@example.org">jane@example.org</a></email></author>'
+    notes: |
+      The same field as an attribute of <author>: the same element, and
+      the same mailto: link.
+interpreter_strategy: handler
+handler_module: ./handlers/email.js
 ---
 
 # `<email>`
@@ -54,7 +60,13 @@ An author's contact email address. A sub-element of `<author>` carrying the emai
 </author>
 ```
 
-The value is the email address as text. No special parsing — it passes through verbatim.
+or, the same field, as an attribute of `<author>`:
+
+```
+<author name="Jane Goodall" email=jane@example.org />
+```
+
+The value is the email address as text. It shows as a `mailto:` link to itself, whichever way it is written: an `<email>` line, `email=` on `<author>`, or an `<email>` read from JATS. The link is the element's own, so an address the reader finds in its words is words, not a second link (a link's words hold no link: `notes/specs/idioms.md`, "An address in text is a link").
 
 ## Corresponding-author marker
 
@@ -70,7 +82,7 @@ Direct one-to-one mapping.
 
 ## Render-mode lowering
 
-In render mode, the email typically displays in the author block as a `mailto:` link: `<a href="mailto:jane@example.org">jane@example.org</a>`.
+The page shows the email as a `mailto:` link to its address: `<email><a href="mailto:jane@example.org">jane@example.org</a></email>`. The link is made when the page is rendered, from the element's words; the document itself holds only the address. An `<email>` with no words shows nothing and links nowhere.
 
 ## See also
 

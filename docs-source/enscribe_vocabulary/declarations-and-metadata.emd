@@ -469,6 +469,17 @@ Registers:
 the corresponding author (see also the +corresponding boolean
 kwarg on &lt;author&gt;).*
 
+<code #code:sh-email-2>
+<author name="Jane Goodall" email=jane@example.org />
+</code>
+
+<minipage #mp:sh-email-2>
+<author name="Jane Goodall" email=jane@example.org />
+</minipage>
+
+*The same field as an attribute of &lt;author&gt;: the same element, and
+the same mailto: link.*
+
 <section #sh-keywords | `<keywords>`>
 
 <sub-section | General Usage>
