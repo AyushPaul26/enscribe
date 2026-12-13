@@ -1,13 +1,13 @@
 {
- "pandoc": "3.6.3",
- "from": "quarto.lua-smart",
- "reader-sha256": "9c03bb32a2a87e5810c39651d46ea7fbef8e69c4f95595bb48bd82d4fe53b772",
+ "pandoc": "3.10",
+ "from": "markdown-smart",
  "source-sha256": "e16b3ac23315485ac3745f99b5dfccf3d1475b1dcbba4a291001ff39a35f46bb",
  "tree": {
   "pandoc-api-version": [
    1,
    23,
-   1
+   1,
+   2
   ],
   "meta": {
    "author": {
@@ -274,41 +274,35 @@
     ]
    },
    {
-    "t": "CodeBlock",
+    "t": "Para",
     "c": [
-     [
-      "",
-      [
-       "r",
-       "cell"
-      ],
-      [
+     {
+      "t": "Code",
+      "c": [
        [
-        "options",
-        "cars, echo=FALSE, fig.cap=\"A plot of cars.\""
-       ]
+        "",
+        [],
+        []
+       ],
+       "{r cars, echo=FALSE, fig.cap=\"A plot of cars.\"} plot(cars)"
       ]
-     ],
-     "plot(cars)"
+     }
     ]
    },
    {
-    "t": "CodeBlock",
+    "t": "Para",
     "c": [
-     [
-      "",
-      [
-       "r",
-       "cell"
-      ],
-      [
+     {
+      "t": "Code",
+      "c": [
        [
-        "options",
-        "tbl, echo=FALSE"
-       ]
+        "",
+        [],
+        []
+       ],
+       "{r tbl, echo=FALSE} knitr::kable(head(cars), caption = \"A table of cars.\")"
       ]
-     ],
-     "knitr::kable(head(cars), caption = \"A table of cars.\")"
+     }
     ]
    },
    {
@@ -442,22 +436,19 @@
     ]
    },
    {
-    "t": "CodeBlock",
+    "t": "Para",
     "c": [
-     [
-      "",
-      [
-       "r",
-       "cell"
-      ],
-      [
+     {
+      "t": "Code",
+      "c": [
        [
-        "options",
-        "foo, fig.cap='(ref:foo)'"
-       ]
+        "",
+        [],
+        []
+       ],
+       "{r foo, fig.cap='(ref:foo)'} plot(1)"
       ]
-     ],
-     "plot(1)"
+     }
     ]
    },
    {

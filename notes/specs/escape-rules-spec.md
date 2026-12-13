@@ -8,6 +8,7 @@ In prose content, write `\X` to produce a literal `X` for any character `X` that
 
 - **Enscribe constructs in content positions:** `<`, `|`, `\`, `^`, `_`, `{`, `}`
 - **Markdown idioms enscribe accepts:** `*`, `_` (emphasis), `` ` `` (code spans), `#` (heading at start of line), `$` (math when bounded by `$...$`)
+- **An address in text** (a link, `idioms.md`): the character that makes it an address, which is the `:` of `://`, the `.` after `www`, or the `@` of an email address. `https\://example.org`, `www\.example.org` and `jg\@gombe.example` are words. (A backslash before a letter is not an escape: `\https://example.org` prints the backslash, and the address is a link.)
 
 The escape character itself is escaped as `\\`. The four additional content-position characters `^`, `_`, `{`, `}` are escapable so that `\^` and `\_` suppress the inline TeX shortcut interpretation (`^{...}` for superscript and `_{...}` for subscript — see `notes/specs/shorthand-syntax.md` §"Inline TeX shortcuts") even before a `{`, and `\{` and `\}` produce literal braces inside content. Each is read once, by the parse that reads the text as prose (§"How enscribe and remark cooperate").
 
@@ -272,7 +273,7 @@ What is escaped, and where the knowledge comes from:
 
 | What is escaped | Where the knowledge comes from |
 |---|---|
-| A character that would form a Markdown construct at that position: emphasis, code, math, strikethrough, a character reference; at the start of a line, a heading, list, quote, rule or fence marker; at the end of a heading, a closing `#` | The escape function of the Markdown writer (`mdast-util-to-markdown`, the engine of `remark-stringify`). It is configured with the writer extensions that the reader's own processor carries (remark-math's and remark-gfm's), and it is told which characters stand on either side of the text and whether the text starts a block. Tag content, an `<li>` line and a table cell each start a block, because each is parsed as a document. |
+| A character that would form a Markdown construct at that position: emphasis, code, math, strikethrough, a character reference, an address (the `:`, `.` or `@` above); at the start of a line, a heading, list, quote, rule or fence marker; at the end of a heading, a closing `#` | The escape function of the Markdown writer (`mdast-util-to-markdown`, the engine of `remark-stringify`). It is configured with the writer extensions that the reader's own processor carries (remark-math's and remark-gfm's), and it is told which characters stand on either side of the text and whether the text starts a block. Tag content, an `<li>` line and a table cell each start a block, because each is parsed as a document. |
 | A character that starts an Enscribe construct in text: `<`, `^`, `_` | The keys of the parser's construct table (`enscribeSyntax()` in `packages/enscribe/src/parser/syntax.js`), handed to the writer as characters to escape. |
 | `\` | This document: the escape character is escaped as `\\`, in every region. |
 | In tag content (pipe content, a title, the same-line long form `<b>…</b>`), `>` | Tag content ends at its `>` ("Closing rules" in `shorthand-syntax.md`), and an escaped `\>` is a literal bracket there (above), so every `>` is written `\>`. |

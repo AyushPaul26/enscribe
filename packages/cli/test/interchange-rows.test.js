@@ -42,7 +42,8 @@
 // rows (each name has a row, or is on NAMES_WITHOUT_ROW with its reason). Every kind of node found
 // in a stored Pandoc tree has a row of the table of Pandoc's tree, or is Pandoc's text (TEXT_KINDS).
 // The stored trees of that table's rows are held to their framed examples, and, where this machine
-// has the Pandoc that made them, to a fresh run.
+// has the Pandoc that made them, to a fresh run. Every stored tree, the read-back corpus's and the
+// rows', was made by one Pandoc.
 //
 // What running does not check (the spec says so): the JATS converters' `message` and `report`,
 // which they do not print from the table yet (#496, #513).
@@ -63,7 +64,7 @@ import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
 import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, PANDOC_CASES as ALL_CASES, BLOCK_KINDS, PANDOC_API_VERSION } from '../src/pandoc-import.js';
 import { enscribeView, GATE_GAPS, exportPandocTree } from '../src/pandoc-export.js';
-import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey } from './make-pandoc-trees.mjs';
+import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey, ROW_TREES_PATH } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
 import { HANDLED_META, HANDLED_BACK, DROPPED_METADATA } from '../src/jats-import/index.js';
@@ -913,10 +914,50 @@ function checkPandocRow(table, row, dir, bare) {
   return broken;
 }
 
+/** The command that makes every stored tree again, with the Pandoc of the machine it runs on. */
+const REMAKE_EVERY_TREE = 'node packages/cli/test/make-pandoc-trees.mjs';
+
+/** A path inside the repository, as a problem names it. */
+const repoPath = (path) => path.slice(path.lastIndexOf('packages/cli/test/'));
+
+/**
+ * Every stored tree, the read-back corpus's and the rows', with the version of the Pandoc that made it:
+ * `{ where, pandoc }`. A row's tree is named by the rows' file and its key.
+ */
+function storedTreeVersions() {
+  return [
+    ...storedTrees().map((path) => ({ where: repoPath(path), pandoc: JSON.parse(readFileSync(path, 'utf8')).pandoc })),
+    ...Object.entries(rowTrees()).map(([key, rec]) => ({ where: `${repoPath(ROW_TREES_PATH)} (${key})`, pandoc: rec.pandoc })),
+  ];
+}
+
+/**
+ * One Pandoc made every stored tree (notes/specs/interchange.md, "Pandoc's kinds and the stored trees").
+ * A tree is compared with a fresh run only where this machine has the Pandoc that made it, so trees of
+ * two Pandocs would stand side by side, each holding its own Pandoc's reading. The problems, as messages:
+ * none; or one naming the versions and the command that makes every tree again, then one for each tree
+ * made by a Pandoc other than the one that made the most of them.
+ */
+function versionProblems(trees) {
+  const byVersion = new Map();
+  for (const { where, pandoc } of trees) {
+    if (!byVersion.has(pandoc)) byVersion.set(pandoc, []);
+    byVersion.get(pandoc).push(where);
+  }
+  if (byVersion.size < 2) return [];
+  const [[most], ...others] = [...byVersion].sort(([va, a], [vb, b]) => b.length - a.length || String(va).localeCompare(String(vb)));
+  const counts = [...byVersion].map(([version, wheres]) => `Pandoc ${version}: ${wheres.length}`).join(', ');
+  return [
+    `the stored trees were made by more than one Pandoc (${counts}): make every stored tree again with one Pandoc, with ${REMAKE_EVERY_TREE}`,
+    ...others.flatMap(([version, wheres]) => wheres.map((where) => `${where}: made by Pandoc ${version}, and the most by Pandoc ${most}`)),
+  ];
+}
+
 /**
  * The stored trees of the tables that read Pandoc's tree, held to their framed examples (and to a fresh
- * run, where this machine has the Pandoc that made them); and every kind of node in any stored tree
- * (the read-back corpus's and the rows') held to the rows. The problems, as messages.
+ * run, where this machine has the Pandoc that made them); every stored tree (the read-back corpus's and
+ * the rows') held to having been made by one Pandoc; and every kind of node in any stored tree held to
+ * the rows. The problems, as messages.
  */
 // ─── the export rows of Pandoc's tree (#536) ──────────────────────────────────
 
@@ -1089,6 +1130,7 @@ function checkPandocTrees(tables) {
   for (const [version, n] of Object.entries(notCompared)) {
     console.log(`interchange rows: ${n} stored trees of the table of Pandoc's tree were made with Pandoc ${version}; this machine has ${here ? `Pandoc ${here}` : 'no Pandoc'}: not compared with a fresh run`);
   }
+  problems.push(...versionProblems(storedTreeVersions()));
 
   const kinds = new Set(tables.flatMap((table) => [...rowKinds(table)]));
   for (const kind of PANDOC_KINDS) {
@@ -1115,6 +1157,30 @@ function checkPandocTrees(tables) {
 }
 
 // ─── the guard ────────────────────────────────────────────────────────────────
+
+/**
+ * The check that one Pandoc made every stored tree, held by the stored trees changed to something
+ * false: with one fixture's tree and one row's tree marked as made by another Pandoc, it names those
+ * two, the version, and the command that makes the trees again, and no tree of the other version;
+ * with every tree of one version, it finds nothing.
+ */
+function checkOnePandocShown() {
+  const one = storedTreeVersions().map((t) => ({ ...t, pandoc: 'one' }));
+  assert.deepEqual(versionProblems(one), [], 'interchange rows: the check that one Pandoc made every stored tree finds a problem in trees all of one version');
+  const fixture = one.findIndex((t) => t.where.endsWith(TREE_SUFFIX));
+  const row = one.findIndex((t) => !t.where.endsWith(TREE_SUFFIX));
+  assert.ok(fixture >= 0 && row >= 0, 'interchange rows: there are stored trees beside the fixtures and of the rows');
+  const mixed = one.map((t, i) => (i === fixture || i === row ? { ...t, pandoc: 'other' } : t));
+  const problems = versionProblems(mixed);
+  const text = problems.join('\n');
+  assert.ok(problems.length > 0, 'interchange rows: stored trees made by two Pandocs pass the check that one Pandoc made them all');
+  for (const i of [fixture, row]) {
+    assert.ok(problems.some((p) => p.includes(mixed[i].where) && p.includes('other')), `interchange rows: the check does not name ${mixed[i].where}, made by another Pandoc: ${text}`);
+  }
+  assert.ok(!problems.some((p) => p.includes(mixed.find((t, i) => i !== fixture && i !== row).where)), `interchange rows: the check names a tree made by the Pandoc that made the most: ${text}`);
+  assert.ok(text.includes('node packages/cli/test/make-pandoc-trees.mjs'), `interchange rows: the check does not name the command that makes the trees again: ${text}`);
+  console.log('PASS: a stored tree beside a fixture and a row\'s stored tree made by another Pandoc than the rest are named, with the command that makes the trees again; trees of one Pandoc pass');
+}
 
 /**
  * The importer's checks on loading the table of Pandoc's tree (notes/specs/interchange.md, "How rows
@@ -1279,9 +1345,10 @@ export function run_tests() {
         for (const line of unread) console.error(`  EXPORT ATTRIBUTES: ${line}`);
         assert.equal(unread.length, 0, `interchange rows: ${unread.length} attribute(s) of the vocabulary that no export row of Pandoc's tree says anything about`);
         console.log(`export attributes (pandoc): ${Object.keys(ATTRIBUTES_WITHOUT_ROW).length} on the list of attributes without a row, each with its reason`);
+        checkOnePandocShown();
         const problems = checkPandocTrees(pandocTables());
         for (const line of problems) console.error(`  PANDOC TREES: ${line}`);
-        assert.equal(problems.length, 0, `interchange rows: ${problems.length} problem(s) with the stored trees of the table of Pandoc's tree, or its kinds: remake the trees with node packages/cli/test/make-pandoc-trees.mjs --rows, or write the row`);
+        assert.equal(problems.length, 0, `interchange rows: ${problems.length} problem(s) with the stored Pandoc trees, or the kinds of Pandoc's tree: remake the rows' trees with node packages/cli/test/make-pandoc-trees.mjs --rows (every stored tree, with no argument, where more than one Pandoc made them), or write the row`);
       }
 
       for (const f of FALSE_ROWS.filter((x) => x.format === format)) {

@@ -65,7 +65,32 @@ shorthand_examples:
     notes: |
       The positional URL form — the target is the first argument, the pipe
       content is the link text. The most common authoring path. (Markdown
-      `[text](url)` is not an enscribe idiom; it renders as literal text.)
+      `[text](url)` is not read; it shows as typed.)
+  - source: 'The data are at https://example.com/data, or write to jane@example.org.'
+    ehtml: '<p>The data are at <a href="https://example.com/data">https://example.com/data</a>, or write to <a href="mailto:jane@example.org">jane@example.org</a>.</p>'
+    notes: |
+      An address typed in a sentence is a link that shows what was typed: a
+      web address (https://…, www.…) or an email address. A full stop or a
+      comma after it is not part of it.
+  - source: 'Not a link: https\://example.com/data.'
+    ehtml: '<p>Not a link: https://example.com/data.</p>'
+    notes: |
+      A backslash before the character that makes an address one (its
+      colon, the dot after www, or its @) keeps it as words.
+  - source: 'See <a https://example.com/docs | https://example.com/docs>.'
+    ehtml: '<p>See <a href="https://example.com/docs">https://example.com/docs</a>.</p>'
+    notes: |
+      A link's words hold no link: an address typed as a link's words is
+      words, so this is one link.
+  - source: 'See <a https://example.com/docs> for more.'
+    ehtml: '<p>See <a href="https://example.com/docs">https://example.com/docs</a> for more.</p>'
+    notes: |
+      A link with no words shows its address (also the slash form,
+      <a https://example.com/docs />).
+  - source: 'Write to <a mailto:jane@example.org> today.'
+    ehtml: '<p>Write to <a href="mailto:jane@example.org">jane@example.org</a> today.</p>'
+    notes: |
+      An email link with no words shows the address without mailto:.
   - source: '<a href=https://example.com | the example site>'
     ehtml: '<p><a href="https://example.com">the example site</a></p>'
   - source: '<a href=https://example.com target=_blank rel=noopener | external link>'
@@ -100,7 +125,13 @@ Anchor — a hyperlink to another resource (external URL, internal fragment, fil
 See <a https://example.com/docs | the documentation>.
 ```
 
-The first argument is the URL; the pipe content is the link text. Bare markdown `[text](url)` is **not** an enscribe idiom — it renders as literal text. (A bare URL or email on its own still autolinks to `<a>` via remark-gfm.)
+The first argument is the URL; the pipe content is the link text. Markdown's `[text](url)` is **not** read: its characters show as typed, and an address in them is a link like any other (`notes/specs/shorthand-syntax.md`, "Markdown links and images are not read").
+
+**An address typed in text is a link.** A web address (`https://…`, `www.…`) or an email address standing in a sentence is an `<a>` that shows the address as typed; a backslash before its `:`, its `.` after `www` or its `@` keeps it as words (`notes/specs/idioms.md`, "An address in text is a link"). A link's words hold no link: an address typed inside an `<a>`'s words is words, so `<a https://example.com | https://example.com>` is one link.
+
+**A link with no words shows its address.** `<a https://example.com>` (also `<a https://example.com />` and `<a href=https://example.com />`) shows `https://example.com`; an email link shows the address without `mailto:`, as a typed address does (`<a mailto:jg@gombe.example>` shows `jg@gombe.example`). A link to a page of a website, `<a {slug}>`, shows that page's title instead (`notes/specs/spec-internal-links.md`). The words are made when the page is rendered: the document keeps the link as written, and `lift` writes `<a href=https://example.com>`.
+
+**An address's own characters are shown as typed.** The words of a link that shows its own address (the address, or the address without its `mailto:`, or a `www.` address without the `http://` the link adds) are left exactly as typed by the page's typography: `https://example.com/a--b` keeps its two hyphens, as the link's target does (`notes/specs/lift-lower-round-trip.md`, "Verbatim-exempt").
 
 **Explicit form.**
 

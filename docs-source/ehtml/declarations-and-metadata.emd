@@ -463,6 +463,17 @@ Produced by: canonical `<email>`.
 the corresponding author (see also the +corresponding boolean
 kwarg on &lt;author&gt;).*
 
+<code #code:eh-email-2>
+<author name="Jane Goodall" email=jane@example.org />
+</code>
+
+<minipage #mp:eh-email-2>
+<author name="Jane Goodall" email=jane@example.org />
+</minipage>
+
+*The same field as an attribute of &lt;author&gt;: the same element, and
+the same mailto: link.*
+
 <section #eh-keywords | `<keywords>`>
 
 <sub-section | Specification>

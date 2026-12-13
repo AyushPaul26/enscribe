@@ -1,13 +1,14 @@
 {
  "frame body": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "9199a96eab61d8997779ac9d3f9f47a9dc62db84969c7ca3818304cb708c236b",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -47,14 +48,15 @@
   }
  },
  "frame cited": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "745b55c914e147c8eda35b341cd0bd68342171d336f2216c881401c06af93edf",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "bibliography": {
@@ -104,14 +106,15 @@
   }
  },
  "frame meta": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "654a1d8218e1a9d8a6847e2de370e43b8ad9c9061a04f7775366333e3c508a63",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -141,14 +144,15 @@
   }
  },
  "frame html": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "html",
   "source-sha256": "384264c662446d95dc07e19afd1a2f6ccb4b6a39c2c166d4566ebca3eefbde13",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -188,14 +192,15 @@
   }
  },
  "row meta": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "39634eb1708327e48a30827fcd8779e83524910cb6adecaa50de7913320ab791",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "custom-setting": {
@@ -236,14 +241,15 @@
   }
  },
  "row meta-title": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "e1cc67d5472f428e46966be771c58853f2b586952a5af17e870025be51a4d472",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "title": {
@@ -291,14 +297,15 @@
   }
  },
  "row meta-title-blocks": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "fa123a3d6279bd38fbba1411921b9dbaac279871400beb0fa3523ede15a81ba5",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "title": {
@@ -416,14 +423,15 @@
   }
  },
  "row meta-subtitle": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "709329b5090d60f0fb6375e73442e6f45e75e9c5769305d4abab986c9e772f95",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "subtitle": {
@@ -494,14 +502,15 @@
   }
  },
  "row meta-subtitle-blocks": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "1e9db7288e66d606d87f976e3a09bb2054b2dfc57611fe907c502a124398e48e",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "subtitle": {
@@ -642,14 +651,15 @@
   }
  },
  "row meta-author": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "1c6fd2175d79f293aa92d8ee1a955c7c1afd5d098028b31b6c12666e5b4c30a2",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "author": {
@@ -711,14 +721,15 @@
   }
  },
  "row meta-author-blocks": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "dd0b1214b9697c48f3b245e043c26c562f5ce3b1d24cbf61c5933c9f4eac7e0a",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "author": {
@@ -799,14 +810,15 @@
   }
  },
  "row meta-author-map": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "d5c5726227672ee104d32f09662b3890d3dc8ea8d03cc7a1ee7f7b8872c049d5",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "author": {
@@ -866,14 +878,15 @@
   }
  },
  "row meta-date": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "e1192e4af0f9cd5a9c4ec71a93b72e2aaa1b7b13caad596219e39891a2ef1c71",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "date": {
@@ -907,14 +920,15 @@
   }
  },
  "row meta-date-blocks": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "78af22d0530b112318f83beeeff1f58e122ddb3e97e2a0b2299de781c8162d64",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "date": {
@@ -1013,14 +1027,15 @@
   }
  },
  "row meta-abstract": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "a78b45ab43489deb5e30afc7dd83f2a22c44da37b677ed71ecc57eca97122a17",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "abstract": {
@@ -1089,14 +1104,15 @@
   }
  },
  "row meta-keywords": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "43c532f1ef6f5a4a6cfed3441e9e5045a028dcbb9aa9b54fd9aa631881be300f",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "keywords": {
@@ -1144,14 +1160,15 @@
   }
  },
  "row meta-keywords-blocks": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "8161113b03f2b29cd691b7b2ce8d36f38bd7919487a9a76c187881101d3c8015",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "keywords": {
@@ -1213,14 +1230,15 @@
   }
  },
  "row meta-lang": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "9608e7414a2f409bd396f72bf6d2388a2136a77cb62e0795cc447061e48bc8f5",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "lang": {
@@ -1254,14 +1272,15 @@
   }
  },
  "row meta-lang-blocks": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "2e700358a9ff826bc8af857caf49492ed8515b8836cd48f81566975014801162",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "lang": {
@@ -1309,14 +1328,15 @@
   }
  },
  "row meta-bibliography": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "874824c688ce346f98fb4237291ee948b17d60035d8c708e887432f84bb3d9c3",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "bibliography": {
@@ -1350,14 +1370,15 @@
   }
  },
  "row meta-csl": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "c02abf4e879102b3c673c5a6a0d57167020abf0d7942336a64689c09e3ef67b6",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "csl": {
@@ -1391,14 +1412,15 @@
   }
  },
  "row meta-nocite": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "25d4221a12f1e059763e810dcbfdcd91405edded76165f5eb6bca0499efc5e7a",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "nocite": {
@@ -1451,14 +1473,15 @@
   }
  },
  "row para": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "485830b6782f1bfc9d4e5e3031e1bb8161e345de4cd2e3a06c3c9946d489a9c6",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -1542,14 +1565,15 @@
   }
  },
  "row plain": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "6375c3ec1e7569ca1be6a0a12ab2a65cd88ad8177799f06df0fcfc8566614c22",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -1619,14 +1643,15 @@
   }
  },
  "row line-block": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "8bccd38ba049d9e79d1f9e489c42ab6d2eb7997db5091e0cc187339ddf33503b",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -1739,14 +1764,15 @@
   }
  },
  "row code-block": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "523584c795b37f64275eb02fd73d7beccc44ac2d2e1c4f4cb8289b51b2cde620",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -1799,14 +1825,15 @@
   }
  },
  "row code-block-attributes": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "01e96a836605e3665b541c8e25335047c9790abb22559c8082d41ad2c224381e",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -1865,14 +1892,15 @@
   }
  },
  "row raw-block": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "aa60b385fb573541ac244eb6dc88b638862f8b3a77aa903a54715bd2eb924cbb",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -1919,14 +1947,15 @@
   }
  },
  "row raw-block-comment": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "63d23db9d7f4f35bb9c3631d78c8da325f992fda9bd2d2382cb83095db3d1669",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -1973,14 +2002,15 @@
   }
  },
  "row raw-block-math-latex": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "5cc429efe6b0e56bf8c2158b88935b74c9d5da24638edc59da452701502250ee",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2027,14 +2057,15 @@
   }
  },
  "row raw-block-math-tex": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "cb200b060d61aa2fb97faa7ac1fc78fe44bc05925b1ea9f68845b5b79f96bbc0",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2081,14 +2112,15 @@
   }
  },
  "row block-quote": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "e5afd3076ff3e4835818123c787ef196d25c73763c75123e29bb088e2cc085ec",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2177,14 +2209,15 @@
   }
  },
  "row bullet-list": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "af6014b298631055728c7648adfe9dbf9c660c1450ef9301e450ecb61e95cdd3",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2251,14 +2284,15 @@
   }
  },
  "row bullet-list-loose": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "0a9295bc7a5257cd99301ee67d8edfef7218799a73dbaae251a9198fbce1fdd5",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2325,14 +2359,15 @@
   }
  },
  "row ordered-list": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "2cbf678e26a5b6e32268265c15ff8c80dab776437f9182bd6890389a3a7f26ea",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2410,14 +2445,15 @@
   }
  },
  "row ordered-list-style": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "0b4c0c825a2fd6d8db1349ab8d59dbfe293e96e63a813917b5d9699c3e8ce575",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2495,14 +2531,15 @@
   }
  },
  "row ordered-list-one-paren": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "258e2229372b0721ef6442d38dacdeabf160fa8930e1abbf22458bd8173da8ed",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2580,14 +2617,15 @@
   }
  },
  "row ordered-list-two-parens": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "dd468b606b62f6e676551b8afc4fa0dd6d1ae2bcc791d9f6b2f1771c0ab38257",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2665,14 +2703,15 @@
   }
  },
  "row ordered-list-example": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "c28056c3cdd27f0673450f832d794aab90ebb14598c8c36250988f2cbce7ab31",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2764,14 +2803,15 @@
   }
  },
  "row ordered-list-loose": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "63a34a0ac4816decf47dbbee5dd077b69bcd2741d7418d5ca89d7404a12d6e29",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2849,14 +2889,15 @@
   }
  },
  "row definition-list": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "c64a792db455628e8ee40a462c39fadec09bf49286605a255cbdb14294ba1ec3",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -2943,14 +2984,15 @@
   }
  },
  "row definition-list-loose": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "934d84d1c8ab94560774315c7958532ee99569394c41dc08fb11d652d1f8509f",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3037,14 +3079,15 @@
   }
  },
  "row header": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "7e9a8418847c22b8ecf87634febc5381a631d54823a412175b9c34f0ce361535",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3115,14 +3158,15 @@
   }
  },
  "row header-2": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "dce80b1464fc8a338644c994ae58efd8b5978b66720883d56cca07cb07ba7a20",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3193,14 +3237,15 @@
   }
  },
  "row header-3": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "3464cd384c94e1e0b65feaf4e5bf5322fc687a8ef0e2279733d8ce4f899570f9",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3271,14 +3316,15 @@
   }
  },
  "row header-deep": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "3bbaaafb10a828661e521867648b063134024dd7400df7ac70ebad8be138afe4",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3349,14 +3395,15 @@
   }
  },
  "row header-nested": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "d23d6ec69a8479bdc620b80e391d066cb83c27b816255fabed76c8ccd0053963",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3432,14 +3479,15 @@
   }
  },
  "row header-unnumbered": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "d2c80d537d5fe8c8fd2f1efb6fad823760f87273931143f3ebbc5b80f2b32bfc",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3512,14 +3560,15 @@
   }
  },
  "row header-unlisted": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "20232034608f39ca19b9a3f705383b2e5566309281f543e56117dfaf8644d218",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3592,14 +3641,15 @@
   }
  },
  "row header-attributes": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "d85626ef434da1eb835e817101aefc4b29355994e66145ad6c3586638fb052c5",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3677,14 +3727,15 @@
   }
  },
  "row horizontal-rule": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "46cf4c0f4614c10e5f6c1daf8d4e4f34c29ae0b38248870ecfbaf2da12a7a5bb",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3727,14 +3778,15 @@
   }
  },
  "row table": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "64b20e5d6adc3a52b6976103070502ca64a69e4ab1e6382bd4e1c48fd385a09e",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -3975,14 +4027,15 @@
   }
  },
  "row table-spans": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "a5fb7aa661a99d79acebb59cda750b6dbbb9e9ba73051a29e7154d6eca2cecba",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -4180,14 +4233,15 @@
   }
  },
  "row table-cell-blocks": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "dc2836b97b030fe58a1894f43a49c76a4f70b573b2e5f9d8bc2d5f19b69f942d",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -4419,14 +4473,15 @@
   }
  },
  "row table-layout": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "html",
   "source-sha256": "0fec4dce8c2a783188a39b0c5ed5483660b92c04c304632a1572222285c8797b",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -4698,14 +4753,15 @@
   }
  },
  "row table-caption-markup": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "cd3082a90c5598f643ac6150d801dd2e942adceb9f41f1c94949c1b28adf1914",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -4946,14 +5002,15 @@
   }
  },
  "row table-alignment": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "ee792d75b1523525cabdd625ce879194e79f3fc9043d7d1ac180736286539e55",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -5165,14 +5222,15 @@
   }
  },
  "row table-widths": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "1dd26adcc584f038b29873d7d3c2cfaac6f62efbf118a439a578894ffc8e3284",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -5386,14 +5444,15 @@
   }
  },
  "row table-attributes": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "html",
   "source-sha256": "6b0f4e1b27c01f5251c085d77365fc840092f91de0ce5b3ede8b2be659dd6d17",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -5552,14 +5611,15 @@
   }
  },
  "row table-row-heads": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "html",
   "source-sha256": "8f7c9dc1e643e1345c908a67f7713a34193bdee85b140b568a7300a0ce2855e8",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -5771,14 +5831,15 @@
   }
  },
  "row table-bodies": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "html",
   "source-sha256": "f2a1502e23de2c08c56653824e38d7ca7d698f03aeb3efda2141767f136eebef",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -5946,14 +6007,15 @@
   }
  },
  "row table-foot": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "html",
   "source-sha256": "67d1f7af5035db369ed674af4c6bd08ba4a29948356706e8e1efd0405ce6e3b3",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -6144,14 +6206,15 @@
   }
  },
  "row figure": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "307435da01f498130a00345782506da929c7d7b042dfb47637839ac2879be95c",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -6275,14 +6338,15 @@
   }
  },
  "row figure-image-attributes": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "12ea9f5064725e697497f0a891db1c38c46831017f68d77f9ab8db1299047d5f",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -6406,14 +6470,15 @@
   }
  },
  "row figure-panels": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "html",
   "source-sha256": "64db1138b23c74f17d4271be0bea09457abeffc0dcdc22bf9178e87943f66da7",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -6528,14 +6593,15 @@
   }
  },
  "row figure-other-blocks": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "html",
   "source-sha256": "3672b936b088dcc7e2da96dbf1789958c0b7028a34520770b5305604fbbbe567",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -6652,14 +6718,15 @@
   }
  },
  "row div": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "201f122466900d2fa54c4692c0df00b799e5579c9c897b8ea65ea04d7cbb8d52",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -6743,14 +6810,15 @@
   }
  },
  "row emph": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "af59dc7c4c00f49dce25473c53275790d55b96a601c9aaf73e97b6db99f1ad06",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -6818,14 +6886,15 @@
   }
  },
  "row strong": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "4f3f9889beb585f02299344c201aa16a9970141ef6ac57cc483afd889df528b2",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -6893,14 +6962,15 @@
   }
  },
  "row underline": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "b8f80cd6483fe330e97737a98e39401344b9b9b34b2b9bfcf2d36ed05676829a",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -6968,14 +7038,15 @@
   }
  },
  "row strikeout": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "e40701857c9416f08b1f9dbe359dfbb22a74248a77b6c17e68fe1160b6922e7f",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7043,14 +7114,15 @@
   }
  },
  "row superscript": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "45e3ba13e110d4524c93a60840a3e773f1585f0b1ac79661574afd085fb18dba",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7122,14 +7194,15 @@
   }
  },
  "row subscript": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "091cb68aa8e936289ae28e5efbf69cbae48ec537505eea6183e84c374138b511",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7201,14 +7274,15 @@
   }
  },
  "row small-caps": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "04f25bf9b13c62bbe964155716c34bda96180962b140f5ee22ed96dd8501931e",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7283,14 +7357,15 @@
   }
  },
  "row quoted": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "7c6e9c68755e254dfbbfa6ab96d2dea2f79ff8cd96cde979d7b16c7d4143ff3a",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7370,14 +7445,15 @@
   }
  },
  "row quoted-single": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "d615b62fd1fa4c1ca93688b520afb7c69e071a69b4c39140f4425616d1c1fc16",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7457,14 +7533,15 @@
   }
  },
  "row code": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "64a9d04cded978c4660c7c3c7a314c2d7936c873e172dcf7205fc78890c18247",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7534,14 +7611,15 @@
   }
  },
  "row code-language": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "eb1b15e25ba382fa7bf2684d64f46ab082546905b106c0664454c9d3eedc7cf6",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7613,14 +7691,15 @@
   }
  },
  "row code-attributes": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "c41951f8b65645b3bb495558afec03d226c9c3b649f0c47109a2e14fcadb9e5b",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7695,14 +7774,15 @@
   }
  },
  "row math": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "154bb4467598769ad02971d4373a161b114d36c259862ff96fc34aa3a6a2ec30",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7777,14 +7857,15 @@
   }
  },
  "row math-display": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "5a5dd7505072ae9fc052769e6363969b26f92dad7333931639fcce60482b780f",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7859,14 +7940,15 @@
   }
  },
  "row math-display-alone": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "286f45e59e4289a7d155c924df5a2670db7be78d6aa5cdc6f6c751c107df5aab",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -7920,14 +8002,15 @@
   }
  },
  "row math-display-wrapped": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "ccfada56be1a729847e3e07b43bbce8b5e8f3ce4c9d9f07d120ea1f3eed3317b",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -8007,14 +8090,15 @@
   }
  },
  "row link": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "060ff72a5e29d08625287abb82b11d2c773c5fd495137f7979c71a8dc372ae26",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -8100,14 +8184,15 @@
   }
  },
  "row link-uri": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "582c9511333f527450ea6e40a50aa554ef3b55f86cba1ad62d7071d4c588e4dc",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -8188,14 +8273,15 @@
   }
  },
  "row link-attributes": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "83bf9662ac3248665306d6f38eeb001d4751acd6b06872291236eb13c123d9ae",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -8283,14 +8369,15 @@
   }
  },
  "row link-image": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "3919b3c96ddffa36810f00c64164b22c1d8288d31461e8caf69810686f9d8955",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -8392,14 +8479,15 @@
   }
  },
  "row image-inline": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "20c988d5061bc1ff73eb25f878dc4c4b9dad127125e9322a1c105e6675f18e3d",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -8485,14 +8573,15 @@
   }
  },
  "row image-alone": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "cb8dac37d60a00de27ac598cf39821983a063d0b1349ca4b6f29b8db07febf79",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -8557,14 +8646,15 @@
   }
  },
  "row image-attributes": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "8c14a8482c2f84e37766526916611e6a510cf550f66975306bc59a7c2f50dab3",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -8650,14 +8740,15 @@
   }
  },
  "row cite": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "9ae8d0beece9feadc464e01c5f5564e85eab6b842c5b7ce1ed30d8c66e788712",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "bibliography": {
@@ -8765,14 +8856,15 @@
   }
  },
  "row cite-markup": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "21cbc19c06715512ff75605902bd9bdb8dedee978b94a451e7ea424cd9aed457",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "bibliography": {
@@ -8885,14 +8977,15 @@
   }
  },
  "row cite-narrative": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "04c85405591595ab2e186f4208b33232fcbed122dc7356728e867a224265cce3",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "bibliography": {
@@ -9003,14 +9096,15 @@
   }
  },
  "row cite-suppress-author": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "10665421b46e17e37cf0114d5c792188026c3a60d18cc55cdede1319333e0ce6",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "bibliography": {
@@ -9132,14 +9226,15 @@
   }
  },
  "row cite-mixed": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "d3f467ae00a6f8b1ec65c777478785cac91144245363d25a28589ab95d9daa2b",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {
     "bibliography": {
@@ -9278,14 +9373,15 @@
   }
  },
  "row note": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "49da95be9fe152d05ce5348468c07f1c398a90bf12abd6c336a078336ca35b69",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -9362,14 +9458,15 @@
   }
  },
  "row span": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "bc71583df93e98a6e83d528f7d11f40850f54fd5557cee7d28ea1778f395103d",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -9453,14 +9550,15 @@
   }
  },
  "row raw-inline": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "5f81498791e6df835315c9c595421632ec6876eb463a9339aa86dbc5057a4f3d",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -9526,14 +9624,15 @@
   }
  },
  "row raw-inline-comment": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "81df0de6a7756363678faa208795fc86c77f54af5a5c6a0bd146ee43e2b8b80b",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -9599,14 +9698,15 @@
   }
  },
  "row raw-inline-math-tex": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "09f910a1ecfe1cbce73ed2882816ee0e5ae94625f3f1def6f1f86625b71f4ccb",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -9672,14 +9772,15 @@
   }
  },
  "row raw-inline-math-tex-alone": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "a0a06f4c30b2f47334c2fe8cf239ea2b4a2f77bc55298e5088e2260b0dba7b26",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -9731,14 +9832,15 @@
   }
  },
  "row raw-inline-math-latex": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "16e4ab03c304b43c7fcc39ee3b3b9df94defc00dd5e8df0ddb73cf140fe6715a",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -9804,14 +9906,15 @@
   }
  },
  "row raw-inline-math-latex-alone": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "4f1dd018700f17ccbd17dea79eaa0a9d204b3559c9bfb533b29ed88d9aff5893",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -9863,14 +9966,15 @@
   }
  },
  "row line-break": {
-  "pandoc": "3.6.3",
+  "pandoc": "3.10",
   "from": "markdown",
   "source-sha256": "2ebd2a20ab0570a393313021cef6b8508d5956fd1cb83396428ef599a6a0324d",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
@@ -9940,15 +10044,21 @@
   }
  },
  "quarto frame body": {
+<<<<<<< HEAD
   "pandoc": "3.6.3",
   "from": "quarto.lua-smart",
   "reader-sha256": "9c03bb32a2a87e5810c39651d46ea7fbef8e69c4f95595bb48bd82d4fe53b772",
+=======
+  "pandoc": "3.10",
+  "from": "markdown-smart",
+>>>>>>> main
   "source-sha256": "9199a96eab61d8997779ac9d3f9f47a9dc62db84969c7ca3818304cb708c236b",
   "tree": {
    "pandoc-api-version": [
     1,
     23,
-    1
+    1,
+    2
    ],
    "meta": {},
    "blocks": [
