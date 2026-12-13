@@ -115,6 +115,8 @@ const WORD_RULE_LIST = {
   'quarto import document': { to: 'W1' },
   'quarto import meta-number-sections': { to: 'W1' },
   'quarto import meta-toc': { to: 'W1' },
+  'latex import latex-document': { to: 'W1' },
+  'latex import latex-eqref': { to: 'W1' },
   'jats import xref-fn': { to: 'W1' },
   'jats export meta': { to: 'W2' },
   'jats export article-tag-form': { to: 'W2' },
@@ -131,6 +133,10 @@ const WORD_RULE_LIST = {
   'jats export fig-alt': { to: 'W2' },
   'jats export fig-unnumbered': { to: 'W2' },
   'jats export article-untitled': { to: 'W3' },
+  'latex import latex-ref': { to: 'W3' },
+  'latex import latex-autoref': { to: 'W3' },
+  'latex import latex-ref-list': { to: 'W3' },
+  'latex import latex-autoref-capital': { to: 'W3' },
   'jats import xref-bibr-two': { to: 'W3' },
   'jats import xref-fig': { to: 'W3' },
   'jats import xref-table': { to: 'W3' },
@@ -1282,8 +1288,13 @@ function checkPandocTrees(tables) {
   return problems;
 }
 
-/** A table's labels whose Enscribe prefix is not one a <ref> knows (DEFAULT_PREFIXES), as messages. */
+/**
+ * A table's labels whose Enscribe prefix is not one a <ref> knows (DEFAULT_PREFIXES), as messages. A table
+ * whose labels are renamed by their target (`labels: target`) names no prefix here: the prefixes are the
+ * vocabulary's `id_prefix`, which the engine's own test holds to DEFAULT_PREFIXES.
+ */
 function labelProblems(table) {
+  if (table.labels === 'target') return [];
   return Object.entries(table.labels ?? {}).filter(([, ours]) => !Object.hasOwn(DEFAULT_PREFIXES, ours.replace(/:$/, '')))
     .map(([theirs, ours]) => `${table.format}: the label prefix "${theirs}" is renamed "${ours}", which no <ref> knows`);
 }

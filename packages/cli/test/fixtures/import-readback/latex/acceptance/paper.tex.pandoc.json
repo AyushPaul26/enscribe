@@ -1,0 +1,2233 @@
+{
+ "pandoc": "3.10",
+ "from": "latex-auto_identifiers",
+ "source-sha256": "ba7608416635a86e23764efb7ffbb84618627f4312e73d3733558a33749914ba",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1,
+   2
+  ],
+  "meta": {
+   "abstract": {
+    "t": "MetaBlocks",
+    "c": [
+     {
+      "t": "Para",
+      "c": [
+       {
+        "t": "Str",
+        "c": "We"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "model"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "the"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "cooling"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "of"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "a"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "cup"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "of"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "tea"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "and"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "compare"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "the"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "model"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "with"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "a"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "kitchen’s"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "measurements."
+       }
+      ]
+     }
+    ]
+   },
+   "author": {
+    "t": "MetaList",
+    "c": [
+     {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "Ada"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "Example"
+       }
+      ]
+     },
+     {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "Ben"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "Sample"
+       }
+      ]
+     }
+    ]
+   },
+   "bibliography": {
+    "t": "MetaList",
+    "c": [
+     {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "refs.bib"
+       }
+      ]
+     }
+    ]
+   },
+   "date": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "12"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "December"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "2026"
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "How"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Fast"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Does"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Tea"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Cool?"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec:intro",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Introduction"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cup"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "of"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "tea"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "left"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "on"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "desk"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cools"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Quoted",
+      "c": [
+       {
+        "t": "DoubleQuote"
+       },
+       [
+        {
+         "t": "Str",
+         "c": "slowly"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "at"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "first"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "—"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "or"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "so"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "it"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "seems"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "newton1701",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 0,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "RawInline",
+         "c": [
+          "latex",
+          "\\citep{newton1701}"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "Section "
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "reference-type",
+          "ref"
+         ],
+         [
+          "reference",
+          "sec:model"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "2"
+        }
+       ],
+       [
+        "#sec:model",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "states"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "model,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "reference-type",
+          "ref+label"
+         ],
+         [
+          "reference",
+          "sec:data"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "3"
+        }
+       ],
+       [
+        "#sec:data",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "compares"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "it"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "data."
+     },
+     {
+      "t": "Note",
+      "c": [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "data"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "were"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "taken"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "in"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "a"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "kitchen"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "at"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "21"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "degrees."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec:model",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "model"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "def:excess",
+      [
+       "definition"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Strong",
+         "c": [
+          {
+           "t": "Str",
+           "c": "Definition"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "1"
+          }
+         ]
+        },
+        {
+         "t": "Str",
+         "c": "."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "The"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Emph",
+         "c": [
+          {
+           "t": "Str",
+           "c": "excess"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "temperature"
+          }
+         ]
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "is"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Math",
+         "c": [
+          {
+           "t": "InlineMath"
+          },
+          "u = T - T_a"
+         ]
+        },
+        {
+         "t": "Str",
+         "c": ","
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "where"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Math",
+         "c": [
+          {
+           "t": "InlineMath"
+          },
+          "T_a"
+         ]
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "is"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "room’s"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "temperature."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Newton’s"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "law"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "of"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cooling"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "states"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\\begin{equation}\n\\label{eq:newton}\n\\frac{du}{dt} = -k u ,\n\\end{equation}"
+      ]
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "whose"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "solution"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\\begin{equation}\nu(t) = u_0 e^{-kt} .\n\\end{equation}"
+      ]
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "half-life"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "follows"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "at"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "once:"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "t_{1/2} = \\frac{\\ln 2}{k} ."
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "thm:half",
+      [
+       "theorem"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Strong",
+         "c": [
+          {
+           "t": "Str",
+           "c": "Theorem"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "1"
+          }
+         ]
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "(Half-life)."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Emph",
+         "c": [
+          {
+           "t": "Str",
+           "c": "Under"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Link",
+           "c": [
+            [
+             "",
+             [],
+             [
+              [
+               "reference-type",
+               "eqref"
+              ],
+              [
+               "reference",
+               "eq:newton"
+              ]
+             ]
+            ],
+            [
+             {
+              "t": "Str",
+              "c": "[eq:newton]"
+             }
+            ],
+            [
+             "#eq:newton",
+             ""
+            ]
+           ]
+          },
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "the"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "excess"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "temperature"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "halves"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "every"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Math",
+           "c": [
+            {
+             "t": "InlineMath"
+            },
+            "t_{1/2}"
+           ]
+          },
+          {
+           "t": "Str",
+           "c": "."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "",
+      [
+       "proof"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Emph",
+         "c": [
+          {
+           "t": "Str",
+           "c": "Proof."
+          }
+         ]
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "Substitute"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Math",
+         "c": [
+          {
+           "t": "InlineMath"
+          },
+          "t + t_{1/2}"
+         ]
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "into"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "solution."
+        },
+        {
+         "t": "Str",
+         "c": " ◻"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "lem:mono",
+      [
+       "lemma"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Strong",
+         "c": [
+          {
+           "t": "Str",
+           "c": "Lemma"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "2"
+          }
+         ]
+        },
+        {
+         "t": "Str",
+         "c": "."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Emph",
+         "c": [
+          {
+           "t": "Str",
+           "c": "The"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "temperature"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "never"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "crosses"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Math",
+           "c": [
+            {
+             "t": "InlineMath"
+            },
+            "T_a"
+           ]
+          },
+          {
+           "t": "Str",
+           "c": "."
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     2,
+     [
+      "sec:energy",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Energy"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\\begin{align}\nE &= m c u \\label{eq:energy}\\\\\nP &= -\\frac{dE}{dt} \\nonumber\n\\end{align}"
+      ]
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "By"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "reference-type",
+          "ref+label"
+         ],
+         [
+          "reference",
+          "lem:mono"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "2"
+        }
+       ],
+       [
+        "#lem:mono",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Theorem "
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "reference-type",
+          "ref"
+         ],
+         [
+          "reference",
+          "thm:half"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "1"
+        }
+       ],
+       [
+        "#thm:half",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "see"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "also"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Equation "
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "reference-type",
+          "eqref"
+         ],
+         [
+          "reference",
+          "eq:energy"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[eq:energy]"
+        }
+       ],
+       [
+        "#eq:energy",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\\begin{equation*}\nk = \\frac{h A}{m c}\n\\end{equation*}"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec:data",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Measurements"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fourier1822",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 0,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "RawInline",
+         "c": [
+          "latex",
+          "\\citet{fourier1822}"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "measured"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cooling"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "care;"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "we"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "follow"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "newton1701",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": "p. 12"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 0,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "RawInline",
+         "c": [
+          "latex",
+          "\\citep[p.~12]{newton1701}"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Figure",
+    "c": [
+     [
+      "fig:curve",
+      [],
+      [
+       [
+        "latex-placement",
+        "h"
+       ]
+      ]
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Temperature"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "against"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "time."
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           [
+            [
+             "width",
+             "60%"
+            ]
+           ]
+          ],
+          [],
+          [
+           "cooling.png",
+           ""
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Table",
+    "c": [
+     [
+      "tab:rates",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Fitted"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "rates."
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "AlignLeft"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ],
+      [
+       {
+        "t": "AlignRight"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       [
+        [
+         "",
+         [],
+         []
+        ],
+        [
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Str",
+              "c": "Cup"
+             }
+            ]
+           }
+          ]
+         ],
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Math",
+              "c": [
+               {
+                "t": "InlineMath"
+               },
+               "k"
+              ]
+             },
+             {
+              "t": "Space"
+             },
+             {
+              "t": "Str",
+              "c": "(1/min)"
+             }
+            ]
+           }
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       0,
+       [],
+       [
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Emph",
+               "c": [
+                {
+                 "t": "Str",
+                 "c": "china"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "0.051"
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ],
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Strong",
+               "c": [
+                {
+                 "t": "Str",
+                 "c": "steel"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "0.034"
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      []
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Figure "
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "reference-type",
+          "ref"
+         ],
+         [
+          "reference",
+          "fig:curve"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "1"
+        }
+       ],
+       [
+        "#fig:curve",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Table "
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "reference-type",
+          "ref"
+         ],
+         [
+          "reference",
+          "tab:rates"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "1"
+        }
+       ],
+       [
+        "#tab:rates",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "show"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "fit,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "as"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "reference-type",
+          "ref+label"
+         ],
+         [
+          "reference",
+          "eq:newton,eq:energy"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[eq:newton,eq:energy]"
+        }
+       ],
+       [
+        "#eq:newton,eq:energy",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "predict."
+     }
+    ]
+   },
+   {
+    "t": "BulletList",
+    "c": [
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "the"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "china"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "cup"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "cools"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "fastest;"
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "a"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "lid"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "halves"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Math",
+         "c": [
+          {
+           "t": "InlineMath"
+          },
+          "k"
+         ]
+        },
+        {
+         "t": "Str",
+         "c": "."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "reference"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "to"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "nothing:"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Section "
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        [
+         [
+          "reference-type",
+          "ref"
+         ],
+         [
+          "reference",
+          "sec:nowhere"
+         ]
+        ]
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[sec:nowhere]"
+        }
+       ],
+       [
+        "#sec:nowhere",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "",
+      [
+       "unnumbered"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Acknowledgements"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "We"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "thank"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "kitchen."
+     }
+    ]
+   }
+  ]
+ }
+}

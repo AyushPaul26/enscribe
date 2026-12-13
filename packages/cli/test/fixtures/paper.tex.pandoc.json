@@ -1,6 +1,6 @@
 {
  "pandoc": "3.10",
- "from": "latex",
+ "from": "latex-auto_identifiers",
  "source-sha256": "e5cffa3a81addcee5602e1f3e67a4c39aecaefc96780d0b491e6ecf3b06aaeb4",
  "tree": {
   "pandoc-api-version": [
@@ -75,7 +75,7 @@
     "c": [
      1,
      [
-      "introduction",
+      "",
       [],
       []
      ],
@@ -226,7 +226,7 @@
     "c": [
      1,
      [
-      "methods",
+      "",
       [],
       []
      ],

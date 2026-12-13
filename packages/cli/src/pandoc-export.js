@@ -22,7 +22,7 @@ import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugi
 import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS } from '@enscribejs/enscribe/core/file-data-keys';
-import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS } from './pandoc-import.js';
+import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tieLine } from './pandoc-import.js';
 import { runArticleFile } from './render-document.js';
 
 // ─── The canonical tree, as the tables' selectors see it ────────────────────
@@ -1104,7 +1104,7 @@ function mapNode(n, at) {
   }
   // A node that meets two rows the rule cannot tell apart takes neither: its kind's main row maps it,
   // and the run names both rows ("A tie at run time", interchange.md).
-  if (taken.tie) at.doc.onDropped?.(`${describe(n)} meets two rows that cannot be told apart, ${taken.tie.map((r) => r.id).join(' and ')} (it carries the classes of both); it is exported as ${describe(n)} with no row of its own.`);
+  if (taken.tie) at.doc.onDropped?.(tieLine(describe(n), taken.tie, `exported as ${describe(n)}, as neither kind`));
   const rows = [taken.deciding, ...(taken.also ?? []), ...taken.adding];
   // A row that names a choice: the option the choice picks is written, once (writeChoices).
   for (const r of rows) if (r.choice) at.doc.choices.add(r.choice);
