@@ -539,7 +539,8 @@ function enscribeTagOpen(probe) {
   }
   for (let index = seen.length; index < events.length; index++) {
     const [kind, token] = events[index]
-    if (kind === 'enter' && token.type === 'enscribeTag') seen.tag = token
+    // A long form whose content runs past its opener's line is open too (#596; syntax.js).
+    if (kind === 'enter' && (token.type === 'enscribeTag' || token.type === 'enscribeLongFormTag')) seen.tag = token
   }
   seen.length = events.length
   seen.lastEvent = events[events.length - 1]

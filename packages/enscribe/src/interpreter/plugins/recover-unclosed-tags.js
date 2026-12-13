@@ -36,6 +36,8 @@
 
 import { visit } from 'unist-util-visit';
 import { ENSCRIBE_STRICT_MODE } from '../../core/file-data-keys.js';
+import { INLINE_TAGNAMES } from '../lib/content-model.js';
+import { defaultEnscribeTagAttrs } from '../lib/default-tag-attrs.js';
 
 /**
  * @param {object} opts
@@ -98,7 +100,7 @@ export function recoverUnclosed(tree, processor) {
       // Inside a paragraph: the tag ran to the end of the paragraph, so it is its last child.
       const error = child.children[child.children.length - 1];
       const { blocks, gap, joins } = reparse(error, processor, true);
-      const flag = marker(error);
+      const flag = sitsInALine(error) ? withNoContent(error) : marker(error);
       const head = { ...child, children: [...child.children.slice(0, -1), flag] };
       if (head.position && flag.position) head.position = { ...head.position, end: flag.position.end };
       if (joins) {
@@ -216,6 +218,25 @@ function place(tree, start, lead = 0) {
     shift(node.position.start);
     shift(node.position.end);
   });
+}
+
+/**
+ * The long form of a tag that sits in a line of text, opened alone on its line with no closer (#596):
+ * it is not a mistake to flag, but the tag with no content, as it is in a line of text, where
+ * `<cite @key>` and `<a https://…>` are written with no closer on purpose (shorthand-syntax.md, "A long
+ * form whose closer starts a later line"). Its arguments are kept as written.
+ */
+function sitsInALine(error) {
+  return error.form === 'long' && INLINE_TAGNAMES.has(error.tagname);
+}
+
+/** The tag an unclosed error stood for, with no content: the node the opener gives in a line of text. */
+function withNoContent(error) {
+  const tag = { type: 'enscribeTag', form: 'short', tagname: error.tagname };
+  for (const key of Object.keys(defaultEnscribeTagAttrs())) tag[key] = error[key] ?? defaultEnscribeTagAttrs()[key];
+  Object.assign(tag, { content: null, isOpaqueContent: false, contentHandler: error.contentHandler });
+  if (error.position && error.contentStart) tag.position = { start: error.position.start, end: { ...error.contentStart } };
+  return tag;
 }
 
 /**

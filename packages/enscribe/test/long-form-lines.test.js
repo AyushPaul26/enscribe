@@ -15,9 +15,10 @@ import { buildEnscribePipeline, liftToCanonicalMdast } from '../src/interpreter/
 
 const L = (...lines) => lines.join('\n') + '\n';
 const render = (src) => String(buildEnscribePipeline({ embedResources: false }).processSync(src));
-const squash = (s) => s.replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+// Whitespace between tags, and at a paragraph's edges, is the formatter's.
+const squash = (s) => s.replace(/>\s+</g, '><').replace(/\s+/g, ' ').replace(/<p> /g, '<p>').replace(/ <\/p>/g, '</p>').trim();
 const region = (src, name) => {
-  const m = render(src).match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`));
+  const m = render(src).match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`));
   return m ? squash(m[1]) : '';
 };
 const body = (src) => region(src, 'article-body');
