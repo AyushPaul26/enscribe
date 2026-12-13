@@ -20929,7 +20929,7 @@ export const INTERCHANGE = deepFreeze({
           "message": "A comment is not kept.",
           "report": "summary",
           "limit": "reader",
-          "note": "Pandoc's reader drops a comment before its tree and logs nothing; the importer counts the comments of the main file's body, with their lines (\"The LaTeX table\"). The preamble's are not counted.",
+          "note": "Pandoc's reader drops a comment before its tree and logs nothing, so the importer counts them itself. The count reads the main file only (not a file it reads in), line by line, and only its body (the preamble's are not counted; all of a file with no `\\begin{document}`). A `%` is a comment unless written `\\%`, or inside a form it knows as literal - a `verbatim`, `Verbatim`, `lstlisting` or `minted` environment, `\\verb`, `\\lstinline`, `\\mintinline`, `\\url`, or `\\href`'s address. Another literal form can be miscounted; an exact count needs a reader of LaTeX (#671).",
           "selectors": {
             "from": {
               "name": "Comment",
