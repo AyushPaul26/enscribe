@@ -96,6 +96,17 @@ choices:
       authoryear: { description: "biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load", for: [chicago-author-date, chicago, author-year, inline-author-year], writes: "Meta[key=biblio-style][biblio-style=authoryear]" }
       numeric: { description: "biblatex's own numeric style (`numeric`)", for: [numbered], writes: "Meta[key=biblio-style][biblio-style=numeric]" }
 
+  # The document's section numbering (`<config number-sections>`), which the format numbers by its own
+  # setting (reply 28-12): the render's value, false unless the document sets it.
+  section-numbering:
+    follows: number-sections
+    default: unnumbered
+    unmatched: unnumbered
+    message: "The document's section numbering is a value the render does not take: the sections are written unnumbered."
+    options:
+      unnumbered: { description: "the sections unnumbered (`numbersections: false`)", for: ["false"], writes: "Meta[key=numbersections][numbersections=false]" }
+      numbered: { description: "the sections numbered, as the page numbers them (`numbersections: true`)", for: ["true"], writes: "Meta[key=numbersections][numbersections=true]" }
+
 export:
   # ── Comments (#644) ──────────────────────────────────────────────────────────────────────────────
   - id: comment
@@ -135,6 +146,44 @@ export:
     message: "A table written in HTML is not written: LaTeX takes no HTML."
     limit: format
     round-trip: none
+
+  # ── A section: its heading, and the document's section numbering, a choice ───────────────────
+  - id: section
+    from: section
+    example: |-
+      <section | Introduction>
+
+      The paper begins here.
+    disposition: choice
+    choice: section-numbering
+    to: Header[level=1]
+    back: section
+    round-trip: maps
+    note: "The document's section numbering is the format's setting (`numbersections`), which the choice `section-numbering` writes."
+  - id: sub-section
+    from: sub-section
+    example: |-
+      <sub-section | Quantitative analysis>
+
+      Sub-section content.
+    disposition: choice
+    choice: section-numbering
+    to: Header[level=2]
+    back: sub-section
+    round-trip: maps
+    note: "Its numbering is the document's section numbering, the format's setting (`numbersections`), which the choice `section-numbering` writes, whatever level of heading the document has."
+  - id: sub-sub-section
+    from: sub-sub-section
+    example: |-
+      <sub-sub-section | Regression>
+
+      Detail.
+    disposition: choice
+    choice: section-numbering
+    to: Header[level=3]
+    back: sub-sub-section
+    round-trip: maps
+    note: "Its numbering is the document's section numbering, the format's setting (`numbersections`), which the choice `section-numbering` writes, whatever level of heading the document has."
 
   # ── A citation: biblatex's, in the style the choice `citation-style` names ──────────────────────
   - id: cite

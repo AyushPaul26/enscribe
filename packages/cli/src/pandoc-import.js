@@ -16,7 +16,7 @@
 // cross-references; LaTeX's \label and \ref, its numbering by environment, its theorems and proofs.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1154,6 +1154,41 @@ function pathFor(p) {
   return relative(_paths.target, resolve(_paths.source, p)).split('\\').join('/') || '.';
 }
 
+/**
+ * The readers whose file holds pictures inside it, which the import does not write out (#639), and which of
+ * its pictures: Word, OpenDocument, EPUB and RTF each one they name by a relative path; a notebook what its
+ * cells printed, which Pandoc names by a hash of the bytes (a cell's attachment comes under its own name).
+ */
+const HOLDS_INSIDE = {
+  docx: (src) => !isAbsolute(src), odt: (src) => !isAbsolute(src), epub: (src) => !isAbsolute(src), rtf: (src) => !isAbsolute(src),
+  ipynb: (src) => /^[0-9a-f]{40}\.[A-Za-z0-9]+$/.test(src),
+};
+let _reader = null; // per run: the reader Pandoc read the source with, by its name alone (`docx`)
+let _sourceName = null; // per run: the source's file name, as the run names it
+let _lookedFor = new Set(); // per run: the files looked for, so each is said once
+
+/**
+ * A picture the page names, looked for (#639; notes/specs/interchange.md, "Paths an import writes"): from the
+ * source's folder, where Pandoc read the document, its path as written, with its %-escapes read, and without a
+ * `?` or a `#` and what follows. One line when no file is there, once for a file however its path is written.
+ * An address and a picture with no path are not looked for; nor is anything when the run has no folder (a
+ * row's example). Called where the import writes a picture, so a picture it does not write is not looked for.
+ */
+function lookForPicture(src) {
+  if (!_paths?.source || !src || /^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('//')) return;
+  let read = src;
+  try { read = decodeURIComponent(src); } catch { /* not escaped: as written */ }
+  const file = resolve(_paths.source, read.replace(/[?#].*$/, ''));
+  if (_lookedFor.has(file)) return;
+  _lookedFor.add(file);
+  const ways = [...new Set([src, read].flatMap((p) => [p, p.replace(/[?#].*$/, '')]))].filter((p) => p !== '');
+  if (ways.some((p) => { try { return statSync(resolve(_paths.source, p)).isFile(); } catch { return false; } })) return;
+  const held = _sourceName && HOLDS_INSIDE[_reader]?.(src);
+  say(`picture ${file}`, held
+    ? `The picture \`${src}\` is inside \`${_sourceName}\` and was not brought over; the page names a file that is not there.`
+    : `The picture \`${src}\` is not there.`);
+}
+
 // ─── The mapping: each node by the rows it takes ────────────────────────────
 //
 // Each node is mapped by the rows it takes: the deciding row names the element (or `text`, or nothing),
@@ -1582,6 +1617,7 @@ const BUILDERS = {
   // address is the reader's to follow, written as the document wrote it.
   a(n, at, taken, attrs) {
     if (n.t === 'Image') {
+      lookForPicture(n.c[2][0]);
       const words = mapInlines(n.c[1], { ...at, wrappers: at.wrappers + 1 });
       return makeTag('a', words.length ? words : [text(n.c[2][0])], placed('a', { ...attrs, href: n.c[2][0] }));
     }
@@ -1597,11 +1633,13 @@ const BUILDERS = {
   // description is its `alt` (the row's note), and it takes in the paragraph.
   fig(n, at, taken, attrs) {
     if (n.t === 'Image') {
+      lookForPicture(n.c[2][0]);
       const alt = line(wordsOf(n.c[1]));
       const opts = placed('fig', { ...attrs, src: pathFor(n.c[2][0]), ...(alt ? { alt } : {}) });
       return Object.assign({ ...makeTag('fig', [], opts), selfClosing: true }, { [STANDS_ALONE]: true });
     }
     const image = figureImages(n)[0];
+    if (image) lookForPicture(image.c[2][0]);
     const caption = mapBlocks(n.c[1][1] ?? [], { ...FLOW, container: 'figure' });
     const alt = image ? line(wordsOf(image.c[1])) : '';
     const opts = placed('fig', { ...attrs, ...(image ? { src: pathFor(image.c[2][0]) } : {}), ...(alt ? { alt } : {}) });
@@ -2531,6 +2569,10 @@ export function convertPandoc(ast, opts = {}) {
   _onDropped = opts.onDropped ?? null; // #412: complete drop account via the CLI's file.message
   _onTaken = opts.onTaken ?? null;
   _paths = opts.paths ?? null;
+  // The reader, by its name alone (`docx+styles` and a path to `docx` are `docx`), and the source's file name.
+  _reader = opts.reader ? basename(String(opts.reader)).replace(/[+-].*$/, '') : null;
+  _sourceName = opts.source?.name ?? null;
+  _lookedFor = new Set();
   // `table`: the name of the table that reads the tree; `tables`: the tables loaded by loadPandocTables,
   // where they are not the committed ones (a test runs a table changed in memory).
   _rows = (opts.tables ?? PANDOC_TABLES)[opts.table ?? 'pandoc'];
@@ -2585,6 +2627,8 @@ export function convertPandoc(ast, opts = {}) {
     _onDropped = null;
     _onTaken = null;
     _paths = null;
+    _reader = null;
+    _sourceName = null;
     _rows = PANDOC_ROWS;
     _labels = null;
   }

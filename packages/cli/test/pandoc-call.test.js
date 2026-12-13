@@ -360,6 +360,37 @@ export function run_tests() {
     assert.match(r.err, /1 × pandoc-import:dropped/, `counted as the import's own account:\n${r.err}`);
   });
 
+  // A picture that is not there (#639; interchange.md, "Paths an import writes"): `enscribe import` gives the
+  // importer the source's folder and the reader, so a picture a file holds inside is said as not brought over,
+  // naming the file, wherever the input is and whatever it is called. The notebook and the RTF file under
+  // pictures/ are my own, each holding the PNG of the office fixtures: the notebook as an attachment and as
+  // what a cell printed, the RTF file as a picture.
+  check('a picture a file holds inside is said as not brought over, naming the file, by the reader that read it', true, () => {
+    const inside = (picture, file) => `The picture \`${picture}\` is inside \`${file}\` and was not brought over; the page names a file that is not there.`;
+    const hash = '5ee8d2482d9e6bdeba99b04254fd6c41e3430329.png';
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-pictures-'));
+    try {
+      mkdirSync(join(dir, 'in'));
+      const word = join(__dirname, 'fixtures', 'import-readback', 'office', 'heron.docx');
+      copyFileSync(word, join(dir, 'in', 'heron.docx'));
+      copyFileSync(word, join(dir, 'in', 'report.bin'));
+      const cases = [
+        [['import', join(dir, 'in', 'heron.docx'), '--emd'], [inside('media/rId9.png', 'heron.docx')]],
+        [['import', join(dir, 'in', 'report.bin'), '--emd', '--from', 'docx'], [inside('media/rId9.png', 'report.bin')]],
+        [['import', join(INPUTS, 'pictures', 'heron.ipynb'), '--emd'], [inside(hash, 'heron.ipynb'), 'The picture `heron.png` is not there.']],
+        [['import', join(INPUTS, 'pictures', 'heron.rtf'), '--emd'], [inside(hash, 'heron.rtf')]],
+      ];
+      for (const [argv, lines] of cases) {
+        const r = invoke(argv);
+        assert.equal(r.code, 0, `${argv[1]}: exits 0; stderr:\n${r.err}`);
+        const said = r.lines.filter((l) => l.includes('The picture `')).map((l) => l.replace(/^.*?(The picture `)/, '$1').replace(/\s+dropped\s+pandoc-import\s*$/, '').trim());
+        assert.deepEqual(said, lines, `${argv[1]}: the run's lines about pictures:\n${r.err}`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   check('a warning Pandoc gave before it stopped is reported, then the one line', true, () => {
     const input = join(INPUTS, 'warning', 'stopped-after.tex');
     const r = invoke(['import', input, '--emd']);
