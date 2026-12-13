@@ -142,9 +142,7 @@ The bold runs on to the next closer, which here is the one in 3 > 2.
 
 A tag that is never closed is flagged where it opens, and the rest of the document
 renders after the flag. Inside another tag's content, such as an `<aside>`, the rest
-of that content renders after the flag. In a list, the next item stops it: the flag
-stands in the item where the `>` was left out, and the items after it are read as usual,
-whether the list is written with `<li>` or with `-`:
+of that content renders after the flag:
 
 <code-block #code:tal-unclosed>
 Some text <b | that is never closed
@@ -157,3 +155,7 @@ Some text <b | that is never closed
 
 The next paragraph still renders.
 </minipage>
+
+In a list, the next item stops a tag that is never closed: the flag stands in the item
+where the `>` was left out, and the items after it are read as usual, whether the list
+is written with `<li>` or with `-`.
