@@ -141,9 +141,23 @@ Quarterly revenue for fiscal year 2024.
 >
 </minipage>
 
-*A figure without src. The content (a table) is preserved as-is;
-the trailing line becomes the figcaption. Author convention is
-to put the caption text on its own line at the end of the content.*
+*A figure without src and with no caption given apart: everything it
+holds is its caption, the table included. To make the table the
+figure's body and the line its caption, give the caption apart
+(`caption=` or a &lt;caption&gt; child).*
+
+<code #code:sh-fig-5>
+<fig #fig:herd src=elephant.jpg caption="An adult African elephant." | Photographed in Tanzania in the dry season.>
+</code>
+
+<minipage #mp:sh-fig-5>
+<fig #fig:herd src=elephant.jpg caption="An adult African elephant." | Photographed in Tanzania in the dry season.>
+</minipage>
+
+*A caption given apart (`caption=`, or a &lt;caption&gt; child): the pipe
+content is the figure's body, placed after the &lt;img&gt; and before the
+figcaption (#653). With no caption given apart, the same words would
+be the caption.*
 
 <sub-section | Arguments>
 

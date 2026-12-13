@@ -1,0 +1,49 @@
+<meta type=article>
+<title | A long form whose closer starts a later line>
+</meta>
+
+Every case here was written for #596.
+
+<details><summary>Click to open</summary>
+
+The hidden text.
+
+</details>
+
+Before the bold.
+
+<b>
+Warning.
+</b>
+
+The bold is a paragraph of its own.
+
+A sentence with
+<i>
+a stressed phrase
+</i>
+in the middle of it.
+
+Alpha.
+
+<note>
+First words of the note.
+
+Second paragraph of the note.
+</note>
+
+<note>
+A remark.
+</note> And the sentence goes on.
+
+<a https://example.org>
+
+A sentence about a citation,
+<cite @knuth84>
+in the middle of it.
+
+<data>
+<library |
+@book{knuth84, author = {Knuth, Donald E.}, title = {The TeXbook}, publisher = {Addison-Wesley}, year = 1984}
+>
+</data>

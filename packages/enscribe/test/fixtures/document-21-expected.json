@@ -279,9 +279,14 @@
                     },
                     {
                       "type": "element",
-                      "tagName": "abstract",
+                      "tagName": "code",
                       "properties": {},
-                      "children": []
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "<abstract>"
+                        }
+                      ]
                     },
                     {
                       "type": "text",
@@ -289,13 +294,13 @@
                       "position": {
                         "start": {
                           "line": 16,
-                          "column": 11,
-                          "offset": 787
+                          "column": 13,
+                          "offset": 789
                         },
                         "end": {
                           "line": 16,
-                          "column": 41,
-                          "offset": 817
+                          "column": 43,
+                          "offset": 819
                         }
                       }
                     }
@@ -308,8 +313,8 @@
                     },
                     "end": {
                       "line": 16,
-                      "column": 41,
-                      "offset": 817
+                      "column": 43,
+                      "offset": 819
                     }
                   }
                 }
@@ -329,7 +334,7 @@
     "end": {
       "line": 17,
       "column": 1,
-      "offset": 818
+      "offset": 820
     }
   }
 }

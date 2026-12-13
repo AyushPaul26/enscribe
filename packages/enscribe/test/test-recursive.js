@@ -518,5 +518,35 @@ function parseInlineShortcut(src, tagname) {
   console.log('PASS RC-24: a paragraph the parser unwrapped is recorded on its tag (paragraphUnwrapped), on both content paths, and nowhere else')
 }
 
+// ─── Test RC-25: a block that is already built ends the run of words (#609) ──
+// An importer's tree arrives with a tag's content already built: no string to parse, blocks among
+// the nodes. A resolved node that is a block stands as a block; it is never put inside a paragraph
+// (recursive-content-spec.md, "A block that is already built ends the run"). Every input written for #609.
+{
+  const transform = remarkRecursiveContent({ processor: innerProcessor, flowTagnames: FLOW_TAGNAMES })
+  const text = (value) => ({ type: 'text', value })
+  const para = (...children) => ({ type: 'paragraph', children })
+  const tag = (tagname, content) => ({ type: 'enscribeTag', tagname, form: 'short', contentHandler: 'default', isOpaqueContent: false,
+    content, positional: [], kwargs: {}, booleans: {}, classes: [], id: null, atRefs: [] })
+  const shape = (nodes) => nodes.map((n) => n.type === 'paragraph' ? `p[${shape(n.children)}]` : n.type === 'enscribeTag' ? `<${n.tagname}>` : n.type === 'text' ? JSON.stringify(n.value) : n.type).join(' ')
+  const built = (node) => {
+    transform({ type: 'root', children: [para(node)] }, { data: {} })
+    return shape(node.content)
+  }
+
+  assert.equal(built(tag('note', [para(text('First.')), para(text('Second.'))])), 'p["First."] p["Second."]',
+    'RC-25a: a footnote built with two paragraphs holds two paragraphs, not one holding both')
+  assert.equal(built(tag('note', [para(text('Only.'))])), 'p["Only."]',
+    'RC-25b: a container that keeps its one paragraph holds that paragraph, not a paragraph holding it')
+  assert.equal(built(tag('fig', [text('Words before '), para(text('Block.')), text(' words after')])), 'p["Words before "] p["Block."] p[" words after"]',
+    'RC-25c: a built block ends the run of words before it, and a new run starts after it')
+  assert.equal(built(tag('note', [text('A '), tag('i', [text('built')]), text(' run.')])), 'p["A " <i> " run."]',
+    'RC-25d: a run of built words and tags is one paragraph of a container that keeps it')
+  assert.equal(built(tag('em', [text('a '), tag('sup', [text('2')]), text(' b')])), '"a " <sup> " b"',
+    'RC-25e: in a tag that holds words, the run is unwrapped as before')
+
+  console.log('PASS RC-25: a block that is already built ends the run of words, and is never put inside a paragraph (#609)')
+}
+
 console.log('\nAll recursive-content tests passed.')
-console.log('\n24/24 recursive-content tests passed.')
+console.log('\n25/25 recursive-content tests passed.')

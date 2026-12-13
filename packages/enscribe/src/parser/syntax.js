@@ -1183,8 +1183,13 @@ function tokenizeShortcutTag(effects, ok, nok) {
  */
 function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
   return function tokenizeLongFormTag(effects, ok, nok) {
+    const self = this
     /** @type {number[]} */
     const tagNameCodes = []
+    // In a line (text position): whether the opener starts its line, and its tag token, marked once its
+    // content runs past the opener's line (#596), so the held paragraph sees the tag open.
+    let atLineStart = false
+    /** @type {any} */ let tagToken
     // Tracks whether the most recently consumed non-whitespace attr-section
     // character was a `/`. When `>` arrives with this set, the construct is
     // a self-closing tag (`<tag ... />`) and the long-form tokenizer rejects
@@ -1210,7 +1215,8 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @param {Code} code */
     function start(code) {
       if (code !== LT) return nok(code)
-      effects.enter('enscribeLongFormTag')
+      atLineStart = self.previous === null || markdownLineEnding(self.previous)
+      tagToken = effects.enter('enscribeLongFormTag')
       effects.enter('enscribeLongFormOpen')
       effects.consume(code)
       return afterLt
@@ -1262,6 +1268,9 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       const tagName = String.fromCharCode(...tagNameCodes).toLowerCase()
       openName = String.fromCharCode(...tagNameCodes) // as written, for the decline (#483)
       if (VOID_ELEMENTS.has(tagName)) return nok(code)
+      // A tag that sits in a line of text is never a whole-line block, in any long-form shape (#483,
+      // #596): the paragraph takes the line, and the text step reads the tag.
+      if (multiLine && inlineTags.has(openName)) return nok(code)
       // Same-name nesting is depth-counted only for the SELF_NESTABLE_CONTAINERS (`<list>`,
       // `<nav-group>`): a nested `<tag>…</tag>` balances below so the inner `</tag>` binds to the
       // inner open, not the outer (#292). Every other long-form tag keeps the un-counted
@@ -1339,12 +1348,11 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @param {Code} code — the char AFTER the opening `>` */
     function afterOpenGt(code) {
       if (markdownLineEnding(code)) {
-        // Multi-line long-form is a block construct — flow position only. In
-        // text (inline) position, `>` followed by a line ending is a short-form
-        // opener (e.g. `<ref @tab:x>` ending a line); reject so the named-tag
-        // tokenizer claims it. Without this guard the inline long-form would
-        // scan across line endings and swallow the rest of the document.
-        if (!multiLine) return nok(code)
+        // In a line (text position), only an opener that stands alone on its line has a multi-line
+        // content (#596): that of a tag that sits in a line of text, which is part of a paragraph. Any
+        // other `>` ending a line is a short-form opener (`<ref @tab:x>` ending a line): reject so the
+        // named-tag tokenizer claims it.
+        if (!multiLine) return atLineStart ? beginLineContent(code) : nok(code)
         // Multi-line path: opener `>` followed by a line ending. Close detection happens at
         // each subsequent line start.
         effects.exit('enscribeLongFormOpen')
@@ -1355,7 +1363,7 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
       // The whitespace is not part of the construct (#482, C — the same rule as at every closer,
       // endAtCloser); without this, `<aside> ` read as an empty short form and left its body and
       // its `</aside>` outside it.
-      if (multiLine && markdownSpace(code)) {
+      if (markdownSpace(code) && (multiLine || atLineStart)) {
         return effects.check({ tokenize: tokenizeSpacesThenLineEnding, partial: true }, openerTrailingSpace, sameLine)(code)
       }
       return sameLine(code)
@@ -1375,6 +1383,7 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
         return openerTrailingSpaceRun
       }
       effects.exit('whitespace')
+      if (!multiLine) return lineContent(code)
       return multiLineContent(code)
     }
 
@@ -1404,12 +1413,12 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
 
     /** @param {Code} code — the first char of same-line content */
     function sameLine(code) {
-      // A same-line long form of a tag that sits in a line of text is never a whole-line block (#483).
-      if (multiLine && inlineTags.has(openName)) return nok(code)
       // Same-line path: content begins on the opener's line. Scan it for a
-      // matching `</tagname>` (see sameLineContent). If none is found before
-      // the line ending/EOF, sameLineContent rejects and the named-tag
-      // tokenizer claims `<tagname attrs>` as an empty short-form.
+      // matching `</tagname>` (see sameLineContent): at block position on this
+      // line, then at the start of a later line; in a line, anywhere in the rest
+      // of its paragraph (#596). In a line, if none is found, sameLineContent
+      // rejects and the named-tag tokenizer claims `<tagname attrs>` as an empty
+      // short-form.
       effects.exit('enscribeLongFormOpen')
       effects.enter('enscribeLongFormContent')
       return sameLineContent(code)
@@ -1435,9 +1444,20 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     /** @param {Code} code — a char of same-line content */
     function sameLineContent(code) {
       if (code === null || markdownLineEnding(code)) {
-        // No matching `</tagname>` on this line — not same-line long-form.
-        // Reject so the named-tag tokenizer can claim the opener. (nok rewinds
-        // the entered-but-unbalanced LongFormContent; micromark discards it.)
+        // No matching `</tagname>` on this line. At block position the content goes on to a closer at
+        // the start of a later line, as the multi-line form's does; with none, the tag is unclosed (#596).
+        if (multiLine) return content(code)
+        // In a line, a line break inside the paragraph means nothing (#596, reply 35-2): the content goes
+        // on past the line ending to a closer anywhere in the paragraph's words, which hold exactly the
+        // paragraph. The line ending stays inside the content token. The line-by-line reading that
+        // decides the paragraph's extent (held-paragraph.js) does not wait on it: there the opener is a
+        // tag with no content, so the paragraph ends where it would without the long form.
+        if (code !== null && !self._enscribeReadingLines) {
+          effects.consume(code)
+          return sameLineContent
+        }
+        // In a line: not a long form. Reject so the named-tag tokenizer can claim the opener as a tag
+        // with no content. (nok rewinds the entered-but-unbalanced LongFormContent.)
         return nok(code)
       }
       if (code === LT) {
@@ -1551,6 +1571,45 @@ function makeLongFormTokenizer({ multiLine, inlineTags = NO_TAGS }) {
     function afterClose(code) {
       effects.exit('enscribeLongFormTag')
       return ok(code)
+    }
+
+    // ── In a line: an opener alone on its line, its closer at the start of a later line (#596) ──
+    // The content runs past the opener's line to a closer at the start of a later line; words may follow
+    // the closer. The tag is open meanwhile (`_enscribeContent`), so the held paragraph holds its lines,
+    // blank lines included. With no closer, the tag is unclosed, and the recovery reads it as the tag
+    // with no content (plugins/recover-unclosed-tags.js).
+    /** @param {Code} code — the line ending right after the opener's `>` */
+    function beginLineContent(code) {
+      effects.exit('enscribeLongFormOpen')
+      return lineContent(code)
+    }
+    /** @param {Code} code — the line ending that ends the opener's line */
+    function lineContent(code) {
+      tagToken._enscribeContent = true
+      effects.enter('enscribeLongFormContent')
+      return lineContentChar(code)
+    }
+    /** @param {Code} code */
+    function lineContentChar(code) {
+      if (code === null) {
+        effects.exit('enscribeLongFormContent')
+        effects.exit('enscribeLongFormTag')
+        return ok(code)
+      }
+      if (markdownLineEnding(code)) {
+        effects.exit('enscribeLongFormContent')
+        return effects.attempt({ tokenize: tokenizeClose, partial: true }, afterClose, lineNotClose)(code)
+      }
+      effects.consume(code)
+      return lineContentChar
+    }
+    /** @param {Code} code */
+    function lineNotClose(code) {
+      effects.enter('lineEnding')
+      effects.consume(code)
+      effects.exit('lineEnding')
+      effects.enter('enscribeLongFormContent')
+      return lineContentChar
     }
 
     /** @param {Code} code */

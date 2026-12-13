@@ -84,10 +84,11 @@ enscribe_attributes:
         Optional caption text. The `caption=` kwarg lifts to a `<caption>`
         child tag at the normalize-to-canonical gate (caption-as-content) —
         the same way `<meta>` / `<author>` kwargs lift to their child tags —
-        so a `<caption>` child can equivalently be authored directly. The
-        figure handler also still accepts the legacy figure-as-pipe-caption
-        form: when no `<caption>` child is present, the pipe content becomes
-        the caption. (`title=` lifts to a `<title>` child the same way.)
+        so a `<caption>` child can equivalently be authored directly. With
+        a caption given either way, the pipe content is the figure's body,
+        placed after the `<img>` and before the caption. With no caption
+        given, the pipe content is the caption (the figure-as-pipe-caption
+        form). (`title=` lifts to a `<title>` child the same way.)
   booleans:
     numbered:
       handled_by: handler
@@ -111,11 +112,11 @@ content:
     contains: [block]
   becomes: figcaption
   notes: |
-    The pipe content becomes a <figcaption> child of the figure. When
-    the figure has an src kwarg, the figcaption appears alongside the
-    auto-generated <img>. When no src is present, the figcaption appears
-    alongside whatever the author placed inside the figure (a table,
-    a code block, an equation, etc.).
+    With no caption given apart (no `caption=`, no <caption> child), the
+    pipe content is the caption: it becomes the <figcaption>, beside the
+    auto-generated <img> when src is present. With a caption given apart,
+    the pipe content is the figure's body (a table, a code block, an
+    equation, words), placed after the <img> and before the <figcaption>.
 jats_counterpart:
   element: fig
   attributes:
@@ -175,16 +176,24 @@ shorthand_examples:
       >
     ehtml: '<figure data-figure-type="table" id="revenue-table"><figcaption><figure-label>Figure 1.</figure-label><table><caption><table-label>Table 1.</table-label></caption><tbody><tr><th>Quarter</th><th>Revenue</th></tr><tr><td>Q1</td><td>$100M</td></tr><tr><td>Q2</td><td>$120M</td></tr></tbody></table><p>Quarterly revenue for fiscal year 2024.</p></figcaption></figure>'
     notes: |
-      A figure without src. The content (a table) is preserved as-is;
-      the trailing line becomes the figcaption. Author convention is
-      to put the caption text on its own line at the end of the content.
+      A figure without src and with no caption given apart: everything it
+      holds is its caption, the table included. To make the table the
+      figure's body and the line its caption, give the caption apart
+      (`caption=` or a <caption> child).
+  - source: '<fig #fig:herd src=elephant.jpg caption="An adult African elephant." | Photographed in Tanzania in the dry season.>'
+    ehtml: '<figure id="fig:herd"><img alt="An adult African elephant." src="elephant.jpg"><p>Photographed in Tanzania in the dry season.</p><figcaption><figure-label>Figure 1.</figure-label><p>An adult African elephant.</p></figcaption></figure>'
+    notes: |
+      A caption given apart (`caption=`, or a <caption> child): the pipe
+      content is the figure's body, placed after the <img> and before the
+      figcaption (#653). With no caption given apart, the same words would
+      be the caption.
 interpreter_strategy: handler
 handler_module: ./handlers/figure.js
 handler_responsibilities:
   - Generate <img> child element when src kwarg is present.
   - Use alt kwarg as the img's alt attribute, or fall back to the figcaption text.
-  - Wrap pipe content (or the trailing line of multi-content figures) as <figcaption>.
-  - Preserve any non-caption content (tables, code blocks, equations) as direct children before the figcaption.
+  - With no caption given apart, wrap the pipe content as the <figcaption>.
+  - With a caption given apart, place the pipe content (tables, code blocks, equations, words) as direct children after the <img> and before the figcaption.
   - Handle the type kwarg by setting data-figure-type and potentially adjusting the wrapping.
   - When +border is set, add `frameable-border` to the rendered class list (the frameable surface).
   - Prepend "Figure N." label span to the figcaption when computedNumber is set (uses formatLabel helper).
@@ -225,8 +234,8 @@ The normalize-to-canonical gate rewrites authored `<figure>` to the `fig` dispat
 The `<fig>` transformation cannot be expressed as pure schema:
 
 - The `src` kwarg generates an `<img>` child element, not just an attribute on the output.
-- The pipe content becomes a `<figcaption>` child, not children of the `<figure>` directly.
-- Multi-content figures (image plus caption, table plus caption, code plus caption) require the handler to distinguish the captioned content from the caption text.
+- With no caption given apart, the pipe content becomes a `<figcaption>` child, not children of the `<figure>` directly.
+- With a caption given apart, the pipe content is the figure's body, placed before the caption, as every frameable places its body.
 - The `alt` kwarg, when not specified, falls back to the figcaption text — this fallback logic lives in the handler.
 - The "Figure N." label is prepended to the figcaption when the figure is numbered (the frameable number-folded-into-label rendering).
 
@@ -267,16 +276,15 @@ The `id` enables cross-referencing with `<ref @fig:elephant>`. The `align` and `
 **Table figure.**
 
 ```
-<fig #revenue-table type=table |
+<fig #revenue-table type=table caption="Quarterly revenue for fiscal year 2024." |
 <table>
   <tr><th>Quarter</th><th>Revenue</th></tr>
   <tr><td>Q1</td><td>$100M</td></tr>
 </table>
-Quarterly revenue for fiscal year 2024.
 >
 ```
 
-A figure without `src`. The content includes whatever is being captioned followed by the caption text. The handler treats the trailing line as the caption.
+A figure without `src` whose caption is given apart: the table is its body, and the caption stands below it. Which part is the caption is one rule: a caption given apart (`caption=` or a `<caption>` child) is the caption, and everything else the figure holds is its body; with no caption given apart, everything the figure holds is its caption, a table included.
 
 ## Attributes
 

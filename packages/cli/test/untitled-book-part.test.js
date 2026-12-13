@@ -282,9 +282,14 @@ export function run_tests() {
       const STRAY_IN_MAIN = new Set(['ch-title-author-one-line', 'ch-title-subtitle-one-line', 'gl-title-author-one-line',
         'gl-author-subtitle-one-line', 'article-appendix-title-author-one-line']);
       const golden = JSON.parse(readFileSync(WRITTEN_GOLDEN, 'utf8'));
+      // #624: a title holding a comment is written in the long form, which reads back; main wrote it in the
+      // pipe form, whose `-->` closed the tag. Its written source is no longer main's, and is held below to
+      // render the same document instead.
+      const WRITTEN_SINCE_624 = new Set(['ch-phrase-comment', 'gl-phrase-comment']);
       for (const [name, src] of Object.entries(INPUTS)) {
         const got = surfacesOf(name, src);
         for (const key of Object.keys(golden[name])) {
+          if ((key === 'lift' || key === 'lower') && WRITTEN_SINCE_624.has(name)) continue;
           const want = key === 'jats' && STRAY_IN_MAIN.has(name) ? golden[name].jats.replace(MAIN_STRAY_JATS_PARAGRAPH, '') : golden[name][key];
           if (key === 'jats' && STRAY_IN_MAIN.has(name)) assert.ok(MAIN_STRAY_JATS_PARAGRAPH.test(golden[name].jats), `${name}: the stored main JATS holds the stray paragraph`);
           assert.deepStrictEqual(got[key], want, `written title ${name}: the ${key} surface differs from main`);
@@ -294,10 +299,6 @@ export function run_tests() {
           assert.deepEqual(Object.keys(got.pages), ['gl-terms.html', 'index.html', 'one.html'], `${name}: the glossary page is named from its id`);
           assert.ok(squash(got.pages['one.html']).includes('<a href="gl-terms.html">Untitled</a>'), `${name}: the rail names it "Untitled"`);
         }
-        // Not asserted for the two comment inputs: lift writes the comment into the pipe form, whose `-->` closes the
-        // tag, so the lifted source is broken — the same on main (#482, AUD-C7's third shape). Their lift bytes are
-        // still pinned to main's above.
-        if (name === 'ch-phrase-comment' || name === 'gl-phrase-comment') continue;
         const lifted = write(`${name}.lifted.emd`, got.lift);
         assert.equal(stripAssets(invoke(['render', lifted, '--fragment', '--no-embed']).out), got.document, `${name}: the lifted source renders the same document`);
       }

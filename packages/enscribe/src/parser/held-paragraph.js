@@ -511,7 +511,10 @@ function makeReader(self) {
     for (let index = scanned; index < events.length; index++) {
       const [kind, token] = events[index]
       if (kind !== 'exit' || token.type !== 'chunkText' || token.start.offset <= textTo) continue
-      if (!text) text = self.parser.text(token.start)
+      // The reading of this paragraph's lines, one at a time: a long form opened in a line does not
+      // read past a line ending here (syntax.js), so a scan still waiting for its closer never hides a
+      // later open tag from the question asked at each line's end (#596).
+      if (!text) { text = self.parser.text(token.start); text._enscribeReadingLines = true }
       else text.defineSkip(token.start)
       text.write(content.sliceStream(token))
       textTo = token.start.offset
@@ -539,7 +542,8 @@ function enscribeTagOpen(probe) {
   }
   for (let index = seen.length; index < events.length; index++) {
     const [kind, token] = events[index]
-    if (kind === 'enter' && token.type === 'enscribeTag') seen.tag = token
+    // A long form whose content runs past its opener's line is open too (#596; syntax.js).
+    if (kind === 'enter' && (token.type === 'enscribeTag' || token.type === 'enscribeLongFormTag')) seen.tag = token
   }
   seen.length = events.length
   seen.lastEvent = events[events.length - 1]
