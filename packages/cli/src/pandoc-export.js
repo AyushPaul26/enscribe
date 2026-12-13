@@ -1,0 +1,457 @@
+// Pandoc bridge for `enscribe export` (#536; notes/specs/interchange.md, "Export through Pandoc's
+// tree"): an Enscribe document's canonical tree becomes Pandoc's tree by the export rows of the
+// disposition tables, and Pandoc's own writer writes the file.
+
+import { dirname, resolve } from 'node:path';
+import { VOCABULARY } from '@enscribejs/ehtml';
+import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
+import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
+import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
+import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
+import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
+import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION } from './pandoc-import.js';
+import { runArticleFile } from './render-document.js';
+
+// ─── The canonical tree, as the tables' selectors see it ────────────────────
+//
+// What a selector sees of a node of the canonical tree: the one statement of it, for the exporter,
+// which takes rows by it, and for the guard of the disposition tables, which reads every export row's
+// `from` (and an import row's `to`) in the canonical tree by it. The importer states Pandoc's side
+// (`pandocView`).
+
+// How the canonical tree writes four constructs as Markdown nodes, by design: a paragraph is a
+// <p> (elements/p.md), a list and its items are <list> and <li> (notes/specs/lists.md: <list>
+// lowers to a Markdown list at the gate), and a comment is an `html` node. Permanent.
+const CANONICAL_MDAST = { paragraph: 'p', list: 'list', listItem: 'li', html: 'comment' };
+
+// TEMPORARY: Markdown nodes the gate does not yet make into the element they stand for. Each
+// entry names the issue that removes it, and a probe; the guard fails when the gate rewrites the
+// probe's node, so the entry is deleted then (Ariel's ruling on the dispositions-table note).
+export const GATE_GAPS = [
+  { type: 'code', element: 'code-block', issue: '#480', probe: 'Alpha.\n\n```python\nx = 1\n```\n\nBravo.\n' },
+  { type: 'blockquote', element: 'blockquote', issue: '#480', probe: '> A quotation.\n' },
+  { type: 'thematicBreak', element: 'hr', issue: '#480', probe: 'Alpha.\n\n---\n\nBravo.\n' },
+  { type: 'break', element: 'br', issue: '#481', probe: 'Alpha  \nbravo.\n' },
+];
+const MDAST_ELEMENT = { ...CANONICAL_MDAST, ...Object.fromEntries(GATE_GAPS.map((g) => [g.type, g.element])) };
+
+/** What a selector sees of a canonical tree node: its name, classes and attributes (null: no construct). */
+export function enscribeView(node) {
+  if (node?.type === 'enscribeTag') {
+    const attrs = new Map();
+    for (const [k, v] of Object.entries(node.kwargs ?? {})) attrs.set(k, String(v));
+    for (const [k, v] of Object.entries(node.booleans ?? {})) attrs.set(k, String(v));
+    const names = (VOCABULARY[node.tagname]?.enscribe_attributes?.positional ?? []).map((p) => p.name);
+    (node.positional ?? []).forEach((v, i) => { if (names[i]) attrs.set(names[i], String(v)); });
+    if (node.id) attrs.set('id', String(node.id));
+    return { name: node.tagname, classes: node.classes ?? [], attrs };
+  }
+  const name = MDAST_ELEMENT[node?.type];
+  if (!name) return null;
+  const attrs = new Map();
+  for (const [k, v] of Object.entries(node)) if (['string', 'number', 'boolean'].includes(typeof v) && k !== 'type' && k !== 'value') attrs.set(k, String(v));
+  // A list's `marker=` is kept as its style (notes/specs/lists.md): read it back as the attribute.
+  const marker = /list-style-type:\s*([\w-]+)/.exec(node.data?.hProperties?.style ?? '');
+  if (node.type === 'list' && marker) attrs.set('marker', marker[1]);
+  return { name, classes: [], attrs };
+}
+
+// ─── The rows, as the exporter takes them ───────────────────────────────────
+//
+// notes/specs/interchange.md, "Export through Pandoc's tree" and "How rows combine on one node": the
+// export rows of the table of Pandoc's tree, read by the one engine (loadRows) over the canonical
+// tree's view. The only code that names a row is CASES, one case for each row with a variant.
+
+/** Where a node stands: in a line or as a block, inside `<meta>` or not; the run it belongs to. */
+const CASES = {
+  // A title outside `<meta>` is a box's (`<aside title=…>` lifts it to a child).
+  'title-in-box': (n, at) => !at.inMeta,
+  // A bullet list whose items have a marker of their own (`marker=square`): lists.md keeps it as the
+  // list's style.
+  'list-marker': (n) => n.ordered !== true && /list-style-type:/.test(n.data?.hProperties?.style ?? ''),
+  'comment-inline': (n, at) => at.inline,
+  'ref-unresolved': (n, at) => at.doc.refWords(n) === null,
+  // Whether the render numbered it: the one decision (numbering.js), read from the render's own run.
+  'display-math-numbered': (n, at) => at.doc.numbered(n),
+  'title-id': (n, at) => at.inMeta && Boolean(n.id),
+  // A list whose items carry a box (`- [x]`): the parser keeps it as the item's `checked`.
+  'list-task': (n) => (n.children ?? []).some((item) => typeof item.checked === 'boolean'),
+};
+
+// LIFESPAN: pandoc-export part 2 (#536) builds these rows and deletes this list. Until then a node that
+// takes one stops the export with one line naming it, so nothing is written in a form the table does
+// not say.
+const NOT_EXPORTED_YET = new Set(['table', 'fig', 'figure', 'cite', 'bibliography', 'bib-entry', 'library', 'svg', 'display-math-environment',
+  'code-src', 'code-block-src', 'diagram-src',
+  'book', 'book-title', 'book-subtitle', 'book-front', 'book-body', 'book-back', 'book-part', 'book-part-title', 'book-part-subtitle']);
+
+/** The export rows of the table of Pandoc's tree, loaded: a tie, a case with no row and a row with no case are refused. */
+export const EXPORT_ROWS = loadRows(INTERCHANGE.pandoc.export, {
+  cases: CASES, view: enscribeView, from: ENSCRIBE_SIDE, to: PANDOC_SIDE, table: "the table of Pandoc's tree", converter: 'the exporter',
+});
+export { CASES as EXPORT_CASES };
+
+/** Thrown for a document the export does not write: the CLI prints its message as one line. */
+export class ExportRefusal extends Error {
+  constructor(message) { super(message); this.name = 'ExportRefusal'; }
+}
+
+// ─── The builders: a node of one Pandoc kind, from the node a row takes ─────
+//
+// A builder makes the kind the deciding row's `to` names, with the values the `to` tests set and the
+// values its presence tests read from the node (`valueOf`); it knows how that kind is built, not which
+// construct becomes it. What it is built from takes no row of its own (a definition list's terms, an
+// author's name); what the node holds as children takes rows of its own.
+
+const inlineFamily = (x) => !BLOCK_KINDS.has(x.t);
+const isSpace = (x) => x.t === 'Space' || x.t === 'SoftBreak';
+const children = (n) => n.children ?? (Array.isArray(n.content) ? n.content : []);
+const attr = (a) => [a.id ?? '', a.classes, a.kv];
+
+/** Pandoc's text of a run of words: a Str for each word, a Space (or a SoftBreak across a line) between. */
+function textInlines(value) {
+  const out = [];
+  for (const part of String(value ?? '').split(/(\s+)/)) {
+    if (part === '') continue;
+    out.push(/^\s+$/.test(part) ? { t: part.includes('\n') ? 'SoftBreak' : 'Space' } : { t: 'Str', c: part });
+  }
+  return out;
+}
+
+/** A line as Pandoc's readers make one: no space at its ends, none twice, none after a line break. */
+function tidy(inlines) {
+  const out = [];
+  for (const x of inlines) {
+    if (isSpace(x)) {
+      const last = out[out.length - 1];
+      if (!last || last.t === 'LineBreak') continue;
+      if (isSpace(last)) { if (x.t === 'SoftBreak') out[out.length - 1] = x; continue; }
+    }
+    out.push(x);
+  }
+  while (out.length && isSpace(out[out.length - 1])) out.pop();
+  return out;
+}
+
+/** Blocks where blocks stand: each run of inlines becomes a paragraph (Plain in a tight list's item). */
+function asBlocks(nodes, tight = false) {
+  const out = [];
+  let run = [];
+  const flush = () => {
+    const line = tidy(run);
+    if (line.length) out.push({ t: tight ? 'Plain' : 'Para', c: line });
+    run = [];
+  };
+  for (const x of nodes) {
+    if (inlineFamily(x)) run.push(x);
+    else { flush(); out.push(tight && x.t === 'Para' ? { t: 'Plain', c: x.c } : x); }
+  }
+  flush();
+  return out;
+}
+
+/** Inlines where a line stands. A block there has no place in Pandoc's tree. */
+function asInlines(nodes) {
+  const block = nodes.find((x) => !inlineFamily(x));
+  // LIFESPAN: pandoc-export part 2 (#536) decides a block inside a line by a row, from the corpus.
+  if (block) throw new ExportRefusal(`export: a ${block.t} inside a line is not exported yet (#536).`);
+  return nodes;
+}
+
+/**
+ * A line a node holds: its inlines, or, where it holds them in one paragraph (a Markdown heading's
+ * title, as the gate gives it), that paragraph's inlines; the paragraph takes no row of its own.
+ */
+function lineOf(n, at) {
+  const content = contentOf(n, at);
+  const shown = content.filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
+  const line = shown.length === 1 && shown[0].type === 'paragraph' ? shown[0].children : content;
+  return tidy(asInlines(mapNodes(line, { ...at, inline: true, inMeta: false })));
+}
+// What a node holds is not `<meta>`'s own child: only the Meta builder maps those (`inMeta`).
+const spanOf = (n, at) => asInlines(mapNodes(contentOf(n, at), { ...at, inline: true, inMeta: false }));
+const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), { ...at, inline: false, inMeta: false }), tight);
+
+/**
+ * What a node holds, for its builder: its children; and for a `<ref>`, which holds none, the words
+ * the render prints for it, or the mark the page shows for a target that does not exist.
+ */
+function contentOf(n, at) {
+  if (n.type === 'enscribeTag' && n.tagname === 'ref') {
+    const words = at.doc.refWords(n);
+    return [{ type: 'text', value: words ?? `??ref: ${n.atRefs?.[0] ?? n.kwargs?.target ?? ''}??` }];
+  }
+  // Content held as text (a sealed box's, `<minipage>`) is not children: a builder that reads children
+  // would lose it in silence, so the export stops instead. LIFESPAN of the word "yet": pandoc-export
+  // part 2 (#536) reads a minipage's content; the stop stays for any other.
+  if (!n.children && typeof n.content === 'string' && n.content.trim() !== '') {
+    throw new ExportRefusal(`export: ${describe(n)} holds content the export does not read yet (#536).`);
+  }
+  return children(n);
+}
+
+// A number style, as the list-style word lists.md keeps (`lower-roman`), in Pandoc's name (LowerRoman).
+const PANDOC_STYLE = { decimal: 'Decimal', 'lower-alpha': 'LowerAlpha', 'upper-alpha': 'UpperAlpha', 'lower-roman': 'LowerRoman', 'upper-roman': 'UpperRoman' };
+
+/**
+ * A presence test's value, read from the node (null where the node has none). Keyed by the attribute
+ * the row's `to` names; an attribute with no entry is the node's own of that name.
+ */
+const VALUE_OF = {
+  target: (n) => (n.tagname === 'ref' ? `#${n.atRefs?.[0] ?? n.kwargs?.target ?? ''}` : enscribeView(n)?.attrs.get('href') ?? null),
+  start: (n) => (n.type === 'list' && n.ordered ? String(n.start ?? 1) : null),
+  style: (n) => PANDOC_STYLE[/list-style-type:\s*([\w-]+)/.exec(n.data?.hProperties?.style ?? '')?.[1]] ?? null,
+};
+const valueOf = (n, name) => (VALUE_OF[name] ? VALUE_OF[name](n) : enscribeView(n)?.attrs.get(name) ?? null);
+
+/** The attributes the rows a node takes give the Pandoc node it becomes: its id, classes, fields and key-value attributes. */
+function attributesFor(n, taken, kind) {
+  const tests = [taken.deciding.selectors.to,
+    ...taken.adding.filter((r) => r.to && r.to !== 'text' && EXPORT_ROWS.takesTests(kind, r)).map((r) => r.selectors.to)];
+  const a = { id: PANDOC_ATTR_KINDS.has(kind) && n.id ? String(n.id) : null, classes: [], kv: [], fields: {} };
+  // The node's own classes, after the rows' (interchange.md: kept as its id is).
+  const own = PANDOC_ATTR_KINDS.has(kind) ? (n.classes ?? []) : [];
+  for (const sel of tests) {
+    for (const c of sel.classes) if (!a.classes.includes(c)) a.classes.push(c);
+    for (const t of sel.attrs) {
+      if (t.name === 'id') continue;
+      const v = t.op === '=' ? t.value : valueOf(n, t.name);
+      if (v === null || v === undefined || v === '') continue;
+      if ((PANDOC_FIELDS[kind] ?? []).includes(t.name)) a.fields[t.name] = String(v);
+      else if (!a.kv.some(([k]) => k === t.name)) a.kv.push([t.name, String(v)]);
+    }
+  }
+  for (const c of own) if (!a.classes.includes(c)) a.classes.push(c);
+  return a;
+}
+
+/** A code node's text and language: a tag's opaque content, or a Markdown node's value. */
+const codeText = (n) => String(typeof n.content === 'string' ? n.content : n.value ?? '');
+// A code block's language is its format word (its first positional, as the render reads it); inline
+// `<code>` takes `language=` only (a positional word there is not read).
+const codeLanguage = (n) => (n.type === 'code' ? n.lang
+  : n.tagname === 'code-block' || n.tagname === 'diagram' ? n.positional?.[0] ?? n.kwargs?.language ?? n.kwargs?.engine
+    : n.kwargs?.language) ?? null;
+
+/** An entry of the metadata, built from the element its row names. */
+function metaValue(n, at, key) {
+  if (key === 'abstract') return { t: 'MetaBlocks', c: blocksOf(n, at) };
+  if (key === 'keywords') {
+    // One item for each keyword, split at the commas between them; a keyword keeps its markup.
+    const items = [[]];
+    for (const x of lineOf(n, at)) {
+      if (x.t !== 'Str' || !x.c.includes(',')) { items[items.length - 1].push(x); continue; }
+      x.c.split(',').forEach((part, i) => { if (i) items.push([]); if (part) items[items.length - 1].push({ t: 'Str', c: part }); });
+    }
+    return { t: 'MetaList', c: items.map(tidy).filter((c) => c.length).map((c) => ({ t: 'MetaInlines', c })) };
+  }
+  if (key === 'author') {
+    // An author is built from its name; what else it holds takes rows of its own (an affiliation, an
+    // email), and what those keep in a line follows the name.
+    const name = children(n).find((c) => c.type === 'enscribeTag' && c.tagname === 'name');
+    if (!name) return { t: 'MetaInlines', c: lineOf(n, at) };
+    const made = mapNodes(children(n).filter((c) => c !== name), { ...at, inline: false, inMeta: false });
+    // A paragraph's words join the line; any other block has no place in it (asInlines stops).
+    const more = tidy(made.flatMap((x) => (x.t === 'Para' || x.t === 'Plain' ? [{ t: 'Space' }, ...x.c] : asInlines([x]))));
+    return { t: 'MetaInlines', c: more.length ? [...lineOf(name, at), { t: 'Space' }, ...more] : lineOf(name, at) };
+  }
+  return { t: 'MetaInlines', c: lineOf(n, at) };
+}
+/** Entries whose value is a list, one item for each element (`author`) or each item (`keywords`). */
+const LIST_KEYS = new Set(['author', 'keywords']);
+function addMeta(doc, key, value) {
+  if (!LIST_KEYS.has(key)) {
+    // Pandoc's tree holds one value for the key: a second would replace the first in silence.
+    if (doc.meta[key]) throw new ExportRefusal(`export: a second ${key} in the metadata is not exported: Pandoc's tree holds one.`);
+    doc.meta[key] = value;
+    return;
+  }
+  const items = value.t === 'MetaList' ? value.c : [value];
+  doc.meta[key] = { t: 'MetaList', c: [...(doc.meta[key]?.c ?? []), ...items] };
+}
+
+/** Builders by the Pandoc kind they make. */
+const wrap = (t) => (n, at) => ({ t, c: spanOf(n, at) });
+const BUILDERS = {
+  // The document: what the node holds stands in its place.
+  Pandoc: (n, at) => mapNodes(children(n), at),
+  // An entry of the metadata, or the metadata itself (`<meta>`, `<data>`), whose children are entries.
+  Meta(n, at, a) {
+    if (a.fields.key) { addMeta(at.doc, a.fields.key, metaValue(n, { ...at, inMeta: true }, a.fields.key)); return []; }
+    return mapNodes(children(n), { ...at, inMeta: true });
+  },
+  Para: (n, at) => ({ t: 'Para', c: lineOf(n, at) }),
+  Header: (n, at, a) => ({ t: 'Header', c: [Number(a.fields.level ?? 1), attr(a), lineOf(n, at)] }),
+  Emph: wrap('Emph'), Strong: wrap('Strong'), Underline: wrap('Underline'), Strikeout: wrap('Strikeout'),
+  Superscript: wrap('Superscript'), Subscript: wrap('Subscript'), SmallCaps: wrap('SmallCaps'),
+  Quoted: (n, at, a) => ({ t: 'Quoted', c: [{ t: a.fields.type ?? 'DoubleQuote' }, spanOf(n, at)] }),
+  // Code: its first class is its language (as Pandoc's readers give it).
+  Code(n, at, a) {
+    const lang = codeLanguage(n);
+    return { t: 'Code', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(n).trim()] };
+  },
+  CodeBlock(n, at, a) {
+    const lang = codeLanguage(n);
+    return { t: 'CodeBlock', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(n).replace(/\n$/, '')] };
+  },
+  Math: (n, at, a) => ({ t: 'Math', c: [{ t: a.fields.type ?? 'InlineMath' }, codeText(n).trim()] }),
+  // A link: its words, or, for an address with none, the address.
+  Link(n, at, a) {
+    const words = spanOf(n, at);
+    return { t: 'Link', c: [attr(a), words.length ? words : textInlines(a.fields.target ?? ''), [a.fields.target ?? '', a.fields.title ?? '']] };
+  },
+  Note: (n, at) => ({ t: 'Note', c: blocksOf(n, at) }),
+  Span: (n, at, a) => ({ t: 'Span', c: [attr(a), spanOf(n, at)] }),
+  Div: (n, at, a) => ({ t: 'Div', c: [attr(a), blocksOf(n, at)] }),
+  // A list: built from its items, each the blocks it holds; a tight list's paragraphs are Plain.
+  BulletList: (n, at) => ({ t: 'BulletList', c: itemsOf(n, at) }),
+  OrderedList: (n, at, a) => ({ t: 'OrderedList', c: [[Number(a.fields.start ?? 1), { t: a.fields.style ?? 'Decimal' }, { t: 'Period' }], itemsOf(n, at)] }),
+  // A definition list: built from its terms (`<dt>`) and definitions (`<dd>`), which take no row.
+  DefinitionList(n, at) {
+    const items = [];
+    for (const c of children(n)) {
+      if (c.type === 'enscribeTag' && c.tagname === 'dt') items.push([anchored(c, lineOf(c, at), { ...at, inline: true }), []]);
+      else if (c.type === 'enscribeTag' && c.tagname === 'dd') {
+        if (!items.length) items.push([[], []]);
+        items[items.length - 1][1].push(asBlocks(anchored(c, blocksOf(c, at), { ...at, inline: false })));
+      } else if (!(c.type === 'text' && /^\s*$/.test(c.value))) {
+        // LIFESPAN: pandoc-export part 2 (#536) gives it a row, from the corpus.
+        throw new ExportRefusal(`export: a ${c.tagname ? `<${c.tagname}>` : c.type} inside a definition list is not exported yet (#536).`);
+      }
+    }
+    return { t: 'DefinitionList', c: items };
+  },
+  BlockQuote: (n, at) => ({ t: 'BlockQuote', c: blocksOf(n, at) }),
+  HorizontalRule: () => ({ t: 'HorizontalRule' }),
+  LineBreak: () => ({ t: 'LineBreak' }),
+  RawBlock: (n, at, a) => ({ t: 'RawBlock', c: [a.fields.format, codeText(n)] }),
+  RawInline: (n, at, a) => ({ t: 'RawInline', c: [a.fields.format, codeText(n)] }),
+};
+
+function itemsOf(n, at) {
+  const tight = n.spread !== true;
+  return children(n).map((item) => {
+    const blocks = blocksOf(item, at, tight);
+    if (typeof item.checked !== 'boolean') return blocks;
+    // A task list's box, as Pandoc's readers give it: ☐ or ☒ at the head of the item.
+    const box = [{ t: 'Str', c: item.checked ? '\u2612' : '\u2610' }, { t: 'Space' }];
+    if (blocks[0] && (blocks[0].t === 'Plain' || blocks[0].t === 'Para')) return [{ ...blocks[0], c: [...box, ...blocks[0].c] }, ...blocks.slice(1)];
+    return [{ t: 'Plain', c: box.slice(0, 1) }, ...blocks];
+  });
+}
+
+// Every deciding row's `to` names a kind a builder makes, or the row waits for part 2.
+for (const r of INTERCHANGE.pandoc.export) {
+  if (NOT_EXPORTED_YET.has(r.id) || r.disposition === 'none' || r.to === 'text' || !EXPORT_ROWS.decides(r)) continue;
+  if (!BUILDERS[r.selectors.to.name]) throw new Error(`the table of Pandoc's tree: the export row ${r.id} names ${r.selectors.to.name}, which the exporter cannot build`);
+}
+for (const id of NOT_EXPORTED_YET) {
+  if (!INTERCHANGE.pandoc.export.some((r) => r.id === id)) throw new Error(`the exporter waits for the row ${id}, which the table of Pandoc's tree does not have`);
+}
+
+// ─── The mapping: each node by the rows it takes ────────────────────────────
+
+/** A row a node takes, reported if it loses something: its message, for each node or once a run. */
+function reportRow(row, doc) {
+  if (row.disposition === 'maps') return;
+  if (row.report === 'summary') {
+    if (doc.summarized.has(row.id)) return;
+    doc.summarized.add(row.id);
+  }
+  doc.onDropped?.(row.message);
+}
+
+/** Whether a Pandoc node carries this id (in its `Attr`). */
+const carries = (x, id) => (x.t === 'Header' ? x.c[1][0] : PANDOC_ATTR_KINDS.has(x.t) ? x.c[0][0] : null) === id;
+
+/**
+ * A node's id kept (interchange.md, "Export through Pandoc's tree"): on the node it becomes, where
+ * that kind holds an id; else by an anchor round it, a Span in a line or a Div as a block.
+ */
+function anchored(n, made, at) {
+  const id = n.id ? String(n.id) : '';
+  const classes = n.classes ?? [];
+  if ((!id && classes.length === 0) || made.length === 0) return made;
+  // A node that became one node of a kind holding an Attr carries them already (attributesFor).
+  if (made.length === 1 && PANDOC_ATTR_KINDS.has(made[0].t) && (!id || carries(made[0], id))) return made;
+  if (at.inline || made.every(inlineFamily)) return [{ t: 'Span', c: [[id, classes, []], asInlines(made)] }];
+  return [{ t: 'Div', c: [[id, classes, []], asBlocks(made)] }];
+}
+
+const describe = (n) => (n.type === 'enscribeTag' ? `<${n.tagname}>` : `a Markdown ${n.type}`);
+
+function mapNode(n, at) {
+  if (n.type === 'text') return textInlines(n.value);
+  const taken = EXPORT_ROWS.take(n, at);
+  if (!taken) {
+    if (n.type === 'root') return mapNodes(n.children, at);
+    // LIFESPAN: pandoc-export part 2 (#536) gives it a row, from the corpus.
+    throw new ExportRefusal(`export: ${describe(n)}, which no row of the table names, is not exported yet (#536).`);
+  }
+  const rows = [taken.deciding, ...taken.adding];
+  if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
+  at.doc.onTaken?.(n, taken);
+  for (const r of rows) reportRow(r, at.doc);
+  const d = taken.deciding;
+  if (d.disposition === 'none' || !d.to) return [];
+  const made = d.to === 'text' ? mapNodes(contentOf(n, at), at)
+    : [].concat(BUILDERS[d.selectors.to.name](n, at, attributesFor(n, taken, d.selectors.to.name), taken));
+  return anchored(n, made, at);
+}
+
+function mapNodes(nodes, at) {
+  return (nodes ?? []).flatMap((n) => mapNode(n, at));
+}
+
+// ─── The export ─────────────────────────────────────────────────────────────
+
+/** A node's place in the source: its tag, its span, and its text (a sub-parse counts from its own start). */
+const placeOf = (n) => `${n.tagname}:${n.position?.start?.offset}:${n.position?.end?.offset}:${typeof n.content === 'string' ? n.content : ''}`;
+
+const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own file', website: 'a website' };
+
+/**
+ * An Enscribe document as Pandoc's tree: the first two steps of `enscribe export` (interchange.md,
+ * "Export through Pandoc's tree"). The canonical tree is read as `lift` reads it; the render's own run
+ * of the document (the route `render` takes) gives the words of each `<ref>`, and its file, whose
+ * messages the caller reports with the export's.
+ *
+ * @param {string} source - the document's text
+ * @param {string} path - its path (its folder is the render's)
+ * @param {object} [opts]
+ * @param {(message: string) => void} [opts.onDropped] - each loss, in its row's words
+ * @param {(node: object, taken: object) => void} [opts.onTaken] - the rows each node takes (the guard reads them)
+ * @returns {{ tree: object, file: import('vfile').VFile }}
+ * @throws {ExportRefusal} for a document the export does not write yet, naming what
+ */
+export function exportPandocTree(source, path, { onDropped, onTaken } = {}) {
+  // LIFESPAN: pandoc-export part 2 (#536) reads a master document assembled, and a book.
+  if (hasMasterSrcEntries(buildEnscribePipeline({}).parse(source))) {
+    throw new ExportRefusal('export: a document assembled from other files (a master document) is not exported yet (#536).');
+  }
+  const canonical = liftToCanonicalMdast(source);
+  const meta = canonical.children.find((c) => c.type === 'enscribeTag' && c.tagname === 'meta');
+  const type = meta?.kwargs?.type;
+  if (type && type !== 'article') {
+    throw new ExportRefusal(`export: ${CLASS_WORDS[type] ?? `a document of type ${type}`} (<meta type=${type}>) is not exported yet (#536).`);
+  }
+  const { tree: rendered, file } = runArticleFile({ value: source, path }, { assetsDir: dirname(resolve(path)) });
+  const registry = ensureRegistry(file);
+  const config = file.data[ENSCRIBE_CONFIG];
+  // What the render numbered, by the node's place in the source (both trees are parsed from it).
+  const numbers = new Map();
+  (function walk(x) {
+    if (!x || typeof x !== 'object') return;
+    if (x.type === 'enscribeTag' && 'computedNumber' in x && x.position) numbers.set(placeOf(x), x.computedNumber);
+    for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
+  })(rendered);
+  const doc = {
+    meta: {}, summarized: new Set(), onDropped, onTaken,
+    refWords: (n) => referenceText(n, registry, config),
+    // A node the render's run did not number, or that it cannot be matched to, is taken as numbered:
+    // a loss said that did not happen is the safer error.
+    numbered: (n) => (numbers.has(placeOf(n)) ? numbers.get(placeOf(n)) != null : true),
+  };
+  const blocks = asBlocks(mapNode(canonical, { doc, inline: false, inMeta: false }));
+  return { tree: { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks }, file };
+}

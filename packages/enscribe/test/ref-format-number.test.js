@@ -21,7 +21,9 @@ import assert from 'node:assert/strict';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 import { NUMBERED_TAGNAMES } from '../src/interpreter/plugins/numbering.js';
-import { enscribeRefResolution } from '../src/interpreter/plugins/ref-resolution.js';
+import { enscribeRefResolution, referenceText } from '../src/interpreter/plugins/ref-resolution.js';
+import { liftToCanonicalMdast } from '../src/interpreter/index.js';
+import { ENSCRIBE_CONFIG } from '../src/core/file-data-keys.js';
 import { ensureRegistry } from '../src/core/registry.js';
 import { makeTag } from '../src/core/tag.js';
 
@@ -253,8 +255,37 @@ function linkOffAndAMissingTarget() {
   console.log('PASS: #540 — format=number with -link prints the number in a <ref>; a missing target is unchanged');
 }
 
+function theWordsAnExportWrites() {
+  // ── 6. the words of a <ref>, outside the render (#536) ──────────────────────────────────
+  // The Pandoc export writes a reference as a link holding the words the render prints for it. It
+  // reads them from the one place they are made, given the render's registry and settings, for the
+  // <ref> nodes of the canonical tree: they are the words on the page, whatever the format and the
+  // word set in <config>, and nothing for a target that does not exist.
+  const src = [
+    '<config ref-prefix-eqn="Eq." />', '',
+    '<section #sec:intro | Intro>', '',
+    '<$$ #eqn:x | a = b $$>', '',
+    '<fig #fig:a src=a.png | A figure.>', '',
+    'See <ref @eqn:x>, <ref @fig:a format=number>, <ref @sec:intro> and <ref @eqn:missing>.', '',
+  ].join('\n');
+  const file = buildEnscribePipeline({}).processSync(src);
+  const html = String(file);
+  const registry = ensureRegistry(file);
+  const config = file.data[ENSCRIBE_CONFIG];
+  const refs = [];
+  (function walk(n) { if (n?.type === 'enscribeTag' && n.tagname === 'ref') refs.push(n); for (const k of ['children', 'content']) if (Array.isArray(n?.[k])) n[k].forEach(walk); })(liftToCanonicalMdast(src));
+  assert.equal(refs.length, 4, 'the canonical tree holds the four references');
+  const words = refs.map((r) => referenceText(r, registry, config));
+  assert.deepEqual(words.slice(0, 2), [linkText(html, 'eqn:x', 'plain'), linkText(html, 'fig:a', 'number')],
+    'the words of a reference are the words on the page, with the word <config> sets and with format=number');
+  assert.equal(words[0], 'Eq. 1', 'ref-prefix-eqn sets the word');
+  assert.equal(words[2], 'Intro', 'a section with no number prints its title, as on the page');
+  assert.equal(words[3], null, 'a reference to an id that does not exist has no words');
+  console.log('PASS: #536 — referenceText gives the words the render prints for a <ref> of the canonical tree, and nothing for a missing target');
+}
+
 // Each behaviour is its own function, so a red run can name each one that fails.
-export const BLOCKS = [theSentenceOf540, everyKindPrintsItsNumberAlone, aTargetWithNoNumber, aValueThatIsNotAccepted, linkOffAndAMissingTarget];
+export const BLOCKS = [theSentenceOf540, everyKindPrintsItsNumberAlone, aTargetWithNoNumber, aValueThatIsNotAccepted, linkOffAndAMissingTarget, theWordsAnExportWrites];
 
 export function run() {
   for (const block of BLOCKS) block();

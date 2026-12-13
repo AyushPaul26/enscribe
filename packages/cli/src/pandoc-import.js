@@ -20,7 +20,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE, meetsSelector, excludeEachOther } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
@@ -38,6 +38,16 @@ const EXT_TO_FORMAT = {
   '.org': 'org', '.textile': 'textile', '.html': 'html', '.htm': 'html',
   '.ipynb': 'ipynb', '.typ': 'typst', '.rtf': 'rtf',
 };
+
+/**
+ * The formats `enscribe export --to` offers, and the writer that writes each (#536; interchange.md,
+ * "Export through Pandoc's tree"): Pandoc's writer, its options, the output's extension. The call's
+ * arguments, as EXT_TO_FORMAT is the reader's; what a construct becomes is the table's.
+ */
+export const PANDOC_WRITERS = Object.freeze({
+  quarto: Object.freeze({ writer: 'markdown', options: Object.freeze(['-s']), extension: 'qmd' }),
+  latex: Object.freeze({ writer: 'latex', options: Object.freeze(['-s']), extension: 'tex' }),
+});
 
 /**
  * The limits every run of Pandoc is under, unless the caller gives others (`enscribe import
@@ -77,7 +87,7 @@ const EXIT_HEAP_EXHAUSTED = 251;
  * stdin is closed, so Pandoc never waits on a terminal. stdout and stderr are captured: nothing
  * Pandoc says reaches the terminal except through the caller.
  */
-function startPandoc(args, { cwd, limits }) {
+function startPandoc(args, { cwd, limits, input }) {
   // A limit that is not one of its forms could leave Pandoc unbounded (Node reads a timeout of 0 as
   // none), so it is refused here, before Pandoc starts.
   if (!LIMIT_FORMS.seconds.test(String(limits?.seconds)) || !LIMIT_FORMS.memory.test(String(limits?.memory))) {
@@ -86,7 +96,9 @@ function startPandoc(args, { cwd, limits }) {
   return spawnSync('pandoc', ['+RTS', `-M${limits.memory}`, '-RTS', ...args], {
     cwd,
     encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
+    // A read closes stdin; a write gives Pandoc its tree there, then the end of it (#536).
+    stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
+    input,
     timeout: limits.seconds * 1000,
     killSignal: 'SIGKILL',
     maxBuffer: MAX_OUTPUT,
@@ -193,6 +205,13 @@ function readFailure(input, end, reason, limits) {
   return `Pandoc could not read ${input}: ${reason}. Change the source there, or try a newer Pandoc.`;
 }
 
+/** The one line for a write that did not succeed (#536). */
+function writeFailure(label, end, reason, limits) {
+  if (end.limit === 'memory') return `Pandoc did not finish writing ${label}: it reached its memory limit (--pandoc-memory ${limits.memory}) and was stopped. Raise the limit.`;
+  if (end.limit === 'time') return `Pandoc did not finish writing ${label}: it ran for its time limit (--pandoc-time ${limits.seconds}) and was stopped. Raise the limit.`;
+  return `Pandoc could not write ${label}: ${reason}.`;
+}
+
 /** A message of Pandoc's as an author reads it: its text once, and how many times when more than once. */
 export function pandocSaid({ text, count }) {
   return count > 1 ? `${text} (${count.toLocaleString('en-US')} times)` : text;
@@ -219,9 +238,10 @@ export function hasPandoc() {
 }
 
 export class PandocMissingError extends Error {
-  constructor() {
+  /** @param {'import' | 'export'} [what] - what needed Pandoc: an import (a read) or an export (a write) */
+  constructor(what = 'import') {
     super(
-      'pandoc is required for LaTeX / Quarto / DOCX import. ' +
+      `pandoc is required for LaTeX / Quarto / DOCX ${what}. ` +
         'Install it from https://pandoc.org/installing.html',
     );
     this.name = 'PandocMissingError';
@@ -303,12 +323,35 @@ export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMes
   return JSON.parse(run.stdout);
 }
 
+/**
+ * Write Pandoc's tree with Pandoc's writer `writer` and its `options`, and return the text it writes
+ * (#536; interchange.md, "The call to Pandoc"): the same call as runPandoc, turned round. Pandoc runs
+ * in `cwd`, the folder the output goes to, so a file the options name is read from there; the tree is
+ * on its stdin. Each message Pandoc gives goes to `onMessage`, however the run ends. `label` names the
+ * output in the one line of a failure.
+ *
+ * Throws PandocMissingError when there is no Pandoc, and PandocError when Pandoc stopped or reached a
+ * limit.
+ */
+export function writePandoc(tree, writer, { options = [], cwd = process.cwd(), label = 'the export', limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
+  const run = startPandoc(['-f', 'json', '-t', writer, ...options], { cwd, limits, input: JSON.stringify(tree) });
+  if (run.error?.code === 'ENOENT') throw new PandocMissingError('export');
+  const end = endingOf(run);
+  const { messages, error } = readStderr(run.stderr, end);
+  for (const message of messages) onMessage(message);
+  if (end) throw new PandocError(writeFailure(label, end, reasonOf(run, error), limits), end);
+  return run.stdout;
+}
+
 // ─── Pandoc's tree, as the table of Pandoc's tree reads it ──────────────────
 //
 // Pandoc's schema (pandoc-types 1.23): which part of each kind of node holds blocks, and which
 // inlines. Stated once, here: the guard of the disposition tables walks Pandoc's trees with it, and
 // the mapper reads a node's content with it. It is Pandoc's definition, not a translation: what a
 // kind of node becomes is a row of packages/ehtml/interchange/pandoc.yaml.
+
+/** The version of Pandoc's types this schema states (pandoc-types 1.23, Pandoc 3.0 on): a tree the exporter writes names it. */
+export const PANDOC_API_VERSION = Object.freeze([1, 23, 1]);
 
 const BLOCKS = 'Block';
 const INLINES = 'Inline';
@@ -423,134 +466,40 @@ export function pandocView(node) {
 
 // ─── The rows, as the importer takes them ───────────────────────────────────
 //
-// notes/specs/interchange.md, "How rows combine on one node". A node meets every row of its kind whose
-// `from` its view matches and, for a row with a `variant`, whose case holds; it takes the deciding row
-// of highest rank it meets and every adding row it meets. Everything here is computed from the rows;
-// the only code that names a row is CASES, one case for each row with a variant.
+// notes/specs/interchange.md, "How rows combine on one node": stated once, beside meetsSelector
+// (@enscribejs/ehtml/interchange, `loadRows`), for every converter that reads a table. The importer
+// gives it the view of a Pandoc node and the two sides of its rows: Pandoc's shapes in `from`,
+// Enscribe's elements in `to`. The only code that names a row is CASES, one case for each row with a
+// variant.
 
-// A node's view meets a row's `from` by meetsSelector, and two rows' `from` selectors exclude each
-// other by excludeEachOther: the one statement of what each form of a selector tests
-// (@enscribejs/ehtml/interchange; the guard tests with it too).
-
-/** The tests of a selector that set a value: each class, and each `[attr=value]`. A presence test is not one. */
-export const valueTests = (sel) => [...sel.classes.map((c) => `.${c}`), ...sel.attrs.filter((a) => a.op === '=').map((a) => `[${a.name}=${a.value}]`)];
-
-/** A kind's main row: its `from` tests nothing, and it has no case. */
-export const isMainRow = (row) => row.selectors.from.classes.length === 0 && row.selectors.from.attrs.length === 0 && row.variant === undefined;
-
-/** One element, counting an alias as its target (they share one vocabulary entry). */
-const sameElement = (a, b) => a === b || (VOCABULARY[a] !== undefined && VOCABULARY[a] === VOCABULARY[b]);
+/** The kinds of node that carry an `Attr`: an id, classes, key-value attributes. */
+export const PANDOC_ATTR_KINDS = new Set(['Header', 'CodeBlock', 'Code', 'Div', 'Span', 'Link', 'Image', 'Table', 'Figure']);
+/** The fields a kind carries with no attribute syntax (pandocView reads them). */
+export const PANDOC_FIELDS = {
+  Header: ['level'], Math: ['type'], Quoted: ['type'], RawBlock: ['format'], RawInline: ['format'],
+  OrderedList: ['start', 'style', 'delim'], Cite: ['mode'], Link: ['target', 'title'], Image: ['target', 'title'], Meta: ['key'],
+};
 
 /**
- * Whether a row decides the element of a node of its kind, or adds to it: it adds when its `to` names
- * the element its kind's main row names, with every test of a value the main row's `to` has, and
- * perhaps more. A presence test is not compared. The main row decides; so does a row to `text` or to
- * nothing.
+ * Pandoc's side of a row: a kind has one name, and takes an attribute when it carries an `Attr` (an
+ * id, a key-value attribute) or the attribute is one of its fields. Stated beside pandocView, the
+ * view of a Pandoc node, so that a reader and a writer of Pandoc's tree see the same node.
  */
-export function rowDecides(row, main) {
-  if (row === main || row.id === main.id) return true;
-  if (!row.to || !main.to || row.to === 'text' || main.to === 'text') return true;
-  if (!sameElement(row.selectors.to.name, main.selectors.to.name)) return true;
-  const mine = new Set(valueTests(row.selectors.to));
-  return !valueTests(main.selectors.to).every((t) => mine.has(t));
-}
-
-/** A row's rank: a row with a case above every row without one; then the number of its `from`'s tests. */
-const rankOf = (row) => (row.variant !== undefined ? 1000 : 0) + row.selectors.from.classes.length + row.selectors.from.attrs.length;
-
-
-/** What a deciding row decides, as one string: an element with its value tests, `text`, or nothing. */
-function decision(row) {
-  if (row.disposition === 'none' || !row.to) return 'nothing';
-  if (row.to === 'text') return 'text';
-  const to = row.selectors.to;
-  const name = VOCABULARY[to.name] ? Object.keys(VOCABULARY).find((k) => VOCABULARY[k] === VOCABULARY[to.name]) : to.name;
-  return [name, ...valueTests(to).sort()].join('');
-}
+export const PANDOC_SIDE = Object.freeze({
+  key: (name) => name,
+  takesAttribute: (kind, name) => (PANDOC_FIELDS[kind] ?? []).includes(name) || PANDOC_ATTR_KINDS.has(kind),
+});
 
 /**
- * Whether an element takes an adding row's tests: it is the element the row names, or the vocabulary
- * gives it every attribute the row tests (`sub-section` takes `numbered`; `p` takes none).
- */
-function takesTests(element, row) {
-  const to = row.selectors.to;
-  if (sameElement(element, to.name)) return true;
-  const declared = VOCABULARY[element]?.enscribe_attributes ?? {};
-  const has = (name) => name === 'id' || ['kwargs', 'booleans'].some((k) => declared[k]?.[name] !== undefined)
-    || (declared.positional ?? []).some((p) => p.name === name);
-  return to.attrs.every((a) => has(a.name));
-}
-
-/**
- * The rows of the table of Pandoc's tree, indexed for the importer, with the checks the spec puts on
- * loading them ("How rows combine on one node"; "The table of Pandoc's tree"): a tie between two rows
- * of one kind is refused, naming both; every row with a case has one in `cases`,
- * and every case names such a row.
+ * The import rows of the table of Pandoc's tree, indexed for the importer: the engine of "How rows
+ * combine on one node" over Pandoc's view, which refuses a tie (naming both rows), a row with a case
+ * the importer has none for, and a case that names no row.
  *
  * @param {object[]} rows - the table's import rows (INTERCHANGE.pandoc.import)
  * @param {Record<string, Function>} cases - row id → (node, at) => boolean
  */
 export function loadPandocRows(rows, cases, name = "the table of Pandoc's tree") {
-  const byKind = new Map();
-  for (const row of rows) {
-    const kind = row.selectors.from.name;
-    if (!byKind.has(kind)) byKind.set(kind, []);
-    byKind.get(kind).push(row);
-  }
-  const deciding = new Map();
-  for (const [kind, list] of byKind) {
-    const main = list.find(isMainRow);
-    if (!main) throw new Error(`${name}: the kind ${kind} has no main row (one with no test and no case)`);
-    for (const row of list) deciding.set(row.id, rowDecides(row, main));
-    for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) {
-        const [a, b] = [list[i], list[j]];
-        if (excludeEachOther(a.selectors.from, b.selectors.from)) continue;
-        if (deciding.get(a.id) && deciding.get(b.id)) {
-          // They decide differently: another element, value, `text` or nothing, or another disposition.
-          // Two rows of one rank, or two rows with cases (a case cannot be shown to exclude another),
-          // must then have selectors that exclude each other: else the order of the rows would decide.
-          const differ = decision(a) !== decision(b) || a.disposition !== b.disposition;
-          const cased = a.variant !== undefined && b.variant !== undefined;
-          if (differ && (rankOf(a) === rankOf(b) || cased)) {
-            throw new Error(`${name}: the rows ${a.id} and ${b.id} tie: ${cased ? 'both have a case' : 'one rank'}, and they decide ${decision(a)} (${a.disposition}) and ${decision(b)} (${b.disposition})`);
-          }
-        } else if (!deciding.get(a.id) && !deciding.get(b.id)) {
-          for (const x of a.selectors.to.attrs) {
-            const y = b.selectors.to.attrs.find((t) => t.name === x.name && t.op === '=' && x.op === '=' && t.value !== x.value);
-            if (y) throw new Error(`${name}: the rows ${a.id} and ${b.id} tie: they set ${x.name} to ${x.value} and ${y.value}`);
-          }
-        }
-      }
-    }
-  }
-  const variants = rows.filter((r) => r.variant !== undefined);
-  for (const row of variants) {
-    if (typeof cases[row.id] !== 'function') throw new Error(`${name}: the row ${row.id} has a case ("${row.variant}") and the importer has none for it`);
-  }
-  for (const id of Object.keys(cases)) {
-    if (!variants.some((r) => r.id === id)) throw new Error(`the importer has a case named ${id}, and ${name} has no row with a case of that id`);
-  }
-
-  return {
-    /** The rows of a kind, or undefined for a kind the table has no row for. */
-    rowsOf: (kind) => byKind.get(kind),
-    /**
-     * The rows a node takes: `{ deciding, adding }`, or null for a kind with no row of its own. `at` is
-     * where the node stands, for the cases.
-     */
-    take(node, at) {
-      const list = byKind.get(node.t);
-      if (!list) return null;
-      const view = pandocView(node);
-      const met = list.filter((r) => meetsSelector(r.selectors.from, view) && (r.variant === undefined || cases[r.id](node, at)));
-      let top = null;
-      for (const r of met) if (deciding.get(r.id) && (top === null || rankOf(r) > rankOf(top))) top = r;
-      return { deciding: top, adding: met.filter((r) => !deciding.get(r.id)) };
-    },
-    /** The tests an adding row gives the element a node becomes, if the element takes them. */
-    takesTests,
-  };
+  return loadRows(rows, { cases, view: pandocView, from: PANDOC_SIDE, to: ENSCRIBE_SIDE, table: name, converter: 'the importer' });
 }
 
 // ─── The cases: what a node holds or where it sits, by row id ───────────────
@@ -759,7 +708,7 @@ function wordsOf(nodes) {
   return out;
 }
 /** Pandoc's block kinds (pandoc-types 1.23). */
-const BLOCK_KINDS = new Set(['Plain', 'Para', 'LineBlock', 'CodeBlock', 'RawBlock', 'BlockQuote', 'OrderedList', 'BulletList',
+export const BLOCK_KINDS = new Set(['Plain', 'Para', 'LineBlock', 'CodeBlock', 'RawBlock', 'BlockQuote', 'OrderedList', 'BulletList',
   'DefinitionList', 'Header', 'HorizontalRule', 'Table', 'Figure', 'Div']);
 /** Words as they read in a line: each run of space one space, none at the ends. */
 const line = (s) => s.replace(/\s+/g, ' ').trim();
