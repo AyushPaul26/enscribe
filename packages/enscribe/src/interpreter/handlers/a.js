@@ -33,5 +33,23 @@ export function aHandler(state, node, vocab) {
     // written. (A page link with no words takes its page's title, in the builder, above.)
     el.children = [{ type: 'text', value: href.replace(/^mailto:/, '') }];
   }
+  keepAddressAsTyped(el);
   return el;
+}
+
+/**
+ * The words of a link that shows its own address are an address's characters: they carry the
+ * render's verbatim mark, so the page's typography leaves them as typed (a.md; the verbatim-exempt
+ * class, lift-lower-round-trip.md). A link shows its own address when its one text is its `href`,
+ * or the `href` without its `mailto:`, or a `www.` address without the `http://` the link adds. The
+ * <email> handler marks its link's words with this too.
+ *
+ * @param {import('hast').Element} a - a rendered `<a>` (a page link has no `href` here: left as is)
+ */
+export function keepAddressAsTyped(a) {
+  const href = a.properties?.href;
+  const [only, ...rest] = a.children ?? [];
+  if (typeof href !== 'string' || rest.length > 0 || only?.type !== 'text') return;
+  const words = only.value;
+  if (href === words || href === `mailto:${words}` || href === `http://${words}`) only.data = { ...only.data, verbatim: true };
 }

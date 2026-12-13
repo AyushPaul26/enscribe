@@ -5,7 +5,8 @@
 //   - an <email> shows its address as a mailto: link, however the field is written;
 //   - it is read once, as the text is read: a backslash before the character that makes it an
 //     address keeps it as words;
-//   - a link with no words shows its address (an email's without mailto:).
+//   - a link with no words shows its address (an email's without mailto:);
+//   - the words of a link that shows its own address are shown as typed: typography leaves them.
 import assert from 'node:assert';
 import { buildEnscribePipeline } from '../src/interpreter/index.js';
 
@@ -94,4 +95,26 @@ export function run() {
     assert.ok(/<a id="anchor-here"><\/a>/.test(html), `an anchor with no href stays empty: ${html}`);
   }
   console.log('PASS: a link with no words shows its address (an email without mailto:)');
+
+  // ── An address's own characters are shown as typed ──────────────────────────
+  {
+    const html = render('Wait -- see https://example.com/a--b "now".');
+    assert.ok(html.includes('<a href="https://example.com/a--b">https://example.com/a--b</a>'),
+      `an address in text keeps its two hyphens: ${html}`);
+    assert.ok(html.includes('Wait – see') && html.includes('“now”'), `the sentence around it is still set: ${html}`);
+  }
+  for (const typed of ['<a https://example.com/a--b>', '<a https://example.com/a--b | https://example.com/a--b>']) {
+    const html = render(`See ${typed} now.`);
+    assert.ok(html.includes('>https://example.com/a--b</a>'), `${typed} shows its address as typed: ${html}`);
+  }
+  {
+    const html = render('<author>\n<name | Jane Goodall>\n<email | jane--g@example.org>\n</author>');
+    assert.ok(html.includes('<a href="mailto:jane--g@example.org">jane--g@example.org</a>'), `an <email> keeps its address as typed: ${html}`);
+  }
+  {
+    // A link whose words are not its address is set like any words.
+    const html = render('See <a https://example.com/a--b | the a--b page> now.');
+    assert.ok(html.includes('>the a–b page</a>'), `words that are not the address are set: ${html}`);
+  }
+  console.log('PASS: the words of a link that shows its own address are shown as typed');
 }
