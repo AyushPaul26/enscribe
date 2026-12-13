@@ -100,7 +100,7 @@ export function recoverUnclosed(tree, processor) {
       // Inside a paragraph: the tag ran to the end of the paragraph, so it is its last child.
       const error = child.children[child.children.length - 1];
       const { blocks, gap, joins } = reparse(error, processor, true);
-      const flag = sitsInALine(error) ? withNoContent(error) : marker(error);
+      const flag = isTagWithNoContent(error) ? withNoContent(error) : marker(error);
       const head = { ...child, children: [...child.children.slice(0, -1), flag] };
       if (head.position && flag.position) head.position = { ...head.position, end: flag.position.end };
       if (joins) {
@@ -221,13 +221,15 @@ function place(tree, start, lead = 0) {
 }
 
 /**
- * The long form of a tag that sits in a line of text, opened alone on its line with no closer (#596):
- * it is not a mistake to flag, but the tag with no content, as it is in a line of text, where
- * `<cite @key>` and `<a https://…>` are written with no closer on purpose (shorthand-syntax.md, "A long
- * form whose closer starts a later line"). Its arguments are kept as written.
+ * The long form of a tag that sits in a line of text, opened alone on its line with no closer, and with
+ * something written after its name (#596, reply 35-2): its arguments say what it means, so it is not a
+ * mistake to flag but the tag with no content, as it is in a line of text, where `<cite @key>` and
+ * `<a https://…>` are written with no closer on purpose (shorthand-syntax.md, "A long form whose closer
+ * starts a later line"). Its arguments are kept as written. With nothing after its name (`<note>`,
+ * `<b>`) it is unfinished, and flagged like any unclosed tag.
  */
-function sitsInALine(error) {
-  return error.form === 'long' && INLINE_TAGNAMES.has(error.tagname);
+function isTagWithNoContent(error) {
+  return error.form === 'long' && INLINE_TAGNAMES.has(error.tagname) && String(error.rawArgs ?? '').trim() !== '';
 }
 
 /** The tag an unclosed error stood for, with no content: the node the opener gives in a line of text. */
