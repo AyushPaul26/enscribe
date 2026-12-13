@@ -504,6 +504,11 @@ Each label is renamed by the element it names: that element's prefix (a display'
 | `Math[type=DisplayMath]` | in an environment LaTeX numbers, each of whose rows carries `\nonumber` or `\notag` | `display-math[numbered=false]` | maps |  |  |
 | `Math[type=DisplayMath]` | whose TeX holds a `\tag{…}` | `display-math[numbered=false]` | degrades | A display's `\tag` is printed in place of its number; a reference to it prints the display's label, not the tag. (a limit of Enscribe) | each time |
 | `Math[type=DisplayMath]` | in an environment LaTeX numbers row by row (`align`, `gather`), with more than one numbered row | `display-math` | degrades | LaTeX numbers each row of this display; Enscribe gives the display one number (#541). (a limit of Enscribe) | each time |
+| `Link[reference-type=ref][reference]` |  | `ref[format=number]` | maps |  |  |
+| `Link[reference-type=eqref][reference]` |  | `ref[format=number]` | maps |  |  |
+| `Link[reference-type=ref+label][reference]` |  | `ref` | maps |  |  |
+| `Link[reference-type=ref+label][reference]` | naming several labels (`\cref{a,b}`) | `ref` | maps |  |  |
+| `Link[reference-type=ref+Label][reference]` |  | `ref` | degrades | The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters (#558). (a limit of Enscribe) | each time |
 
 <section | Pandoc's tree (every format Pandoc reads and writes)>
 

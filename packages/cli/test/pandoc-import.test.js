@@ -472,6 +472,34 @@ export function run_tests() {
     console.log('PASS: pandoc-import — LaTeX displays: numbered by environment, the label the id, \\nonumber, \\tag, several labels, rows, multline as gather');
   }
 
+  // ── The LaTeX table's references ("The LaTeX table"): \ref and \vref the number after the author's word;
+  //    \eqref the number in parentheses; \autoref and \cref Enscribe's word; \cref{a,b} one each; \Cref reported.
+  {
+    const str = (w) => ({ t: 'Str', c: w });
+    const sp = { t: 'Space' };
+    const xref = (type, labels, words) => ({ t: 'Link', c: [['', [], [['reference-type', type], ['reference', labels]]], [str(words)], [`#${labels}`, '']] });
+    const said = [];
+    const tree = convertPandoc({ meta: {}, blocks: [
+      { t: 'Header', c: [1, ['sec:m', [], []], [str('Methods')]] },
+      { t: 'Para', c: [{ t: 'Math', c: [{ t: 'DisplayMath' }, '\\begin{equation}\\label{eq:a}\na = b\n\\end{equation}'] }] },
+      { t: 'Para', c: [str('Section '), xref('ref', 'sec:m', '1'), str(','), sp, xref('eqref', 'eq:a', '[eq:a]'), str(','), sp,
+        xref('ref+label', 'sec:m', '1'), str(','), sp, xref('ref+Label', 'sec:m', '1'), str(','), sp,
+        xref('ref+label', 'sec:m,eq:a', '[sec:m,eq:a]'), str(','), sp, str('Section '), xref('ref', 'sec:nowhere', '[sec:nowhere]'), str('.')] },
+    ] }, { table: 'latex', onDropped: (m) => said.push(m) });
+    const para = tree.children.filter((c) => c.type === 'paragraph').pop();
+    const refs = tagged(para, 'ref').map((r) => [r.atRefs[0], r.kwargs.format ?? null]);
+    assert.deepEqual(refs, [['sec:m', 'number'], ['eqn:a', 'number'], ['sec:m', null], ['sec:m', null], ['sec:m', null], ['eqn:a', null], ['sec:nowhere', 'number']],
+      `each reference: its target renamed with its element, the number alone where the author typed the word: ${JSON.stringify(refs)}`);
+    assert.ok(!tagged(para, 'a').length, 'no reference is left a link with frozen words');
+    const capital = INTERCHANGE.latex.import.find((r) => r.id === 'latex-autoref-capital').message;
+    assert.deepEqual(said, [capital], `the one loss is \\Cref's capital: ${JSON.stringify(said)}`);
+    const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' }));
+    const text = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    assert.ok(text.includes('Section 1, (1), section 1, section 1, section 1 and equation 1, Section ??ref: sec:nowhere??.'),
+      `the page reads as LaTeX prints it, the missing label marked: ${text.slice(text.indexOf('Section 1,'), text.indexOf('Section 1,') + 120)}`);
+    console.log('PASS: pandoc-import — LaTeX references: \\ref, \\eqref, \\autoref, \\cref, \\cref{a,b}, \\Cref reported, a label that names nothing marked');
+  }
+
   // ── `link-attributes` does not count the two attributes Pandoc gives a cross-reference of its own
   //    (`reference-type`, `reference`) as lost, as it does not an autolink's classes; any other is lost, and said.
   {

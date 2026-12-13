@@ -756,6 +756,7 @@ const CASES = {
   'latex-math-nonumber': (n) => latexNumbers(n) && numberedRows(n) === 0,
   'latex-math-tag': (n) => /\\tag\*?\{/.test(n.c[1]),
   'latex-math-rows': (n) => numbersRows(n) && numberedRows(n) > 1,
+  'latex-ref-list': (n) => (kvs(n).find(([k]) => k === 'reference')?.[1] ?? '').includes(','),
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).some(([k]) => !CROSS_REFERENCE_KVS.includes(k)),
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
@@ -1282,6 +1283,7 @@ const BUILDERS = {
   // word, so they stand before it, markup and all, and it prints its number alone (`[Fig. @x]` is "Fig. 1");
   // words written after the key, which Quarto does not print, stand after it, so nothing of them is lost.
   ref(n, at, taken, attrs) {
+    if (n.t === 'Link') return latexReference(n, taken, attrs);
     const inLine = { ...at, wrappers: at.wrappers + 1 };
     return n.c[0].flatMap((it, i) => {
       const target = renameLabel(keyAsLookedUp(it.citationId));
@@ -1310,6 +1312,24 @@ const BUILDERS = {
   library: (n) => bibliographyPaths({ bibliography: n.value })
     .map((p) => ({ ...makeTag('library', [], { kwargs: { src: pathFor(p) } }), selfClosing: true, contentHandler: 'library' })),
 };
+
+/**
+ * A reference of LaTeX's, from a link Pandoc marks as one ("The LaTeX table"): one `<ref>` for each label
+ * the link names (`reference`; `\cref{a,b}` names several), joined by commas and a last "and", as cleveref
+ * joins them; its `format` is its row's. Its target is the label as LaTeX wrote it, renamed by its target
+ * once the tree is mapped (`labels: target`). `\eqref` (the row `latex-eqref`) prints in parentheses. A
+ * reference holds no content: its words are made.
+ */
+function latexReference(n, taken, attrs) {
+  const labels = (kvs(n).find(([k]) => k === 'reference')?.[1] ?? '').split(',').map((l) => l.trim()).filter(Boolean);
+  const kwargs = attrs.format ? { format: attrs.format } : {};
+  const out = [];
+  labels.forEach((label, i) => {
+    if (i) out.push(text(i === labels.length - 1 ? ' and ' : ', '));
+    out.push({ ...makeTag('ref', [], { kwargs }), atRefs: [label], content: null });
+  });
+  return decidingRows(taken).some((r) => r.id === 'latex-eqref') ? [text('('), ...out, text(')')] : out;
+}
 
 /**
  * A citation's items in Pandoc's citation syntax, which `<cite>` reads: each its prefix, key and suffix.

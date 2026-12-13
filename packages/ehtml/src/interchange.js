@@ -18574,6 +18574,175 @@ export const INTERCHANGE = deepFreeze({
             },
           },
         },
+        {
+          "id": "latex-ref",
+          "from": "Link[reference-type=ref][reference]",
+          "example": "Section~\\ref{sec:m} says so. \\section{M}\\label{sec:m}",
+          "disposition": "maps",
+          "to": "ref[format=number]",
+          "note": "`\\ref` and `\\vref`. The author typed the word before it, which stays as written, so the reference prints its number alone (ruled 2026-12-11, Q3).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "ref",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "number",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-eqref",
+          "from": "Link[reference-type=eqref][reference]",
+          "example": "See \\eqref{eq:one}.\n\\begin{equation}\\label{eq:one}\na = b\n\\end{equation}",
+          "disposition": "maps",
+          "to": "ref[format=number]",
+          "note": "Written in parentheses, as `\\eqref` prints it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "eqref",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "number",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-autoref",
+          "from": "Link[reference-type=ref+label][reference]",
+          "example": "See \\cref{sec:m}. \\section{M}\\label{sec:m}",
+          "disposition": "maps",
+          "to": "ref",
+          "note": "`\\autoref` and `\\cref`, which print the word themselves: the reference prints Enscribe's word and number, in small letters, as cleveref writes it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "ref+label",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-ref-list",
+          "from": "Link[reference-type=ref+label][reference]",
+          "variant": "naming several labels (`\\cref{a,b}`)",
+          "example": "See \\cref{sec:m,sec:n}. \\section{M}\\label{sec:m} \\section{N}\\label{sec:n}",
+          "disposition": "maps",
+          "to": "ref",
+          "note": "One reference for each label, joined by commas and a last \"and\", as cleveref joins them.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "ref+label",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-autoref-capital",
+          "from": "Link[reference-type=ref+Label][reference]",
+          "example": "\\Cref{sec:m} says so. \\section{M}\\label{sec:m}",
+          "disposition": "degrades",
+          "to": "ref",
+          "message": "The capital of `\\Cref` is not kept; the reference prints Enscribe's word in small letters (#558).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Link",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "reference-type",
+                  "op": "=",
+                  "value": "ref+Label",
+                },
+                {
+                  "name": "reference",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
       ],
     },
     "pandoc": {

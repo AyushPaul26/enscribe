@@ -484,6 +484,578 @@
    ]
   }
  },
+ "latex row latex-ref": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "57cf252f2d363c6a98f11bd3ed9e3d4ccced6d699dc6037bb24732710c89cd1c",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Section "
+      },
+      {
+       "t": "Link",
+       "c": [
+        [
+         "",
+         [],
+         [
+          [
+           "reference-type",
+           "ref"
+          ],
+          [
+           "reference",
+           "sec:m"
+          ]
+         ]
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "1"
+         }
+        ],
+        [
+         "#sec:m",
+         ""
+        ]
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "says"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "so."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "sec:m",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "M"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-eqref": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "a292f655662d440ce121b6140de1cea2dbb6fee86fbeb963ac6cb2fc0d5d8829",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "See"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Link",
+       "c": [
+        [
+         "",
+         [],
+         [
+          [
+           "reference-type",
+           "eqref"
+          ],
+          [
+           "reference",
+           "eq:one"
+          ]
+         ]
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[eq:one]"
+         }
+        ],
+        [
+         "#eq:one",
+         ""
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      },
+      {
+       "t": "SoftBreak"
+      },
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\\begin{equation}\n\\label{eq:one}\na = b\n\\end{equation}"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-autoref": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "a24b6e510de1a56f7d2dd1730ca61651c05cbf23545ee581fa046f0b16baec32",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "See"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Link",
+       "c": [
+        [
+         "",
+         [],
+         [
+          [
+           "reference-type",
+           "ref+label"
+          ],
+          [
+           "reference",
+           "sec:m"
+          ]
+         ]
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "1"
+         }
+        ],
+        [
+         "#sec:m",
+         ""
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "sec:m",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "M"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-ref-list": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "c11f3dac0f11deba17b1496c23cdeeae5a1dc6aadca9ee888710e7831ea82b4a",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "See"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Link",
+       "c": [
+        [
+         "",
+         [],
+         [
+          [
+           "reference-type",
+           "ref+label"
+          ],
+          [
+           "reference",
+           "sec:m,sec:n"
+          ]
+         ]
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[sec:m,sec:n]"
+         }
+        ],
+        [
+         "#sec:m,sec:n",
+         ""
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "sec:m",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "M"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "sec:n",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "N"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-autoref-capital": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "c58913317d377cfada84d1e498c6f9b61f2474d37a3146dddc7b024edb20ae23",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Link",
+       "c": [
+        [
+         "",
+         [],
+         [
+          [
+           "reference-type",
+           "ref+Label"
+          ],
+          [
+           "reference",
+           "sec:m"
+          ]
+         ]
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "1"
+         }
+        ],
+        [
+         "#sec:m",
+         ""
+        ]
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "says"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "so."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "sec:m",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "M"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "frame body": {
   "pandoc": "3.10",
   "from": "markdown",
