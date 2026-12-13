@@ -1376,7 +1376,9 @@ fence and a shortcode are; what each becomes is a row of the Quarto table.
   reader reads the files and writes none. It keeps no map of the pasted lines, so a
   warning of Pandoc's names a line of the joined text, not of the file the line came
   from. Keeping the split (each file a `.emd` of its own, joined by `<include src>`) is an
-  issue of its own.
+  issue of its own (#673). R Markdown's child document, a chunk with `child=` in its
+  header, is knitr's and not read here: it is a cell like any other, kept as an empty
+  listing with its option (#674).
 
 It needs the Pandoc features Quarto's own reader needs (a custom reader that takes
 extensions, and `pandoc.read` given text under a name), as the project's Pandoc, 3.10, has them. What the reader
