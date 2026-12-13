@@ -231,9 +231,16 @@ paper.emd
   BibTeX by the engine's reader (citation-js), which its row says. A library the
   loader could not read is not in it: the render says why. The export writes the
   file only where none is, or where the one there is the export's own (its first line
-  says so); otherwise it stops with one line naming the file, and writes nothing. The
-  list of references (`<bibliography>`) is the block Pandoc fills (`refs`), holding
-  the heading the page gives it.
+  says so); otherwise it stops with one line naming the file, and writes nothing. A
+  library in another format is converted, and keeps the keys the document cites. **The
+  list of references** (`<bibliography>`) is the block Pandoc fills (`refs`), holding
+  the heading the page gives it; the importer keeps no such block, so the heading comes
+  back as a section (a gap of the import, #637). The list the page adds to a document
+  that cites and places none is left to the format's tool, which adds it at the end
+  under the heading the metadata names (`reference-section-title`), so it comes back as
+  the page's own. In LaTeX, biblatex prints the list at the end of the document under
+  the page's heading (`biblio-title`); a list with more of the document after it moves
+  there, which LaTeX's row says, and Pandoc's LaTeX reader reads no list back.
 - **What Enscribe could not read** is written as the page shows it, as the author
   typed it, and its row says so: a tag the vocabulary does not hold (its opener, what
   it holds, its closer: the page's echo), a reference link (`[words][label]`, which
