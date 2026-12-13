@@ -709,7 +709,9 @@ to Pandoc") is a node named by its type, as the log names it (`SkippedContent`,
 command alone (`\maketitle`, and nothing after it: Pandoc logs an unknown command with
 the brace groups that follow it) has one attribute, `command`, that command. One that
 holds more has none, so a row keyed by a command never takes words of the author's
-with it. A `MacroAlreadyDefined` has `command` too, the command it names. A comment of a
+with it. A `SkippedContent` also has `contents`, the whole of what it holds, trimmed: a row
+keyed by it matches one exact line (`\setcounter{secnumdepth}{-\maxdimen}`, Pandoc's
+template's). A `MacroAlreadyDefined` has `command` too, the command it names. A comment of a
 source, which Pandoc's reader drops before its tree and the importer counts, is a node
 named `Comment` ("The LaTeX table"). Like an entry of the metadata, each stands outside
 the reading flow; they are mapped after it. The importer exports the one function that gives
@@ -1588,7 +1590,15 @@ alignment), or, for a command Pandoc skips before its tree, by the row that take
 entry of Pandoc's log (below).
 
 - **The document.** An article numbers its sections: the row keyed by the document,
-  `Pandoc`, sets `number-sections` in the document's `<config>`.
+  `Pandoc`, sets `number-sections` in the document's `<config>`. Pandoc's LaTeX template
+  says the document's own setting in its preamble, and the export writes it there
+  (#536): `\setcounter{secnumdepth}{-\maxdimen}` for a document that numbers no sections,
+  `\setcounter{secnumdepth}{5}` for one that numbers them. A row keyed by each exact line
+  (`SkippedContent[contents=…]`) sets `number-sections` (`false`, `true`), which wins over
+  the document's row, and says nothing: the preamble's line is read, not lost (ruled
+  2026-12-13, item 9 of L4). Any other `\setcounter{secnumdepth}{…}` (an author's own) is a
+  setting of the preamble, counted as any: a row of the preamble is said only for an
+  entry no row of its own takes.
 - **Displays.** LaTeX numbers a display by its environment. A display with no
   environment (`\[ … \]`, `$$ … $$`) or with a starred one (`equation*`, `align*`) has
   no number. A `\label` in the TeX is the
