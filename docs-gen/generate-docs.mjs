@@ -323,7 +323,8 @@ function shorthandSection(name) {
 // ── the disposition tables (#491) ─────────────────────────────────────────────
 
 const DISPOSITION_WORDS = { maps: 'maps', choice: 'maps with a choice', degrades: 'degrades', none: 'does not translate' };
-// How the page names a format in its headings and columns: a format's own word, else its name in capitals.
+// How the page names a format in its headings and columns: a format's own word, else its table's name
+// (`name:`), else its format in capitals.
 const FORMAT_LABEL = { jats: 'JATS', pandoc: "Pandoc's tree", quarto: 'Quarto' };
 const formatLabel = (format) => FORMAT_LABEL[format] ?? INTERCHANGE[format]?.name ?? format.toUpperCase();
 const LIMIT_WORDS = { format: (t) => `a limit of ${formatLabel(t.format)}`, reader: () => 'a limit of the outside reader', language: () => 'a limit of Enscribe' };

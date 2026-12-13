@@ -327,7 +327,8 @@ const valueOf = (n, name) => (VALUE_OF[name] ? VALUE_OF[name](n) : enscribeView(
 
 /** The attributes the rows a node takes give the Pandoc node it becomes: its id, classes, fields and key-value attributes. */
 function attributesFor(n, taken, kind, rows) {
-  const tests = [taken.deciding.selectors.to,
+  // Every deciding row taken (they agree, "How rows combine on one node"), and the adding rows.
+  const tests = [...[taken.deciding, ...(taken.also ?? [])].map((r) => r.selectors.to),
     ...taken.adding.filter((r) => r.to && r.to !== 'text' && rows.takesTests(kind, r)).map((r) => r.selectors.to)];
   const a = { id: PANDOC_ATTR_KINDS.has(kind) && n.id ? String(n.id) : null, classes: [], kv: [], fields: {} };
   // The node's own classes, after the rows' (interchange.md: kept as its id is).
