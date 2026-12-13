@@ -105,6 +105,20 @@ check('a link with no text alone on a line is the link, showing its address', ()
   equal(body(L('<a https://example.org>')), '<p><a href="https://example.org">https://example.org</a></p>', 'the page');
 });
 
+// ─── An opener alone on its line, never closed: unfinished unless its arguments say what it means ──
+// (reply 35-2): `<cite @key>` and `<a https://…>` are tags with no content, as in a line of text; `<note>` and
+// `<b>`, with nothing after their name, are unfinished, and flagged where they open, as on main.
+
+check('a footnote opened alone on its line and never closed is flagged where it opens', () => {
+  const page = body(L('<note>', 'A note opened on its own line and never closed.', '', 'Next paragraph.'));
+  equal(page, '<p><tag-error>??tag: note — long-form tag has no closing tag??</tag-error> A note opened on its own line and never closed.</p><p>Next paragraph.</p>', 'the page');
+  ok(!page.includes('noteref'), 'no empty footnote marker');
+});
+check('a bold opened alone on its line and never closed is flagged where it opens', () => {
+  equal(body(L('Words.', '', '<b>', 'Bold opened and never closed.', '', 'Next paragraph.')),
+    '<p>Words.</p><p><tag-error>??tag: b — long-form tag has no closing tag??</tag-error> Bold opened and never closed.</p><p>Next paragraph.</p>', 'the page');
+});
+
 // ─── In a line: unchanged ──────────────────────────────────────────────────────────────────────
 
 check('in a line, an opener with words after it and no closer on its line is a tag with no content, as before', () => {
