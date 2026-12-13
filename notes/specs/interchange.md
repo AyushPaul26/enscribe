@@ -1401,7 +1401,7 @@ The generator refuses to write the module, naming the file and the row, when:
     the word `target` nor a map of strings, or, as a map, has an empty prefix, gives two of the format's prefixes or two of
     Enscribe's the same value, has a prefix that begins with another prefix of the same
     side, or has an Enscribe prefix that does not end with `:`.
-14. a `macro` is in a file with no `reader`, or in an export row; it is not one line
+14. a `macro` is in a file with no `reader` (on an export row, check 1 refuses it); it is not one line
     that defines one command (`\newcommand` or `\renewcommand`) whose body sets one
     label beginning `enscribe:`; that label is not the `id` the row's `from` tests;
     or two rows' lines define one command ("The macro file").

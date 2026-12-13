@@ -78,6 +78,7 @@ function valid() {
         { id: 'header-deep', from: 'Header[level=4]', example: '#### H', disposition: 'choice', choice: 'headings', to: 'p' },
         { id: 'raw', from: 'RawBlock', example: '<x/>', disposition: 'none', message: 'Raw markup is not read.', limit: 'reader' },
         { id: 'div', from: 'Div', example: '::: {.x}\ny\n:::', disposition: 'degrades', to: 'text', message: 'The block is unwrapped; its words are kept.' },
+        { id: 'span', from: 'Span', example: '[y]{.x}', disposition: 'degrades', to: 'text', message: 'The span is unwrapped; its words are kept.' },
       ],
     },
     ext: {
@@ -90,6 +91,7 @@ function valid() {
       import: [
         { id: 'callout', from: 'Div.callout-note', example: '::: {.callout-note}\nx\n:::', disposition: 'maps', to: 'aside[type=note]' },
         { id: 'header', from: 'Header', example: '# H {#sec-x}', disposition: 'maps', to: 'section[id]' },
+        { id: 'appendix', from: 'Span[id=enscribe:appendix]', example: '\\appendix', disposition: 'maps', to: 'section', macro: '\\renewcommand{\\appendix}{\\label{enscribe:appendix}}' },
       ],
     },
   };
@@ -239,6 +241,25 @@ provoke('`labels` with an Enscribe prefix that begins with another', 13, (f) => 
 provoke('`labels` with an Enscribe prefix that does not end with a colon', 13, (f) => { f.ext.labels = { 'fig-': 'fig' }; }, { file: 'ext' });
 provoke('`labels` that is a word other than `target`', 13, (f) => { f.ext.labels = 'element'; }, { file: 'ext' });
 provoke('`labels: target` in a file that extends no other', 13, (f) => { f.base.labels = 'target'; }, { file: 'base' });
+
+// 14 — the macro file ("The macro file"): one line per row, a definition of one command whose body
+// sets one reserved label, which is the id its row's `from` tests; only in a file with a reader.
+const extRow = (files, id) => files.ext.import.find((r) => r.id === id);
+provoke('a `macro` in a file with no `reader`', 14, (f) => { f.base.import.push({ ...extRow(f, 'appendix') }); }, { file: 'base', row: 'appendix' });
+provoke('a `macro` of two lines', 14, (f) => { extRow(f, 'appendix').macro = '\\renewcommand{\\appendix}\n{\\label{enscribe:appendix}}'; }, { file: 'ext', row: 'appendix' });
+provoke('a `macro` that defines no command', 14, (f) => { extRow(f, 'appendix').macro = '\\label{enscribe:appendix}'; }, { file: 'ext', row: 'appendix' });
+provoke('a `macro` whose body sets no reserved label', 14, (f) => { extRow(f, 'appendix').macro = '\\renewcommand{\\appendix}{\\label{appendix}}'; }, { file: 'ext', row: 'appendix' });
+provoke('a `macro` whose body sets two labels', 14, (f) => { extRow(f, 'appendix').macro = '\\renewcommand{\\appendix}{\\label{enscribe:appendix}\\label{enscribe:other}}'; }, { file: 'ext', row: 'appendix' });
+provoke('a `macro` whose label is not the id its `from` tests', 14, (f) => { extRow(f, 'appendix').from = 'Span[id=enscribe:other]'; }, { file: 'ext', row: 'appendix' });
+provoke('two rows whose lines define one command', 14, (f) => {
+  f.ext.import.push({ id: 'appendix-again', from: 'Span[id=enscribe:again]', example: '\\appendix', disposition: 'maps', to: 'section', macro: '\\newcommand{\\appendix}{\\label{enscribe:again}}' });
+}, { file: 'ext', row: 'appendix-again' });
+provoke('a `macro` on an export row', 1, (f) => { row(f, 'export', 'b').macro = '\\renewcommand{\\b}{\\label{enscribe:b}}'; }, { row: 'b' });
+{
+  const { tables, errors } = compile(valid());
+  check('a row\'s `macro` reaches the compiled table', errors.length === 0 && tables.ext.import.find((r) => r.id === 'appendix')?.macro === '\\renewcommand{\\appendix}{\\label{enscribe:appendix}}',
+    errors.map((e) => e.message).join(' | '));
+}
 
 // reader and labels reach the compiled table, and are not inherited.
 {
