@@ -941,8 +941,9 @@ tree, where a row reads it. Ruled on #188 (Q2, 2026-12-11), on five conditions:
    author's folder.
 2. **Each line belongs to one row, and lives beside it, as data.** A row's `macro`
    holds one line: the definition of one command, whose body is one group that sets a
-   reserved label (`\renewcommand{\appendix}{{}\label{enscribe:appendix}}`). The row's
-   `from` is the span Pandoc gives that label (`Span[id=enscribe:appendix]`). The body
+   reserved mark, a label (`\renewcommand{\appendix}{{}\label{enscribe:appendix}}`) or
+   an anchor that carries text (`\hypertarget{enscribe:printbibliography}{#1}`). The row's
+   `from` is the span Pandoc gives that mark (`Span[id=enscribe:appendix]`). The body
    begins with an empty group because Pandoc's reader looks ahead after a heading for
    a `\label`, expanding macros as it goes: a mark that began with `\label` would become
    the id of a heading written just before the command (measured, Pandoc 3.10). The
@@ -1190,13 +1191,15 @@ are kept.
   and the run says once that its markup is not kept. The same step takes in **the last
   heading of a document that cites a work** (a citation of a work, not of a label, or
   `nocite`) **and names a bibliography**, with nothing under it and a title of words,
-  where the document has no `refs` block and no `reference-section-title`: Pandoc puts
+  where the document has no `refs` block (nor a list's mark, "The LaTeX table") and no `reference-section-title`: Pandoc puts
   the list under it. Whether a block heads the list is read once, while the blocks are
   walked, from the blocks beside it (the walk gives a block the blocks beside it,
   `at.siblings`, as it gives an inline its inlines, and says whether they are the
   document's own, `at.outermost`): by the cases of the rows below, and by `div-refs`'s
   builder, which marks the marker whose heading the step takes in. A second `refs`
-  block's heading stays a section, and the run says the list is shown once.
+  block's heading stays a section, and the page shows the list again there, which the
+  run says in words that name no format (measured: the page shows the whole list at each
+  place).
   - **The front matter's `reference-section-title`** heads the list too
     (`meta-reference-section-title`, to `bibliography-heading`; given as several
     paragraphs, other blocks or a map, `meta-reference-section-title-blocks` says so).
@@ -1639,7 +1642,7 @@ entry of Pandoc's log (below).
   references" apply unchanged: a paragraph that holds only marks is the list's place, as
   a `refs` block is, judged by the blocks beside it; the heading before it heads it where
   it is the whole of a section of its own; a list placed elsewhere than where it stands
-  says so; a second list is shown once. A list's own heading is Enscribe's, as
+  says so; a second list is shown again, as a second `refs` block is. A list's own heading is Enscribe's, as
   `\printbibliography` prints its own, so no line says it. The options are not read: the
   run names them in one line (`title={Works cited}`), as the mark carries them.
 - **The citation style does not come back.** The export writes it only as an option of a
@@ -1704,7 +1707,7 @@ The generator refuses to write the module, naming the file and the row, when:
     balanced group, with nothing after it, that either sets one reserved mark
     (`\label{enscribe:…}`, or `\hypertarget{enscribe:…}{…}`, a mark that carries text)
     whose name is the `id` the row's `from` tests, or, for a command of Pandoc's template
-    ("The macro file"), is `#1` alone, in a row keyed by `MacroAlreadyDefined` for that
+    ("The macro file"), is `#1` alone, with one argument and no default, in a row keyed by `MacroAlreadyDefined` for that
     command whose note names the Pandoc version it was measured with and the upstream
     report (#654); or two rows' lines define one command.
 
