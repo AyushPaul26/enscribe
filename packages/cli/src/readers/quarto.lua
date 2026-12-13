@@ -50,26 +50,60 @@ local ESCAPED = { { '{{{<([^\n`]-)>}}}', '{{{<', '>}}}' }, { '{{</%*([^\n`]-)%*/
 local HANDED = '[\243\244]' -- the first byte of every character from U+C0000 up
 
 -- Included files (notes/specs/interchange.md, "The Quarto reader", #665), as Quarto 1.11.9 pastes them:
--- a line that holds only `{{< include path >}}` (spaces around it allowed, one space inside each brace,
--- the path maybe quoted), wherever it stands, is replaced by the file's text before anything reads it. A
--- path is read from the main file's folder (the run's), in an included file too, and so is one that
--- starts with `/`. A file already in the chain is a loop, a file not there is said, and at most
--- INCLUDE_CAP files are pasted; each such line stays as typed. The lines the run says are Pandoc's
+-- a line that starts with `{{< include path >}}` and ends with `>}}` (spaces around it allowed, one space
+-- after `{{<`, the path maybe quoted), wherever it stands, is replaced by the file's text, flush left, before
+-- anything reads it; what follows the shortcode on the line is not kept, as in Quarto, and said. A path is
+-- read from the main file's folder (the run's), in an included file too, and so is one that starts with
+-- `/`. A file already in the chain is a loop, a file that cannot be read is said with why, and at most
+-- INCLUDE_CAP includes are pasted; each such line stays as typed. The lines the run says are Pandoc's
 -- warnings, in the words of Enscribe's own `<include>` (#630).
 local INCLUDE_CAP = 64
+-- A path as the chain and the run name it: from the main file's folder, `.` and `..` folded.
+local function fold_path(path)
+  local parts = {}
+  for part in (path:gsub('^/+', '')):gmatch('[^/]+') do
+    if part == '..' and #parts > 0 and parts[#parts] ~= '..' then parts[#parts] = nil
+    elseif part ~= '.' then parts[#parts + 1] = part end
+  end
+  return table.concat(parts, '/')
+end
+-- The path a line includes, and what follows the shortcode on the line ('' when nothing does); nil for
+-- any other line. The pattern is Quarto's: the line's last `>}}` closes it, so a line with two shortcodes
+-- is one, the first's path its path.
 local function include_target(line)
   local inner = line:match('^%s*{{< (.-) >}}%s*$')
   if not inner or inner:match('^/%*') then return nil end
-  local name, rest = inner:match('^(%S+)%s*(.*)$')
+  local name, args = inner:match('^(%S+)%s*(.*)$')
   if name ~= 'include' then return nil end
-  return rest:match('^"(.-)"') or rest:match("^'(.-)'") or rest:match('^(%S+)')
+  local path, rest = args:match('^"(.-)"(.*)$')
+  if not path then path, rest = args:match("^'(.-)'(.*)$") end
+  if not path then path, rest = args:match('^(%S+)(.*)$') end
+  if not path then return nil end
+  local after = rest:match('^%s*>}}(.*)$')
+  if after then rest = after .. ' >}}' end
+  return path, rest:match('^%s*(.-)%s*$')
 end
+-- A file's text as Pandoc reads its own input (a byte-order mark dropped, a Windows line ending read as a
+-- line ending), or nil and why it cannot be.
 local function read_file(path)
-  local f = io.open(path, 'rb')
-  if not f then return nil end
-  local text = f:read('a')
+  local function why(err) return tostring(err):find('No such file', 1, true) and 'no such file'
+    or tostring(err):find('Is a directory', 1, true) and 'it is a folder' or 'it cannot be read' end
+  local f, err = io.open(path, 'rb')
+  if not f then return nil, why(err) end
+  local text, rerr = f:read('a')
   f:close()
+  if not text then return nil, why(rerr) end
+  if not utf8.len(text) then return nil, 'it is not UTF-8 text' end
+  text = text:gsub('^\239\187\191', '')
+  text = text:gsub('\r\n', '\n')
   return text
+end
+-- Whether a text starts with a block Pandoc reads as front matter, where such a block may stand: a `---`
+-- line, then a line that is not blank, closed by a `---` or `...` line.
+local function front_matter(text)
+  if not text:match('^%-%-%-[ \t]*\n[ \t]*%S') then return false end
+  local rest = text:gsub('^[^\n]*\n', '', 1) .. '\n'
+  return rest:find('\n%-%-%-[ \t]*\n') ~= nil or rest:find('\n%.%.%.[ \t]*\n') ~= nil
 end
 -- A line for the run, in the form Pandoc gives its own messages (`[WARNING] …`), which the importer reads
 -- (pandoc-import.js, readStderr): pandoc.log.warn would put the reader's own path and line before it.
@@ -79,15 +113,20 @@ end
 local function paste_includes(sources)
   local count, capped, files, merged = 0, false, {}, {}
   local function seen(path) for _, f in ipairs(files) do if f == path then return true end end return false end
-  local function expand(text, chain)
+  -- `code`: the text starts inside a fenced block; `blank`: what stands before it is a blank line, or
+  -- nothing (the two things a block of front matter needs, besides its own form).
+  local function expand(text, chain, code, blank)
     if not text:find('{{< include', 1, true) then return text end
     local out = {}
     local ends = text:sub(-1) == '\n'
+    local fence -- the fence that opened the block the line stands in, when it was opened in this text
     for line in (ends and text or text .. '\n'):gmatch('(.-)\n') do
-      local target = include_target(line)
-      local path = target and pandoc.path.normalize((target:gsub('^/+', '')))
+      local target, rest = include_target(line)
+      local path = target and fold_path(target)
       local looped = false
       for _, c in ipairs(chain) do if path and c == path then looped = true end end
+      local in_code = code or fence ~= nil
+      local pasted_here = false
       if not target then
         out[#out + 1] = line
       elseif looped then
@@ -98,36 +137,46 @@ local function paste_includes(sources)
         out[#out + 1] = line
       elseif count >= INCLUDE_CAP then
         if not capped then
-          say('include: more than ' .. INCLUDE_CAP .. ' files are included in one document, the cap; the include lines past it are kept as typed.')
+          say('include: more than ' .. INCLUDE_CAP .. ' includes in one document, the cap; the include lines past it are kept as typed.')
           capped = true
         end
         out[#out + 1] = line
       else
-        local body = read_file(path)
+        local body, why = read_file(path)
         if not body then
-          say('include: could not load `' .. target .. '`: no such file; the line is kept as typed.')
+          say('include: could not load `' .. target .. '`: ' .. why .. '; the line is kept as typed.')
           out[#out + 1] = line
         else
           count = count + 1
           if not seen(path) then files[#files + 1] = path end
-          if body:match('^%-%-%-[ \t]*\r?\n') and not merged[path] then
+          if rest ~= '' then
+            say('include: the rest of the line after the include of `' .. target .. '` is not kept: `' .. rest .. '`')
+          end
+          if not in_code and blank and not merged[path] and front_matter(body) then
             merged[path] = true
             say('include: the front matter of `' .. path .. '` is merged into the document\'s.')
           end
           chain[#chain + 1] = path
-          local pasted = expand(body, chain)
+          local pasted = expand(body, chain, in_code, blank)
           chain[#chain] = nil
           -- Quarto ends what it pastes with a line break and a blank line.
           out[#out + 1] = (pasted:gsub('\n$', '')) .. '\n'
+          pasted_here = true
         end
       end
+      if not pasted_here then
+        local mark = line:match('^%s*(```+)') or line:match('^%s*(~~~+)')
+        if fence == nil and not code and mark then fence = mark
+        elseif fence ~= nil and mark and mark:sub(1, 1) == fence:sub(1, 1) and #mark >= #fence and line:match('^%s*[`~]+%s*$') then fence = nil end
+      end
+      blank = pasted_here or line:match('^%s*$') ~= nil
     end
     local joined = table.concat(out, '\n')
     return ends and joined .. '\n' or joined
   end
   local out = {}
   for i, source in ipairs(sources) do
-    out[i] = { name = source.name, text = expand(source.text, { pandoc.path.normalize(source.name) }) }
+    out[i] = { name = source.name, text = expand(source.text, { fold_path(source.name) }, false, true) }
   end
   if #files > 0 then
     local names = {}
