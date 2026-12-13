@@ -538,6 +538,7 @@ name: JATS 1.3 and BITS 2.0  # how the page names it
 extends: pandoc              # optional; see "extends" below
 reader: markdown-smart                    # optional, with extends; see "reader" below
 labels: { 'fig-': 'fig:', … }             # optional, with extends; see "labels" below
+starred: true                             # optional, with extends; see "Selectors" below
 frames:                      # where an example sits, per direction; {example} occurs once
   export: { body: "<meta type=article>\n<title | Probe>\n</meta>\n\n{example}\n", … }
   import: { body: "<?xml …?><article>…<body>\n{example}\n</body></article>\n", … }
@@ -633,10 +634,13 @@ carries with no attribute syntax: `level` (`Header`), `type` (`Math`, `Quoted`),
 `mode` (`Cite`, when every item of the citation has the same one), and `target` and
 `title` (`Link`, `Image`; a title that is empty is absent). A field wins over a
 key-value attribute of the same name: `## Methods {level=5}` is seen with `level` 2.
-A class that ends in `*` is seen without it, with the attribute `starred` (`true`):
-Pandoc's LaTeX reader gives a starred environment's block the environment's name as its
-class (`remark*`), and a selector names no class with a `*` in it, which would read as
-a wildcard. So `Div.remark` meets a starred `remark` too, and `starred` says it is one.
+A table whose reader gives a starred environment's block the environment's name as its
+class (Pandoc's LaTeX reader: `remark*`) declares it, `starred: true` (the LaTeX table),
+as a table declares its `labels`. Read by such a table, a class that ends in `*` is seen
+without it, with the attribute `starred` (`true`); from any other reader a class ending
+in `*` stays as it is. A selector names no class with a `*` in it, which would read as a
+wildcard. So `Div.remark` meets a starred `remark` too, and `starred` says it is one:
+the attribute is a fact, and each row gives it its meaning (`numbered=false`).
 An entry of the document's metadata is a node named `Meta` whose attribute `key` is
 the entry's key (`Meta[key=title]`), and whose value, where it is one word or one
 line, is the attribute of the entry's own name (`Meta[key=biblio-style][biblio-style=apa]`),
@@ -649,7 +653,7 @@ to Pandoc") is a node named by its type, as the log names it (`SkippedContent`,
 command alone (`\maketitle`, and nothing after it: Pandoc logs an unknown command with
 the brace groups that follow it) has one attribute, `command`, that command. One that
 holds more has none, so a row keyed by a command never takes words of the author's
-with it. A comment of a
+with it. A `MacroAlreadyDefined` has `command` too, the command it names. A comment of a
 source, which Pandoc's reader drops before its tree and the importer counts, is a node
 named `Comment` ("The LaTeX table"). Like an entry of the metadata, each stands outside
 the reading flow; they are mapped after it. The importer exports the one function that gives
@@ -893,8 +897,9 @@ once. The rules:
   file keeps that file's frames, and the compiled row names the file it comes from;
 - `limit: reader` is allowed only in a file that extends another or is extended:
   a format with a direct converter (JATS) has no outside reader;
-- `reader` and `labels` are a file's own: only a file that extends another has them,
-  and neither is inherited. `labels` is a map ("`labels`") or the word `target`.
+- `reader`, `labels` and `starred` are a file's own: only a file that extends another
+  has them, and none is inherited. `labels` is a map ("`labels`") or the word `target`;
+  `starred` is `true` ("Selectors").
 
 The converter loads the extending file's rows with those it inherits, and decides the
 cases of both: a case is named by a row of a table it loads, and every row with a
@@ -955,6 +960,29 @@ tree, where a row reads it. Ruled on #188 (Q2, 2026-12-11), on five conditions:
 5. **It marks constructs Pandoc skips. It never repairs, simplifies or replaces an
    author's macro.** A document Pandoc cannot read is the author's to fix, with a macro
    file of their own (`--macros`, L2).
+
+**One exception: a command of Pandoc's own template** (ruled 2026-12-13, #661). Pandoc's
+reader reads `\pandocbounded{…}` correctly when the file holds no definition of it
+(Pandoc's own test, `11140`), but a complete document Pandoc's LaTeX writer made holds
+the template's definition, which the reader expands in place of its own reading, and the
+picture is lost (measured, Pandoc 3.10). So a line may stand for a command that Pandoc's
+LaTeX writer defines in the preamble of every complete document it writes, where Pandoc's
+reader, measured, loses content by expanding that definition: the line reads the command
+as its argument (`\newcommand{\pandocbounded}[1]{#1}`). It repairs no author's macro: it
+lets Pandoc's reader keep its own reading of a command Pandoc's writer wrote, and the
+command is typesetting only (it bounds a picture to the page, which Enscribe does not
+keep). The rules of such a line:
+- **Its row.** It lives beside one row, keyed by the log's entry for that command
+  (`MacroAlreadyDefined[command=\pandocbounded]`), whose note names the command, the
+  Pandoc version it was measured with and the upstream report (#654). The row says
+  nothing in the run: nothing an author wrote goes unused, and nothing is lost. Every
+  other `MacroAlreadyDefined` entry keeps its line.
+- **Only what is measured.** A line only for a command of the template that the export's
+  body uses in the stored round trips and whose reading loses content; none in case.
+- **Never for anything else**, not for an author's macro and not for a package's:
+  conditions 2 and 5 stand for both. A second line of this kind needs a yes on #188.
+- **How it leaves.** When Pandoc's reader reads the command in a complete document, the
+  line and its row are deleted; the row's note says so.
 
 The call writes the lines to a file of its own, in a new temporary folder, and gives it
 to Pandoc before the document ("The call to Pandoc"). Pandoc names each file by the
@@ -1601,7 +1629,24 @@ entry of Pandoc's log (below).
   further command or environment joins the list, since counting exactly needs a reader
   of LaTeX, which Enscribe does not have. A miscount found is recorded on #671, not
   patched; the same holds for where an entry stands.
-- **Appendices (#659).** `\appendix` is the macro file's one line ("The macro file"). It
+- **The list of references** (ruled 2026-12-13). A log row cannot keep the list's place:
+  the tree holds none. So `\printbibliography` and `\bibliography{…}` each leave a mark,
+  by a line of the macro file: `\printbibliography`'s a mark that carries its options'
+  text (`\hypertarget{enscribe:printbibliography}{#1}`), `\bibliography`'s a mark that
+  then hands its argument on to `\addbibresource`, so Pandoc reads its libraries as it
+  reads `\bibliography`'s (measured: `{a,b.bib}` gives `a.bib` and `b.bib`). Each mark's
+  row builds `<bibliography />` where the mark stands, and the rules of "The list of
+  references" apply unchanged: a paragraph that holds only marks is the list's place, as
+  a `refs` block is, judged by the blocks beside it; the heading before it heads it where
+  it is the whole of a section of its own; a list placed elsewhere than where it stands
+  says so; a second list is shown once. A list's own heading is Enscribe's, as
+  `\printbibliography` prints its own, so no line says it. The options are not read: the
+  run names them in one line (`title={Works cited}`), as the mark carries them.
+- **The citation style does not come back.** The export writes it only as an option of a
+  package (`\usepackage[style=…]{biblatex}`), which Pandoc's tree and log both drop, and
+  the importer reads no option of a package (ruled 2026-12-13). The export's `cite` row
+  says so; the line that names `biblatex.sty` already says the package is not read.
+- **Appendices (#659).** `\appendix` is one line of the macro file ("The macro file"). It
   sets the reserved label `enscribe:appendix`. The row keyed by that span
   (`latex-appendix`) writes nothing where it stands. Each first-level heading after it
   is an `<appendix>`, by the table of Pandoc's tree's own row (`header-appendix`), as
@@ -1647,16 +1692,21 @@ The generator refuses to write the module, naming the file and the row, when:
 11. a row's `frame` is not a frame of its direction, or a frame holds `{example}`
     other than once;
 12. `extends` names a file that does not exist, or one that itself extends another;
-13. `reader` or `labels` is in a file that extends no other; `reader` is not a word
+13. `reader`, `labels` or `starred` is in a file that extends no other; `starred` is not
+    `true`; `reader` is not a word
     Pandoc's `-f` could take (a name, then `+` or `-` extensions); `labels` is neither
     the word `target` nor a map of strings, or, as a map, has an empty prefix, gives two of the format's prefixes or two of
     Enscribe's the same value, has a prefix that begins with another prefix of the same
     side, or has an Enscribe prefix that does not end with `:`.
 14. a `macro` is in a file with no `reader` (on an export row, check 1 refuses it); it is not one line,
     with no space round it and no `%`, that defines one command (`\newcommand` or
-    `\renewcommand`) whose body is one balanced group, with nothing after it, that sets
-    one label beginning `enscribe:`; that label is not the `id` the row's `from` tests;
-    or two rows' lines define one command ("The macro file").
+    `\renewcommand`, with its arguments and a default for the first) whose body is one
+    balanced group, with nothing after it, that either sets one reserved mark
+    (`\label{enscribe:…}`, or `\hypertarget{enscribe:…}{…}`, a mark that carries text)
+    whose name is the `id` the row's `from` tests, or, for a command of Pandoc's template
+    ("The macro file"), is `#1` alone, in a row keyed by `MacroAlreadyDefined` for that
+    command whose note names the Pandoc version it was measured with and the upstream
+    report (#654); or two rows' lines define one command.
 
 The Quarto table extends the table of Pandoc's tree. A check that its file does not
 provoke (a file that extends one that extends another) is provoked with test data.
