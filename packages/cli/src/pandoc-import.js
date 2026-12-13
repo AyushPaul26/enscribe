@@ -918,6 +918,9 @@ const CASES = {
   // Pandoc's log ("The LaTeX table"): where an entry stands, a package or a class, and a command the
   // reading table's macro file defines (condition 4 of "The macro file").
   'latex-skipped-preamble': (n) => n.stands === 'preamble',
+  // An environment whose content Pandoc keeps: its entry is its `\begin{…}` alone (one read as verbatim
+  // holds its `\end{…}` too).
+  'latex-skipped-environment': (n) => n.stands === 'body' && /^\\begin\{[^{}]*\}/.test(n.entry?.contents ?? '') && !n.entry.contents.includes('\\end{'),
   'latex-package': (n) => /\.(?:sty|cls)$/i.test(n.entry?.path ?? ''),
   'latex-macro-ours': (n) => macroCommandsOf(_table).has(n.entry?.name),
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).some(([k]) => !CROSS_REFERENCE_KVS.includes(k)),
@@ -1093,10 +1096,10 @@ export function fieldsLine(message, keys) {
 export function sayingOf(report) {
   // A fields line, or a line of what a reader leaves out naming what it is (outsideLine): names, then
   // how many more, then where or how many in all.
-  const m = /^([\s\S]*): `[^`]+`(?:, `[^`]+`)*(?: and \d[\d,]* more)?(?: \([^()]*\))?\.$/.exec(report);
+  const m = /^([\s\S]*): `[^`]+`(?:, `[^`]+`)*(?: and \d[\d,]* more)?(?: \((?:[^()]|\([^()]*\))*\))?\.$/.exec(report);
   if (m) return `${m[1]}.`;
   // A line of what a reader leaves out with no name (a comment): where it stood.
-  const w = /^([\s\S]*?) \((?:\d[\d,]* times, )?(?:[^()]*, )?lines? \d[^()]*\)\.$/.exec(report);
+  const w = /^([\s\S]*?) \((?:\d[\d,]* times, )?(?:(?:[^()]|\([^()]*\))*, )?lines? \d[^()]*\)\.$/.exec(report);
   return w ? `${w[1]}.` : report;
 }
 /** The main row of the metadata, which takes every entry with no row of its own. */
@@ -1386,8 +1389,8 @@ const BUILDERS = {
     // A node that stands nowhere (the mark `\appendix` leaves, "The LaTeX table") at the paragraph's end
     // takes the break before it: the paragraph does not end in a space. Pandoc ends no paragraph in one.
     const last = children[children.length - 1];
-    if (last?.type === 'text' && /\s$/.test(last.value)) {
-      last.value = last.value.replace(/\s+$/, '');
+    if (last?.type === 'text' && / $/.test(last.value)) {
+      last.value = last.value.replace(/ +$/, '');
       if (last.value === '') children.pop();
     }
     const shown = children.filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
@@ -2091,46 +2094,90 @@ function macroCommandsOf(table) {
   return new Set((INTERCHANGE[table]?.import ?? []).map((r) => /^\\(?:re)?newcommand\{(\\[A-Za-z@]+)\}/.exec(r.macro ?? '')?.[1]).filter(Boolean));
 }
 
-const VERBATIM = /\\begin\{(verbatim\*?|Verbatim|lstlisting|minted)\}/;
-/** Where a comment begins in a line of LaTeX: the first `%` after an even number of backslashes, or -1. */
-function commentAt(code) {
-  for (let i = 0; i < code.length; i++) {
-    if (code[i] !== '%') continue;
-    let slashes = 0;
-    for (let j = i - 1; j >= 0 && code[j] === '\\'; j--) slashes++;
-    if (slashes % 2 === 0) return i;
+const VERBATIM_ENV = /^\s*\{(verbatim\*?|Verbatim|lstlisting|minted)\}/;
+/** Past a group that opens at `i` (balanced braces, an escaped brace not counted), or `i` when none opens there. */
+function pastGroup(text, i) {
+  if (text[i] !== '{') return i;
+  let depth = 0;
+  for (let j = i; j < text.length; j++) {
+    if (text[j] === '\\') { j++; continue; }
+    if (text[j] === '{') depth++;
+    else if (text[j] === '}' && --depth === 0) return j + 1;
   }
-  return -1;
+  return text.length;
+}
+/** Past a literal argument at `i`: a group, or the text between two of one character (`|a%b|`); options first. */
+function pastLiteral(text, i) {
+  if (text[i] === '[') i = text.indexOf(']', i) < 0 ? text.length : text.indexOf(']', i) + 1;
+  if (text[i] === '{') return pastGroup(text, i);
+  if (i >= text.length) return i;
+  const end = text.indexOf(text[i], i + 1);
+  return end < 0 ? text.length : end + 1;
+}
+/**
+ * One line of LaTeX as the importer reads it ("The LaTeX table"): its code (what is neither a comment
+ * nor literal), whether it holds a comment, the column of `\begin{document}` on it (or null), and the
+ * verbatim environment it leaves open. `verbatim` is the one the lines before left open. Literal: a
+ * verbatim environment's text, and the argument of `\verb`, `\lstinline`, `\mintinline`, `\url`, and
+ * `\href`'s address. `\%` is not a comment; `\\%` is.
+ */
+function readLatexLine(raw, verbatim) {
+  let code = '';
+  let comment = false;
+  let begin = null;
+  let i = 0;
+  while (i < raw.length) {
+    if (verbatim) {
+      const close = `\\end{${verbatim}}`;
+      const end = raw.indexOf(close, i);
+      if (end < 0) return { code, comment, begin, verbatim };
+      code += close;
+      i = end + close.length;
+      verbatim = null;
+      continue;
+    }
+    if (raw[i] === '%') { comment = true; break; }
+    if (raw[i] !== '\\') { code += raw[i++]; continue; }
+    const start = i;
+    const m = /^\\(?:([A-Za-z@]+)\*?|.)/.exec(raw.slice(i));
+    i += m[0].length;
+    const name = m[1];
+    if (!name) { code += m[0]; continue; } // a control symbol (`\%`, `\\`, `\{`): no comment begins in it
+    if (name === 'begin') {
+      const env = VERBATIM_ENV.exec(raw.slice(i));
+      if (env) { code += `\\begin{${env[1]}}`; i += env[0].length; verbatim = env[1]; continue; }
+      if (begin === null && /^\s*\{document\}/.test(raw.slice(i))) begin = start + 1;
+    }
+    if (name === 'verb' || name === 'lstinline' || name === 'url') { i = pastLiteral(raw, i); continue; }
+    if (name === 'mintinline') { i = pastLiteral(raw, pastGroup(raw, i)); continue; }
+    if (name === 'href') { i = pastGroup(raw, i); continue; }
+    code += m[0];
+  }
+  return { code, comment, begin, verbatim };
 }
 /** A file a LaTeX file reads in, as Pandoc names it: with `.tex` when it has no extension. */
 const readInName = (name) => (/\.[A-Za-z0-9]+$/.test(name) ? name : `${name}.tex`);
 
 /**
- * What the importer reads of a LaTeX main file ("The LaTeX table"): the line of `\begin{document}`
- * (null when there is none), each file it reads in (`\input`, `\include`) with its line, and the lines
- * of its body's comments. A comment is a `%` to the end of its line, but not `\%`, nor a `%` in a
- * verbatim environment, in `\verb`, or in the address of `\url` or `\href`. Nothing else is read.
+ * What the importer reads of a LaTeX main file ("The LaTeX table"): where `\begin{document}` is
+ * (`{ line, column }`, or null when there is none), each file it reads in (`\input`, `\include`) with
+ * its line, and the lines of its body's comments (readLatexLine), all of a file with no
+ * `\begin{document}`. Nothing else is read.
  */
 export function latexSourceFacts(text) {
   let begin = null;
   let verbatim = null;
   const inputs = new Map();
-  const comments = [];
+  const commented = [];
   String(text ?? '').split(/\r?\n/).forEach((raw, i) => {
     const n = i + 1;
-    if (verbatim) {
-      if (raw.includes(`\\end{${verbatim}}`)) verbatim = null;
-      return;
-    }
-    let code = raw.replace(/\\verb\*?([^A-Za-z\s])(?:(?!\1).)*\1/g, '').replace(/\\(?:url|href)\{[^{}]*\}/g, '');
-    const at = commentAt(code);
-    if (at >= 0) code = code.slice(0, at);
-    if (begin === null && /\\begin\{document\}/.test(code)) begin = n;
-    if (at >= 0 && begin !== null) comments.push(n);
-    for (const m of code.matchAll(/\\(?:input|include)(?:\s*\{([^{}]*)\}|\s+([^\s{}%\\]+))/g)) inputs.set(readInName((m[1] ?? m[2]).trim()), n);
-    const env = VERBATIM.exec(code);
-    if (env && !code.includes(`\\end{${env[1]}}`)) verbatim = env[1];
+    const line = readLatexLine(raw, verbatim);
+    verbatim = line.verbatim;
+    if (begin === null && line.begin !== null) begin = { line: n, column: line.begin };
+    if (line.comment) commented.push({ line: n, body: begin !== null });
+    for (const m of line.code.matchAll(/\\(?:input|include)(?:\s*\{([^{}]*)\}|\s+([^\s{}%\\]+))/g)) inputs.set(readInName((m[1] ?? m[2]).trim()), n);
   });
+  const comments = commented.filter((c) => begin === null || c.body).map((c) => c.line);
   return { begin, inputs, comments };
 }
 
@@ -2142,10 +2189,16 @@ export function latexSourceFacts(text) {
  */
 function standsIn(entry, facts, main) {
   const file = entry.source ?? main;
-  if (file === main) return facts?.begin != null && entry.line < facts.begin ? 'preamble' : 'body';
+  const begin = facts?.begin ?? null;
+  if (file === main) {
+    if (!begin) return 'body';
+    // Pandoc's log places an entry where it finished reading the command: on the line of
+    // `\begin{document}`, at or before its column is before it.
+    return entry.line < begin.line || (entry.line === begin.line && (entry.column ?? Infinity) <= begin.column) ? 'preamble' : 'body';
+  }
   if (/\.(?:sty|cls)$/i.test(file ?? '')) return 'preamble';
   const at = facts?.inputs.get(file);
-  return at !== undefined && facts.begin != null && at < facts.begin ? 'preamble' : 'body';
+  return at !== undefined && begin && at < begin.line ? 'preamble' : 'body';
 }
 
 /** What a line names an entry by: a command (an environment by its `\begin{…}`), a file or a name; null for a comment. */
@@ -2212,6 +2265,8 @@ function mapOutside(log, source) {
   const nodes = [];
   for (const entry of Array.isArray(log) ? log : []) {
     if (!entry || typeof entry.type !== 'string' || !_rows.rowsOf(entry.type)) continue;
+    // The `\end{…}` of an environment whose content Pandoc keeps is part of its `\begin{…}`'s line.
+    if (entry.type === 'SkippedContent' && /^\\end\{[^{}]*\}\s*$/.test(entry.contents ?? '')) continue;
     nodes.push({ t: entry.type, entry, stands: standsIn(entry, factsOf(), main) });
   }
   if (_rows.rowsOf('Comment') && factsOf()) for (const line of facts.comments) nodes.push({ t: 'Comment', entry: { source: main, line }, stands: 'body' });

@@ -169,14 +169,33 @@ const ROW_FIELDS = {
  * A line of the macro file ("The macro file", interchange.md): the definition of one command whose body
  * sets one reserved label. The command's name, and the body, are read from it.
  */
-const MACRO_LINE = /^\\(?:re)?newcommand\{\\([A-Za-z@]+)\}(?:\[[1-9]\])?\{(.*)\}$/;
+const MACRO_HEAD = /^\\(?:re)?newcommand\{\\([A-Za-z@]+)\}(?:\[[1-9]\])?\{/;
 const RESERVED_LABEL = /\\label\{(enscribe:[^{}]+)\}/g;
-/** The command a macro line defines and the reserved label its body sets, or why it is not one. */
+/** Where the group opened at `open` closes: the index of its `}`, or -1 when its braces do not balance. */
+function groupEnd(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '\\') { i++; continue; }
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+/**
+ * The command a macro line defines and the reserved label its body sets, or why it is not one: one line,
+ * with no space round it and no `%`, defining one command whose body is one balanced group, with nothing
+ * after it, that sets one label beginning `enscribe:`.
+ */
 export function macroLineOf(line) {
   if (typeof line !== 'string' || /[\r\n]/.test(line)) return { problem: 'is not one line' };
-  const m = MACRO_LINE.exec(line.trim());
+  if (line !== line.trim()) return { problem: 'has space round it' };
+  if (line.includes('%')) return { problem: 'holds a %, which comments out the rest of its line' };
+  const m = MACRO_HEAD.exec(line);
   if (!m) return { problem: 'is not the definition of one command (\\newcommand or \\renewcommand)' };
-  const labels = [...m[2].matchAll(RESERVED_LABEL)].map((x) => x[1]);
+  const close = groupEnd(line, m[0].length - 1);
+  if (close === -1) return { problem: 'has a body whose braces do not balance' };
+  if (close !== line.length - 1) return { problem: 'has something after its body (one line defines one command)' };
+  const labels = [...line.slice(m[0].length, close).matchAll(RESERVED_LABEL)].map((x) => x[1]);
   if (labels.length !== 1) return { problem: `sets ${labels.length} labels beginning "enscribe:", not one` };
   return { command: `\\${m[1]}`, label: labels[0] };
 }

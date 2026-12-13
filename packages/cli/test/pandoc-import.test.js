@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems, sayingOf } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems, sayingOf, latexSourceFacts } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -801,6 +801,55 @@ export function run_tests() {
     convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [S('Text.')] }] }, { table: 'latex', onDropped: (m) => none.push(m) });
     assert.deepEqual(none, [], `a tree with no log says nothing of one: ${JSON.stringify(none)}`);
     console.log('PASS: pandoc-import — LaTeX: what Pandoc\'s reader leaves out, from its log, one line for each command or file with its lines; the preamble\'s settings and the packages counted; comments counted');
+  }
+
+  // ── The review of slice L3 ("The LaTeX table"): an environment whose content Pandoc keeps is said by its
+  //    own row, named by its \begin, its \end part of that line; the comment counter's exceptions; a file
+  //    with no \begin{document} is all body; a command before \begin{document} on its line is in the
+  //    preamble; a file name holding parentheses; a paragraph keeps a closing non-breaking space.
+  {
+    const msg = (id) => INTERCHANGE.latex.import.find((r) => r.id === id).message.replace(/\.$/, '');
+    const e = (contents, line, column = 1) => ({ type: 'SkippedContent', verbosity: 'INFO', contents, source: 'doc.tex', line, column });
+    const said = [];
+    convertPandoc({ meta: {}, blocks: [], log: [
+      e('\\begin{landscape}', 3), e('\\end{landscape}', 5), e('\\begin{landscape}', 7), e('\\end{landscape}', 9),
+      e('\\begin{spacing}', 11), e('\\end{spacing}', 13),
+      e('\\begin{tikzpicture}\n\\draw (0,0);\n\\end{tikzpicture}', 15),
+    ] }, { table: 'latex', source: { name: 'doc.tex', text: '\\documentclass{article}\n\\begin{document}\n' }, onDropped: (m) => said.push(m) });
+    assert.deepEqual([...said].sort(), [
+      `${msg('latex-skipped-environment')}: \`\\begin{landscape}\` (2 times, lines 3, 7).`,
+      `${msg('latex-skipped-environment')}: \`\\begin{spacing}\` (line 11).`,
+      `${msg('latex-skipped')}: \`\\begin{tikzpicture}\` (line 15).`,
+    ].sort(), `an environment whose content is kept, by its own row; its \\end no line of its own; one read as verbatim, left out whole:\n${said.join('\n')}`);
+
+    const comments = (text) => latexSourceFacts(text).comments;
+    assert.deepEqual(comments('A % one\nB\nC % two\n'), [1, 3], 'a file with no \\begin{document} is all body: its comments are counted');
+    const body = (lines) => comments(['\\documentclass{article}', '\\begin{document}', ...lines].join('\n')).map((n) => n - 2);
+    assert.deepEqual(body([
+      '\\begin{verbatim} 50% literal', // 1: after \begin{verbatim}, verbatim
+      'a % verbatim', // 2
+      '\\end{verbatim} % a comment', // 3: after \end{verbatim}, a comment
+      'See \\url|a%b| and \\url{a{b}%c}.', // 4
+      'Code \\lstinline|printf("%d")| and \\lstinline{x%y}.', // 5
+      'Code \\mintinline{c}|%d| and \\mintinline{c}{%d}.', // 6
+      'Text % at last', // 7
+    ]), [3, 7], 'the counter skips what is literal, and counts a comment after \\end{verbatim}');
+
+    const placed = [];
+    convertPandoc({ meta: {}, blocks: [], log: [
+      { type: 'SkippedContent', verbosity: 'INFO', contents: '\\geometry{a}', source: 'doc.tex', line: 2, column: 13 },
+      { type: 'SkippedContent', verbosity: 'INFO', contents: '\\vspace{1em}', source: 'doc.tex', line: 2, column: 41 },
+    ] }, { table: 'latex', source: { name: 'doc.tex', text: '\\documentclass{article}\n\\geometry{a}\\begin{document}\\vspace{1em} Words.\n\\end{document}\n' },
+      onDropped: (m) => placed.push(m) });
+    assert.deepEqual([...placed].sort(), [`${msg('latex-skipped-preamble')}: \`\\geometry\`.`, `${msg('latex-skipped')}: \`\\vspace\` (line 2).`].sort(),
+      `on the line of \\begin{document}, a command before it is in the preamble, one after it in the body:\n${placed.join('\n')}`);
+
+    assert.equal(sayingOf(`${msg('latex-skipped')}: \`\\z\` (ch(1).tex, line 1).`), `${msg('latex-skipped')}.`, 'a file name holding parentheses is read');
+
+    const nbsp = convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [S('Ends'), SP, S('here\u00a0')] }] }, { table: 'latex' });
+    const para = nbsp.children.find((c) => c.type === 'paragraph');
+    assert.ok(para.children[para.children.length - 1].value.endsWith('\u00a0'), `a paragraph keeps a closing non-breaking space: ${JSON.stringify(para.children)}`);
+    console.log('PASS: pandoc-import — LaTeX, the review of slice L3: environments of two kinds, the comment counter, \\begin{document}\'s line, a file name with parentheses, a closing non-breaking space');
   }
 
   // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each

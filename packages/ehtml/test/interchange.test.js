@@ -255,6 +255,18 @@ provoke('two rows whose lines define one command', 14, (f) => {
   f.ext.import.push({ id: 'appendix-again', from: 'Span[id=enscribe:again]', example: '\\appendix', disposition: 'maps', to: 'section', macro: '\\newcommand{\\appendix}{\\label{enscribe:again}}' });
 }, { file: 'ext', row: 'appendix-again' });
 provoke('a `macro` on an export row', 1, (f) => { row(f, 'export', 'b').macro = '\\renewcommand{\\b}{\\label{enscribe:b}}'; }, { row: 'b' });
+// The review of slice L3: a line of two commands, unbalanced braces, a `%` that comments out the closing
+// brace, and space round the line all passed.
+provoke('a `macro` that defines two commands on one line', 14, (f) => { extRow(f, 'appendix').macro = '\\renewcommand{\\appendix}{\\label{enscribe:appendix}}\\renewcommand{\\other}{b}'; }, { file: 'ext', row: 'appendix' });
+provoke('a `macro` whose braces do not balance', 14, (f) => { extRow(f, 'appendix').macro = '\\renewcommand{\\appendix}{\\label{enscribe:appendix}}}'; }, { file: 'ext', row: 'appendix' });
+provoke('a `macro` holding a `%`', 14, (f) => { extRow(f, 'appendix').macro = '\\renewcommand{\\appendix}{\\label{enscribe:appendix}%}'; }, { file: 'ext', row: 'appendix' });
+provoke('a `macro` with space round it', 14, (f) => { extRow(f, 'appendix').macro = ' \\renewcommand{\\appendix}{\\label{enscribe:appendix}}'; }, { file: 'ext', row: 'appendix' });
+{
+  const files = valid();
+  extRow(files, 'appendix').macro = '\\renewcommand{\\appendix}{{}\\label{enscribe:appendix}}';
+  const { errors } = compile(files);
+  check('a `macro` whose body begins with an empty group is accepted', errors.length === 0, errors.map((e) => e.message).join(' | '));
+}
 {
   const { tables, errors } = compile(valid());
   check('a row\'s `macro` reaches the compiled table', errors.length === 0 && tables.ext.import.find((r) => r.id === 'appendix')?.macro === '\\renewcommand{\\appendix}{\\label{enscribe:appendix}}',
