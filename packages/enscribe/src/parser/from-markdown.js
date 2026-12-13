@@ -58,11 +58,14 @@ const MDAST_CAN_CONTAIN_EOLS = new Set([
 export function enscribeFromMarkdown() {
   return {
     enter: {
+      enscribeItem: enterEnscribeItem,
       enscribeTag: enterEnscribeTag,
       enscribeLongFormTag: enterEnscribeLongFormTag,
       tableHead: enterPipeTableHead,
     },
     exit: {
+      enscribeItemPrefix: exitEnscribeItemPrefix,
+      enscribeItem: exitEnscribeItem,
       enscribeTag: exitEnscribeTag,
       enscribeLongFormOpen: exitEnscribeLongFormOpen,
       enscribeLongFormContent: exitEnscribeLongFormContent,
@@ -160,13 +163,9 @@ function exitEnscribeTag(token) {
     return
   }
 
-  // List item marker: the open markers `<li>` / `<->` / `<*>` (notes/specs/lists.md
-  // §"Item markers"). The flow-only tokenizeItemMarkerFlow (syntax.js) found the
-  // boundaries; the span is the marker plus its same-line content. Handled directly
-  // without Peggy — no grammar rule — mirroring the shortcut path above.
-  // buildItemMarkerNode produces a default-content `list-item` enscribeTag the
-  // recursive-content pass re-parses, and enscribeListStructuring lowers it
-  // (peer-close: the item's following blocks attach to it) to a markdown list item.
+  // List item marker `<li>` / `<->` / `<*>` read by a text-position tokenizer: a marker in the
+  // middle of a line (one at a line's start is the item container, below). Built as the
+  // container's marker is, without Peggy; it has no list to belong to (lists.md, "Recognition").
   if (source.startsWith('<li>') || source.startsWith('<->') || source.startsWith('<*>')) {
     buildItemMarkerNode(node, source)
     this.exit(token)
@@ -287,25 +286,23 @@ function buildShortcutNode(node, source) {
  * Build an open list item-marker enscribeTag node in-place from the serialized
  * source.
  *
- * The marker is one of `<li>` (named), `<->`, or `<*>` (sigils); the item's
- * same-line content is whatever follows the marker's `>` on the line (a single
- * separating space is dropped). The node is a default-content tag — its `content`
- * string is re-parsed by remarkRecursiveContent into inline mdast (so inline tags
- * like `<cite>` inside an item work) — and is later lowered to a markdown
- * `listItem` by enscribeListStructuring, which also absorbs the item's FOLLOWING
- * blocks (further paragraphs, a nested `<list>`) per the open-marker / peer-close
- * model. The transient `tagname` (`list-item`) never reaches a renderer; it is
- * consumed by that lowering pass.
+ * The marker is one of `<li>` (named), `<->`, or `<*>` (sigils). The marker is only
+ * the marker (#484): the node's `content` is the empty string, and the item's
+ * content is the blocks that follow it, which enscribeListStructuring attaches to
+ * it per the open-marker / peer-close model and lowers to a markdown `listItem`.
+ * (`content` stays a string, not null: the write-back of a marker outside a list
+ * reads it.) The transient `tagname` (`list-item`) never reaches a renderer inside
+ * a list; it is consumed by that lowering pass.
  *
  * @param {object} node   - The enscribeTag stub to modify in-place.
- * @param {string} source - Serialized token text, e.g. "<li> first item".
+ * @param {string} source - Serialized token text: the marker, e.g. "<li>".
  */
 function buildItemMarkerNode(node, source) {
-  // marker kind + index just past the marker's closing `>`.
-  let marker, afterMarker
-  if (source.startsWith('<li>')) { marker = 'li'; afterMarker = 4 }
-  else if (source.startsWith('<->')) { marker = '-'; afterMarker = 3 }
-  else if (source.startsWith('<*>')) { marker = '*'; afterMarker = 3 }
+  // The marker's kind.
+  let marker
+  if (source.startsWith('<li>')) marker = 'li'
+  else if (source.startsWith('<->')) marker = '-'
+  else if (source.startsWith('<*>')) marker = '*'
   else {
     // Defensive: the marker tokenizer only emits `<li>` / `<->` / `<*>` spans, so
     // this should be unreachable. Treat a malformed span as a parse error rather
@@ -314,21 +311,42 @@ function buildItemMarkerNode(node, source) {
     return
   }
 
-  // Same-line content after the marker; one separating space (if present) is the
-  // marker/content delimiter and is dropped. The remainder is re-parsed downstream.
-  let content = source.slice(afterMarker)
-  if (content.startsWith(' ')) content = content.slice(1)
-
   Object.assign(node, {
     type: 'enscribeTag',
     form: 'item-marker',
     tagname: 'list-item',
     marker,
-    content,
+    content: '',
     isOpaqueContent: false,
     contentHandler: 'default',
     ...defaultEnscribeTagAttrs(),
   })
+}
+
+// ─── List item container (#484) ────────────────────────────────────────────
+//
+// syntax.js reads an item marker as a container that holds the item's lines. The tree keeps the
+// shape the list stage reads (plugins/list-structuring.js): the marker as an empty `list-item`
+// node, then the item's blocks as its siblings. The container node lives only between its enter
+// and its exit.
+
+function enterEnscribeItem(token) {
+  this.enter({ type: 'enscribeItem', children: [] }, token)
+}
+
+function exitEnscribeItemPrefix(token) {
+  const item = this.stack[this.stack.length - 1]
+  const marker = { type: 'enscribeTag' }
+  buildItemMarkerNode(marker, this.sliceSerialize(token).trimEnd())
+  marker.position = { start: { ...token.start }, end: { ...token.end } }
+  item.children.push(marker)
+}
+
+function exitEnscribeItem(token) {
+  const item = this.stack[this.stack.length - 1]
+  this.exit(token)
+  const parent = this.stack[this.stack.length - 1]
+  parent.children.splice(parent.children.lastIndexOf(item), 1, ...item.children)
 }
 
 // ─── Long-form ─────────────────────────────────────────────────────────────

@@ -9,10 +9,10 @@
 //
 // Open-marker / peer-close model (notes/specs/lists.md). Inside a `<list>` an item
 // is introduced by a marker — `<li>` (named) or the `<->` / `<*>` sigils, built by
-// from-markdown's buildItemMarkerNode as a `list-item` enscribeTag whose `content`
-// is the marker's same-line text. The item's full content is that same-line text
-// PLUS the flow that follows the marker: any further paragraphs and any nested
-// `<list>`, up to the next marker or `</list>`. Items therefore close on the next
+// from-markdown's buildItemMarkerNode as an empty `list-item` enscribeTag (#484: the
+// marker is only the marker). The item's content is the flow that follows the marker:
+// its first paragraph (the rest of the marker's line and the lines under it), any
+// further paragraphs and any nested `<list>`, up to the next marker or `</list>`. Items therefore close on the next
 // peer marker, not on a closer — which is what lets an item hold several paragraphs
 // and a nested list with no indentation rules. The `-` / `*` markdown idiom is also
 // accepted (non-strict): remark parses it to a `list` node whose items splice in as
@@ -53,8 +53,9 @@ function collectItems(content, file) {
 
   for (const child of content) {
     if (isEnscribeTag(child, 'list-item')) {
-      // A marker opens a new item. Its same-line inline content becomes the first
-      // paragraph; an empty marker opens an item that following blocks fill.
+      // A marker opens a new item, which the following blocks fill. The parser's marker is
+      // empty (#484), so `inline` is empty for it; the branch that makes a paragraph of a
+      // marker's own content stays until this file goes (#484, Part 2).
       const inline = Array.isArray(child.content) ? child.content : [];
       const itemChildren = inline.length
         ? [{ type: 'paragraph', children: inline }]

@@ -48,6 +48,12 @@
 // Both need Enscribe's syntax combined after the Markdown extensions (enscribeParser,
 // parser/index.js): micromark tries a later extension's constructs first.
 //
+// Each concrete construct made here (`held` and the two gates) carries `heldParagraph: true`. Being
+// concrete keeps Markdown's block quotes and list items from starting inside the paragraph; it does
+// not keep an Enscribe list item from ending: a line that begins with an item marker ends the item,
+// and a tag still open in its paragraph is unclosed there, as in a Markdown list item (syntax.js,
+// `blockStillOpen`; notes/specs/lists.md, "Where an item ends").
+//
 // It is registered three ways (syntax.js): at `<`, after Enscribe's own whole-line flow tags and
 // before Markdown's HTML block, for a line that begins with an Enscribe opener; under `null`,
 // first (above); and under `null` with `add: 'after'`, as the paragraph of every other line.
@@ -72,9 +78,9 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
   /** @type {Construct} */
   const openerAhead = { tokenize: tokenizeOpenerAhead, partial: true }
   /** Asked at a paragraph's start: do the other `null` constructs take these lines? */
-  const gateAtStart = { tokenize: makeGate(false), concrete: true }
+  const gateAtStart = { tokenize: makeGate(false), concrete: true, heldParagraph: true }
   /** Asked about the next line: does another `null` construct interrupt the paragraph there? */
-  const gateInQuestion = { tokenize: makeGate(true), concrete: true }
+  const gateInQuestion = { tokenize: makeGate(true), concrete: true, heldParagraph: true }
   /** The same questions where no tag is open: nothing is held, as in Markdown. */
   const othersAtStart = { tokenize: makeGate(false), partial: true }
   const othersInQuestion = { tokenize: makeGate(true), partial: true }
@@ -135,7 +141,7 @@ export function makeHeldParagraph({ opensConstruct, enscribeFlow }) {
       let firstLine = true
       let reader = makeReader(self)
       /** @type {Construct} */
-      const held = { tokenize: tokenizeHeld, concrete: true }
+      const held = { tokenize: tokenizeHeld, concrete: true, heldParagraph: true }
       /** @type {Construct} */
       const free = { tokenize: tokenizeFree }
       /** @type {Construct} */
