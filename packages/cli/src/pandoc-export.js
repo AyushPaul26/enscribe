@@ -43,7 +43,7 @@ export const GATE_GAPS = [
 ];
 // The parser's nodes for what it could not read, each a construct of its own (interchange.md, "What
 // Enscribe could not read"). Permanent.
-const PARSER_NODES = { linkReference: 'link-reference', enscribeParseError: 'parse-error', enscribeTagError: 'tag-error' };
+const PARSER_NODES = { enscribeParseError: 'parse-error', enscribeTagError: 'tag-error' };
 const MDAST_ELEMENT = { ...CANONICAL_MDAST, ...PARSER_NODES, ...Object.fromEntries(GATE_GAPS.map((g) => [g.type, g.element])) };
 
 /** What a selector sees of a canonical tree node: its name, classes and attributes (null: no construct). */
@@ -292,11 +292,6 @@ function contentOf(n, at) {
   // A loss mark's words are shown as typed on the page (handlers/lost.js).
   if (n.type === 'enscribeTag' && n.tagname === 'lost') return children(n).map((c) => (c.type === 'text' ? typed(c.value) : c));
   if (n.type === 'enscribeTagError') return [typed(String(n.source ?? `<${n.tagname}${n.rawArgs?.trim() ? ` ${n.rawArgs.trim()}` : ''}>`))];
-  // A reference link, as Markdown spells one: its words in brackets, then its label's.
-  if (n.type === 'linkReference') {
-    const label = n.referenceType === 'full' ? `[${n.label ?? n.identifier ?? ''}]` : n.referenceType === 'collapsed' ? '[]' : '';
-    return [{ type: 'text', value: '[' }, ...children(n), { type: 'text', value: `]${label}` }];
-  }
   if (n.type === 'enscribeTag' && n.tagname === 'ref') {
     const words = at.doc.refWords(n);
     return [{ type: 'text', value: words ?? `??ref: ${n.atRefs?.[0] ?? n.kwargs?.target ?? ''}??` }];

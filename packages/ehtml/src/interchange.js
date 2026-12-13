@@ -10663,27 +10663,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "link-reference",
-          "from": "link-reference",
-          "example": "Alpha [the guide][g] bravo.\n\n[g]: https://example.org",
-          "disposition": "degrades",
-          "to": "text",
-          "message": "A reference link (`[words][label]`) is not a link in Enscribe: it is written as typed, as the page shows it.",
-          "limit": "language",
-          "back": "text",
-          "round-trip": "degrades",
-          "vocabulary": "not an element: a Markdown reference link, which Enscribe does not read",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "link-reference",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "parse-error",
           "from": "parse-error",
           "example": "Alpha <b | charlie \\z delta> bravo.",
@@ -19707,26 +19686,6 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "link-reference",
-          "from": "link-reference",
-          "example": "Alpha [the guide][g] bravo.\n\n[g]: https://example.org",
-          "disposition": "degrades",
-          "to": "text",
-          "message": "A reference link (`[words][label]`) is not a link in Enscribe: it is written as typed, as the page shows it.",
-          "limit": "language",
-          "back": "text",
-          "round-trip": "degrades",
-          "vocabulary": "not an element: a Markdown reference link, which Enscribe does not read",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "link-reference",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
           "id": "parse-error",
           "from": "parse-error",
           "example": "Alpha <b | charlie \\z delta> bravo.",
@@ -28492,27 +28451,6 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "unknown-tag",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "link-reference",
-          "from": "link-reference",
-          "example": "Alpha [the guide][g] bravo.\n\n[g]: https://example.org",
-          "disposition": "degrades",
-          "to": "text",
-          "message": "A reference link (`[words][label]`) is not a link in Enscribe: it is written as typed, as the page shows it.",
-          "limit": "language",
-          "back": "text",
-          "round-trip": "degrades",
-          "vocabulary": "not an element: a Markdown reference link, which Enscribe does not read",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "link-reference",
               "classes": [],
               "attrs": [],
             },

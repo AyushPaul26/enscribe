@@ -1185,19 +1185,6 @@ export:
     back: text
     round-trip: degrades
     vocabulary: "not an element: any tag the vocabulary does not hold (`<span>` left it in #334)"
-  - id: link-reference
-    from: link-reference
-    example: |-
-      Alpha [the guide][g] bravo.
-
-      [g]: https://example.org
-    disposition: degrades
-    to: text
-    message: "A reference link (`[words][label]`) is not a link in Enscribe: it is written as typed, as the page shows it."
-    limit: language
-    back: text
-    round-trip: degrades
-    vocabulary: "not an element: a Markdown reference link, which Enscribe does not read"
   - id: parse-error
     from: parse-error
     example: |-

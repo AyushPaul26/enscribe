@@ -548,7 +548,8 @@ function stepTwoA() {
     const words = [...nodesOf(tree.blocks)].map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' || x.t === 'SoftBreak' ? ' ' : x.t === 'Para' ? '\n' : '')).join('');
     for (const w of ['[the', 'guide][g]', '\\z', '<list-item', '<span', 'class="hl">india</span>', '<aside', 'This aside never closes.', 'Kilo words.']) assert.ok(words.includes(w), `"${w}" in: ${words}`);
     assert.ok(nodesNamed(tree, 'Emph').some((x) => textOf(x).trim() === 'hotel'), 'what an unknown tag holds is read');
-    for (const id of ['link-reference', 'parse-error', 'unknown-tag', 'tag-error']) assert.ok(reports.includes(message(id)), `${id}: ${JSON.stringify(reports)}`);
+    // A reference link is text since Markdown's link syntax is not read (autolinks): as typed, unsaid.
+    for (const id of ['parse-error', 'unknown-tag', 'tag-error']) assert.ok(reports.includes(message(id)), `${id}: ${JSON.stringify(reports)}`);
   });
   check('a date beside a publication date is left out and said; the publication date is the document\'s', () => {
     const { tree, reports } = exportOf(ARTICLE('Alpha.', '<date | 2026-06-01>\n<publication-date | 2026-06-07>\n'), 'probe.emd');
