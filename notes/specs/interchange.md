@@ -1482,8 +1482,10 @@ entry of Pandoc's log (below).
   A starred environment (`theorem*`) is one LaTeX does not number; the export writes one
   for a statement the page does not number (a `remark`, by default). Its block is seen as
   its element's class with `starred` ("Selectors"), and its row, a case of its element's
-  own (`Div.remark`, starred), adds `numbered=false` to the element that row makes: rows
-  of one rank that tested different classes and `starred` would tie. Pandoc prints a number at its head all
+  own (`Div.remark`, starred), adds `numbered=false` to the element that row makes. The
+  starred rows and `latex-remark-numbered` are decided together ("Cases decided
+  together"), by the block's class and its star: at most one holds for a block, and rows
+  of different elements that set `numbered` apart would otherwise tie. Pandoc prints a number at its head all
   the same; it is taken in with the head. A proof's title `Proof (X)`, which the export
   writes for a proof named X (the head the render composes), is read back as the name X:
   the parentheses round the whole title after "Proof" are its, not the name's. A title

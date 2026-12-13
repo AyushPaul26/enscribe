@@ -589,10 +589,12 @@ export function pandocView(node) {
       if (modes.size === 1) attrs.set('mode', [...modes][0]);
       break;
     }
-    // An entry of Pandoc's log ("Selectors"): a skipped command's own name, as the run's line names it.
+    // An entry of Pandoc's log ("Selectors"): the command it holds, when it holds that command alone. Pandoc
+    // logs an unknown command with the brace groups after it, so one that holds more has no `command`, and
+    // a row keyed by a command never takes words of the author's with it.
     case 'SkippedContent': {
       const command = node.entry ? subjectOf(node.entry) : null;
-      if (command) attrs.set('command', command);
+      if (command && String(node.entry.contents ?? '').trim() === command) attrs.set('command', command);
       break;
     }
     default:
@@ -943,7 +945,19 @@ const CASES = {
   ...Object.fromEntries(LATEX_STATEMENTS.map((kind) => [`latex-${kind}-title`, (n) => titleHasMarkup(latexStatementParts(n, kind).title)])),
   // A starred statement (`remark*`): its class seen without the `*`, with `starred` ("Selectors"). LaTeX's
   // proof has no starred form.
-  ...Object.fromEntries(LATEX_STATEMENTS.filter((kind) => kind !== 'proof').map((kind) => [`latex-${kind}-starred`, (n) => pandocView(n).attrs.get('starred') === 'true'])),
+  // How LaTeX numbers a statement, decided together ("Cases decided together"): a starred one is
+  // unnumbered (`latex-<kind>-starred`), and one with no star is numbered, which a row says only for an
+  // element Enscribe leaves unnumbered unless told (`latex-remark-numbered`). At most one holds for a block:
+  // the one of its class, as the view sees it, and its star.
+  ...(() => {
+    const ids = LATEX_STATEMENTS.flatMap((kind) => [`latex-${kind}-starred`, `latex-${kind}-numbered`])
+      .filter((id) => (INTERCHANGE.latex?.import ?? []).some((r) => r.id === id));
+    return { [ids.join(' ')]: (n) => {
+      const view = pandocView(n);
+      const id = `latex-${view.classes[0]}-${view.attrs.get('starred') === 'true' ? 'starred' : 'numbered'}`;
+      return ids.includes(id) ? id : null;
+    } };
+  })(),
   // The Quarto table's: a statement whose title holds markup (its heading's, or Markdown typed in name=).
   ...Object.fromEntries(QUARTO_STATEMENT_KINDS.map((kind) => [`quarto-${kind}-title`, quartoTitleMarkup])),
   // A statement's classes and attributes other than its own class (`proof`, `remark`, which a `prf-` or a
@@ -1620,7 +1634,9 @@ const BUILDERS = {
     const values = (v) => (v.t === 'MetaMap' ? Object.values(v.c).flatMap(values) : v.t === 'MetaList' ? v.c.flatMap(values) : [v]);
     const inAbstract = { ...FLOW, container: 'abstract' };
     const blocks = values(n.value).flatMap((v) => (v.t === 'MetaBlocks' ? mapBlocks(v.c, inAbstract)
-      : [{ type: 'paragraph', children: mapInlines(metaLine(v), inAbstract) }]));
+      : lineHasWords(metaLine(v)) ? [{ type: 'paragraph', children: mapInlines(metaLine(v), inAbstract) }] : []));
+    // An abstract with nothing in it makes no element ("The metadata").
+    if (blocks.length === 0) return [];
     return { ...makeTag('abstract', blocks), form: 'long' };
   },
   // A library: built from a path the document names, one for each file, as named and as a path the
@@ -1658,7 +1674,8 @@ export function latexStatementParts(n, element) {
     if (element === 'proof' && xs[0]?.t === 'Emph') {
       // "Proof." or "Proof of …": the words after "Proof", without the closing point.
       const inner = [...xs[0].c];
-      if (inner[0]?.t === 'Str' && /^Proof\b/.test(inner[0].c)) {
+      const afterProof = inner[0]?.t === 'Str' && /^Proof\b/.test(inner[0].c);
+      if (afterProof) {
         inner[0] = { t: 'Str', c: inner[0].c.replace(/^Proof\b/, '') };
         if (!inner[0].c) inner.shift();
       }
@@ -1672,7 +1689,7 @@ export function latexStatementParts(n, element) {
       // parentheses round the whole title are the head's, not the name's.
       const first = inner[0];
       const end = inner[inner.length - 1];
-      if (first?.t === 'Str' && end?.t === 'Str' && first.c.startsWith('(') && end.c.endsWith(')') && wholeInParentheses(inner)) {
+      if (afterProof && first?.t === 'Str' && end?.t === 'Str' && first.c.startsWith('(') && end.c.endsWith(')') && wholeInParentheses(inner)) {
         inner[0] = { t: 'Str', c: first.c.slice(1) };
         inner[inner.length - 1] = { t: 'Str', c: inner[inner.length - 1].c.slice(0, -1) };
         if (!inner[inner.length - 1].c) inner.pop();
@@ -1876,6 +1893,9 @@ for (const name of NAV_ITEM_TAGNAMES) {
  * `name`, its `literal`, or its `given` and `family` (CSL's name fields); else its values, joined
  * by commas.
  */
+/** Whether a line of inlines holds a word: a `Str` with text, or any node that is not a space or a break. */
+const lineHasWords = (inlines) => inlines.some((x) => (x.t === 'Str' ? x.c.trim() !== '' : !['Space', 'SoftBreak', 'LineBreak'].includes(x.t)));
+
 function metaLine(v) {
   if (!v) return [];
   if (v.t === 'MetaInlines') return v.c;
@@ -1888,7 +1908,8 @@ function metaLine(v) {
     if (f.given || f.family) return [...metaLine(f.given), ...(f.given && f.family ? [{ t: 'Space' }] : []), ...metaLine(f.family)];
     return metaLine({ t: 'MetaList', c: Object.values(f) });
   }
-  if (v.t === 'MetaList') return v.c.flatMap((x, i) => (i ? [{ t: 'Str', c: ',' }, { t: 'Space' }, ...metaLine(x)] : metaLine(x)));
+  // An item with no words makes no item ("The metadata").
+  if (v.t === 'MetaList') return v.c.filter((x) => lineHasWords(metaLine(x))).flatMap((x, i) => (i ? [{ t: 'Str', c: ',' }, { t: 'Space' }, ...metaLine(x)] : metaLine(x)));
   if (v.t === 'MetaBlocks') {
     return v.c.flatMap((b, i) => [...(i ? [{ t: 'Space' }] : []), ...(b.t === 'Para' || b.t === 'Plain' ? b.c : [{ t: 'Str', c: line(wordsOf([b])) }])]);
   }
@@ -1903,7 +1924,7 @@ function metaLine(v) {
 function metaElements(element, n, attrs) {
   const multiple = VOCABULARY.meta.content.shape.find((s) => s.element === element)?.multiple === true;
   // An entry with no words (LaTeX's `\date{}`) makes no element: there is nothing to keep ("The metadata").
-  const values = (multiple ? metaItems(n.value) : [n.value]).filter((v) => metaLine(v).some((x) => x.t !== 'Space' && x.t !== 'SoftBreak'));
+  const values = (multiple ? metaItems(n.value) : [n.value]).filter((v) => lineHasWords(metaLine(v)));
   return values.map((v) => ({ ...makeTag(element, mapInlines(metaLine(v), FLOW), placed(element, attrs)), paragraphUnwrapped: true }));
 }
 

@@ -881,15 +881,15 @@ export function run_tests() {
     ] }, { table: 'latex', source: { name: 'doc.tex', text: '\\documentclass{article}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n' },
       onDropped: (m) => said.push(m) });
     const stmts = tree.children.filter((c) => c.type === 'enscribeTag' && !['config', 'meta'].includes(c.tagname));
-    const view = (n) => [n.tagname, n.id ?? null, n.kwargs?.name ?? null, n.booleans?.numbered === false ? 'unnumbered' : 'numbered'];
+    const view = (n) => [n.tagname, n.id ?? null, n.kwargs?.name ?? null, n.booleans?.numbered === false ? 'unnumbered' : n.booleans?.numbered === true ? 'numbered' : 'as its element is'];
     assert.deepEqual(stmts.map(view), [
-      ['corollary', 'cor:even', null, 'numbered'],
-      ['proposition', 'prop:even', null, 'numbered'],
-      ['example', 'ex:even', null, 'numbered'],
-      ['remark', 'rem:note', null, 'numbered'],
+      ['corollary', 'cor:even', null, 'as its element is'],
+      ['proposition', 'prop:even', null, 'as its element is'],
+      ['example', 'ex:even', null, 'as its element is'],
+      ['remark', 'rem:note', null, 'numbered'], // LaTeX numbers it, and Enscribe's remark is unnumbered unless told
       ['remark', null, null, 'unnumbered'],
       ['theorem', null, 'Parity', 'unnumbered'],
-      ['proof', null, 'of parity', 'numbered'],
+      ['proof', null, 'of parity', 'as its element is'],
     ], `each statement as its element, a starred one unnumbered, "Proof (X)" the name X: ${JSON.stringify(stmts.map(view))}`);
     const text = JSON.stringify(stmts);
     assert.ok(!/Corollary|Proposition|Remark 2|Theorem 1|"Proof/.test(text), `what Pandoc printed at each head is taken in: ${text.slice(0, 300)}`);
@@ -899,6 +899,36 @@ export function run_tests() {
     const config = tree.children.find((c) => c.tagname === 'config');
     assert.equal(config?.kwargs?.toc, 'true', `\\tableofcontents sets toc in the document's <config>: ${JSON.stringify(config?.kwargs)}`);
     console.log('PASS: pandoc-import — LaTeX, what the export writes read back: every statement element, a starred one unnumbered, "Proof (X)" the name X, an empty date nothing, \\maketitle and \\tableofcontents taken');
+  }
+
+  // ── The review of L4's settled items: a command taken with nothing said only when it stands alone (Pandoc logs
+  //    an unknown command with the brace groups after it); a proof's title unwrapped only after "Proof"; an
+  //    entry, or an item, with no words makes nothing.
+  {
+    const msg = (id) => INTERCHANGE.latex.import.find((r) => r.id === id).message.replace(/\.$/, '');
+    const said = [];
+    const tree = convertPandoc({ meta: {
+      date: { t: 'MetaString', c: '' },
+      keywords: { t: 'MetaList', c: [{ t: 'MetaString', c: '' }, { t: 'MetaString', c: 'tea' }] },
+      abstract: { t: 'MetaBlocks', c: [] },
+    }, blocks: [
+      { t: 'Div', c: [['', ['proof'], []], [{ t: 'Para', c: [{ t: 'Emph', c: [{ t: 'Str', c: '(sketch).' }] }, { t: 'Space' }, { t: 'Str', c: 'Trivial.' }] }]] },
+    ], log: [
+      { type: 'SkippedContent', verbosity: 'INFO', contents: '\\maketitle\n{\\let\\thefootnote\\relax\\footnotetext{Corresponding author: A.}}', source: 'doc.tex', line: 4, column: 70 },
+      { type: 'SkippedContent', verbosity: 'INFO', contents: '\\tableofcontents{\\small Draft}', source: 'doc.tex', line: 6, column: 31 },
+    ] }, { table: 'latex', source: { name: 'doc.tex', text: '\\documentclass{article}\n\\begin{document}\n\n\\maketitle\n\n\\tableofcontents{\\small Draft}\n' },
+      onDropped: (m) => said.push(m) });
+    assert.deepEqual([...said].sort(), [`${msg('latex-skipped')}: \`\\maketitle\` (line 4).`, `${msg('latex-skipped')}: \`\\tableofcontents\` (line 6).`].sort(),
+      `a command holding more than itself is said, with what it holds: ${JSON.stringify(said)}`);
+    assert.ok(!tree.children.some((c) => c.tagname === 'config' && c.kwargs?.toc), 'and \\tableofcontents{…} sets nothing');
+    const proof = tagged(tree, 'proof')[0];
+    assert.equal(proof.kwargs?.name, '(sketch)', `a title with no "Proof" before it is kept as typed: ${JSON.stringify(proof.kwargs)}`);
+    const meta = tree.children.find((c) => c.tagname === 'meta');
+    assert.ok(!tagged(meta ?? {}, 'date').length, 'an empty string makes no <date>');
+    const kw = tagged(meta ?? {}, 'keywords')[0];
+    assert.equal(JSON.stringify(kw?.children ?? kw?.content).match(/"value":"([^"]*)"/g)?.join(''), '"value":"tea"', `an item with no words makes no item: ${JSON.stringify(kw)}`);
+    assert.ok(!tagged(tree, 'abstract').length, 'an abstract with no blocks makes no <abstract>');
+    console.log('PASS: pandoc-import — LaTeX, the review of L4: a command holding more is said; "(sketch)" kept; no element and no item from no words');
   }
 
   // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each

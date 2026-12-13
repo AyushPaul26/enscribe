@@ -923,6 +923,18 @@ import:
     disposition: maps
     to: example[numbered=false]
     note: LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.
+  - id: latex-remark-numbered
+    from: Div.remark
+    variant: not starred, which LaTeX numbers (Enscribe's remark is unnumbered unless told)
+    example: |-
+      \theoremstyle{remark}
+      \newtheorem{remark}{Remark}
+      \begin{remark}\label{rem:n}
+      A word.
+      \end{remark}
+    disposition: maps
+    to: remark[numbered=true]
+    note: LaTeX numbers an environment of a name with no star, and Pandoc prints its number (ruled 2026-12-11, numbering comes from Pandoc). Pandoc gives `\newtheorem*{remark}` the same tree (measured), so an author's unnumbered remark under that name comes back numbered. Decided together with the starred rows.
   - id: latex-remark-starred
     from: Div.remark
     variant: starred, which LaTeX does not number (`\begin{remark*}`)
