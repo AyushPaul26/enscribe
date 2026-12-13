@@ -877,6 +877,15 @@ holds LaTeX's conventions as Pandoc's LaTeX reader hands them over (Pandoc 3.10)
 they are the forms the LaTeX export writes: an equation environment with its `\label`,
 `\ref` after the word Enscribe prints, LaTeX's own theorem environments, ids unchanged.
 
+**What a thing is, not how LaTeX set it.** LaTeX mixes the two: a theorem environment
+says that a statement is a theorem, and `\vspace`, `\centering`, `\noindent`, a
+figure's `[h]` placement or a column's `lrc` say how LaTeX is to set it on the page.
+Enscribe does not mix them (`DESIGN.md`: the vocabulary holds what a document is; how
+it is displayed is the display ladder's and the themes'). So the import carries what each thing is, and leaves
+how LaTeX was told to set it. A typesetting command that is left is still reported,
+as every loss is: by the row that takes its node (a figure's placement, a table's
+alignment), or, for a command Pandoc skips before its tree, by Pandoc's log (#647).
+
 - **The document.** An article numbers its sections: the row keyed by the document,
   `Pandoc`, sets `number-sections` in the document's `<config>`.
 - **Displays.** LaTeX numbers a display by its environment. A display with no
