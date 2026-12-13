@@ -1,6 +1,11 @@
 ---
 semantic_role: book-part
 category: document-containers
+id_prefix:
+  type:
+    chapter: chapter
+    appendix: app
+    part: part
 semantic_family: structural-scaffolding
 requires-context: book
 html_output:

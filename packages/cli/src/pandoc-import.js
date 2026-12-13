@@ -19,13 +19,14 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
-import { VOCABULARY } from '@enscribejs/ehtml';
+import { VOCABULARY, idPrefixOf } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { inlineToCanonicalSource } from './serialize-canonical.js';
-import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
+import { escapeHtml } from '@enscribejs/enscribe/core/escape-html';
+import { starredMathEnvironment } from '@enscribejs/enscribe/core/math-environments'; // #263: shared 3-entity element-text escaper
 
 // ─── pandoc invocation ──────────────────────────────────────────────────────
 
@@ -232,6 +233,54 @@ export function pandocVersion(limits = PANDOC_LIMITS) {
   return run.stdout.split('\n')[0].split(' ')[1];
 }
 
+/**
+ * The oldest Pandoc the project reads and writes with: one minimum for every format, import and export,
+ * stated once, beside the one place that starts Pandoc (interchange.md, "The Pandoc it needs"). Pandoc
+ * 3.10 hands over what the tables read: a LaTeX display's environment (from 3.8), a table's label on
+ * the table (from 3.10).
+ */
+export const PANDOC_MINIMUM = '3.10';
+
+/** Whether Pandoc version `a` (`3.6.3`) is older than `b` (`3.10`), part by part, as numbers. */
+export function olderPandoc(a, b) {
+  const x = String(a).split('.').map(Number);
+  const y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const [p, q] = [x[i] ?? 0, y[i] ?? 0];
+    if (p !== q) return p < q;
+  }
+  return false;
+}
+
+/** The Pandoc found is older than the project needs. The message is the one line the CLI prints. */
+export class PandocVersionError extends Error {
+  constructor(found) {
+    super(`Pandoc ${found} was found; Enscribe needs Pandoc ${PANDOC_MINIMUM} or later. Install it from https://pandoc.org/installing.html`);
+    this.name = 'PandocVersionError';
+    this.found = found;
+  }
+}
+
+// The Pandoc found on each PATH that has been checked in this process, so a run reads the version once.
+const _minimumChecked = new Map();
+
+/**
+ * Before a read or a write: the Pandoc on PATH is the project's minimum or newer. Its version is read
+ * through the one place, once for a PATH. Throws PandocMissingError when there is none, and
+ * PandocVersionError when it is older. A command that does work before it calls Pandoc (the export maps
+ * the document first) calls it first itself, so the run stops before anything is done.
+ *
+ * @param {'import' | 'export'} what
+ */
+export function requirePandocMinimum(limits = PANDOC_LIMITS, what = 'import') {
+  const key = process.env.PATH ?? '';
+  if (_minimumChecked.has(key)) return;
+  const found = pandocVersion(limits);
+  if (found === null) throw new PandocMissingError(what);
+  if (olderPandoc(found, PANDOC_MINIMUM)) throw new PandocVersionError(found);
+  _minimumChecked.set(key, found);
+}
+
 /** True when Pandoc is on PATH. */
 export function hasPandoc() {
   return pandocVersion() !== null;
@@ -313,6 +362,7 @@ function readerFromCaller(fromFormat, folder) {
  * PandocError when Pandoc stopped (`ending: 'stopped'`) or reached a limit (`ending: 'limit'`).
  */
 export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
+  requirePandocMinimum(limits, 'import');
   const folder = dirname(resolve(inputPath));
   const run = startPandoc(['-f', readerFromCaller(fromFormat, folder), '-t', 'json', '--', basename(inputPath)], { cwd: folder, limits });
   if (run.error?.code === 'ENOENT') throw new PandocMissingError();
@@ -334,6 +384,7 @@ export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMes
  * limit.
  */
 export function writePandoc(tree, writer, { options = [], cwd = process.cwd(), label = 'the export', limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
+  requirePandocMinimum(limits, 'export');
   const run = startPandoc(['-f', 'json', '-t', writer, ...options], { cwd, limits, input: JSON.stringify(tree) });
   if (run.error?.code === 'ENOENT') throw new PandocMissingError('export');
   const end = endingOf(run);
@@ -518,7 +569,23 @@ const MATH_ENV = /^\s*\\begin\{([A-Za-z]+)(\*?)\}([\s\S]*)\\end\{\1\2\}\s*$/;
 export function mathEnvironment(format, value) {
   if (format !== 'latex' && format !== 'tex') return null;
   const m = MATH_ENV.exec(value);
-  return m && MATH_ENVIRONMENTS.has(m[1]) ? { word: m[1] + m[2], body: m[3] } : null;
+  // One environment, not two side by side: its body does not end it again.
+  if (!m || m[3].includes(`\\end{${m[1]}${m[2]}}`)) return null;
+  return MATH_ENVIRONMENTS.has(m[1]) ? { word: m[1] + m[2], body: m[3] } : null;
+}
+/**
+ * A display's environment and body: a raw TeX block's or inline's, or a Math node's TeX, as one environment.
+ * A Math node is any format's display, so its word is written without its star: whether a display is
+ * numbered is each format's convention (LaTeX's by environment, in the LaTeX table; Quarto's by label), not
+ * the word's. A star that is not LaTeX's numbering star (mathtools' `pmatrix*`) is no word, so such a
+ * display is no environment and its TeX stays as written (the engine's table says which stars number).
+ */
+function displayEnvironment(n) {
+  if (n.t !== 'Math') return mathEnvironment(n.c?.[0], n.c?.[1]);
+  const env = mathEnvironment('latex', n.c[1]);
+  if (!env || !env.word.endsWith('*')) return env;
+  const base = starredMathEnvironment(env.word);
+  return base ? { word: base, body: env.body } : null;
 }
 /** Raw HTML holding only one comment. */
 const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[\s\S])*-->\s*$/.test(value);
@@ -646,6 +713,7 @@ const CASES = {
   'code-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
   'math-display-alone': (n, at) => alone(at),
   'math-display-wrapped': (n, at) => at.wrappers > 0,
+  'math-display-environment': (n) => displayEnvironment(n) !== null,
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).length > 0,
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
@@ -883,7 +951,7 @@ const VALUE_OF = {
   // Pandoc's number style, as the list-style word the vocabulary's lists take (LowerRoman → lower-roman).
   marker: (n) => (n.t === 'OrderedList' ? n.c[0][1].t.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase() : null),
   language: (n) => (n.t === 'Code' ? classesOf(n)[0] ?? null : null),
-  environment: (n) => mathEnvironment(n.c?.[0], n.c?.[1])?.word ?? null,
+  environment: (n) => displayEnvironment(n)?.word ?? null,
   // An image's `width`; a figure's is its first image's.
   width: (n) => imageKv(n.t === 'Figure' ? figureImages(n)[0] : n.t === 'Image' ? n : null, 'width'),
 };
@@ -1052,9 +1120,11 @@ const BUILDERS = {
   // Display mathematics: built from its TeX, or from a raw LaTeX math environment's body, whose name
   // is the display's environment word.
   'display-math'(n, at, taken, attrs) {
-    const body = n.t === 'Math' ? n.c[1] : mathEnvironment(n.c[0], n.c[1]).body;
+    // A display that is one environment (its rows give it the word) holds the environment's body.
+    const body = n.t === 'Math' && !attrs.environment ? n.c[1] : displayEnvironment(n).body;
     const node = makeOpaqueTag('display-math', body, { contentHandler: 'math-display', ...placed('display-math', attrs) });
-    if (decidingRows(taken).some((r) => TAKES_IN_PARAGRAPH.has(r.id))) node[STANDS_ALONE] = true;
+    // The row that takes in the paragraph may decide or add (a display's case adds to the display).
+    if ([...decidingRows(taken), ...taken.adding].some((r) => TAKES_IN_PARAGRAPH.has(r.id))) node[STANDS_ALONE] = true;
     return node;
   },
   // A comment: built from the raw HTML, which holds only the comment.
@@ -1293,7 +1363,18 @@ function byRows(n, at, family) {
   return built;
 }
 
+/**
+ * A node that meets two rows the rule cannot tell apart ("A tie at run time", interchange.md) takes
+ * neither: its kind's main row maps it, the run names both rows, and a loss mark stands before it.
+ */
+function tieMark(n, taken, family) {
+  const message = `A ${n.t} meets two rows that cannot be told apart, ${taken.tie.map((r) => r.id).join(' and ')} (it carries the classes of both); it is imported as a ${n.t} with no row of its own.`;
+  say(`tie:${taken.tie.map((r) => r.id).join('+')}`, message);
+  return lostMark(n.t, message, family === BLOCKS);
+}
+
 function buildByRows(n, at, taken, family) {
+  if (taken.tie) return [tieMark(n, taken, family), ...[buildByRows(n, at, { deciding: taken.deciding, also: [], adding: taken.adding }, family)].flat().filter(Boolean)];
   for (const row of [...decidingRows(taken), ...taken.adding]) reportRow(row, n);
   const row = taken.deciding;
   if (row.disposition === 'none') {
@@ -1391,6 +1472,52 @@ export function bibliographyPaths(meta) {
  * @param {{ table?: string, onDropped?: Function, onTaken?: Function, paths?: { source: string, target: string } }} [opts]
  * @returns {import('mdast').Root}
  */
+/** Every Enscribe tag in a tree, in document order. */
+function* tagsOf(node) {
+  if (!node || typeof node !== 'object') return;
+  if (node.type === 'enscribeTag') yield node;
+  for (const key of ['children', 'content']) if (Array.isArray(node[key])) for (const child of node[key]) yield* tagsOf(child);
+}
+
+/**
+ * `labels: target` (notes/specs/interchange.md): each label is renamed by the element it names. Its new id
+ * is the element's prefix (`id_prefix`, from the vocabulary), a colon, and the label after its own first
+ * colon (the whole label when it has none); every reference to it and every link to it (`#label`)
+ * follow. Made once the whole tree is mapped, since a reference may stand before its target. A label
+ * no element of the tree carries is left as written, so a reference to it is Enscribe's missing-target
+ * mark. Two labels that would become one id are reported, and the second keeps its whole label after
+ * the prefix (and a number after that, if that id is given too). `report(message)` hears that.
+ */
+export function renameLabelsByTarget(root, report = () => {}) {
+  const renamed = new Map();
+  const given = new Set();
+  for (const tag of tagsOf(root)) {
+    const prefix = tag.id ? idPrefixOf(tag.tagname, tag.kwargs ?? {}) : null;
+    if (!prefix) continue;
+    const colon = tag.id.indexOf(':');
+    let id = `${prefix}:${colon >= 0 ? tag.id.slice(colon + 1) : tag.id}`;
+    if (given.has(id)) {
+      // The second keeps its whole label after the prefix, and, if that too is given, a number after it.
+      const first = [...renamed].find(([, to]) => to === id)?.[0];
+      let free = `${prefix}:${tag.id}`;
+      for (let k = 2; given.has(free); k++) free = `${prefix}:${tag.id}-${k}`;
+      report(`Two labels, ${first} and ${tag.id}, would both become the id ${id}; ${tag.id} becomes ${free}.`);
+      id = free;
+    }
+    given.add(id);
+    renamed.set(tag.id, id);
+    tag.id = id;
+  }
+  const follow = (label) => renamed.get(label) ?? label;
+  for (const tag of tagsOf(root)) {
+    if (tag.tagname === 'ref') tag.atRefs = (tag.atRefs ?? []).map(follow);
+    if (tag.tagname === 'a') {
+      const href = tag.kwargs?.href;
+      if (typeof href === 'string' && href.startsWith('#')) tag.kwargs.href = `#${follow(href.slice(1))}`;
+    }
+  }
+}
+
 export function convertPandoc(ast, opts = {}) {
   _dropped.clear();
   _summarized = new Set();
@@ -1421,7 +1548,10 @@ export function convertPandoc(ast, opts = {}) {
     const config = Object.keys(settings).length ? [{ ...makeTag('config', [], { kwargs: settings }), selfClosing: true, content: null }] : [];
     const front = head.filter((el) => !isConfig(el));
     const at = front[0]?.tagname === 'meta' ? 1 : 0;
-    return { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
+    const root = { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
+    // `labels: target`: each label renamed by the element it names, once the whole tree is mapped.
+    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => say(`labels:${m}`, m));
+    return root;
   } finally {
     _onDropped = null;
     _onTaken = null;

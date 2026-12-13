@@ -1,6 +1,7 @@
 ---
 semantic_role: table
 category: frameables
+id_prefix: tab
 semantic_family: exhibit
 html_output:
   element: table

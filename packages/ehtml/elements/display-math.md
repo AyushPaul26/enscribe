@@ -1,6 +1,7 @@
 ---
 semantic_role: display-math
 category: math
+id_prefix: eqn
 semantic_family: notation
 html_output:
   element: display-math

@@ -398,6 +398,35 @@ export function run_tests() {
     assert.ok(fw.length === 1 && /part\.tex at doc\.tex line 4 column 1/.test(fw[0]) && !/Could not lo\b/.test(fw[0]), `only the whole warning:\n${fw.join('\n')}`);
   });
 
+  // The Pandoc it needs (interchange.md, "The Pandoc it needs"): one minimum for every format, import and
+  // export, read through the one place before the first read or write; an older Pandoc stops the run
+  // with one line, and nothing is read or written.
+  assert.equal(pandocImport.PANDOC_MINIMUM, '3.10', 'the project needs Pandoc 3.10');
+  assert.ok(pandocImport.olderPandoc('3.6.3', '3.10') && pandocImport.olderPandoc('3.9.0.1', '3.10')
+    && !pandocImport.olderPandoc('3.10', '3.10') && !pandocImport.olderPandoc('3.10.1', '3.10') && !pandocImport.olderPandoc('4.0', '3.10'),
+    'versions compare part by part, as numbers (3.9.0.1 is older than 3.10, and 3.10.1 is not)');
+  if (process.platform === 'win32') skipped++;
+  else check('an older Pandoc stops an import and an export with one line (a stand-in Pandoc 3.6.3)', false, () => {
+    const line = 'enscribe: Pandoc 3.6.3 was found; Enscribe needs Pandoc 3.10 or later. Install it from https://pandoc.org/installing.html';
+    const input = join(INPUTS, 'include', 'main.tex');
+    const read = withStandIn('old', ['import', input, '--emd']);
+    assert.equal(read.code, 1, `an import exits 1:\n${read.err}`);
+    assert.deepEqual(read.lines, [line], `and says one line:\n${read.err}`);
+    assert.equal(read.out, '', 'and writes nothing');
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-old-pandoc-'));
+    try {
+      const emd = join(dir, 'a.emd');
+      // A document whose export loses something: the line comes before anything is mapped or reported.
+      writeFileSync(emd, 'Alpha <kbd | Ctrl> bravo <abbr title="as soon as possible" | ASAP>.\n');
+      const write = withStandIn('old', ['export', emd, '--to', 'latex']);
+      assert.equal(write.code, 1, `an export exits 1:\n${write.err}`);
+      assert.deepEqual(write.lines, [line], `and says the same one line, and nothing before it:\n${write.err}`);
+      assert.equal(write.out, '', 'and writes nothing');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   check('a warning of several lines stays one message, on a run that failed as on one that finished', true, () => {
     const input = join(INPUTS, 'reader', 'text', 'two-lines.txt');
     // Each reader warns twenty times, `first line` then an indented `second A` or `second B`.

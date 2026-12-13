@@ -1,7 +1,11 @@
 #!/bin/sh
 # A stand-in for Pandoc, for one case of pandoc-call.test.js. It prints an empty tree and finishes,
 # and its stderr ends in a line with no line ending, as a run cut by a kill leaves it (Pandoc ends every
-# line it writes). It ignores its arguments, reads nothing, writes no file and starts nothing.
+# line it writes). Otherwise it ignores its arguments, reads nothing, writes no file and starts nothing.
+# Asked its version, it answers as the Pandoc the project needs, so the call reads on to the case.
+for arg in "$@"; do
+  if [ "$arg" = "--version" ]; then printf '%s\n' 'pandoc 3.10' 'Features: +server +lua'; exit 0; fi
+done
 printf '%s\n' '{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[]}'
 printf '%s\n' '[WARNING] Could not load include file part.tex at doc.tex line 4 column 1' >&2
 printf '%s' '[WARNING] Could not lo' >&2
