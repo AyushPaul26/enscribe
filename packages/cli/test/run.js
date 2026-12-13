@@ -13,6 +13,7 @@ import { run_tests as runPandocTests } from './pandoc-import.test.js';
 import { run_tests as runImportLossesTests } from './import-losses.test.js';
 import { run_tests as runPandocCallTests } from './pandoc-call.test.js';
 import { run_tests as runQuartoReaderTests } from './quarto-reader.test.js';
+import { run_tests as runPandocExportTests } from './pandoc-export.test.js';
 import { run_tests as runJatsImportTests } from './import.test.js';
 import { run_tests as runRoundtripComplexTests } from './roundtrip-complex.test.js';
 import { run_tests as runLibrarySrcTests } from './library-src.test.js';
@@ -46,6 +47,7 @@ try {
   runImportLossesTests(); // #187 slice 3: nothing an imported document holds vanishes without a report
   runPandocCallTests(); // #538: the call to Pandoc — one place, two limits, the input's folder, its warnings on the seam
   runQuartoReaderTests(); // #187 slice 7: the Quarto reader's pre-pass for cells and shortcodes, through the one call
+  runPandocExportTests(); // #536: the Pandoc export — the tree its rows say, nothing vanishes in silence, the command, its refusals
   runJatsImportTests();
   runRoundtripComplexTests();
   runMasterDocumentTests(); // #190: multi-file master-document walking skeleton
