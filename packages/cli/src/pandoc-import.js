@@ -232,6 +232,51 @@ export function pandocVersion(limits = PANDOC_LIMITS) {
   return run.stdout.split('\n')[0].split(' ')[1];
 }
 
+/**
+ * The oldest Pandoc the project reads and writes with: one minimum for every format, import and export,
+ * stated once, beside the one place that starts Pandoc (interchange.md, "The Pandoc it needs"). Pandoc
+ * 3.10 hands over what the tables read: a LaTeX display's environment (from 3.8), a table's label on
+ * the table (from 3.10).
+ */
+export const PANDOC_MINIMUM = '3.10';
+
+/** Whether Pandoc version `a` (`3.6.3`) is older than `b` (`3.10`), part by part, as numbers. */
+export function olderPandoc(a, b) {
+  const x = String(a).split('.').map(Number);
+  const y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const [p, q] = [x[i] ?? 0, y[i] ?? 0];
+    if (p !== q) return p < q;
+  }
+  return false;
+}
+
+/** The Pandoc found is older than the project needs. The message is the one line the CLI prints. */
+export class PandocVersionError extends Error {
+  constructor(found) {
+    super(`Pandoc ${found} was found; Enscribe needs Pandoc ${PANDOC_MINIMUM} or later. Install it from https://pandoc.org/installing.html`);
+    this.name = 'PandocVersionError';
+    this.found = found;
+  }
+}
+
+// The Pandoc found on each PATH that has been checked in this process, so a run reads the version once.
+const _minimumChecked = new Map();
+
+/**
+ * Before a read or a write: the Pandoc on PATH is the project's minimum or newer. Its version is read
+ * through the one place, once for a PATH. Throws PandocMissingError when there is none, and
+ * PandocVersionError when it is older.
+ */
+function requirePandocMinimum(limits, what) {
+  const key = process.env.PATH ?? '';
+  if (_minimumChecked.has(key)) return;
+  const found = pandocVersion(limits);
+  if (found === null) throw new PandocMissingError(what);
+  if (olderPandoc(found, PANDOC_MINIMUM)) throw new PandocVersionError(found);
+  _minimumChecked.set(key, found);
+}
+
 /** True when Pandoc is on PATH. */
 export function hasPandoc() {
   return pandocVersion() !== null;
@@ -313,6 +358,7 @@ function readerFromCaller(fromFormat, folder) {
  * PandocError when Pandoc stopped (`ending: 'stopped'`) or reached a limit (`ending: 'limit'`).
  */
 export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
+  requirePandocMinimum(limits, 'import');
   const folder = dirname(resolve(inputPath));
   const run = startPandoc(['-f', readerFromCaller(fromFormat, folder), '-t', 'json', '--', basename(inputPath)], { cwd: folder, limits });
   if (run.error?.code === 'ENOENT') throw new PandocMissingError();
@@ -334,6 +380,7 @@ export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMes
  * limit.
  */
 export function writePandoc(tree, writer, { options = [], cwd = process.cwd(), label = 'the export', limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
+  requirePandocMinimum(limits, 'export');
   const run = startPandoc(['-f', 'json', '-t', writer, ...options], { cwd, limits, input: JSON.stringify(tree) });
   if (run.error?.code === 'ENOENT') throw new PandocMissingError('export');
   const end = endingOf(run);

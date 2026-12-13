@@ -71,7 +71,7 @@ enscribe export paper.emd --to latex          # LaTeX to stdout
 What does not translate is reported in plain words, each once with its count;
 the docs page "What translates" lists every construct and what it becomes. The
 same two limits as `import` apply (`--pandoc-time`, `--pandoc-memory`).
-**Requires pandoc on `PATH`.** A document holding a construct the export does
+**Requires Pandoc 3.10 or later on `PATH`.** A document holding a construct the export does
 not write yet stops with one line naming it, and nothing is written.
 
 ### `enscribe lift`
@@ -159,8 +159,8 @@ Enscribe runs pandoc on the input, in the input's folder (so `\input` and
 (`--pandoc-time <seconds>`, default 120; `--pandoc-memory <size>`, default `2g`),
 because some inputs make pandoc read without end. It converts pandoc's AST to
 Enscribe — sections, inline formatting, math, figures, tables (CSV for simple,
-raw HTML for spanning), lists, and footnotes. **Requires pandoc on `PATH`**; if
-it's missing you get a pointer to <https://pandoc.org/installing.html>. The
+raw HTML for spanning), lists, and footnotes. **Requires Pandoc 3.10 or later on `PATH`**;
+if it's missing or older you get one line and a pointer to <https://pandoc.org/installing.html>. The
 format is detected from the extension (`.tex .qmd .md .docx .rst .adoc .org …`),
 overridable with `--from`. Citations resolve from the files the document's
 `bibliography` field names: each is written as a `<library src>` naming the file

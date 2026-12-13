@@ -122,7 +122,7 @@ Shells out to pandoc to read the input, then converts it to Enscribe. By default
 the output is a complete, styled, standalone HTML page — doctype, <title> taken
 from the document's title, the default stylesheet inlined — pipe it to a file
 and open it, nothing else needed. With --emd it is canonical Enscribe source
-instead. Requires pandoc on PATH (https://pandoc.org/installing.html).
+instead. Requires Pandoc 3.10 or later on PATH (https://pandoc.org/installing.html).
 
 Pandoc runs in the input's folder, so \\input and \\include resolve as LaTeX
 resolves them, and it runs under a time and a memory limit: some inputs make
@@ -275,8 +275,8 @@ const EXPORT_HELP = `enscribe export — export an Enscribe document to Quarto o
 Turns the document into Pandoc's tree, by the rows of the table of Pandoc's tree,
 and has Pandoc's writer write the file: a .qmd for Quarto, a .tex for LaTeX.
 What does not translate is reported in plain words, each once with its count; the
-page "What translates" lists every construct. Requires pandoc on PATH
-(https://pandoc.org/installing.html).
+page "What translates" lists every construct. Requires Pandoc 3.10 or later on
+PATH (https://pandoc.org/installing.html).
 
 Usage:
   enscribe export <input.emd> --to <quarto|latex> [options]

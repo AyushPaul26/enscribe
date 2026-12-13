@@ -1,0 +1,10 @@
+#!/bin/sh
+# A stand-in for Pandoc, for one case of pandoc-call.test.js: a Pandoc older than the project needs.
+# Asked its version, it answers as Pandoc 3.6.3 does; asked anything else, it prints an empty tree, so a
+# run that did not check the version first would go on. It reads nothing, writes no file and starts
+# nothing.
+for arg in "$@"; do
+  if [ "$arg" = "--version" ]; then printf '%s\n' 'pandoc 3.6.3' 'Features: +server +lua'; exit 0; fi
+done
+printf '%s\n' '{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[]}'
+exit 0
