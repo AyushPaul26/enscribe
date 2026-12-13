@@ -358,8 +358,8 @@ export function run_tests() {
   //    ordinary LaTeX paper uses (`import-readback/latex/acceptance/paper.tex`; the read-back guard holds its
   //    law). Imported by the LaTeX table and rendered: every number is the one LaTeX's PDF prints (sections
   //    1, 2, 2.1, 3; equations (1) to (3), the unnumbered ones none; Definition 1, Theorem 1, Lemma 2;
-  //    Figure 1; Table 1), every reference resolves but the one the paper makes to a label that exists
-  //    nowhere (LaTeX prints "??" there), and what is lost is exactly this list: what the rows of the tree
+  //    Figure 1; Table 1), every reference resolves, no mark is on the page (it is one of the acceptance set,
+  //    #679; a reference to nothing is ref-to-nothing.tex's, below), and what is lost is exactly this list: what the rows of the tree
   //    see, and what Pandoc's log holds (slice L3), read with the paper's own text, as the command reads it.
   {
     const dir = join(FIXTURES, 'import-readback', 'latex', 'acceptance');
@@ -381,11 +381,11 @@ export function run_tests() {
       `${line('latex-package')}: \`amsmath.sty\`, \`amsthm.sty\`, \`graphicx.sty\`, \`natbib.sty\`, \`hyperref.sty\`, \`cleveref.sty\` (6 in all).`,
       `${line('latex-skipped')}: \`\\maketitle\` (line 11).`,
       `${line('latex-skipped')}: \`\\centering\` (2 times, lines 56, 61).`,
-      `${line('latex-skipped')}: \`\\bibliographystyle\` (line 82).`,
+      `${line('latex-skipped')}: \`\\bibliographystyle\` (line 81).`,
     ];
     assert.deepEqual([...said].sort(), [...LOST].sort(), `the run reports exactly these losses: ${JSON.stringify(said)}`);
-    assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g), ['??ref: sec:nowhere??'], 'one mark on the page: the paper\'s own reference to a label that exists nowhere');
-    assert.deepEqual(file.messages.map((m) => m.reason), ['Reference target not found: sec:nowhere'], 'and rendering says so, and nothing else');
+    assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g), null, 'no mark on the page: every reference resolves');
+    assert.deepEqual(file.messages.map((m) => m.reason), [], 'and rendering says nothing');
     assert.ok(!/\\label/.test(html), 'no \\label is left in the mathematics');
     assert.deepEqual(html.match(/<equation-number>[^<]*/g), ['<equation-number>(1)', '<equation-number>(2)', '<equation-number>(3)'],
       'three equation numbers, as in the PDF: \\[ … \\] and equation* have none, and the align one');
@@ -395,7 +395,24 @@ export function run_tests() {
       'Under (1), the excess temperature', 'By lemma 2 and Theorem 1, see also Equation (3).', 'as equation 1 and equation 3 predict']) {
       assert.ok(text.includes(words), `the page reads "${words}", as the PDF does (cleveref's "eqs. (1) and (3)" aside)`);
     }
-    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved but the one to nothing (marked), its losses reported: three of the tree, four of Pandoc\'s log');
+    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved, no mark, its losses reported: three of the tree, four of Pandoc\'s log');
+  }
+
+  // ── A reference to nothing is marked (#679): out of the acceptance paper, where an author would not put one, and
+  //    into a small LaTeX input of its own (`import-readback/latex/ref-to-nothing.tex`). The reference to the
+  //    section that is there resolves; the one to a label that exists nowhere shows the engine's mark, where
+  //    LaTeX prints "??", and rendering says so.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'latex');
+    const stored = JSON.parse(readFileSync(join(dir, 'ref-to-nothing.tex.pandoc.json'), 'utf8'));
+    const source = { name: 'ref-to-nothing.tex', text: readFileSync(join(dir, 'ref-to-nothing.tex'), 'utf8') };
+    const tree = convertPandoc(stored.tree, { table: 'latex', source, onDropped: () => {}, paths: { source: dir, target: dir } });
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
+    const html = String(file);
+    assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g), ['??ref: sec:nowhere??'], 'one mark: the reference to a label that exists nowhere');
+    assert.ok(html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').includes('Section 1 is this one.'), 'the reference to the section that is there resolves (LaTeX\'s ~ a space that does not break)');
+    assert.deepEqual(file.messages.map((m) => m.reason), ['Reference target not found: sec:nowhere'], 'and rendering says so, and nothing else');
+    console.log('PASS: pandoc-import — a reference to nothing is marked, in a small LaTeX input of its own (#679)');
   }
 
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
