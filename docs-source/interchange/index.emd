@@ -1136,6 +1136,7 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `Pandoc` |  | `config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section][ref-prefix-thm=Theorem][ref-prefix-lem=Lemma][ref-prefix-cor=Corollary][ref-prefix-prop=Proposition][ref-prefix-def=Definition][ref-prefix-ex=Example][ref-prefix-prf=Proof][ref-prefix-rem=Remark]` | maps |  |  |
 | `Math[type=DisplayMath]` | followed by a label, `{#eq-…}`, with only spaces between | `display-math[id]` | maps |  |  |
 | `Cite` | each of whose keys is a label | `ref` | maps |  |  |
+| `Cite` | some of whose keys are labels and some works | `ref` | maps |  |  |
 | `Cite` | with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma | `cite` | degrades | The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are. (a limit of Enscribe) | each time |
 | `Cite` | whose items have different forms | `cite` | degrades | A citation whose items have different forms takes one form for all of them. (a limit of Enscribe) | each time |
 | `CodeBlock.cell` |  | `code-block.cell[options]` | degrades | A code cell is kept as a listing of its code and not run, so what it would print is not on the page. (a limit of Enscribe) | each time |
