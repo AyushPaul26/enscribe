@@ -1,6 +1,7 @@
 ---
 semantic_role: aside
 category: block-prose
+id_prefix: box
 semantic_family: aside
 html_output:
   element: aside

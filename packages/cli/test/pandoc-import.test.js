@@ -11,7 +11,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, IMPORTER_CASES, bibliographyPaths } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, IMPORTER_CASES, bibliographyPaths, renameLabelsByTarget } from '../src/pandoc-import.js';
+import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
@@ -238,7 +239,8 @@ export function run_tests() {
 
   // ── Quarto's label written as words after display mathematics, `{#eq-…}` ("What a row takes in",
   //    "The Quarto table", notes/specs/interchange.md). A labelled equation alone in its paragraph meets two
-  //    rows that agree (it stands alone; its label is its id), and takes both.
+  //    rows with a case (it stands alone; its label is its id), and takes both: they add to `math-display`,
+  //    their base ("How rows combine on one node"), which decides.
   {
     const M = (tex) => ({ t: 'Math', c: [{ t: 'DisplayMath' }, tex] });
     const ast = { meta: {}, blocks: [
@@ -251,7 +253,7 @@ export function run_tests() {
     const taken = [];
     const tree = convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: (m) => said.push(m),
       onTaken: (n, t) => { if (n.t === 'Math') taken.push([t.deciding, ...t.also, ...t.adding].map((r) => r.id).sort()); } });
-    assert.deepEqual(taken[0], ['math-display-alone', 'math-display-label'], `a labelled equation alone in its paragraph takes both rows that agree: ${JSON.stringify(taken)}`);
+    assert.deepEqual(taken[0], ['math-display', 'math-display-alone', 'math-display-label'], `a labelled equation alone in its paragraph takes both its rows, and their base: ${JSON.stringify(taken)}`);
     const maths = tagged(tree, 'display-math');
     assert.deepEqual(maths.map((m) => m.id ?? null), ['eqn:one', 'eqn:mid', null, null], `an equation's label is its id, renamed; Quarto reads only {#eq-…} with only spaces before it: ${JSON.stringify(maths.map((m) => m.id))}`);
     const blocks = tree.children.filter((c) => c.tagname !== 'config');
@@ -455,6 +457,97 @@ export function run_tests() {
     assert.ok(/colspan="2"/.test(tbls[1].content), 'complex table keeps colspan');
     assert.equal(errorNodes(tree).length, 0, 'no error nodes');
     console.log('PASS: pandoc table conversion (CSV / raw HTML)');
+  }
+
+  // ── A display that is one whole environment (interchange.md, "The table of Pandoc's tree"; #543) ──
+  // Pandoc 3.10's LaTeX reader keeps a numbered equation's environment inside the mathematics; the display
+  // takes the environment's word and its body, so the page shows one number, Enscribe's, not KaTeX's too.
+  {
+    const para = (...inl) => ({ t: 'Para', c: inl });
+    const math = (tex) => ({ t: 'Math', c: [{ t: 'DisplayMath' }, tex] });
+    const ast = { 'pandoc-api-version': [1, 23, 1, 2], meta: {}, blocks: [
+      para(math('\\begin{equation}\na = b\n\\end{equation}')),
+      para(math('\\begin{align}\nc &= d \\\\\ne &= f\n\\end{align}')),
+      para(math('\\begin{equation*}\ng = h\n\\end{equation*}')),
+      para(math('\\begin{aligned} i &= j \\end{aligned}')),
+      para(math('\\begin{pmatrix*}[r] 1 & -2 \\end{pmatrix*}')),
+    ] };
+    const tree = convertPandoc(ast, { onDropped: () => {} });
+    const [eq, al, star, aligned, mstar] = tree.children;
+    assert.deepEqual([eq.tagname, eq.positional, eq.content.trim()], ['display-math', ['equation'], 'a = b'], 'an equation environment is the display with its word, its body the content');
+    assert.deepEqual([al.positional, al.content.includes('\\begin')], [['align'], false], 'an align environment is the display with the word align');
+    // Whether a display is numbered is each format's convention (LaTeX by environment, Quarto by label), so the
+    // word is written without its star; a star that is not LaTeX's numbering star (mathtools') is no word.
+    assert.deepEqual(star.positional, ['equation'], 'a starred environment takes its word without the star');
+    assert.ok(mstar.content.includes('\\begin{pmatrix*}') && mstar.positional.length === 0, 'a mathtools star (pmatrix*) is no word: the TeX stays as written');
+    assert.ok(aligned.content.includes('\\begin{aligned}') && aligned.positional.length === 0, 'a word Enscribe has no entry for (aligned) stays in the TeX');
+    const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' }));
+    const numbers = [...html.matchAll(/<equation-number>([^<]*)<\/equation-number>/g)].map((m) => m[1]);
+    assert.deepEqual(numbers, ['(1)', '(2)', '(3)', '(4)', '(5)'], `one number each, Enscribe's, by the document's setting as before: ${JSON.stringify(numbers)}`);
+    assert.ok(!/class="tag"/.test(html), 'and the mathematics engine prints no number of its own');
+    const emd = writeImported(structuredClone(tree), new VFile({ path: 'x.emd' }), null);
+    assert.ok(/<\$\$ align \|/.test(emd) && !/-numbered/.test(emd), `the .emd writes the word, and no flag of numbering: ${emd}`);
+    // A labelled Quarto display holding a starred environment: Quarto numbers a labelled equation, so it keeps its
+    // label as its id and its number, and a reference to it its word and number.
+    const q = convertPandoc({ meta: {}, blocks: [
+      para(math('\\begin{gather*} m = n \\end{gather*}'), { t: 'Space' }, { t: 'Str', c: '{#eq-star}' }),
+      para({ t: 'Str', c: 'See' }, { t: 'Space' }, { t: 'Cite', c: [[{ citationId: 'eq-star', citationPrefix: [], citationSuffix: [], citationMode: { t: 'AuthorInText' }, citationNoteNum: 0, citationHash: 0 }], [{ t: 'Str', c: '@eq-star' }]] }),
+    ] }, { table: 'quarto', onDropped: () => {} });
+    const qmath = q.children.find((c) => c.tagname === 'display-math');
+    assert.ok(qmath.id === 'eqn:star' && qmath.positional[0] === 'gather' && qmath.booleans?.numbered !== false, `the labelled starred display keeps its id and is not unnumbered: ${JSON.stringify({ id: qmath.id, positional: qmath.positional, booleans: qmath.booleans })}`);
+    const qhtml = String(renderArticleTreeFile(structuredClone(q), { assetsDir: '.' }));
+    assert.ok(/class="ref"[^>]*>Equation 1</.test(qhtml), `and a reference to it prints its word and number: ${(qhtml.match(/class="ref"[^>]*>[^<]*</) ?? [''])[0]}`);
+    console.log('PASS: pandoc-import — a display that is one whole environment takes its word; one number each, none from the mathematics engine');
+  }
+
+  // ── `labels: target` (notes/specs/interchange.md, "`labels: target`"): a label renamed by the element it names ──
+  {
+    const ref = (target, kwargs = {}) => ({ ...makeTag('ref', [], { kwargs }), atRefs: [target], content: null });
+    const tree = { type: 'root', children: [
+      makeTag('section', [{ type: 'text', value: 'Intro' }], { id: 'intro' }),
+      makeOpaqueTag('display-math', 'a = b', { contentHandler: 'math-display', id: 'eq:newton' }),
+      makeOpaqueTag('display-math', 'c = d', { contentHandler: 'math-display', id: 'eqn:newton' }),
+      makeTag('theorem', [{ type: 'text', value: 'True.' }], { id: 'thm1' }),
+      makeTag('fig', [], { id: 'fig:river', kwargs: { src: 'r.png' } }),
+      makeTag('p', [{ type: 'text', value: 'Kept.' }], { id: 'note-a' }),
+      { type: 'paragraph', children: [
+        ref('eq:newton', { format: 'number' }), ref('thm1'), ref('intro'), ref('nowhere'),
+        makeTag('a', [{ type: 'text', value: 'the theorem' }], { kwargs: { href: '#thm1' } }),
+        makeTag('a', [{ type: 'text', value: 'elsewhere' }], { kwargs: { href: 'https://example.org/#thm1' } }),
+      ] },
+    ] };
+    const reports = [];
+    renameLabelsByTarget(tree, (m) => reports.push(m));
+    const [sec, eq1, eq2, thm, fig, p, para] = tree.children;
+    assert.equal(sec.id, 'sec:intro', 'a section labelled with no colon takes its element\'s prefix');
+    assert.equal(eq1.id, 'eqn:newton', 'a display labelled eq:… takes eqn:, the label after its first colon kept');
+    assert.equal(eq2.id, 'eqn:eqn:newton', 'a label that would become an id already given keeps its whole label after the prefix');
+    assert.equal(reports.length, 1, 'the collision is reported, once');
+    assert.ok(reports[0].includes('eqn:newton') && reports[0].includes('eq:newton'), `the report names both labels: ${reports[0]}`);
+    assert.equal(thm.id, 'thm:thm1', 'a theorem labelled thm1 is thm:thm1');
+    assert.equal(fig.id, 'fig:river', 'a label already in its element\'s form stays as it is');
+    assert.equal(p.id, 'note-a', 'an element with no prefix keeps its id');
+    const [r1, r2, r3, r4, a1, a2] = para.children;
+    assert.deepEqual([r1.atRefs, r2.atRefs, r3.atRefs, r4.atRefs], [['eqn:newton'], ['thm:thm1'], ['sec:intro'], ['nowhere']],
+      'each reference follows its label; one to a label no element has is left as written');
+    assert.equal(r1.kwargs.format, 'number', 'a reference keeps its own attributes');
+    assert.equal(a1.kwargs.href, '#thm:thm1', 'a link to a label follows it');
+    assert.equal(a2.kwargs.href, 'https://example.org/#thm1', 'a link elsewhere is not a link to a label');
+    // A fallback that is itself taken: `w:q:x` is eqn:q:x, `p:x` is eqn:x, so `q:x` can be neither, and
+    // takes a free id; each reference reaches its own label's element.
+    const three = { type: 'root', children: [
+      makeOpaqueTag('display-math', 'a', { contentHandler: 'math-display', id: 'w:q:x' }),
+      makeOpaqueTag('display-math', 'b', { contentHandler: 'math-display', id: 'p:x' }),
+      makeOpaqueTag('display-math', 'c', { contentHandler: 'math-display', id: 'q:x' }),
+      { type: 'paragraph', children: [ref('w:q:x'), ref('p:x'), ref('q:x')] },
+    ] };
+    const said = [];
+    renameLabelsByTarget(three, (m) => said.push(m));
+    const ids = three.children.slice(0, 3).map((n) => n.id);
+    assert.equal(new Set(ids).size, 3, `three labels give three ids: ${JSON.stringify(ids)}`);
+    assert.deepEqual(three.children[3].children.map((r) => r.atRefs[0]), ids, 'each reference reaches its own label\'s element');
+    assert.ok(said.length === 1 && said[0].includes(ids[2]), `the line names the id given: ${JSON.stringify({ said, ids })}`);
+    console.log('PASS: pandoc-import — labels: target renames each label by the element it names, references and links follow, a collision is reported');
   }
 
   console.log('All pandoc-import tests passed.');

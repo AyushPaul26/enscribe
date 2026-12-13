@@ -1,6 +1,7 @@
 ---
 semantic_role: remark
 category: theorem-family
+id_prefix: rem
 semantic_family: formal-statements
 html_output:
   element: remark

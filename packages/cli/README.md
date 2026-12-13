@@ -71,7 +71,7 @@ enscribe export paper.emd --to latex          # LaTeX to stdout
 What does not translate is reported in plain words, each once with its count;
 the docs page "What translates" lists every construct and what it becomes. The
 same two limits as `import` apply (`--pandoc-time`, `--pandoc-memory`).
-**Requires pandoc on `PATH`.** A document holding a construct the export does
+**Requires Pandoc 3.10 or later on `PATH`.** A document holding a construct the export does
 not write yet stops with one line naming it, and nothing is written.
 
 ### `enscribe lift`
@@ -165,8 +165,8 @@ shortcodes. Each code cell (` ```{r} `, ` ```{python} `, ` ```{r setup, echo=FAL
 becomes a listing of its code, its `#|` lines included, with its header's options
 kept for export; nothing runs, and the run says so once. Inline expressions
 (`` `r mean(x)` ``) and shortcodes (`{{< meta title >}}`) are kept as typed, and
-reported. **Requires pandoc on `PATH`**; if
-it's missing you get a pointer to <https://pandoc.org/installing.html>. The
+reported. **Requires Pandoc 3.10 or later on `PATH`**;
+if it's missing or older you get one line and a pointer to <https://pandoc.org/installing.html>. The
 format is detected from the extension (`.tex .qmd .Rmd .md .docx .rst .adoc .org …`),
 overridable with `--from`. A `.qmd` or `.Rmd` is read with Quarto's own conventions,
 from the Quarto table: `@fig-x` and its kin become cross-references, Quarto's labels

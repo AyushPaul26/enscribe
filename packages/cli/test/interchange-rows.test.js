@@ -1253,6 +1253,37 @@ function checkImporterLoad() {
   assert.ok(new Set([row('header-2'), row('header-3'), deep].map(decisionOf)).size === 3,
     'interchange rows: header-2, header-3 and header-deep decide three different things, so only their selectors keep them from tying');
   loadPandocRows(rows, PANDOC_CASES);
+
+  // Two deciding rows with no case whose `from` each tests one class, a different one, do not tie at load
+  // ("How rows combine on one node"); a node that carries both meets a tie at run time, which names both
+  // rows, and its kind's main row maps it.
+  const classRow = (id, cls, to) => ({ id, from: `Div.${cls}`, to, disposition: 'maps',
+    selectors: { from: { name: 'Div', classes: [cls], attrs: [] }, to: { name: to, classes: [], attrs: [] } } });
+  const probeRows = [...rows, classRow('div-probe-a', 'probe-a', 'blockquote'), classRow('div-probe-b', 'probe-b', 'dl')];
+  const withClasses = loadPandocRows(probeRows, PANDOC_CASES);
+  const div = (...classes) => ({ t: 'Div', c: [['', classes, []], []] });
+  const one = withClasses.take(div('probe-a'), null);
+  assert.ok(one.deciding.id === 'div-probe-a' && !one.tie, 'interchange rows: a block of one class takes its class\'s row');
+  const both = withClasses.take(div('probe-a', 'probe-b'), null);
+  assert.deepEqual(both.tie?.map((r) => r.id).sort(), ['div-probe-a', 'div-probe-b'], 'interchange rows: a block of both classes meets a tie that names both rows');
+  assert.equal(both.deciding.id, 'div', 'interchange rows: and its kind\'s main row maps it');
+  // The order check holds the pair: listed either way, a node that meets both meets the same tie.
+  const order = orderProblems([['probe import', withClasses, loadPandocRows([...probeRows].reverse(), PANDOC_CASES), probeRows]]);
+  assert.deepEqual(order.problems, [], `interchange rows: the order check finds the pair of one class each told apart, both ways: ${order.problems.join('; ')}`);
+
+  // A row with a case is compared with its base, the row of its own `from` with no case where that row decides
+  // (`math-display` for a display): a case that numbers a display adds to the display, and combines with
+  // `math-display-alone`, which adds too.
+  const probe = { id: 'math-probe-unnumbered', from: 'Math[type=DisplayMath]', variant: 'probe', to: 'display-math[numbered=false]', disposition: 'maps',
+    selectors: { from: { name: 'Math', classes: [], attrs: [{ name: 'type', op: '=', value: 'DisplayMath' }] },
+      to: { name: 'display-math', classes: [], attrs: [{ name: 'numbered', op: '=', value: 'false' }] } } };
+  const withBase = loadPandocRows([...rows, probe], { ...PANDOC_CASES, 'math-probe-unnumbered': () => true });
+  assert.ok(!withBase.decides(probe) && !withBase.decides(row('math-display-alone')), 'interchange rows: a display\'s cases add to the display (their base is math-display)');
+  const display = { t: 'Math', c: [{ t: 'DisplayMath' }, 'a = b'] };
+  const taken = withBase.take(display, { container: null, wrappers: 0, paragraph: [display] });
+  assert.ok(taken.deciding.id === 'math-display' && ['math-display-alone', 'math-probe-unnumbered'].every((id) => taken.adding.some((r) => r.id === id)),
+    `interchange rows: a display alone in its paragraph takes math-display and both cases: ${JSON.stringify({ deciding: taken.deciding.id, adding: taken.adding.map((r) => r.id) })}`);
+  console.log('PASS: the importer loads two rows of one class each without a tie, and a block of both classes meets a tie naming both; a display\'s cases add to the display');
   console.log('PASS: the importer refuses a table of Pandoc\'s tree with a tie (of one rank, between cases, of dispositions, or of `>=` beside `=` at or above it and beside another `>=`), a missing case or a stray case, naming the rows; `>=4` excludes `=2` and `=3`');
 }
 
@@ -1296,11 +1327,12 @@ function checkCombination() {
  * export rows of the table of Pandoc's tree) is loaded a second time with its rows in the reverse order;
  * for every two rows of one kind, a node that meets both takes the same rows from either load. And two
  * deciding rows of one rank whose selectors do not exclude each other agree (else the loader refuses them
- * as a tie), so a node that meets both takes both. A future row cannot bring the order back in.
+ * as a tie), so a node that meets both takes both, or are two rows of one class each, so a node that
+ * meets both meets a tie naming both. A future row cannot bring the order back in.
  */
 export function orderProblems(lists) {
   const rank = (r) => (r.variant !== undefined ? 1000 : 0) + r.selectors.from.classes.length + r.selectors.from.attrs.length;
-  const ids = ({ deciding, also, adding }) => JSON.stringify([[deciding, ...(also ?? [])].filter(Boolean).map((r) => r.id).sort(), adding.map((r) => r.id).sort()]);
+  const ids = ({ deciding, also, adding, tie }) => JSON.stringify([[deciding, ...(also ?? [])].filter(Boolean).map((r) => r.id).sort(), adding.map((r) => r.id).sort(), (tie ?? []).map((r) => r.id).sort()]);
   const problems = [];
   const counts = [];
   for (const [label, loaded, reversed, rows] of lists) {
@@ -1318,7 +1350,12 @@ export function orderProblems(lists) {
           }
           if (loaded.decides(a) && loaded.decides(b) && rank(a) === rank(b) && !(isMainRow(a) && isMainRow(b))) {
             const taken = loaded.choose([a, b]);
-            if (JSON.stringify([taken.deciding, ...taken.also].map((r) => r.id).sort()) !== JSON.stringify([a.id, b.id].sort())) {
+            const both = JSON.stringify([a.id, b.id].sort());
+            // Two rows of one class each, a different one, that disagree are told apart at run time: a node
+            // that meets both meets a tie naming both ("A tie at run time"). Every other such pair agrees.
+            if (taken.tie) {
+              if (JSON.stringify(taken.tie.map((r) => r.id).sort()) !== both) problems.push(`${label}: a node that meets ${a.id} and ${b.id} meets a tie that does not name both`);
+            } else if (JSON.stringify([taken.deciding, ...taken.also].map((r) => r.id).sort()) !== both) {
               problems.push(`${label}: ${a.id} and ${b.id} are of one rank and can be met together, so a node that meets both takes both`);
             }
           }

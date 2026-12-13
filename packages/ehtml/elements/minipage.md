@@ -1,6 +1,7 @@
 ---
 semantic_role: minipage
 category: frameables
+id_prefix: mp
 semantic_family: exhibit
 html_output:
   element: minipage

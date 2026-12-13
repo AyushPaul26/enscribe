@@ -7,3 +7,4 @@
 // `pretest` regenerate-and-diff check.
 
 export { VOCABULARY, VOCABULARY_ERRORS } from './data.js';
+export { idPrefixOf } from './id-prefix.js';

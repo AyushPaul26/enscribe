@@ -815,6 +815,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Math[type=DisplayMath]` |  | `display-math` | maps |  |  |
 | `Math[type=DisplayMath]` | alone in a paragraph or a tight block, or beside other display equations only | `display-math` | maps |  |  |
 | `Math[type=DisplayMath]` | inside emphasis, a link or another element that wraps it in the line (a span, which is not kept, wraps nothing) | `display-math` | maps |  |  |
+| `Math[type=DisplayMath]` | holding one LaTeX math environment that Enscribe has a word for (`\begin{align} … \end{align}`) | `display-math[environment]` | maps |  |  |
 | `Link` |  | `a[href][title]` | maps |  |  |
 | `Link.uri` |  | `a` | maps |  |  |
 | `Link` | with classes (an autolink's own excepted) or key-value attributes | `a` | degrades | A link's classes and key-value attributes are not kept. (a limit of Enscribe) | each time |
