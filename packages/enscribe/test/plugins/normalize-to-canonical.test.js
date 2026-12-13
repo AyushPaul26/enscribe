@@ -3,7 +3,8 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkEnscribe from '../../src/parser/index.js';
 import remarkMath from 'remark-math';
-import remarkGfm from 'remark-gfm';
+// GFM as the parser registers it (remark-gfm's two parts, an address read once: idioms.md).
+import { remarkGfmReadOnce as remarkGfm, enscribeParser } from '../../src/parser/index.js';
 import { enscribeNormalizeToCanonical, gfmTableToParsedCellsTag } from '../../src/interpreter/plugins/normalize-to-canonical.js';
 import { buildEnscribePipeline, liftToCanonicalMdast } from '../../src/interpreter/index.js';
 // Alias kept locally so the existing test bodies (which use the prior
@@ -932,8 +933,10 @@ export function run() {
 
   // ── #407: GFM footnotes / reference-link definitions are not idioms — literal ──
   {
+    // Read as Enscribe reads (the parser preset: GFM, then Enscribe's own reading, which switches
+    // Markdown's link syntax off).
     const parseGfm = (src) => {
-      const tree = unified().use(remarkParse).use(remarkGfm).parse(src);
+      const tree = unified().use(remarkParse).use(enscribeParser()).parse(src);
       enscribeNormalizeMarkdown()(tree);
       return tree;
     };
@@ -960,13 +963,18 @@ export function run() {
       assert.ok(!/__RAW_footnote/.test(t), '#407: no raw footnoteReference/Definition survives normalization');
       console.log('PASS: normalize-to-canonical: #407 GFM footnotes render literal, no content lost');
     }
-    // Reference-link definition line → literal source; url PRESERVED; no vanish.
+    // A reference-link definition line is not read (shorthand-syntax.md, "Markdown links and images
+    // are not read"): ordinary text, its address a link like any other; nothing vanishes.
     {
-      const t = texts(parseGfm('See [text][ref].\n\n[ref]: https://example.com/paper'));
-      assert.ok(t.includes('[ref]: https://example.com/paper'),
-        '#407: reference-link definition renders literal, url PRESERVED (not vanished)');
-      assert.ok(!/__RAW_definition/.test(t), '#407: no raw definition node survives normalization');
-      console.log('PASS: normalize-to-canonical: #407 reference-link definition renders literal');
+      const tree = parseGfm('See [text][ref].\n\n[ref]: https://example.com/paper');
+      const t = texts(tree);
+      assert.ok(t.includes('See [text][ref].'), 'the reference shows as typed');
+      const [prefix, link] = tree.children[1].children;
+      assert.ok(prefix.type === 'text' && prefix.value === '[ref]: ', 'the definition line shows as typed');
+      assert.ok(link.tagname === 'a' && link.kwargs.href === 'https://example.com/paper' && link.content[0].value === 'https://example.com/paper',
+        'its address is PRESERVED, a link like any other');
+      assert.ok(!/__RAW_definition/.test(t), 'no definition node is made');
+      console.log('PASS: normalize-to-canonical: a reference-link definition line is ordinary text');
     }
   }
 

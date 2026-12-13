@@ -243,22 +243,32 @@ export async function run_tests() {
   // emitted, so channels 1 + 2 are the whole of it. What is written — to standard output or
   // to -o — is the serializer's bytes, the same with and without --quiet.
   //
-  // Event 1 — a node type the serializer has no case for. A reference-style link is one.
+  // Event 1 — a node the serializer has no case for where it stands. A list in a section's title is
+  // one (a block where only inline content is written). (A reference-style link was the example until
+  // Markdown's link syntax stopped being read: shorthand-syntax.md, "Markdown links and images are
+  // not read".)
   {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-rewrite-'));
     try {
-      const linkref = join(dir, 'linkref.emd');
-      writeFileSync(linkref, 'Alpha [bravo][lbl] charlie.\n\n[lbl]: https://example.com\n', 'utf8');
-      // The definition line is text; it is written with the Markdown writer's escapes (#479).
-      const WRITTEN = 'Alpha ??serializer: no source form for a "linkReference" node?? charlie.\n\n\\[lbl]: https\\://example.com\n';
+      const listTitle = join(dir, 'list-title.emd');
+      writeFileSync(listTitle, 'Alpha.\n\n<section | - one\n- two>\n', 'utf8');
+      // The section is written in each command's register; the marker stands in its title.
+      const MARKER = '??serializer: no source form for a "list" node??';
+      const WRITTEN = {
+        'lift': `Alpha.\n\n<section | ${MARKER}>\n`,
+        'lower': `Alpha.\n\n<# ${MARKER} #>\n`,
+        'lower --markdown': `Alpha.\n\n# ${MARKER}\n`,
+      };
       for (const argv of REWRITE_COMMANDS) {
         const name = argv.join(' ');
-        const { out, err } = runBothWays(argv, linkref, dir);
-        assert.equal(out, WRITTEN, `${name}: standard output is what the serializer writes, marker included`);
-        const named = err.indexOf('linkref.emd');
+        const { out, err } = runBothWays(argv, listTitle, dir);
+        assert.equal(out, WRITTEN[name], `${name}: standard output is what the serializer writes, marker included`);
+        const named = err.indexOf('list-title.emd');
         assert.ok(named !== -1 && named < err.indexOf('no source form'), `${name}: channel 1 names the file, ahead of its messages: ${err}`);
-        assert.ok(err.includes('no source form for a "linkReference" node'), `${name}: channel 1 names the node type: ${err}`);
-        assert.ok(err.includes('1:7-1:19'), `${name}: channel 1 carries the node's own position (its line): ${err}`);
+        assert.ok(err.includes('no source form for a "list" node'), `${name}: channel 1 names the node type: ${err}`);
+        // The node's own position. (A node in a tag's content counts it from the content's start, not
+        // the file's: here 1:2, where the file has the list at 3:12; #524.)
+        assert.ok(/\d+:\d+-\d+:\d+ warning no source form for a "list" node/.test(err), `${name}: channel 1 carries the node's own position: ${err}`);
         assert.ok(err.includes('diagnostics summary — 1 message in 1 file') && err.includes('1 × serializer:no-source-form'),
           `${name}: channel 2 counts the one message under its rule: ${err}`);
         assert.equal(invoke([...argv, CLEAN]).err, '', `${name}: a run with nothing to report is silent`);

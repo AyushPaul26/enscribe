@@ -591,18 +591,16 @@ function headingToPassThroughHN(node, file) {
 //   strong   → <b>          (stylistic bold; same reasoning vs <strong>)
 //   delete   → <s>          (GFM strikethrough)
 //   inlineCode → <inline-code> with opaque content (the value is the code text)
-//   link     → <a> with href / title kwargs, for an autolink only (a bare URL
-//              or email remark-gfm linked); an explicit [text](url) is not an
-//              idiom and is spliced back as its literal text (liftLink)
-//   image    → its literal text ![alt](url); not an idiom (liftImage)
+//   link     → <a> with an href: every link the reader makes is an address in
+//              text (Markdown's link syntax is not read; liftLink)
 //   break    → pass through as a literal <br> (no diagnostic — line breaks
 //              are common; per-occurrence notices would be noise)
 //   html     → pass through with a diagnostic about round-trip non-guarantee
 //
-// linkReference / imageReference are unsupported authoring forms — they pass
-// through unchanged, no lift. footnoteReference / footnoteDefinition / definition
-// are NOT idioms either, but they DO get a lift — to their literal source text
-// (#407, below), so no content is lost and no dead marker is minted.
+// footnoteReference / footnoteDefinition are NOT idioms, but they DO get a lift —
+// to their literal source text (#407, below), so no content is lost and no dead
+// marker is minted. (A bracket link, an image, a reference link and a definition
+// line are never nodes: the reader does not read them, shorthand-syntax.md.)
 
 function liftEmphasis(node) {
   return makeTag('i', node.children ?? []);
@@ -624,57 +622,35 @@ function liftInlineCode(node) {
   });
 }
 
-// An autolink — a bare URL or email that remark-gfm links — is NOT a removed
-// idiom: it still lifts to `<a>` (so, e.g., an `<email>` value stays a
-// `mailto:` link). `<https://x>` is not an autolink in Enscribe: `<` always
-// starts a tag (ruled 2026-12-08). An autolink is distinguishable from an explicit
-// bracket link by structure: an autolink's visible text equals its URL
-// (modulo a `mailto:` / `tel:` scheme), since the author never typed separate
-// link text. (mdast does not otherwise flag the two apart.)
-function isAutolink(node) {
-  const kids = node.children ?? [];
-  if (kids.length !== 1 || kids[0].type !== 'text') return false;
-  const url = node.url ?? '';
-  return url === kids[0].value || url.replace(/^(mailto:|tel:)/, '') === kids[0].value;
+// The tags whose words are a link's words: `<a>`, and `<email>`, which shows its address as a
+// mailto: link (packages/ehtml/elements/email.md). Inside them an address the reader found is
+// words (idioms.md, "An address in text is a link").
+const LINK_TAGNAMES = new Set(['a', 'email']);
+
+// Replace each address the reader made a link (every link it makes, liftLink), at any depth of
+// `nodes`, with its words. A note in them (`<note | …>`, and `<^ …>`, which the parser names a note) is
+// left as it is: its words are shown in the notes, not in the link.
+function addressesAsWords(nodes) {
+  return nodes.flatMap((n) => {
+    if (n?.type === 'link') return addressesAsWords(n.children ?? []);
+    if (isEnscribeTag(n, 'note')) return [n];
+    if (Array.isArray(n?.children)) n.children = addressesAsWords(n.children);
+    if (isEnscribeTag(n) && Array.isArray(n.content) && !n.isOpaqueContent) n.content = addressesAsWords(n.content);
+    return [n];
+  });
 }
 
-// Explicit markdown links `[text](url)` are no longer an authoring idiom —
-// authors write the `<a>` tag (`<a URL | text>`). An explicit link therefore
-// renders as its literal source: the brackets and parens show as text, while
-// the link text's own inline formatting (e.g. emphasis) still renders. The
-// literal is spliced in place as sibling nodes — the `[` text, the original
-// (inline-formatted) link children, and the `](url)` text — via walkNormalize's
-// 1-to-N return. There is NO wrapper element: a former `<span>` wrapper reached
-// tag-dispatch with no `span` handler and warned "unknown tag <span>" (span was
-// retired from the vocabulary in #334); emitting only text + the already-canonical
-// children keeps the gate's "canonical nodes only" invariant with nothing to warn
-// on. The URL is stitched after parsing, so remark-gfm never re-autolinks it.
+// An address the reader found in text (GFM's autolink literal; idioms.md, "An address in text is a
+// link") lifts to `<a>`, its words the address as typed and its href the reader's (`http://` added
+// before `www.`, `mailto:` before an email). Every link the reader makes is one: Markdown's link
+// syntax is not read (shorthand-syntax.md, "Markdown links and images are not read"), so there is no
+// bracket link to tell apart from it, and no literal to rebuild from parsed parts.
 function liftLink(node) {
-  if (isAutolink(node)) {
-    const kwargs = {};
-    if (node.url) kwargs.href = node.url;
-    if (node.title) kwargs.title = node.title;
-    return makeTag('a', node.children ?? [], { kwargs });
-  }
-  const title = node.title ? ` "${node.title}"` : '';
-  return [
-    { type: 'text', value: '[' },
-    ...(node.children ?? []),
-    { type: 'text', value: `](${node.url ?? ''}${title})` },
-  ];
-}
-
-// Markdown images are no longer an authoring idiom — authors write `<fig>` /
-// `<figure>`. A `![alt](url)` markdown image renders as its literal source
-// text. Image alt is plain text with no inline children, so a single text node
-// suffices (1-to-1).
-function liftImage(node) {
-  const title = node.title ? ` "${node.title}"` : '';
-  return { type: 'text', value: `![${node.alt ?? ''}](${node.url ?? ''}${title})` };
+  return makeTag('a', node.children ?? [], { kwargs: node.url ? { href: node.url } : {} });
 }
 
 // GFM footnotes are NOT an enscribe idiom (#407): the native footnote is the
-// <note> tag (and its sigil <^ …>, #416). All three GFM footnote/definition forms
+// <note> tag (and its sigil <^ …>, #416). Both GFM footnote forms
 // render as their LITERAL source — the honest degrade every unsupported markdown
 // form gets — so no live-looking marker is minted and, crucially, no authored
 // content is lost. (Before #407 a footnote reference half-processed into a dead
@@ -691,8 +667,7 @@ function liftFootnoteReference(node) {
 // `[^1]: body` → literal. A block node whose children are the body's blocks; emit
 // the `[^label]: ` prefix as literal text merged into the body's FIRST paragraph
 // (the common single-paragraph case → one paragraph), any further blocks
-// following. The body's own inline formatting still renders — parallel to liftLink,
-// which shows the brackets while keeping the link text's formatting. 1-to-N so a
+// following. The body's own inline formatting still renders. 1-to-N so a
 // multi-paragraph body splices cleanly; the returned nodes never re-match the
 // predicate (paragraph/text), so the walker's re-visit terminates.
 function liftFootnoteDefinition(node) {
@@ -704,16 +679,6 @@ function liftFootnoteDefinition(node) {
   }
   // Empty or block-first body: the prefix stands on its own paragraph.
   return [{ type: 'paragraph', children: [prefix] }, ...blocks];
-}
-
-// `[label]: url` → literal. The reference `[text][label]` already renders literally
-// (markdown links are not an idiom); its definition line must MATCH rather than
-// silently vanish — an orphan mdast `definition` otherwise renders to nothing. Emit
-// the source line as a paragraph of literal text (a block replacing a block).
-function liftDefinition(node) {
-  const title = node.title ? ` "${node.title}"` : '';
-  const label = node.label ?? node.identifier ?? '';
-  return { type: 'paragraph', children: [{ type: 'text', value: `[${label}]: ${node.url ?? ''}${title}` }] };
 }
 
 function liftHardBreak(_node) {
@@ -1123,7 +1088,7 @@ const NORMALIZATIONS = [
     },
   },
 
-  // ─── Group A1.6: <a> positional URL → href ────────────────────────────
+  // ─── Group A1.6: a link — <a>'s positional URL → href; a link's words hold no link ───
   //
   // `<a>` takes the link target as its first positional argument:
   // `<a https://example.com | text>`. Promote that positional to the
@@ -1134,15 +1099,18 @@ const NORMALIZATIONS = [
   // It does NOT cover: fragment-only targets (`#sec` is parsed as an id, so use
   // `href="#sec"`); and URLs containing `>` or spaces (the parser has no quoted-
   // positional form — use the `href="..."` kwarg).
+  //
+  // A link's words hold no link (idioms.md, "An address in text is a link"): an address the
+  // reader found in the words of a LINK_TAGNAMES tag is words. Both steps leave a node that has
+  // had them unchanged, so the rule may meet a node twice.
   {
-    predicate: (node) =>
-      isEnscribeTag(node) &&
-      node.tagname === 'a' &&
-      (node.positional?.length ?? 0) > 0 &&
-      node.kwargs?.href == null,
+    predicate: (node) => isEnscribeTag(node) && LINK_TAGNAMES.has(node.tagname),
     normalize: (node) => {
-      node.kwargs = { ...node.kwargs, href: node.positional[0] };
-      node.positional = node.positional.slice(1);
+      if (node.tagname === 'a' && (node.positional?.length ?? 0) > 0 && node.kwargs?.href == null) {
+        node.kwargs = { ...node.kwargs, href: node.positional[0] };
+        node.positional = node.positional.slice(1);
+      }
+      if (Array.isArray(node.content) && !node.isOpaqueContent) node.content = addressesAsWords(node.content);
       return node;
     },
   },
@@ -1272,13 +1240,11 @@ const NORMALIZATIONS = [
   { predicate: (node) => node.type === 'delete',      normalize: liftDelete      },
   { predicate: (node) => node.type === 'inlineCode',  normalize: liftInlineCode  },
   { predicate: (node) => node.type === 'link',        normalize: liftLink        },
-  { predicate: (node) => node.type === 'image',       normalize: liftImage       },
   { predicate: (node) => node.type === 'break',       normalize: liftHardBreak   },
   { predicate: (node) => node.type === 'html',        normalize: (n, f) => liftRawHtml(n, f) },
   // #407: GFM footnotes / reference-link definitions are not idioms — render literal.
   { predicate: (node) => node.type === 'footnoteReference',  normalize: liftFootnoteReference  },
   { predicate: (node) => node.type === 'footnoteDefinition', normalize: liftFootnoteDefinition },
-  { predicate: (node) => node.type === 'definition',         normalize: liftDefinition         },
 ];
 
 // Combined predicate: true if any entry handles this node.

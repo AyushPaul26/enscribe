@@ -776,7 +776,7 @@ are kept.
 
 `quarto.yaml` extends the table of Pandoc's tree and reads with
 `markdown-smart` (`reader`). It holds Quarto's conventions, each as
-Quarto's own filters find it in Pandoc's tree (Quarto 1.8.27); a `.qmd` and an `.Rmd`
+Quarto's own filters find it in Pandoc's tree (Quarto 1.11.9); a `.qmd` and an `.Rmd`
 are read by it.
 
 - **The document.** Quarto numbers an equation, a figure or a table only when it
@@ -803,11 +803,14 @@ are read by it.
   (`cite-mixed`) are said in the Quarto table of a citation of works only, which loses
   them; a reference keeps them. A citation that mixes labels and works stays a citation.
 - **A label written as words.** `{#eq-x}` after display mathematics, with only space
-  between (Quarto reads only an id that starts `eq-` there), and `{#tbl-x}` at the end
-  of a table's caption are the equation's and the table's ids, taken in ("How rows
-  combine on one node").
-- **Front matter.** `number-sections` and `toc` are the settings of the same name, with
-  the author's value (`toc: false` is `toc=false`), in the document's `<config>`. A key with no row of its own is reported as the table of
+  between (Quarto reads only an id that starts `eq-` there), is the equation's id, taken
+  in ("How rows combine on one node"). A table's label is not written as words: Pandoc's
+  reader reads `{#tbl-x}` at the end of a table's caption as the table's own id (its
+  `table_attributes` extension), and the table of Pandoc's tree keeps a table's id. Any
+  other attribute written there (Quarto's `tbl-colwidths`) is the table's too, and
+  `table-attributes` reports it as not kept.
+- **Front matter.** `number-sections` and `toc` are the settings of the same name, in
+  the document's `<config>`. A key with no row of its own is reported as the table of
   Pandoc's tree reports one.
 
 ### The checks, when the tables are compiled
@@ -1006,7 +1009,13 @@ also fails when:
 - a row framed for a reader has no stored tree, or its stored tree was made from
   another framed example (its hash differs), or a stored tree names no row; and,
   when this machine has the Pandoc that made the trees, that Pandoc gives another
-  tree now. With another Pandoc, or none, one line says the trees were not compared.
+  tree now. With another Pandoc, or none, one line says the trees were not compared;
+- the stored trees, the read-back corpus's and the rows' own, were not all made by one
+  Pandoc. A tree is compared with a fresh run only where this machine has the Pandoc
+  that made it, so trees of two Pandocs would stand side by side, each holding its own
+  Pandoc's reading. The guard names each tree made by a Pandoc other than the one that
+  made the most of them, and the command that makes every stored tree again
+  (`make-pandoc-trees.mjs` with no argument).
 
 A row that the code does not yet keep ("What a row records", above) is listed in a
 registry of known failures beside the guard (`interchange-rows.known-failures.js`),

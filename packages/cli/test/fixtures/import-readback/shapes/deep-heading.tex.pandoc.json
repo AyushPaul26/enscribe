@@ -1,12 +1,13 @@
 {
- "pandoc": "3.6.3",
+ "pandoc": "3.10",
  "from": "latex",
  "source-sha256": "bdef0336f8ad91a2c934c5cc84f09675a69c5748951436f6995f81edc38633e7",
  "tree": {
   "pandoc-api-version": [
    1,
    23,
-   1
+   1,
+   2
   ],
   "meta": {},
   "blocks": [

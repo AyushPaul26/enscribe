@@ -1,12 +1,13 @@
 {
- "pandoc": "3.6.3",
+ "pandoc": "3.10",
  "from": "markdown",
  "source-sha256": "440f6cbd2a8e2d0f8f86bd3f84059e6c30d36af7d6ddbd6ccc46589d2371fb61",
  "tree": {
   "pandoc-api-version": [
    1,
    23,
-   1
+   1,
+   2
   ],
   "meta": {
    "bibliography": {

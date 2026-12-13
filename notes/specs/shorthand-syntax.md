@@ -353,10 +353,10 @@ Enscribe decides where a paragraph ends (#562). While a tag in the paragraph is 
 - **A container ends first.** A paragraph does not outlive the block quote or list item that holds it. A line that does not continue the container — a new list item, a blank line without the quote's `>` (a line of nothing but spaces or tabs is blank, as in Markdown), or, after a blank line the tag held, a line without the quote's `>` or the item's indentation — ends the container, and a tag still open in it is unclosed there. (A line without them continues a container only as a paragraph's next line, and a blank line has ended that paragraph for Markdown.)
 - **An attribute section holds nothing.** Until a tag's content begins its paragraph is not held: `x<y` in prose, or `<figure src=a` at the end of a line, does not keep a block-starting next line in the paragraph.
 - **A table is asked first.** A row is cut at its pipes before any tag in it is read (#478), so a line that may head a table is asked whether it does even where it ends inside a tag (`| T<Tc | phase |` heads a table), and the body rows of a table that continues are the table's, a row that begins with a tag included. While the table decides, the next line's block quotes and list items are held, so its answer cannot cut an open tag. A line that heads no table and ends inside a tag is held in the paragraph.
-- **A link definition is not paragraph text.** Markdown takes link definitions off the start of a paragraph before its text is read; a `<` in one (a title `"Price <$5"`) opens no tag, and a tag opened in the text after it holds the paragraph as it would alone.
+- **A link definition line is paragraph text.** Markdown's link definitions are not read (§"Markdown links and images are not read"), so `[x]: https://e.com "Price <$5"` is a line of words like any other, and its `<$` opens a tag as `<` does everywhere.
 - **A `>` left out** is not seen as missing: the tag ends at the next `>` that closes no nested construct, anywhere later in the document, and everything before that `>` is its content. A tag that never closes is unclosed at the end of the document, or of its container: it is flagged at its opener, and what it took is read again after the flag as the document would read it had the tag's `<` been plain text (§"What the parser produces", "Error nodes"; `plugins/recover-unclosed-tags.js`). The rest of the opener's line continues that line: a `#`, a `-`, an indent or three backticks right after `<b |` start nothing, and inside a paragraph those words join the flag's paragraph. The lines after it are read as the document's lines.
 
-The mechanism is the Markdown library's own (`packages/enscribe/src/parser/held-paragraph.js`): the paragraph construct emits the library's paragraph tokens and uses its resolver; where no tag is open it asks the library's question of the next line, and where one is open it asks nothing and is `concrete`, so no block quote or list item starts there. Whether a tag is open is asked of the library's own steps, written one line at a time: its content step, which takes link definitions off the paragraph's start, and its inline step, written the text that step leaves; so a paragraph that holds a `<` is read twice (#582). GFM's table reads a line and waits for the next before it answers; where the line it is asked about ends inside a tag — a paragraph's first line, or the line the paragraph asks about — it is asked under a `concrete` construct, which holds the next line's containers while it decides.
+The mechanism is the Markdown library's own (`packages/enscribe/src/parser/held-paragraph.js`): the paragraph construct emits the library's paragraph tokens and uses its resolver; where no tag is open it asks the library's question of the next line, and where one is open it asks nothing and is `concrete`, so no block quote or list item starts there. Whether a tag is open is asked of the library's own steps, written one line at a time: its content step (which would take link definitions off the paragraph's start; they are not read), and its inline step, written the text that step leaves; so a paragraph that holds a `<` is read twice (#582). GFM's table reads a line and waits for the next before it answers; where the line it is asked about ends inside a tag — a paragraph's first line, or the line the paragraph asks about — it is asked under a `concrete` construct, which holds the next line's containers while it decides.
 
 ## Sigil-tag and DSL-tag verbatim content
 
@@ -1074,16 +1074,21 @@ non-vocabulary tags now display literally rather than passing through, an
 author who types unsupported raw HTML simply sees it as text; raw HTML for a
 *vocabulary* element still works.
 
-## Markdown links and images are not idioms
+## Markdown links and images are not read
 
-Two CommonMark constructs that enscribe parses but does **not** accept as
-authoring idioms are bracket links and images. `[text](url)` renders as the
-literal text `[text](url)` (the link text's own inline formatting still
-renders); the link form is the `<a>` tag, whose target is its first positional
-argument — `<a https://example.com | text>` — or the `href=` kwarg. `![alt](url)`
-likewise renders literally; images are `<fig>` / `<figure>`. An *autolinked*
-bare URL or email (remark-gfm) is **not** affected — it still becomes an `<a>`,
-because its visible text is its target. (See `DESIGN.md` §"The single gate".)
+Enscribe does not read Markdown's link syntax, in any register. A bracket link
+`[text](url)`, an image `![alt](url)`, a reference link `[text][label]` and a
+definition line `[label]: url` are ordinary text: their characters show as
+typed, and what stands in them is read as any text is. Emphasis in them is
+emphasis, an address in them is a link (`idioms.md`, "An address in text is a
+link"), and a `<` in them starts a tag (ruled 2026-12-08). The link form is the
+`<a>` tag, whose target is its first positional argument —
+`<a https://example.com | text>` — or the `href=` kwarg; images are `<fig>` /
+`<figure>`. The reader's constructs for this syntax (micromark's
+`labelStartLink`, `labelStartImage`, `labelEnd` and `definition`) are switched
+off, so a bracket never changes how the text around it is read: an address
+inside `[…]` is a link like an address anywhere. (GFM footnotes, `[^1]` and
+`[^1]: body`, are read, and the gate prints them as typed: `idioms.md`.)
 
 ## What this enables
 

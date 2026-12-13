@@ -1,8 +1,8 @@
 // End-to-end tests for the vocabulary-correction slice:
 //   • <a> takes the link target as a positional URL (<a URL | text>);
 //   • <fig> and <figure> are equivalent;
-//   • markdown bracket links [text](url) and images ![alt](url) render as
-//     literal text (no longer lifted);
+//   • markdown bracket links [text](url) and images ![alt](url) are not read:
+//     their characters show as typed, an address in them a link like any other;
 //   • a bare URL / email autolink still lifts to <a> (NOT a removed idiom);
 //   • <img> is no longer a vocabulary tag, so author <img> escapes literally.
 import assert from 'node:assert';
@@ -39,20 +39,20 @@ export function run() {
     console.log('PASS: <fig> is an alias for <figure>');
   }
 
-  // ── markdown links / images render literally ───────────────────────────────
+  // ── markdown links / images are not read: their characters show as typed ───
   {
     const html = render('See [the docs](https://ex.com) now');
     assert.ok(
-      html.includes(`${LT}span>[the docs](https://ex.com)`) || html.includes('[the docs](https://ex.com)'),
-      'markdown link renders as literal text',
+      html.includes('See [the docs](<a href="https://ex.com">https://ex.com</a>) now'),
+      'a markdown link shows its characters as typed; the address in them is a link like any other',
     );
-    assert.ok(!/<a [^>]*href="https:\/\/ex\.com"/.test(html), 'markdown link is NOT a clickable <a>');
-    console.log('PASS: [text](url) → literal text');
+    assert.ok(!html.includes('>the docs</a>'), 'its words are not a link');
+    console.log('PASS: [text](url) → its characters, the address a link');
   }
   {
     const html = render('Look [**bold**](https://ex.com) here');
     assert.ok(html.includes('<b>bold</b>'), 'inline formatting inside a former link still renders');
-    assert.ok(html.includes('[') && html.includes('](https://ex.com)'), 'brackets/parens show literally');
+    assert.ok(html.includes('[') && html.includes('](<a href="https://ex.com">https://ex.com</a>)'), 'brackets/parens show as typed; the address is a link');
     console.log('PASS: [**bold**](url) → literal brackets, bold preserved');
   }
   {
