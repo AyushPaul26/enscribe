@@ -142,7 +142,8 @@ export function run_tests() {
 
   // ── Quarto's label written as words after display mathematics, `{#eq-…}` ("What a row takes in",
   //    "The Quarto table", notes/specs/interchange.md). A labelled equation alone in its paragraph meets two
-  //    rows that agree (it stands alone; its label is its id), and takes both.
+  //    rows with a case (it stands alone; its label is its id), and takes both: they add to `math-display`,
+  //    their base ("How rows combine on one node"), which decides.
   {
     const M = (tex) => ({ t: 'Math', c: [{ t: 'DisplayMath' }, tex] });
     const ast = { meta: {}, blocks: [
@@ -155,7 +156,7 @@ export function run_tests() {
     const taken = [];
     const tree = convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: (m) => said.push(m),
       onTaken: (n, t) => { if (n.t === 'Math') taken.push([t.deciding, ...t.also, ...t.adding].map((r) => r.id).sort()); } });
-    assert.deepEqual(taken[0], ['math-display-alone', 'math-display-label'], `a labelled equation alone in its paragraph takes both rows that agree: ${JSON.stringify(taken)}`);
+    assert.deepEqual(taken[0], ['math-display', 'math-display-alone', 'math-display-label'], `a labelled equation alone in its paragraph takes both its rows, and their base: ${JSON.stringify(taken)}`);
     const maths = tagged(tree, 'display-math');
     assert.deepEqual(maths.map((m) => m.id ?? null), ['eqn:one', 'eqn:mid', null, null], `an equation's label is its id, renamed; Quarto reads only {#eq-…} with only spaces before it: ${JSON.stringify(maths.map((m) => m.id))}`);
     const blocks = tree.children.filter((c) => c.tagname !== 'config');
