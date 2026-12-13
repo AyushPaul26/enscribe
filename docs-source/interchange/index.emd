@@ -910,9 +910,9 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `cite` |  | `Cite` | maps with a choice |  | `cite` (maps) |
-| `bibliography` |  | `Meta[key=biblio-title]` | maps |  | nothing (does not translate) |
+| `bibliography` |  | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps) |
 | `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps) |
-| `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | nothing (does not translate) |
+| `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | `bibliography` (degrades) |
 | `ref` |  | `RawInline[format=latex]` | maps |  | `ref` (degrades) |
 | `ref` | to a target LaTeX does not number as the render does (one the render does not number, a section, a figure with no caption, a box) | `RawInline[format=latex]` | degrades | A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\hyperref`) unless it links nothing: LaTeX does not keep them up to date. (a limit of LaTeX) | `a` (degrades) |
 | `ref[type]` |  | `RawInline[format=latex]` | degrades | The `type` of a reference is not written. (a limit of LaTeX) | `ref` (degrades) |
@@ -1028,7 +1028,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `SkippedContent[command=\tableofcontents]` |  | `config[toc=true]` | maps |  |  |
 | `MacroAlreadyDefined[command=\pandocbounded]` |  | `fig` | maps |  |  |
 | `Span[id=enscribe:printbibliography]` |  | `bibliography` | maps |  |  |
-| `Span[id=enscribe:printbibliography]` | with options (`[title=…]`, `[heading=none]`) | `bibliography` | degrades | The options given to the list of references are not read; the list has Enscribe's own heading. (a limit of Enscribe) | each time |
+| `Span[id=enscribe:printbibliography]` | with options (`[title=…]`, `[heading=none]`) | `bibliography` | degrades | The options given to the list of references are not read. (a limit of Enscribe) | each time |
 | `Span[id=enscribe:printbibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file (#521). (a limit of Enscribe) | each time |
 | `Span[id=enscribe:bibliography]` |  | `bibliography` | maps |  |  |
 | `Span[id=enscribe:bibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file (#521). (a limit of Enscribe) | each time |

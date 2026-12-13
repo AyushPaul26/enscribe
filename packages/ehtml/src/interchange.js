@@ -15690,8 +15690,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
           "disposition": "maps",
           "to": "Meta[key=biblio-title]",
-          "round-trip": "none",
-          "note": "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. Pandoc's LaTeX reader reads no `\\printbibliography`: the list does not come back, and the page adds one at the end.",
+          "back": "bibliography",
+          "round-trip": "maps",
+          "note": "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. It comes back as the list where `\\printbibliography` stands (the macro file's mark, \"The LaTeX table\"); its `title=` option, the heading the page gave it, is named in the run as not read, and the list has Enscribe's heading.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15710,6 +15711,11 @@ export const INTERCHANGE = deepFreeze({
                 },
               ],
             },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
           },
         },
         {
@@ -15721,7 +15727,7 @@ export const INTERCHANGE = deepFreeze({
           "to": "Meta[key=biblio-title]",
           "back": "bibliography",
           "round-trip": "maps",
-          "note": "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. Pandoc's LaTeX reader reads no `\\printbibliography`, and the page adds its own list again.",
+          "note": "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. It comes back as the list where `\\printbibliography` stands (the macro file's mark); its `title=` option is named in the run as not read.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15755,7 +15761,8 @@ export const INTERCHANGE = deepFreeze({
           "to": "Meta[key=biblio-title]",
           "message": "The id of a list of references is not written: biblatex's list has none.",
           "limit": "format",
-          "round-trip": "none",
+          "back": "bibliography",
+          "round-trip": "degrades",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15778,6 +15785,11 @@ export const INTERCHANGE = deepFreeze({
                   "value": "biblio-title",
                 },
               ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -21534,7 +21546,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\printbibliography[title={Works cited}]\n\n\\appendix\n\n\\section{Notation}\nText.",
           "disposition": "degrades",
           "to": "bibliography",
-          "message": "The options given to the list of references are not read; the list has Enscribe's own heading.",
+          "message": "The options given to the list of references are not read.",
           "limit": "language",
           "note": "The line names the options as the mark carries them. Options are not parsed.",
           "selectors": {
