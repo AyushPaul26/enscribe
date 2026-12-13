@@ -202,15 +202,16 @@ export function run_tests() {
     assert.equal(tagged(tree, 'fig')[0].id, 'fig:river', 'a figure\'s label is renamed');
     const refs = tagged(tree, 'ref');
     // The last citation mixes forms (`[*see* @fig-river; -@sec-methods]`): each key keeps its own, as Quarto builds it.
-    assert.deepEqual(refs.map((r) => r.atRefs[0]), ['sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods', 'fig:river', 'fig:river', 'fig:river', 'sec:methods'],
+    // `[@fig-river; @knuth1984]` mixes a label and a work: its label is a reference too (#638), the eighth here.
+    assert.deepEqual(refs.map((r) => r.atRefs[0]), ['sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods'],
       `each citation of labels is a reference, one for each key, its target renamed: ${JSON.stringify(refs.map((r) => r.atRefs))}`);
-    assert.deepEqual(refs.map((r) => r.kwargs.format ?? null), [null, null, 'number', null, null, null, 'number', 'number', 'number', 'number'],
+    assert.deepEqual(refs.map((r) => r.kwargs.format ?? null), [null, null, 'number', null, null, null, 'number', null, 'number', 'number', 'number'],
       '[-@x] prints the number alone; so does a key with the author\'s words before it, which are its word (Quarto: "Fig. 1")');
     const para = tree.children.find((n) => n.type === 'paragraph');
     const two = para.children.findIndex((n) => n.tagname === 'ref' && n.atRefs[0] === 'sec:methods' && para.children.indexOf(n) > 0);
     assert.equal(para.children[two - 1]?.value?.endsWith(', '), true, 'two keys in one bracket are two references, separated by a comma');
     const cites = tagged(tree, 'cite');
-    assert.deepEqual(cites.map((c) => c.atRefs), [['fig-river', 'knuth1984'], ['nte-main']], 'a bracket that mixes a label and a work, and a key that is no label of the table (a callout\'s, #657), stay citations');
+    assert.deepEqual(cites.map((c) => c.atRefs), [['knuth1984'], ['nte-main']], 'a bracket that mixes a label and a work keeps its work as a citation (#638), and a key that is no label of the table (a callout\'s, #657) stays one');
     assert.equal(tagged(tree, 'a')[0].kwargs.href, '#sec:methods', 'a link to a label follows its renaming');
     const fig = para.children.findIndex((n) => n.type === 'text' && n.value.endsWith('Fig. '));
     assert.ok(fig >= 0 && para.children[fig + 1]?.tagname === 'ref', `the author's words beside a reference stand before it: ${JSON.stringify(para.children.map((n) => n.value ?? n.tagname))}`);
@@ -1584,5 +1585,52 @@ export function run_tests() {
       rmSync(root, { recursive: true, force: true });
     }
     console.log('PASS: pandoc-import — a picture that is not there is said, one line each; one the file holds inside as not brought over, by its reader (#639)');
+  }
+
+  // A citation that mixes labels and works (#638, item 2; interchange.md, "The Quarto table", References): both, in
+  // the order written, the label a <ref>, each run of works one <cite>, `; ` between the parts as typed; nothing
+  // lost, nothing said. Quarto prints the references and drops the works. Inputs of my own.
+  {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-import-mixed-'));
+    try {
+      writeFileSync(join(root, 'refs.bib'), '@book{smith2020, author = {Smith, Ann}, title = {Rivers}, publisher = {P}, year = {2020}}\n'
+        + '@book{jones2021, author = {Jones, Ben}, title = {Weirs}, publisher = {P}, year = {2021}}\n');
+      writeFileSync(join(root, 'a.png'), '');
+      const item = (key, prefix = [], suffix = []) => ({ citationId: key, citationPrefix: prefix, citationSuffix: suffix, citationMode: { t: 'NormalCitation' }, citationNoteNum: 1, citationHash: 0 });
+      const bracket = (...items) => ({ t: 'Cite', c: [items, [S('[…]')]] });
+      const figure = { t: 'Figure', c: [['fig-a', [], []], [null, [{ t: 'Plain', c: [S('A'), SP, S('figure.')] }]], [{ t: 'Plain', c: [{ t: 'Image', c: [A(), [], ['a.png', '']] }] }]] };
+      const run = (cite) => {
+        const said = [];
+        const tree = convertPandoc({ meta: { bibliography: { t: 'MetaInlines', c: [S('refs.bib')] } }, blocks: [figure, { t: 'Para', c: [S('See'), SP, cite, S('.')] }] },
+          { table: 'quarto', reader: 'markdown', source: { name: 'mixed.qmd', text: '' }, onDropped: (m) => said.push(m), paths: { source: root, target: root } });
+        const para = tree.children.find((n) => n.type === 'paragraph' && n.children.some((c) => c.tagname === 'ref' || c.tagname === 'cite'));
+        const tags = para.children.map((c, i) => (c.tagname ? i : -1)).filter((i) => i >= 0);
+        const parts = para.children.slice(tags[0], tags.at(-1) + 1).map((c) => (c.tagname ? `${c.tagname} ${c.atRefs.join(',')}${c.kwargs?.format ? ` format=${c.kwargs.format}` : ''}` : JSON.stringify(c.value)));
+        const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: root }));
+        const text = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+        return { said, parts, text, marks: html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [] };
+      };
+      const refFirst = run(bracket(item('fig-a'), item('smith2020')));
+      assert.deepEqual(refFirst.parts, ['ref fig:a', '"; "', 'cite smith2020'], `the reference first, then the work: ${JSON.stringify(refFirst.parts)}`);
+      assert.deepEqual([refFirst.marks, refFirst.said], [[], []], `no mark, and nothing said: ${JSON.stringify(refFirst)}`);
+      assert.ok(/See Figure 1; \(?Smith/.test(refFirst.text), `the page reads both: ${refFirst.text.slice(refFirst.text.indexOf('See'), refFirst.text.indexOf('See') + 60)}`);
+      const workFirst = run(bracket(item('smith2020'), item('fig-a')));
+      assert.deepEqual(workFirst.parts, ['cite smith2020', '"; "', 'ref fig:a'], `the work first, then the reference: ${JSON.stringify(workFirst.parts)}`);
+      const twoWorks = run(bracket(item('smith2020'), item('jones2021'), item('fig-a')));
+      assert.deepEqual(twoWorks.parts, ['cite smith2020,jones2021', '"; "', 'ref fig:a'], `two works written together are one citation, then the reference: ${JSON.stringify(twoWorks.parts)}`);
+      const between = run(bracket(item('smith2020'), item('fig-a'), item('jones2021')));
+      assert.deepEqual(between.parts, ['cite smith2020', '"; "', 'ref fig:a', '"; "', 'cite jones2021'], `a reference between two works: three parts: ${JSON.stringify(between.parts)}`);
+      const prefixed = run(bracket(item('fig-a', [S('see')]), item('smith2020', [S('also')])));
+      assert.deepEqual(prefixed.parts.filter((x) => !x.startsWith('"')), ['ref fig:a format=number', 'cite smith2020'], `a prefix: ${JSON.stringify(prefixed.parts)}`);
+      assert.ok(/See see 1; \(?also Smith/.test(prefixed.text), `the reference's word before its number, the work's prefix in its citation: ${prefixed.text.slice(prefixed.text.indexOf('See'), prefixed.text.indexOf('See') + 60)}`);
+      assert.deepEqual([prefixed.marks, prefixed.said], [[], []], 'no mark, and nothing said');
+      const markup = run(bracket(item('fig-a', [{ t: 'Emph', c: [S('see')] }]), item('smith2020', [{ t: 'Emph', c: [S('cf.')] }])));
+      assert.deepEqual(markup.said, [INTERCHANGE.quarto.import.find((r) => r.id === 'cite-markup-of-works').message], `markup is lost in the work's prefix only, and said once: ${JSON.stringify(markup.said)}`);
+      const labels = run(bracket(item('fig-a'), item('fig-a')));
+      assert.deepEqual(labels.parts, ['ref fig:a', '", "', 'ref fig:a'], 'a citation of labels only is as before: references separated by commas');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    console.log('PASS: pandoc-import — a citation that mixes labels and works is both, in the order written, nothing lost or said (#638)');
   }
 }
