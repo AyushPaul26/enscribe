@@ -1299,7 +1299,8 @@ function checkPandocTrees(tables) {
  */
 function labelProblems(table) {
   if (table.labels === 'target') return [];
-  return Object.entries(table.labels ?? {}).filter(([, ours]) => !Object.hasOwn(DEFAULT_PREFIXES, ours.replace(/:$/, '')))
+  // A prefix that maps to nothing (a kind with no element) names no prefix of Enscribe's.
+  return Object.entries(table.labels ?? {}).filter(([, ours]) => ours !== null && !Object.hasOwn(DEFAULT_PREFIXES, ours.replace(/:$/, '')))
     .map(([theirs, ours]) => `${table.format}: the label prefix "${theirs}" is renamed "${ours}", which no <ref> knows`);
 }
 
@@ -1408,6 +1409,17 @@ function checkImporterLoad() {
   // The order check holds the pair: listed either way, a node that meets both meets the same tie.
   const order = orderProblems([['probe import', withClasses, loadPandocRows([...probeRows].reverse(), PANDOC_CASES), probeRows]]);
   assert.deepEqual(order.problems, [], `interchange rows: the order check finds the pair of one class each told apart, both ways: ${order.problems.join('; ')}`);
+
+  // Two `^=` tests of one attribute exclude each other when neither value starts with the other (reply 29-11):
+  // computed from the two values. Where one starts with the other, the rows still tie.
+  const prefixRow = (id, value, to) => ({ id, from: `Div[id^=${value}]`, to, disposition: 'maps',
+    selectors: { from: { name: 'Div', classes: [], attrs: [{ name: 'id', op: '^=', value }] }, to: { name: to, classes: [], attrs: [] } } });
+  loadPandocRows([...rows, prefixRow('div-probe-thm', 'thm-', 'blockquote'), prefixRow('div-probe-lem', 'lem-', 'dl')], PANDOC_CASES);
+  refuses('two prefix tests of which one starts with the other', [...rows, prefixRow('div-probe-th', 'th', 'blockquote'), prefixRow('div-probe-thm', 'thm-', 'dl')],
+    PANDOC_CASES, ['div-probe-th', 'div-probe-thm']);
+  // A row's `word` only where its kind has no element (reply 29-11): refused on a row that maps to one.
+  refuses('a word on a row that maps to an element', rows.map((r) => (r.id === 'header-2' ? { ...r, word: 'Heading' } : r)), PANDOC_CASES, ['header-2', 'word']);
+  console.log('PASS: the importer lets through two prefix tests that cannot both hold, refuses two that can, and refuses a word on a row that maps to an element');
 
   // Cases decided together ("How rows combine on one node"): one decider, named by the ids of the rows it
   // decides between (its key in the cases: the ids, a space between them), is their only case. The loader
