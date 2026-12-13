@@ -1228,17 +1228,43 @@ export:
     limit: format
     back: text
     round-trip: degrades
-  - id: span
-    from: span
+  - id: unknown-tag
+    from: unknown-tag
     example: |-
-      Alpha <span class="hl">bravo</span> charlie.
+      Alpha <span class="hl">bravo</span> charlie <list-item | *delta*>.
     disposition: degrades
     to: text
-    message: "A tag Enscribe does not know is written as its words."
-    limit: format
+    message: "A tag the vocabulary does not hold is written as typed, as the page shows it: its opener, what it holds, its closer."
+    limit: language
     back: text
     round-trip: degrades
-    vocabulary: "not an element: a tag the vocabulary does not hold (`<span>` left it in #334)"
+    vocabulary: "not an element: any tag the vocabulary does not hold (`<span>` left it in #334)"
+  - id: parse-error
+    from: parse-error
+    example: |-
+      Alpha <b | charlie \z delta> bravo.
+    disposition: degrades
+    to: text
+    message: "What the parser could not read in a tag is written as typed; the page shows it in a mark (`??parse: …??`)."
+    limit: language
+    back: text
+    round-trip: degrades
+    vocabulary: "not an element: what the parser could not read"
+  - id: tag-error
+    from: tag-error
+    example: |-
+      Alpha.
+
+      <aside | This aside never closes.
+
+      Bravo words.
+    disposition: degrades
+    to: text
+    message: "A tag that is never closed is written as typed, its opener (the page shows it in a mark); what follows it is read as the page reads it."
+    limit: language
+    back: text
+    round-trip: degrades
+    vocabulary: "not an element: a tag that is never closed"
 
   # ── Code ─────────────────────────────────────────────────────────────────────────────────────────
   - id: inline-code
@@ -1261,21 +1287,34 @@ export:
   - id: code-src
     from: code[src]
     example: |-
-      Alpha <code src=probe.py> bravo.
+      <data>
+      <dataset #snippet python>
+      x = 1
+      </dataset>
+      </data>
+
+      Alpha <code src="@snippet"> bravo.
     disposition: maps
     to: Code
     back: code
     round-trip: maps
-    note: "The code is read from its file."
+    note: "The code the render reads: a dataset the document holds (`src=\"@id\"`). The render reads no file a path names, and says so; the export writes nothing for it."
   - id: code-block-src
     from: code-block[src]
     example: |-
-      <code-block python src=probe.py />
+      <data>
+      <dataset #snippet python>
+      x = 1
+      print(x)
+      </dataset>
+      </data>
+
+      <code-block python src="@snippet" />
     disposition: maps
     to: CodeBlock
     back: code-block
     round-trip: maps
-    note: "The code is read from its file."
+    note: "The code the render reads: a dataset the document holds (`src=\"@id\"`). The render reads no file a path names, and says so; the export writes nothing for it."
   - id: code-block-options
     from: code-block.cell[options]
     example: |-
@@ -1589,6 +1628,17 @@ export:
     to: Meta[key=date]
     back: date
     round-trip: maps
+  - id: date-beside-publication-date
+    from: date
+    variant: "beside a `<publication-date>`"
+    frame: meta
+    example: |-
+      <date | 2024-03-15>
+      <publication-date | 2024-04-01>
+    disposition: none
+    message: "A date beside a publication date is not written: Pandoc's metadata holds one date, and the publication date is the document's."
+    limit: format
+    round-trip: none
   - id: date-type
     from: date[type]
     frame: meta
@@ -2781,6 +2831,71 @@ export:
     to: Cite
     back: cite
     round-trip: maps
+  - id: cite-narrative-group
+    from: cite[style=narrative]
+    example: |-
+      As <cite @goodall2024; @goodall2024b style=narrative> showed.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      @article{goodall2024b,
+        author = {Goodall, Jane},
+        title = {Bonobos},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Cite
+    back: cite
+    round-trip: degrades
+    note: "A narrative citation names one work: the render writes a group parenthetical, and says so; so does the export."
+  - id: cite-narrative
+    from: cite[style=narrative]
+    variant: "of one work, which the render writes narrative"
+    example: |-
+      As <cite @goodall2024 style=narrative> showed.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Cite[mode=AuthorInText]
+    back: cite
+    round-trip: maps
+  - id: cite-suppress-author
+    from: cite[style=suppress-author]
+    example: |-
+      As Goodall showed <cite @goodall2024 style=suppress-author>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Cite[mode=SuppressAuthor]
+    back: cite
+    round-trip: maps
   - id: bibliography
     from: bibliography
     example: |-
@@ -2800,9 +2915,30 @@ export:
       </data>
     disposition: maps
     to: Div[id=refs]
+    back: section
+    round-trip: degrades
+    note: "Pandoc places the list of references in the block whose id is `refs`; the block holds the heading the page gives the list. The importer keeps no `refs` block: the heading comes back as an unnumbered section, and the page adds the list at the end."
+  - id: bibliography-auto
+    from: bibliography
+    variant: "added by the page at the end of a document that cites and places no list"
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Meta[key=reference-section-title]
     back: bibliography
     round-trip: maps
-    note: "Pandoc places the list of references in the block whose id is `refs`."
+    note: "The format's tool adds the list where the page adds it, at the end, under the heading the metadata names (the page's). It comes back as the page's own list."
   - id: bib-entry
     from: bib-entry
     example: |-
@@ -2866,6 +3002,30 @@ export:
     to: Meta[key=bibliography]
     back: library
     round-trip: maps
+    note: "Its entries are written, as typed, in the BibTeX file beside the output that the metadata names."
+  - id: library-converted
+    from: library
+    variant: "in a format other than BibTeX"
+    example: |-
+      Alpha <cite @smith2020>.
+
+      <data>
+      <library ris>
+      TY  - JOUR
+      ID  - smith2020
+      AU  - Smith, Ann
+      TI  - On Cells
+      PY  - 2020
+      ER  - 
+      </library>
+      </data>
+    disposition: degrades
+    to: Meta[key=bibliography]
+    message: "A library in another format is written in BibTeX, converted by the engine's reader (citation-js): a field may be named otherwise, or left out."
+    limit: format
+    back: library
+    round-trip: maps
+    note: "It comes back as a library in BibTeX: the format word says how the library is written, not what it is."
   - id: dataset
     from: dataset
     example: |-
@@ -2900,6 +3060,73 @@ export:
     to: Figure
     back: fig
     round-trip: maps
+  - id: fig-uncaptioned
+    from: fig
+    variant: "numbered by the render, with no caption"
+    example: |-
+      <fig src=elephant.png />
+    disposition: degrades
+    to: Figure
+    message: "A figure with no caption is written with none, and the format's tool numbers only a figure with a caption: its number is not written."
+    limit: format
+    back: fig
+    round-trip: maps
+    note: "The import numbers the figure again, as the render does."
+  - id: fig-unnumbered
+    from: fig
+    variant: "not numbered by the render"
+    example: |-
+      <fig -numbered src=elephant.png | An adult African elephant.>
+    disposition: degrades
+    to: Figure
+    message: "A figure the render does not number is written as Pandoc's figure, which the format's tool may number: it has no figure without a number."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: fig-asset
+    from: fig
+    variant: "an asset declared in `<data>`"
+    example: |-
+      <data>
+      <fig #fig:dot png>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==</fig>
+      </data>
+
+      <fig src="@fig:dot" | A dot.>
+    disposition: none
+    message: "An asset is not written where it is declared: Pandoc's tree has no store. Each figure that places it holds its picture, as on the page."
+    report: summary
+    limit: format
+    round-trip: none
+  - id: fig-align
+    from: fig[align]
+    example: |-
+      <fig src=elephant.png align=right | An adult African elephant.>
+    disposition: degrades
+    to: Figure
+    message: "A figure's alignment is not written: Pandoc's figure has none."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: fig-type
+    from: fig[type]
+    example: |-
+      <fig src=elephant.png type=diagram | An adult African elephant.>
+    disposition: degrades
+    to: Figure
+    message: "A figure's type is not written: Pandoc's figure has none."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: fig-border
+    from: fig[border]
+    example: |-
+      <fig src=elephant.png +border | An adult African elephant.>
+    disposition: degrades
+    to: Figure
+    message: "A figure's border is not written: Pandoc's figure has none."
+    limit: format
+    back: fig
+    round-trip: degrades
   - id: caption
     from: caption
     example: |-
@@ -2922,6 +3149,46 @@ export:
     to: Table
     back: table
     round-trip: maps
+  - id: table-unnumbered
+    from: table
+    variant: "not numbered by the render"
+    example: |-
+      <table csv -numbered caption="Prices">
+      name,price
+      foo,1
+      </table>
+    disposition: degrades
+    to: Table
+    message: "A table the render does not number is written as Pandoc's table, which the format's tool numbers where it has a caption: it has no captioned table without a number."
+    limit: format
+    back: table
+    round-trip: degrades
+  - id: table-uncaptioned
+    from: table
+    variant: "numbered by the render, with no caption"
+    example: |-
+      <table csv>
+      name,price
+      foo,1
+      </table>
+    disposition: degrades
+    to: Table
+    message: "A table with no caption is written with none, and the format's tool numbers only a table with a caption: its number is not written."
+    limit: format
+    back: table
+    round-trip: maps
+    note: "The import numbers the table again, as the render does."
+  - id: table-html
+    from: table
+    variant: "written in HTML (no format word) that is no grid of rows"
+    example: |-
+      <table>
+      <p>Quebec, in no row.</p>
+      </table>
+    disposition: maps
+    to: RawBlock[format=html]
+    round-trip: none
+    note: "Raw HTML: a writer of another format leaves it out (the format's own table says so)."
   - id: svg
     from: svg
     example: |-
@@ -2929,9 +3196,60 @@ export:
         <circle cx="50" cy="50" r="40" />
       >
     disposition: maps
-    to: RawBlock[format=html]
-    round-trip: none
-    note: "Raw HTML: a writer of another format leaves it out (the format's own table says so)."
+    to: Figure
+    back: fig
+    round-trip: degrades
+    note: "A figure whose picture is the drawing, an SVG file Pandoc writes beside the output. It comes back as a figure placing that file."
+  - id: svg-bare
+    from: svg
+    variant: "not framed by the render (no caption, no title, no number)"
+    example: |-
+      <svg -numbered viewBox="0 0 100 100" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: maps
+    to: Image
+    back: fig
+    round-trip: degrades
+    note: "The drawing alone, an SVG file Pandoc writes beside the output. It comes back as an unnumbered figure placing that file."
+  - id: svg-unnumbered
+    from: svg
+    variant: "not numbered by the render, with a caption"
+    example: |-
+      <svg -numbered viewBox="0 0 100 100" caption="A circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Figure
+    message: "A drawing the render does not number is written as Pandoc's figure, which the format's tool may number: it has no figure without a number."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: svg-uncaptioned
+    from: svg
+    variant: "numbered by the render, with no caption"
+    example: |-
+      <svg viewBox="0 0 100 100" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Figure
+    message: "A drawing with no caption is written as a figure with none, and the format's tool numbers only a figure with a caption: its number is not written."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: svg-border
+    from: svg[border]
+    example: |-
+      <svg +border viewBox="0 0 100 100" caption="A circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Figure
+    message: "A drawing's border is not written: Pandoc's figure has none."
+    limit: format
+    back: fig
+    round-trip: degrades
   - id: diagram
     from: diagram
     example: |-
@@ -2948,7 +3266,14 @@ export:
   - id: diagram-src
     from: diagram[src]
     example: |-
-      <diagram mermaid src=probe.mmd />
+      <data>
+      <dataset #flow mermaid>
+      graph TD
+        A --> B
+      </dataset>
+      </data>
+
+      <diagram mermaid src="@flow" />
     disposition: degrades
     to: CodeBlock
     message: "A diagram is written as its source, in a code block marked with its engine; its caption is not written."

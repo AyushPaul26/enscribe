@@ -1368,9 +1368,12 @@ const registersOnParser = () => unified().use(remarkParse).use(languageParser())
  * `off` document keeps the markdown-on parse, byte-identical and lossy by design.
  *
  * @param {string} source - enscribe/markdown source text.
+ * @param {object} [options]
+ * @param {boolean} [options.recover=false] - read an unclosed tag as the page reads it (the render's
+ *   recovery), not as typed: the Pandoc export's tree (#536); `lift` leaves it off.
  * @returns {import('mdast').Root} the post-normalize mdast tree.
  */
-export function liftToCanonicalMdast(source) {
+export function liftToCanonicalMdast(source, { recover = false } = {}) {
   // Parse once registers-on so applyStrictModeReparse (which runs detectStrictMode) can
   // find <config strict-mode>.
   const tree = registersOnParser().parse(source);
@@ -1391,8 +1394,12 @@ export function liftToCanonicalMdast(source) {
     outerTree = reparsedTree;
     inner = buildStrictOffProcessor(mode);
   }
+  // `recover`: the tree the page reads, an unclosed tag split into its flagged opener and what it took,
+  // read again as flow (the render's always-render recovery, recover-unclosed-tags.js). `lift` writes
+  // source back, so it keeps the tag as typed; the Pandoc export (#536) writes what the page shows.
+  if (recover) recoverUnclosed(outerTree, inner);
   unified()
-    .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES })
+    .use(remarkRecursiveContent, { processor: inner, flowTagnames: FLOW_TAGNAMES, ...(recover ? { recover: recoverUnclosed } : {}) })
     .runSync(outerTree);
   // Recursive content reads nothing from its file but a strict mode this path never flags, so the
   // gate's steps run as a run of their own (#187: they are stated once, in canonicalizeTree).

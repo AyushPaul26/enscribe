@@ -281,24 +281,22 @@ function reconstructOpener(node) {
 // displayed source keeps its straight quotes / dashes byte-identical.
 const lit = (value) => ({ type: 'text', value, data: { verbatim: true } });
 
-function makeUnknownElement(state, node) {
+/**
+ * The page's echo of a tag the vocabulary does not hold, in the form the author used: the whole of it
+ * as literal text (`{ whole }`: a slash, empty or bare form, or opaque content), or the literal text
+ * before and after its re-parsed content (`{ open, close }`). Shared with the Pandoc export (#536),
+ * which writes such a tag as the page shows it.
+ *
+ * @param {object} node - an enscribeTag whose tagname the vocabulary does not hold
+ * @returns {{ whole: string } | { open: string, close: string }}
+ */
+export function unknownTagEcho(node) {
   const opener = reconstructOpener(node);
 
   // Slash / self-closing form: echo `<tag ... />`.
-  if (node.selfClosing) {
-    return lit(opener + ' />');
-  }
+  if (node.selfClosing) return { whole: opener + ' />' };
 
   const content = node.content;
-
-  // Render re-parsed array content (so a recognized tag nested inside an
-  // unrecognized one keeps rendering — the spec's mixed-nesting edge case),
-  // wrapped by literal open/close strings whose `<`/`>` the serializer escapes
-  // to `&#x3C;`/bare. Used by both the long and pipe forms.
-  const renderArrayBetween = (openStr, closeStr) => {
-    const kids = convertChildren(state, node, content);
-    return [lit(openStr), ...kids, lit(closeStr)];
-  };
 
   // Reconstruct in the SAME form the author used, so the displayed literal
   // echoes the original syntax rather than canonicalizing to pipe form.
@@ -306,26 +304,31 @@ function makeUnknownElement(state, node) {
     // Long form: `<tag ...>content</tag>`.
     const close = '</' + node.tagname + '>';
     if (content == null || content === '' || (Array.isArray(content) && content.length === 0)) {
-      return lit(opener + '>' + close);
+      return { whole: opener + '>' + close };
     }
-    if (typeof content === 'string') {
-      // Opaque / not-yet-reparsed long-form content: show it verbatim.
-      return lit(opener + '>' + content + close);
-    }
-    return renderArrayBetween(opener + '>', close);
+    // Opaque / not-yet-reparsed long-form content: show it verbatim.
+    if (typeof content === 'string') return { whole: opener + '>' + content + close };
+    return { open: opener + '>', close };
   }
 
   // Short form.
-  if (content == null) {
-    // Bare opener: the author wrote `<tag ...>` with no content and no slash.
-    return lit(opener + '>');
-  }
-  if (typeof content === 'string') {
-    // Pipe form, opaque / not-yet-reparsed content: `<tag ... | content>`.
-    return lit(opener + ' |' + content + '>');
-  }
+  // Bare opener: the author wrote `<tag ...>` with no content and no slash.
+  if (content == null) return { whole: opener + '>' };
+  // Pipe form, opaque / not-yet-reparsed content: `<tag ... | content>`.
+  if (typeof content === 'string') return { whole: opener + ' |' + content + '>' };
   // Pipe form, re-parsed array content: `<tag ... | content>`.
-  return renderArrayBetween(opener + ' | ', '>');
+  return { open: opener + ' | ', close: '>' };
+}
+
+function makeUnknownElement(state, node) {
+  const echo = unknownTagEcho(node);
+  if (echo.whole !== undefined) return lit(echo.whole);
+  // Render re-parsed array content (so a recognized tag nested inside an
+  // unrecognized one keeps rendering — the spec's mixed-nesting edge case),
+  // wrapped by literal open/close strings whose `<`/`>` the serializer escapes
+  // to `&#x3C;`/bare. Used by both the long and pipe forms.
+  const kids = convertChildren(state, node, node.content);
+  return [lit(echo.open), ...kids, lit(echo.close)];
 }
 
 // ─── Author raw-HTML handler: escape non-vocab tags, strip comments ───────────

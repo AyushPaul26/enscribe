@@ -71,7 +71,7 @@ export function run_tests() {
   // ── the tables that read Pandoc's tree (notes/specs/interchange.md, "`extends`") ──
   {
     const tables = loadPandocTables(INTERCHANGE, IMPORTER_CASES);
-    assert.deepEqual(Object.keys(tables).sort(), ['pandoc', 'quarto'], 'every table that reads Pandoc\'s tree is loaded: Pandoc\'s, and each that extends it');
+    assert.deepEqual(Object.keys(tables).sort(), ['latex', 'pandoc', 'quarto'], 'every table that reads Pandoc\'s tree is loaded: Pandoc\'s, and each that extends it');
     assert.throws(() => loadPandocTables(INTERCHANGE, { ...IMPORTER_CASES, 'case-of-no-row': () => true }),
       /case-of-no-row/, 'a case that names a row of no table the importer loads is refused');
     // A .qmd read by the Quarto table takes the rows it inherits (a heading is a section).

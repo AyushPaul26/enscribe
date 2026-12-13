@@ -11,7 +11,7 @@
 //               construct the run reported (needs no Pandoc);
 //   command     `enscribe export <file> --to quarto|latex` writes the file with Pandoc's writer, to
 //               `-o` or standard output, and prints the losses in the rows' words (needs Pandoc);
-//   refusals    a document the export does not read yet (a table, a book, a master document) stops it
+//   refusals    a document the export does not read yet (a minipage, a book, a master document) stops it
 //               with one line and writes nothing; `--to` that names no format, and a bad limit, are one
 //               line too (needs no Pandoc).
 //
@@ -20,18 +20,18 @@
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
-import { exportPandocTree } from '../src/pandoc-export.js';
+import { exportPandocTree, exportTableFor, documentWriterOptions } from '../src/pandoc-export.js';
 import { hasPandoc, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..', '..');
 const REGRESSION = join(REPO_ROOT, 'examples', 'regression-live', 'article.emd');
-const message = (id) => INTERCHANGE.pandoc.export.find((r) => r.id === id).message;
+const message = (id) => INTERCHANGE.pandoc.export.find((r) => r.id === id)?.message ?? `(no row ${id})`;
 
 function invoke(argv) {
   let out = '', err = '';
@@ -66,10 +66,10 @@ function canonicalWords(n) {
   return out;
 }
 
-function exportOf(source, path) {
+function exportOf(source, path, table = 'pandoc') {
   const reports = [];
   const taken = [];
-  const { tree } = exportPandocTree(source, path, { onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) });
+  const { tree } = exportPandocTree(source, path, { table, onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) });
   return { tree, reports, taken };
 }
 
@@ -153,8 +153,9 @@ function theCommand() {
   // test here names words and ids, which are Enscribe's, never Pandoc's markup.
   const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-'));
   try {
-    const { tree } = exportOf(readFileSync(REGRESSION, 'utf8'), REGRESSION);
-    const written = (to) => writePandoc(tree, PANDOC_WRITERS[to].writer, { options: PANDOC_WRITERS[to].options, cwd: dir, label: 'the probe' });
+    // Each format's tree, by the table it is written by.
+    const treeFor = (to) => exportOf(readFileSync(REGRESSION, 'utf8'), REGRESSION, exportTableFor(to)).tree;
+    const written = (to) => writePandoc(treeFor(to), PANDOC_WRITERS[to].writer, { options: PANDOC_WRITERS[to].options, cwd: dir, label: 'the probe' });
     const qmd = join(dir, 'article.qmd');
     const q = invoke(['export', REGRESSION, '--to', 'quarto', '-o', qmd]);
     assert.equal(q.code, 0, `export --to quarto exits 0: ${q.err}`);
@@ -178,7 +179,7 @@ function refusals() {
     const write = (name, text) => { const p = join(dir, name); writeFileSync(p, text); return p; };
     const out = join(dir, 'out.qmd');
     const cases = [
-      [write('table.emd', 'Alpha.\n\n<table csv>\na,b\n1,2\n</table>\n'), /^enscribe: export: .*<table>.* is not exported yet/],
+      [write('minipage.emd', 'Alpha.\n\n<minipage | Boxed words.>\n'), /^enscribe: export: .*<minipage>.* not .*yet/],
       [write('book.emd', '<meta type=book>\n<title | A Book>\n</meta>\n\n<chapter | One>\n\nText.\n'), /^enscribe: export: a book .* is not exported yet/],
       [write('master.emd', `<meta type=article>\n<title | M>\n</meta>\n\n<section src="${write('child.emd', 'Child text.\n')}" | One>\n`), /^enscribe: export: a document assembled from other files .* is not exported yet/],
     ];
@@ -196,7 +197,7 @@ function refusals() {
     assert.deepEqual(other.lines, ['enscribe: export cannot write docx yet: --to takes quarto or latex'], 'a format the export does not offer: one line');
     const limit = invoke(['export', plain, '--to', 'latex', '--pandoc-time', '2x']);
     assert.deepEqual(limit.lines, ['enscribe: --pandoc-time takes a whole number of seconds (got 2x)'], 'a bad limit: one line, as for import');
-    console.log('PASS: pandoc-export — a table, a book and a master document are refused in one line with nothing written; --to and a bad limit are one line');
+    console.log('PASS: pandoc-export — a minipage, a book and a master document are refused in one line with nothing written; --to and a bad limit are one line');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -281,9 +282,471 @@ function theReviewsCases() {
   console.log('PASS: pandoc-export — the review\'s cases: spaces, a second date, a box in the metadata, keywords, an author\'s words, task lists, ids, classes, attributes, a diagram, an unnumbered equation');
 }
 
+/**
+ * Step 2a of part 2 (#536; interchange.md, "Export through Pandoc's tree"): each case is a construct
+ * the corpus run refused or a form the step writes, with an input written for it. Each was seen to
+ * fail before its code.
+ */
+function stepTwoA() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+
+  check('a comment in LaTeX is LaTeX\'s comment, each line after a %; in Quarto it stays HTML\'s', () => {
+    const body = ARTICLE('Alpha.\n\n<!-- kilo\n  lima -->\n\nBravo <!-- mike --> charlie.');
+    const raw = (tree) => [...nodesOf(tree.blocks)].filter((x) => x.t === 'RawBlock' || x.t === 'RawInline').map((x) => [x.t, ...x.c]);
+    assert.deepEqual(raw(exportOf(body, 'probe.emd', 'latex').tree), [['RawBlock', 'latex', '% kilo\n%   lima'], ['RawInline', 'latex', '% mike\n']]);
+    assert.deepEqual(raw(exportOf(body, 'probe.emd', 'quarto').tree), [['RawBlock', 'html', '<!-- kilo\n  lima -->'], ['RawInline', 'html', '<!-- mike -->']]);
+  });
+
+  check('quotation marks, dashes, the ellipsis and arrows are set as the page sets them; code and math as typed', () => {
+    const body = 'He said "go"--now---stop... it\'s the \'90s, a --> b. Keep `code "x" -- ...`\'s and $a -- b$. <em | "Oscar"> papa.';
+    const { tree } = exportOf(ARTICLE(body).replace('<title | Probe>', '<title | The "Probe" -- one>'), 'probe.emd');
+    const strs = [...nodesOf(tree.blocks)].filter((x) => x.t === 'Str').map((x) => x.c);
+    for (const w of ['“go”–now—stop…', 'it’s', '’90s,', '→', '’s', '“Oscar”']) assert.ok(strs.includes(w), `"${w}" is in the tree: ${JSON.stringify(strs)}`);
+    assert.deepEqual(nodesNamed(tree, 'Code').map((x) => x.c[1]), ['code "x" -- ...'], 'inline code as typed');
+    assert.deepEqual(nodesNamed(tree, 'Math').map((x) => x.c[1]), ['a -- b'], 'math as typed');
+    assert.equal(textOf(tree.meta.title).trim(), 'The “Probe” – one', 'the title as the page sets it');
+  });
+
+  // A probe folder: the document in doc/, the output in out/ (a path in the document is rebased to it).
+  const inFolder = (body, files = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-2a-'));
+    mkdirSync(join(dir, 'doc'));
+    mkdirSync(join(dir, 'out'));
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, 'doc', name), text);
+    const path = join(dir, 'doc', 'probe.emd');
+    writeFileSync(path, body);
+    const reports = [];
+    try {
+      const { tree, file, media } = exportPandocTree(body, path, { outDir: join(dir, 'out'), onDropped: (m) => reports.push(m) });
+      return { tree, reports, media, said: file.messages.map((m) => `${m.line ?? '-'}: ${m.reason}`), dir };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const images = (x) => [...nodesOf(x)].filter((y) => y.t === 'Image');
+
+  check('a figure: its id, its caption, its picture at the address rebased to the output\'s folder, the alt text the render gives it', () => {
+    const { tree, reports } = inFolder(ARTICLE('<fig #fig:e src=elephant.png width=50% | An adult elephant.>\n\n<fig #fig:g src=elephant.png alt="A grey elephant" caption="Grey." | Held words.>'), { 'elephant.png': 'x' });
+    const [e, g] = nodesNamed(tree, 'Figure');
+    assert.equal(e.c[0][0], 'fig:e', 'the id');
+    assert.equal(textOf(e.c[1]).trim(), 'An adult elephant.', 'the caption: what the figure holds');
+    const [img] = images(e.c[2]);
+    assert.deepEqual(img.c[2], ['../doc/elephant.png', ''], 'the address, from the output\'s folder');
+    assert.deepEqual(img.c[0][2], [['width', '50%']], 'the width');
+    assert.equal(textOf(img.c[1]).trim(), 'An adult elephant.', 'the alt text: the caption\'s words');
+    assert.equal(textOf(g.c[1]).trim(), 'Grey.', 'the caption: its <caption>');
+    assert.equal(textOf(images(g.c[2])[0].c[1]).trim(), 'A grey elephant', 'the alt text: alt=');
+    assert.ok(textOf(g.c[2]).includes('Held words.'), 'what it holds beside its caption is kept (the page leaves it out)');
+    assert.deepEqual(reports, [], JSON.stringify(reports));
+  });
+  check('a picture the export cannot find is said, with its line and its path; the figure is written still', () => {
+    const { tree, said } = inFolder(ARTICLE('Alpha.\n\n<fig #fig:m src=pictures/missing.png | Missing.>'));
+    assert.deepEqual(said, ['7: pandoc-export: the picture "pictures/missing.png": file not found'], JSON.stringify(said));
+    assert.deepEqual(images(tree.blocks)[0].c[2], ['../doc/pictures/missing.png', '']);
+  });
+  check('a picture the document holds is a file beside the output; its first placement carries its id; the asset is said once', () => {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const body = `<meta type=article>\n<title | Probe>\n</meta>\n\n<data>\n<fig #fig:dot png>${png}</fig>\n<fig #fig:bad bmp>QUJD</fig>\n</data>\n\nSee <ref @fig:dot>.\n\n<fig src="@fig:dot" | A dot.>\n\n<fig src="@fig:bad" | A bitmap.>\n`;
+    const { tree, reports, said } = inFolder(body);
+    const [dot, bad] = nodesNamed(tree, 'Figure');
+    assert.equal(dot.c[0][0], 'fig:dot', 'the first placement carries the asset\'s id');
+    assert.match(images(dot.c[2])[0].c[2][0], /^probe-media\/[0-9a-f]{40}\.png$/, 'the picture the page shows from a data: address, a file beside the output');
+    assert.deepEqual(images(bad.c[2]), [], 'a picture the render cannot resolve is not written');
+    assert.equal(textOf(bad.c[1]).trim(), 'A bitmap.', 'its caption is');
+    assert.ok(said.some((m) => /^14: pandoc-export: the picture "@fig:bad": unsupported embedded-asset format/.test(m)), JSON.stringify(said));
+    assert.equal(reports.filter((r) => r === message('fig-asset')).length, 1, JSON.stringify(reports));
+  });
+  check('what a figure has that Pandoc\'s figure has not is said: its alignment, its type, its border, and that the render does not number it', () => {
+    const { reports } = inFolder(ARTICLE('<fig align=right type=diagram +border -numbered | Kilo.>'));
+    for (const id of ['fig-align', 'fig-type', 'fig-border', 'fig-unnumbered']) assert.ok(reports.includes(message(id)), `${id}: ${JSON.stringify(reports)}`);
+  });
+
+  // A table's header cells and its rows' cells, each as its words (a cell's markup as its kind).
+  const cellsOf = (table) => {
+    const cell = (c) => c[4].map((b) => b.c.map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' ? ' ' : `[${x.t}]`)).join('')).join('|');
+    const head = table.c[3][1].map((row) => row[1].map(cell));
+    const body = table.c[4].flatMap((b) => b[3]).map((row) => row[1].map(cell));
+    return { head, body };
+  };
+  check('a table: its id, its caption, its header row and rows, the cells as the render reads them', () => {
+    const body = ARTICLE('| Kilo | Lima |\n|---|---|\n| a *b* | c |\n\n<table #tbl:p csv caption="Prices">\nname,price\nfoo,1\n</table>\n\n<table csv -headers>\nx,y\n</table>\n\n<table csv parse-text>\nm,n\n*o*,p\n</table>\n\n<data>\n<dataset #sales csv>\nq,r\nQ1,100\n</dataset>\n</data>\n\n<table #tbl:s src="@sales" />');
+    const { tree, reports, said } = inFolder(body);
+    const [md, prices, bare, parsed, sales] = nodesNamed(tree, 'Table');
+    assert.deepEqual(cellsOf(md), { head: [['Kilo', 'Lima']], body: [['a [Emph]', 'c']] }, 'a Markdown table: the cells the gate carries');
+    assert.equal(prices.c[0][0], 'tbl:p', 'the id');
+    assert.equal(textOf(prices.c[1]).trim(), 'Prices', 'the caption');
+    assert.deepEqual(cellsOf(prices), { head: [['name', 'price']], body: [['foo', '1']] }, 'a data table: its handler\'s rows');
+    assert.deepEqual(cellsOf(bare), { head: [], body: [['x', 'y']] }, '-headers: no header row');
+    assert.deepEqual(cellsOf(parsed), { head: [['m', 'n']], body: [['[Emph]', 'p']] }, 'cells the author opted into markup');
+    assert.equal(sales.c[0][0], 'tbl:s');
+    assert.deepEqual(cellsOf(sales), { head: [['q', 'r']], body: [['Q1', '100']] }, 'a dataset the table places');
+    assert.deepEqual(said, [], JSON.stringify(said));
+    assert.deepEqual(reports.filter((r) => r !== message('dataset') && r !== message('table-uncaptioned')), [], 'only the dataset and the tables with no caption are said');
+    assert.equal(reports.filter((r) => r === message('table-uncaptioned')).length, 4, 'each table with no caption');
+  });
+  check('a table the render cannot read is said in the render\'s words; its caption is kept', () => {
+    const { tree, said } = inFolder(ARTICLE('Alpha.\n\n<table csv src=gone.csv caption="Lost rows" />'));
+    assert.deepEqual(nodesNamed(tree, 'Table'), []);
+    assert.ok(textOf(tree.blocks).includes('Lost rows'), 'the caption');
+    assert.ok(said.length === 1 && /^7: pandoc-export: the table: cannot read file "gone.csv"/.test(said[0]), JSON.stringify(said));
+  });
+  check('a table the render does not number is said; a table in HTML is HTML\'s, and LaTeX\'s table leaves it out and says so', () => {
+    const { reports } = inFolder(ARTICLE('<table csv -numbered>\na,b\n</table>'));
+    assert.ok(reports.includes(message('table-unnumbered')), JSON.stringify(reports));
+    const html = ARTICLE('<table>\n<p>Quebec, in no row.</p>\n</table>');
+    assert.deepEqual(nodesNamed(exportOf(html, 'probe.emd').tree, 'RawBlock').map((x) => x.c[0]), ['html']);
+    const latex = exportOf(html, 'probe.emd', 'latex');
+    assert.deepEqual(nodesNamed(latex.tree, 'RawBlock'), []);
+    const latexMessage = INTERCHANGE.latex.export.find((r) => r.id === 'table-html')?.message;
+    assert.ok(latexMessage && latex.reports.includes(latexMessage), JSON.stringify(latex.reports));
+  });
+
+  check('an SVG drawing is a figure whose picture is the drawing as an SVG file; one the page does not frame is the picture alone', () => {
+    const { tree, reports, media } = inFolder(ARTICLE('<svg #fig:c viewBox="0 0 100 100" caption="A circle" |\n  <circle cx="50" cy="50" r="40" />\n>\n\n<svg -numbered width=20 |\n  <rect width="5" height="5" />\n>\n\n<svg viewBox="0 0 9 9" |\n  <rect width="5" height="5" />\n>'));
+    const [framed, uncaptioned] = nodesNamed(tree, 'Figure');
+    assert.equal(framed.c[0][0], 'fig:c');
+    assert.equal(textOf(framed.c[1]).trim(), 'A circle');
+    // The drawing is a file beside the output, which the picture names.
+    const file = (img) => { assert.match(img.c[2][0], /^probe-media\/[0-9a-f]{40}\.svg$/); return Buffer.from(media.find((m) => m.name === img.c[2][0]).bytes).toString('utf8'); };
+    assert.match(file(images(framed.c[2])[0]), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 100 100">\s*<circle cx="50" cy="50" r="40" \/>\s*<\/svg>$/, 'the drawing as an SVG file, with its attributes');
+    const bare = images(tree.blocks).find((x) => !images(framed).includes(x) && !images(uncaptioned).includes(x));
+    assert.ok(bare && file(bare).includes('width="20"') && file(bare).includes('<rect'), 'the drawing the page does not frame: the picture alone');
+    assert.ok(reports.includes(message('svg-uncaptioned')), JSON.stringify(reports));
+  });
+  check('the command writes a picture the document holds as a file beside the output, which the output names', () => {
+    if (!hasPandoc()) return;
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-media-'));
+    try {
+      const input = join(dir, 'paper.emd');
+      writeFileSync(input, `<meta type=article>\n<title | Probe>\n</meta>\n\n<data>\n<fig #fig:dot png>${png}</fig>\n</data>\n\n<fig src="@fig:dot" | A dot.>\n`);
+      mkdirSync(join(dir, 'out'));
+      for (const [to, ext] of [['latex', 'tex'], ['quarto', 'qmd']]) {
+        const r = invoke(['export', input, '--to', to, '-o', join(dir, 'out', `paper.${ext}`)]);
+        assert.equal(r.code, 0, `${to}: ${r.err}`);
+        const written = readFileSync(join(dir, 'out', `paper.${ext}`), 'utf8');
+        const named = /paper-media\/[0-9a-f]+\.png/.exec(written)?.[0];
+        assert.ok(named, `${to}: the output names a file in paper-media/:\n${written}`);
+        assert.equal(readFileSync(join(dir, 'out', named)).toString('base64'), png, `${to}: the file holds the picture's bytes`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n@book{d59, author = {Darwin, Charles}, title = {Origin}, publisher = {Murray}, year = {1859}}\n</library>\n</data>\n';
+  const citations = (tree) => nodesNamed(tree, 'Cite').map((c) => c.c[0].map((it) => [it.citationId, it.citationMode.t, textOf(it.citationPrefix).trim(), it.citationSuffix.map((x) => (x.t === 'Str' ? x.c : ' ')).join('')]));
+  check('a citation is Pandoc\'s, each item as the render reads it, its locator written by the engine\'s own writer', () => {
+    const { tree } = inFolder(ARTICLE(`Kilo <cite see @g24, p. 42 and passim>, <cite @g24 style=narrative>, <cite @g24; @d59, ch. 3>, <cite g24, d59> and <cite @g24 page=7>.\n\n${LIBRARY}`));
+    assert.deepEqual(citations(tree), [
+      [['g24', 'NormalCitation', 'see', ', p. 42 and passim']],
+      [['g24', 'AuthorInText', '', '']],
+      [['g24', 'NormalCitation', '', ''], ['d59', 'NormalCitation', '', ', ch. 3']],
+      [['g24', 'NormalCitation', '', ''], ['d59', 'NormalCitation', '', '']],
+      [['g24', 'NormalCitation', '', ', p. 7']],
+    ]);
+  });
+  check('an item the render cannot read is written as typed, and the render says why', () => {
+    const { tree, said } = inFolder(ARTICLE(`Lima <cite @g24 @d59> mike.\n\n${LIBRARY}`));
+    assert.deepEqual(nodesNamed(tree, 'Cite'), []);
+    assert.ok(textOf(tree.blocks).includes('@g24 @d59'), textOf(tree.blocks));
+    assert.ok(said.some((m) => /malformed citation item/.test(m)), JSON.stringify(said));
+  });
+  check('the library is one BibTeX file, as typed, beside the output; the metadata names it', () => {
+    const made = (body) => {
+      const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-bib-'));
+      try {
+        const path = join(dir, 'probe.emd');
+        writeFileSync(join(dir, 'refs.bib'), '@misc{r1, title = {From a file}, year = {2001}}\n');
+        const reports = [];
+        const out = exportPandocTree(body, path, { outDir: dir, name: 'paper', onDropped: (m) => reports.push(m) });
+        return { ...out, reports };
+      } finally { rmSync(dir, { recursive: true, force: true }); }
+    };
+    const { tree, library } = made(ARTICLE(`Kilo <cite @g24> and <cite @r1>.\n\n${LIBRARY}<data>\n<library src=refs.bib />\n</data>\n`));
+    assert.equal(textOf(tree.meta.bibliography).trim(), 'paper.bib');
+    const lines = library.split('\n');
+    assert.match(lines[0], /^@comment\{Written by enscribe export/, 'its first line says the export wrote it');
+    assert.ok(library.includes('@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}'), 'an inline BibTeX library as typed');
+    assert.ok(library.includes('@misc{r1, title = {From a file}, year = {2001}}'), 'a library\'s file as typed');
+    const ris = made(ARTICLE('Kilo <cite @smith2020>.\n\n<data>\n<library ris>\nTY  - JOUR\nID  - smith2020\nAU  - Smith, Ann\nTI  - On Cells\nPY  - 2020\nER  - \n</library>\n</data>\n'));
+    assert.match(ris.library, /@article\{smith2020,/, 'a library in RIS, converted to BibTeX');
+    assert.ok(ris.reports.includes(message('library-converted')), JSON.stringify(ris.reports));
+  });
+  check('the list of references is the block Pandoc fills, under the page\'s heading; where the document places none and cites, the tool adds the page\'s list at the end', () => {
+    const explicit = inFolder(ARTICLE(`Kilo <cite @g24>.\n\n<bibliography />\n\n${LIBRARY}`)).tree;
+    const refs = nodesNamed(explicit, 'Div').find((d) => d.c[0][0] === 'refs');
+    assert.ok(refs, 'a block refs');
+    assert.deepEqual([refs.c[1][0].t, textOf(refs.c[1][0]).trim(), refs.c[1][0].c[1][1]], ['Header', 'References', ['unnumbered']]);
+    const auto = inFolder(ARTICLE(`Kilo <cite @g24>.\n\n${LIBRARY}`)).tree;
+    assert.equal(textOf(auto.meta['reference-section-title']).trim(), 'References', 'the page\'s own list: the tool adds it at the end, under the page\'s heading');
+    assert.equal(nodesNamed(auto, 'Div').filter((d) => d.c[0][0] === 'refs').length, 0);
+    const latex = exportOf(ARTICLE(`Kilo <cite @g24>.\n\n<bibliography />\n\nAppendix words.\n\n${LIBRARY}`), 'probe.emd', 'latex');
+    assert.equal(textOf(latex.tree.meta['biblio-title']).trim(), 'References', 'LaTeX: biblatex\'s list, under the page\'s heading');
+    assert.equal(nodesNamed(latex.tree, 'Div').filter((d) => d.c[0][0] === 'refs').length, 0);
+    assert.deepEqual(latex.reports, [], 'the page puts the list at the end too: nothing is lost');
+  });
+  check('the command writes the library beside the output, replaces its own, and stops at a file it did not write', () => {
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-bib-'));
+    try {
+      const input = join(dir, 'paper.emd');
+      writeFileSync(input, ARTICLE(`Kilo <cite @g24>.\n\n${LIBRARY}`));
+      mkdirSync(join(dir, 'out'));
+      for (const [to, ext] of [['latex', 'tex'], ['quarto', 'qmd']]) {
+        const r = invoke(['export', input, '--to', to, '-o', join(dir, 'out', `paper.${ext}`)]);
+        assert.equal(r.code, 0, `${to}: ${r.err}`);
+        const written = readFileSync(join(dir, 'out', `paper.${ext}`), 'utf8');
+        assert.ok(written.includes('paper.bib') && written.includes('g24'), `${to}: the output names the library and cites g24`);
+        assert.ok(readFileSync(join(dir, 'out', 'paper.bib'), 'utf8').includes('@article{g24'), `${to}: the library is beside it`);
+      }
+      writeFileSync(join(dir, 'out', 'paper.bib'), '@misc{mine, title = {The author\'s own}}\n');
+      const before = readFileSync(join(dir, 'out', 'paper.tex'), 'utf8');
+      const stop = invoke(['export', input, '--to', 'latex', '-o', join(dir, 'out', 'paper.tex')]);
+      assert.equal(stop.code, 1, stop.err);
+      assert.equal(stop.lines.length, 1, stop.err);
+      assert.match(stop.lines[0], /paper\.bib/);
+      assert.equal(readFileSync(join(dir, 'out', 'paper.bib'), 'utf8'), '@misc{mine, title = {The author\'s own}}\n', 'the author\'s file is left as it was');
+      assert.equal(readFileSync(join(dir, 'out', 'paper.tex'), 'utf8'), before, 'and nothing is written');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  check('code a dataset holds is the code the render reads; a file a path names, which the render does not read, is written as nothing, and the render says so', () => {
+    const body = ARTICLE('<data>\n<dataset #snip python>\nx = 1\nprint(x)\n</dataset>\n<dataset #flow mermaid>\ngraph TD\n  A --> B\n</dataset>\n</data>\n\nAlpha <code src="@snip"> bravo.\n\n<code-block python src="@snip" />\n\n<diagram mermaid src="@flow" />\n\n<code-block python src=probe.py />');
+    const { tree, said } = inFolder(body, { 'probe.py': 'y = 2\n' });
+    assert.deepEqual(nodesNamed(tree, 'CodeBlock').map((x) => [x.c[0][1][0], x.c[1]]), [['python', 'x = 1\nprint(x)'], ['mermaid', 'graph TD\n  A --> B']]);
+    assert.deepEqual(nodesNamed(tree, 'Code').map((x) => x.c[1]), ['x = 1 print(x)'], 'inline code: one line, as the page reflows it');
+    assert.ok(said.some((m) => /file-path src is not loaded/.test(m)), JSON.stringify(said));
+  });
+
+  const kinds = (blocks) => blocks.map((b) => (b.t === 'Para' || b.t === 'Plain' ? `${b.t}:${textOf(b).trim()}` : b.t));
+  check('a block made inside a paragraph ends its line there, as the page shows it', () => {
+    const { tree } = exportOf(ARTICLE('Alpha <aside | A remark.> bravo.'), 'probe.emd');
+    assert.deepEqual(kinds(tree.blocks), ['Para:Alpha', 'Div', 'Para:bravo.']);
+  });
+  check('an inline element that holds blocks marks the line of each', () => {
+    const { tree } = exportOf(ARTICLE('<u>\nFirst para.\n\nSecond para.\n</u>'), 'probe.emd');
+    assert.deepEqual(tree.blocks.map((b) => [b.t, b.c[0]?.t, textOf(b).trim()]), [['Para', 'Underline', 'First para.'], ['Para', 'Underline', 'Second para.']]);
+  });
+  check('a block in a line that cannot end early stops the export, naming it', () => {
+    assert.throws(() => exportOf(ARTICLE('<dl>\n<dt | Term <aside | Boxed.>>\n<dd | Definition.>\n</dl>'), 'probe.emd'), /<aside>.*cannot end early|cannot end early.*<aside>/);
+  });
+  check('a comment between the items of a definition list joins the definition before it', () => {
+    const { tree } = exportOf(ARTICLE('<dl>\n<!-- before -->\n<dt | Kilo>\n<dd | Lima.>\n<!-- after -->\n<dt | Mike>\n<dd | November.>\n</dl>'), 'probe.emd');
+    const raws = (x) => [...nodesOf(x)].filter((y) => y.t === 'RawBlock').map((y) => y.c[1]);
+    assert.deepEqual(raws(tree.blocks[0]), ['<!-- before -->'], 'before the list, where it comes first');
+    const dl = nodesNamed(tree, 'DefinitionList')[0];
+    assert.deepEqual(raws(dl.c[0][1]), ['<!-- after -->'], 'with the definition before it');
+  });
+  check('what Enscribe could not read is written as the page shows it, as typed, and said', () => {
+    const body = 'Alpha [the guide][g] bravo.\n\n[g]: https://example.org\n\nCharlie <b | delta \\z echo> foxtrot.\n\nGolf <list-item | *hotel*> and <span class="hl">india</span>.\n\nJuliet.\n\n<aside | This aside never closes.\n\nKilo words.\n';
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd');
+    // Pandoc's text as it reads: a word as it is, a space as one.
+    const words = [...nodesOf(tree.blocks)].map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' || x.t === 'SoftBreak' ? ' ' : x.t === 'Para' ? '\n' : '')).join('');
+    for (const w of ['[the', 'guide][g]', '\\z', '<list-item', '<span', 'class="hl">india</span>', '<aside', 'This aside never closes.', 'Kilo words.']) assert.ok(words.includes(w), `"${w}" in: ${words}`);
+    assert.ok(nodesNamed(tree, 'Emph').some((x) => textOf(x).trim() === 'hotel'), 'what an unknown tag holds is read');
+    // A reference link is text since Markdown's link syntax is not read (autolinks): as typed, unsaid.
+    for (const id of ['parse-error', 'unknown-tag', 'tag-error']) assert.ok(reports.includes(message(id)), `${id}: ${JSON.stringify(reports)}`);
+  });
+  check('a date beside a publication date is left out and said; the publication date is the document\'s', () => {
+    const { tree, reports } = exportOf(ARTICLE('Alpha.', '<date | 2026-06-01>\n<publication-date | 2026-06-07>\n'), 'probe.emd');
+    assert.equal(textOf(tree.meta.date).trim(), '2026-06-07');
+    assert.ok(reports.includes(message('date-beside-publication-date')), JSON.stringify(reports));
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes; figures; tables; drawings; pictures as files; citations and the library; code from a dataset; what the corpus run refused');
+}
+
+/**
+ * The independent review of step 2a (2026-12-12): each case is a fault the review showed, with an
+ * input written for it. Each was seen to fail before its fix.
+ */
+function theSecondReviewsCases() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const LIB = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n@book{d59, author = {Darwin, Charles}, title = {Origin}, publisher = {Murray}, year = {1859}}\n</library>\n</data>\n';
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const inDir = (body, files = {}, table = 'pandoc') => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-review-'));
+    try {
+      mkdirSync(join(dir, 'doc'));
+      mkdirSync(join(dir, 'out'));
+      for (const [name, bytes] of Object.entries(files)) { mkdirSync(dirname(join(dir, 'doc', name)), { recursive: true }); writeFileSync(join(dir, 'doc', name), bytes); }
+      const path = join(dir, 'doc', 'probe.emd');
+      const reports = [];
+      const made = exportPandocTree(body, path, { table, outDir: join(dir, 'out'), onDropped: (m) => reports.push(m) });
+      return { ...made, reports, said: made.file.messages.map((m) => m.reason) };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const all = (tree, t) => [...nodesOf(tree.blocks)].filter((x) => x.t === t);
+  const ids = (tree) => [...nodesOf(tree.blocks)].map((x) => (x.t === 'Header' ? x.c[1][0] : ['Div', 'Span', 'Link', 'Table', 'Figure', 'Image', 'CodeBlock', 'Code'].includes(x.t) ? x.c[0][0] : '')).filter(Boolean);
+
+  check('1. only the pictures the document holds become files: a path keeps its file, an address stays as it is', () => {
+    const body = ARTICLE(`<data>\n<fig #fig:dot png>${PNG}</fig>\n</data>\n\n<fig src="@fig:dot" | Held.>\n\n<fig src=img/real.png | Local.>\n\n<fig src=https://example.org/x.png | Remote.>`);
+    const { tree, media } = inDir(body, { 'img/real.png': 'x' });
+    const targets = all(tree, 'Image').map((x) => x.c[2][0]);
+    assert.match(targets[0], /^probe-media\/[0-9a-f]{40}\.png$/, 'the held picture, a file beside the output');
+    assert.deepEqual(targets.slice(1), ['../doc/img/real.png', 'https://example.org/x.png']);
+    assert.equal(media.length, 1);
+    assert.equal(Buffer.from(media[0].bytes).toString('base64'), PNG);
+    assert.ok(!documentWriterOptions(tree).some((o) => /extract-media/.test(o)), 'Pandoc is not asked to fetch or copy pictures');
+  });
+  check('2. a table written as HTML rows is Pandoc\'s table, its cells read as the page reads them', () => {
+    const { tree } = inDir(ARTICLE(`<table #tbl:grid caption="Grid prices">\n<tr><td>Rope, see <cite @g24></td><td>*cheap*</td></tr>\n</table>\n\n${LIB}`));
+    const [table] = all(tree, 'Table');
+    assert.ok(table, `a Table: ${JSON.stringify(tree.blocks).slice(0, 300)}`);
+    assert.equal(textOf(table.c[1]).trim(), 'Grid prices');
+    assert.equal(all(tree, 'Cite').length, 1, 'the citation in a cell');
+    assert.ok(all(tree, 'Emph').some((x) => textOf(x).trim() === 'cheap'));
+    assert.deepEqual(ids(tree).filter((i) => i === 'tbl:grid').length, 1, 'its id once');
+  });
+  check('3. a converted library keeps the keys the document cites', () => {
+    const { library } = inDir(ARTICLE('Kilo <cite @doe-2019> and <cite @a.b:c/d>.\n\n<data>\n<library csl-json>\n[{"id": "doe-2019", "type": "article-journal", "title": "On Keys", "author": [{"family": "Doe", "given": "Ann"}], "issued": {"date-parts": [[2019]]}}, {"id": "a.b:c/d", "type": "book", "title": "Odd", "issued": {"date-parts": [[2020]]}}]\n</library>\n</data>'));
+    assert.match(library, /@\w+\{doe-2019,/, library);
+    assert.match(library, /@\w+\{a\.b:c\/d,/, library);
+  });
+  check('4. bare keys keep the locator, prefix and suffix given by name', () => {
+    const { tree } = inDir(ARTICLE(`Kilo <cite g24 page=4> and <cite g24 prefix="see" suffix="for more">.\n\n${LIB}`));
+    const items = all(tree, 'Cite').map((c) => c.c[0].map((it) => [textOf(it.citationPrefix).trim(), it.citationSuffix.map((x) => (x.t === 'Str' ? x.c : ' ')).join('')]));
+    assert.deepEqual(items, [[['', ', p. 4']], [['see', ' for more']]]);
+  });
+  check('5. a narrative citation as the page writes it: one work, its prefix before it', () => {
+    const { tree } = inDir(ARTICLE(`Kilo <cite @g24; @d59 style=narrative> and <cite see @g24, p. 4 style=narrative>.\n\n${LIB}`));
+    const [group, one] = all(tree, 'Cite');
+    assert.deepEqual(group.c[0].map((it) => it.citationMode.t), ['NormalCitation', 'NormalCitation'], 'a group: the page falls back to parenthetical');
+    assert.deepEqual([one.c[0][0].citationMode.t, one.c[0][0].citationPrefix], ['AuthorInText', []]);
+    const para = tree.blocks.find((b) => b.t === 'Para');
+    const i = para.c.indexOf(one);
+    assert.deepEqual([para.c[i - 2]?.c, para.c[i - 1]?.t], ['see', 'Space'], 'its prefix, before it');
+  });
+  check('6. the render\'s node at a place is found among nodes that share their offsets', () => {
+    const asides = (a, b) => `<aside>\n\n${a}\n</aside>\n\n<aside>\n\n${b}\n</aside>`;
+    const data = `<data>\n<dataset #snip python>\nx = 1\n</dataset>\n<fig #fig:dot png>${PNG}</fig>\n</data>\n\n`;
+    const codes = inDir(ARTICLE(data + asides('<code-block src="@nope" />', '<code-block src="@snip" />')));
+    assert.deepEqual(all(codes.tree, 'CodeBlock').map((x) => x.c[1]), ['x = 1']);
+    const figs = inDir(ARTICLE(data + asides('<fig src="@fig:dot" | Alpha.>', '<fig src="@fig:dot" | Bravo.>')));
+    assert.deepEqual(all(figs.tree, 'Image').map((x) => /^probe-media\//.test(x.c[2][0])), [true, true], JSON.stringify(all(figs.tree, 'Image').map((x) => x.c[2][0])));
+    assert.equal(all(figs.tree, 'Figure')[0].c[0][0], 'fig:dot', 'the first placement carries the asset\'s id');
+    assert.deepEqual(figs.said.filter((m) => /not found/.test(m)), []);
+  });
+  check('7. code whose dataset the render cannot resolve is said, in the render\'s words', () => {
+    const { tree, said, reports } = inDir(ARTICLE('<data>\n<dataset #snip python>\nx = 1\n</dataset>\n</data>\n\n<code-block python src="@snipp" />\n\n<diagram mermaid src="@snip" />'));
+    assert.deepEqual(all(tree, 'CodeBlock'), []);
+    assert.equal(said.filter((m) => /^pandoc-export: the code "@snipp"/.test(m)).length, 1, JSON.stringify(said));
+    assert.equal(said.filter((m) => /^pandoc-export: the code "@snip"/.test(m)).length, 1, JSON.stringify(said));
+    assert.ok(!reports.includes(message('diagram-src')), 'no row says a diagram was written');
+  });
+  check('8. LaTeX says what it does not write of a block: its mark, a theorem\'s name, a box\'s type', () => {
+    const { reports } = inDir(ARTICLE('<theorem #thm:p name="Kilo Lima" | Lima.>\n\n<aside type=warning | Mike.>'), {}, 'latex');
+    const latex = (id) => INTERCHANGE.latex.export.find((r) => r.id === id && !r.inherited)?.message;
+    for (const id of ['theorem', 'theorem-name', 'aside', 'aside-type']) assert.ok(latex(id) && reports.includes(latex(id)), `${id}: ${JSON.stringify(reports)}`);
+  });
+  check('9. a node\'s id is written once', () => {
+    const { tree, reports } = inDir(ARTICLE(`<table #tbl-a csv title="Kilo" caption="Lima">\nx,y\n1,2\n</table>\n\n<a #lnk href=https://example.org | Alpha <aside | Boxed.> bravo>\n\nCite <cite @g24>.\n\n<bibliography />\n\n<bibliography />\n\n${LIB}`));
+    const seen = ids(tree);
+    for (const id of ['tbl-a', 'lnk', 'refs']) assert.equal(seen.filter((i) => i === id).length, 1, `${id}: ${JSON.stringify(seen)}`);
+    void reports;
+  });
+  check('10. smaller: a split mark holds no space at its ends; the list stands at the end; a lost mark\'s words as typed; a table\'s dataset said in the render\'s words', () => {
+    const split = inDir(ARTICLE('<b | bold <aside | In bold.> after>')).tree;
+    for (const s of all(split, 'Strong')) assert.ok(s.c.length && s.c[0].t !== 'Space' && s.c[s.c.length - 1].t !== 'Space', JSON.stringify(s));
+    const list = inDir(ARTICLE(`Cite <cite @g24>.\n\n<bibliography />\n\nAfter the list.\n\n${LIB}`));
+    assert.equal(list.tree.blocks[list.tree.blocks.length - 1].c?.[0]?.[0], 'refs', 'the list where the page puts it: at the end');
+    const latex = inDir(ARTICLE(`Cite <cite @g24>.\n\n<bibliography #mylist />\n\nAfter the list.\n\n${LIB}`), {}, 'latex');
+    assert.ok(!latex.reports.some((r) => /after what follows it/.test(r)), JSON.stringify(latex.reports));
+    assert.ok(latex.reports.includes(INTERCHANGE.latex.export.find((r) => r.id === 'bibliography-id')?.message ?? '(no row)'), JSON.stringify(latex.reports));
+    const lost = inDir(ARTICLE('<lost what=table | Gone -- "quoted">')).tree;
+    assert.ok(all(lost, 'Str').some((x) => x.c === '--') && all(lost, 'Str').some((x) => x.c === '"quoted"'), JSON.stringify(all(lost, 'Str')));
+    const table = inDir(ARTICLE('Alpha.\n\n<table csv src="@nope" caption="Kept" />'));
+    assert.ok(table.said.some((m) => /^pandoc-export: the table: /.test(m) && !/ENOENT/.test(m)), JSON.stringify(table.said));
+  });
+  check('11. a link that shows its own address keeps its characters as typed; a link with no words shows its address', () => {
+    const body = ARTICLE('See https://example.org/a--b, <a https://example.org/c---d>, <a href=https://example.org/e--f | https://example.org/e--f>, www.example.org/g--h and jo--e@example.org. Not "an--address" <a href=https://example.org/i--j | here--now>.');
+    for (const table of ['pandoc', 'latex']) {
+      const { tree } = inDir(body, {}, table);
+      const links = all(tree, 'Link').map((l) => [l.c[1].map((x) => (x.t === 'Str' ? x.c : ' ')).join(''), l.c[2][0]]);
+      assert.deepEqual(links, [
+        ['https://example.org/a--b', 'https://example.org/a--b'],
+        ['https://example.org/c---d', 'https://example.org/c---d'],
+        ['https://example.org/e--f', 'https://example.org/e--f'],
+        ['www.example.org/g--h', 'http://www.example.org/g--h'],
+        ['jo--e@example.org', 'mailto:jo--e@example.org'],
+        ['here–now', 'https://example.org/i--j'],
+      ], `${table}: ${JSON.stringify(links)}`);
+      assert.ok(all(tree, 'Str').some((x) => x.c === '“an–address”'), `${table}: prose is set as the page sets it`);
+    }
+    // Through Pandoc's writers: each file shows the address of a link with no words, as typed.
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-address-'));
+    try {
+      const input = join(dir, 'paper.emd');
+      writeFileSync(input, ARTICLE('See <a https://example.org/c---d> and https://example.org/a--b.'));
+      for (const [to, ext] of [['quarto', 'qmd'], ['latex', 'tex']]) {
+        const r = invoke(['export', input, '--to', to, '-o', join(dir, `paper.${ext}`)]);
+        assert.equal(r.code, 0, `${to}: ${r.err}`);
+        const written = readFileSync(join(dir, `paper.${ext}`), 'utf8');
+        for (const address of ['https://example.org/c---d', 'https://example.org/a--b']) assert.ok(written.includes(address), `${to}: the file shows ${address}:\n${written.slice(-400)}`);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  check('12. inline code is one line, as the page reflows it (found by the acceptance run)', () => {
+    const { tree } = inDir(ARTICLE('<data>\n<dataset #snip python>\nimport math\nprint(math.pi)\n</dataset>\n</data>\n\nAlpha <code src="@snip"> bravo.'));
+    assert.deepEqual(all(tree, 'Code').map((x) => x.c[1]), ['import math print(math.pi)']);
+  });
+
+  check('13. the alt text made from a caption is the caption\'s words in the caption\'s state; the .qmd writes Quarto\'s own figure (reply 28-7)', () => {
+    const body = ARTICLE('<fig #fig:b src=river.png | The river\'s bank -- "wide".>\n\n<fig #fig:c src=river.png alt="A grey -- river" | The bank -- "wide".>');
+    const { tree } = inDir(body, { 'river.png': 'x' });
+    const [made, given] = all(tree, 'Figure');
+    const words = (inlines) => inlines.map((x) => (x.t === 'Str' ? x.c : ' ')).join('');
+    const imageOf = (f) => [...nodesOf(f.c[2])].find((x) => x.t === 'Image');
+    assert.equal(words(imageOf(made).c[1]), words(made.c[1][1][0].c), 'made from the caption: the same words as the caption');
+    assert.equal(words(made.c[1][1][0].c), 'The river’s bank – “wide”.', 'the caption, set as the page sets it');
+    assert.equal(words(imageOf(given).c[1]), 'A grey -- river', 'alt= as the author gave it, as today');
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-caption-'));
+    try {
+      writeFileSync(join(dir, 'river.png'), 'x');
+      writeFileSync(join(dir, 'paper.emd'), body);
+      const r = invoke(['export', join(dir, 'paper.emd'), '--to', 'quarto', '-o', join(dir, 'paper.qmd')]);
+      assert.equal(r.code, 0, r.err);
+      const qmd = readFileSync(join(dir, 'paper.qmd'), 'utf8');
+      assert.ok(/!\[[^\]]*\]\(river\.png\)\{#fig:b/.test(qmd), `the figure made from its caption is Quarto's own:\n${qmd}`);
+      assert.ok(!/<figure id="fig:b"/.test(qmd), 'and not raw HTML');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  check('14. a LaTeX file that includes an SVG picture says once that compiling it needs Inkscape (reply 28-7)', () => {
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-svg-'));
+    try {
+      writeFileSync(join(dir, 'paper.emd'), ARTICLE('<svg viewBox="0 0 9 9" caption="One" |\n  <rect width="5" height="5" />\n>\n\n<svg viewBox="0 0 9 9" caption="Two" |\n  <circle cx="4" cy="4" r="3" />\n>'));
+      const latex = invoke(['export', join(dir, 'paper.emd'), '--to', 'latex', '-o', join(dir, 'paper.tex')]);
+      assert.equal(latex.code, 0, latex.err);
+      assert.equal(latex.lines.filter((l) => /needs Inkscape/.test(l)).length, 1, latex.err);
+      const quarto = invoke(['export', join(dir, 'paper.emd'), '--to', 'quarto', '-o', join(dir, 'paper.qmd')]);
+      assert.equal(quarto.lines.filter((l) => /Inkscape/.test(l)).length, 0, quarto.err);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of the second review's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — the second review\'s cases: pictures, HTML tables, keys, citations, the lookup, unresolved code, LaTeX\'s blocks, ids, and five smaller');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

@@ -74,6 +74,12 @@ same two limits as `import` apply (`--pandoc-time`, `--pandoc-memory`).
 **Requires Pandoc 3.10 or later on `PATH`.** A document holding a construct the export does
 not write yet stops with one line naming it, and nothing is written.
 
+Beside the output the export writes what the output names: the document's
+libraries as one BibTeX file (`paper.bib`, which LaTeX's output cites with
+biblatex), and the pictures the document holds, in a folder (`paper-media/`). It
+replaces a `.bib` only if it wrote it; a `.bib` it did not write stops the export
+with one line.
+
 ### `enscribe lift`
 
 Rewrite a document that mixes markdown idioms (`# Title`, `**bold**`), sigil

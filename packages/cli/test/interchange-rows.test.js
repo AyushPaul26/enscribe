@@ -76,11 +76,12 @@ import { CHECKS, CLASSES, KNOWN_FAILURES } from './interchange-rows.known-failur
 // fails, and so does a listed pair the guard no longer meets.
 const WORD_RULE_REASONS = {
   W1: 'the construct has no words of its own (a link, a citation, a cross-reference, a figure with no caption, the place of a generated list)',
-  W2: 'its words reach the output only further than one element inside its target (a figure\'s caption, a book part\'s title group, the article\'s metadata, a note in a note group)',
+  W2: 'its words reach the output only further than one element inside its target (a figure\'s caption, or its alt text inside its picture; a book part\'s title group, the article\'s metadata, a note in a note group)',
   W3: 'its target\'s words are generated (the title "Untitled"; the number of a cross-reference)',
   W4: 'the Enscribe tree keeps a section flat, so the body of the section the shape becomes is not inside it',
-  W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI)',
+  W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI, or as a file of its own)',
   W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
+  W7: 'its words are written in a file of their own beside the output (a library\'s entries, in the BibTeX file the metadata names)',
 };
 const WORD_RULE_LIST = {
   'jats export a-bare': { to: 'W1', back: 'W1' },
@@ -155,6 +156,36 @@ const WORD_RULE_LIST = {
   'pandoc export ref-unresolved': { to: 'W1', back: 'W1' },
   'pandoc export article-back': { to: 'W2' },
   'pandoc export glossary': { to: 'W2' },
+  // A figure's caption is also its picture's alt text, inside the picture (#536, step 2a).
+  'pandoc export fig': { to: 'W2' },
+  'pandoc export figure': { to: 'W2' },
+  'pandoc export fig-unnumbered': { to: 'W2' },
+  'pandoc export fig-align': { to: 'W2' },
+  'pandoc export fig-type': { to: 'W2' },
+  'pandoc export fig-border': { to: 'W2' },
+  'pandoc export fig-uncaptioned': { to: 'W1', back: 'W1' },
+  // A drawing is a picture written as an SVG file: its words are markup the output carries encoded.
+  'pandoc export svg': { to: 'W5' },
+  'pandoc export svg-unnumbered': { to: 'W5' },
+  'pandoc export svg-border': { to: 'W5' },
+  'pandoc export svg-bare': { to: 'W5', back: 'W5' },
+  'pandoc export svg-uncaptioned': { to: 'W5', back: 'W5' },
+  // A citation, a list of references and a library (#536, step 2a).
+  'pandoc export cite': { to: 'W1', back: 'W1' },
+  'pandoc export cite-narrative': { to: 'W1', back: 'W1' },
+  'pandoc export cite-suppress-author': { to: 'W1', back: 'W1' },
+  'pandoc export bibliography': { to: 'W1', back: 'W1' },
+  'pandoc export data': { to: 'W7', back: 'W7' },
+  'pandoc export library': { to: 'W7', back: 'W7' },
+  'pandoc export library-converted': { to: 'W7', back: 'W7' },
+  'latex export bibliography': { to: 'W1' },
+  'latex export bibliography-id': { to: 'W1' },
+  'latex export glossary': { to: 'W2' },
+  'pandoc export cite-narrative-group': { to: 'W1', back: 'W1' },
+  // Code a dataset holds: the construct's words are the dataset's.
+  'pandoc export code-src': { to: 'W1', back: 'W1' },
+  'pandoc export code-block-src': { to: 'W1', back: 'W1' },
+  'pandoc export diagram-src': { to: 'W1', back: 'W1' },
   'pandoc import horizontal-rule': { to: 'W1' },
   'pandoc import raw-block-appendix-tex': { to: 'W1' },
   'pandoc import raw-block-appendix-latex': { to: 'W1' },
@@ -174,7 +205,7 @@ let countingPairs = true; // false while the false rows run: they are not rows o
 // attribute no row says anything about fails, and nothing an author writes is left out of the rows in
 // silence. The list only shrinks: a name a row now covers, or one the vocabulary no longer declares, fails.
 const ATTRIBUTE_REASONS = {
-  A1: 'read by the exporter itself: what the element is built from (a link\'s address, a code\'s language), or the document\'s class',
+  A1: 'read by the exporter itself: what the element is built from (a link\'s address, a code\'s language, a figure\'s picture, a table\'s rows, an opaque frame\'s caption, a citation\'s items, a library\'s text), or the document\'s class',
   A2: 'lifted by the gate into a child element, which takes rows of its own',
   A3: 'named in the message of its element\'s main row',
   A4: 'its element is left out whole, by a `none` row that reports it',
@@ -184,14 +215,17 @@ const ATTRIBUTE_REASONS = {
   A8: 'decided by the render\'s own run, which a case reads (whether it numbered the node)',
 };
 const ATTRIBUTES_WITHOUT_ROW = {
-  'a.href': 'A1', 'code.language': 'A1', 'diagram.engine': 'A1', 'ref.format': 'A1', 'meta.type': 'A1',
-  'aside.title': 'A2', 'aside.caption': 'A2', 'frame.title': 'A2', 'frame.caption': 'A2', 'minipage.title': 'A2', 'minipage.caption': 'A2', 'author.name': 'A2', 'author.affiliation': 'A2', 'author.orcid': 'A2', 'author.email': 'A2',
+  'a.href': 'A1', 'fig.src': 'A1', 'fig.alt': 'A1', 'fig.width': 'A1', 'code.language': 'A1',
+  'svg.width': 'A1', 'svg.height': 'A1', 'svg.viewBox': 'A1', 'svg.caption': 'A1',
+  'table.format': 'A1', 'table.headers': 'A1', 'table.parse-text': 'A1', 'table.parse-columns': 'A1', 'table.src': 'A1', 'table.caption': 'A1',
+  'cite.keys': 'A1', 'cite.page': 'A1', 'cite.chapter': 'A1', 'cite.section': 'A1', 'cite.prefix': 'A1', 'cite.suffix': 'A1', 'library.format': 'A1', 'library.src': 'A1', 'diagram.engine': 'A1', 'ref.format': 'A1', 'meta.type': 'A1',
+  'aside.title': 'A2', 'aside.caption': 'A2', 'fig.caption': 'A2', 'frame.title': 'A2', 'frame.caption': 'A2', 'minipage.title': 'A2', 'minipage.caption': 'A2', 'author.name': 'A2', 'author.affiliation': 'A2', 'author.orcid': 'A2', 'author.email': 'A2',
   'abbr.title': 'A3', 'lost.what': 'A3', 'lost.line': 'A3', 'aside.numbered': 'A3', 'aside.border': 'A3', 'frame.numbered': 'A3', 'frame.border': 'A3', 'theorem.numbered': 'A3', 'lemma.numbered': 'A3', 'corollary.numbered': 'A3', 'proposition.numbered': 'A3', 'definition.numbered': 'A3', 'example.numbered': 'A3', 'remark.numbered': 'A3', 'proof.numbered': 'A3', 'details.open': 'A3', 'diagram.caption': 'A3',
   'config.notes': 'A4', 'editor.name': 'A4', 'editor.affiliation': 'A4', 'editor.orcid': 'A4', 'editor.email': 'A4', 'editor.role': 'A4', 'item.src': 'A4', 'nav-group.title': 'A4', 'license.href': 'A4', 'dataset.format': 'A4',
   'bib-entry.type': 'A5', 'note-list.type': 'A5',
-  'bibliography.style': 'A6', 'bibliography.sort': 'A6', 'bibliography.type': 'A6', 'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'cite.keys': 'A6', 'cite.page': 'A6', 'cite.chapter': 'A6', 'cite.section': 'A6', 'cite.prefix': 'A6', 'cite.suffix': 'A6', 'cite.style': 'A6', 'fig.src': 'A6', 'fig.alt': 'A6', 'fig.align': 'A6', 'fig.width': 'A6', 'fig.type': 'A6', 'fig.caption': 'A6', 'fig.numbered': 'A6', 'fig.border': 'A6', 'library.format': 'A6', 'library.src': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 'svg.width': 'A6', 'svg.height': 'A6', 'svg.viewBox': 'A6', 'svg.caption': 'A6', 'svg.numbered': 'A6', 'svg.border': 'A6', 'table.parse-columns': 'A6', 'table.caption': 'A6', 'table.src': 'A6', 'table.type': 'A6', 'table.headers': 'A6', 'table.numbered': 'A6', 'table.parse-text': 'A6', 'table.format': 'A6',
-  'ref.preview': 'A7', 'ref.title': 'A7',
-  'display-math.numbered': 'A8',
+  'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
+  'ref.preview': 'A7', 'ref.title': 'A7', 'table.type': 'A7', 'bibliography.style': 'A7', 'bibliography.sort': 'A7', 'bibliography.type': 'A7',
+  'display-math.numbered': 'A8', 'fig.numbered': 'A8', 'svg.numbered': 'A8', 'table.numbered': 'A8',
 };
 
 /** The attribute check over the export rows of the table of Pandoc's tree: what fails, as messages. */
@@ -205,7 +239,9 @@ function checkExportAttributes(table) {
     seen.add(entry);
     const a = entry.enscribe_attributes ?? {};
     const rows = (table.export ?? []).filter((r) => key(r.selectors.from.name) === name);
-    const covered = new Set([...rows.flatMap((r) => r.selectors.from.attrs.map((x) => x.name)), ...rows.flatMap((r) => r.selectors.to?.attrs?.map((x) => x.name) ?? [])]);
+    // A `to` test reads the node's attribute of its name only where it is a presence test (`[target]`);
+    // a value test sets a field of the output (`RawBlock[format=html]`), whatever the node holds.
+    const covered = new Set([...rows.flatMap((r) => r.selectors.from.attrs.map((x) => x.name)), ...rows.flatMap((r) => r.selectors.to?.attrs?.filter((x) => x.op === 'present').map((x) => x.name) ?? [])]);
     for (const attr of new Set([...Object.keys(a.kwargs ?? {}), ...Object.keys(a.booleans ?? {}), ...(a.positional ?? []).map((p) => p.name)])) {
       if (attr === 'id') continue;
       const pair = `${name}.${attr}`;
@@ -377,6 +413,8 @@ function wordsOf(node) {
   if (Array.isArray(node)) return node.map(wordsOf).join(' ');
   // A comment (`html`) holds its words in its value, as code does.
   if (['text', 'inlineCode', 'code', 'math', 'inlineMath', 'html'].includes(node.type)) return node.value ?? '';
+  // What the parser could not read holds its words as typed, in `source`.
+  if (node.type === 'enscribeParseError') return node.source ?? '';
   let out = typeof node.content === 'string' ? node.content : '';
   for (const key of ['children', 'content']) if (Array.isArray(node[key])) out += ' ' + node[key].map(wordsOf).join(' ');
   return out;
@@ -1027,11 +1065,14 @@ function pandocExportRun(table, row, example, dir) {
   let tree = null;
   let error = null;
   try {
-    ({ tree } = exportPandocTree(readFileSync(probe, 'utf8'), probe, { onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) }));
+    let library;
+    ({ tree, library } = exportPandocTree(readFileSync(probe, 'utf8'), probe, { table: table.format, outDir: dir, onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) }));
+    // The library's BibTeX file, beside the probe, as the command writes it beside its output.
+    if (library !== null) writeFileSync(join(dir, 'probe.bib'), library);
   } catch (e) { error = e; }
   let back = null;
   if (tree) {
-    const imported = convertPandoc(structuredClone(tree), { onDropped: () => {} });
+    const imported = convertPandoc(structuredClone(tree), { table: table.format, onDropped: () => {} });
     const backPath = join(dir, 'back.emd');
     writeFileSync(backPath, writeImported(imported, new VFile({ path: join(dir, 'back.md') }), null));
     back = source(backPath);
