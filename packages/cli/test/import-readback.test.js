@@ -39,7 +39,7 @@ import { convertPandoc, detectFormat, tableFor } from '../src/pandoc-import.js';
 import { importJats } from '../src/jats-import/index.js';
 import { VFile } from 'vfile';
 import { writeImported } from '../src/cli.js';
-import { THREW, brokenLaws, judgeRegistry } from './round-trip-law.js';
+import { THREW, brokenLaws, judgeRegistry, render } from './round-trip-law.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
 import { FIXTURES_DIR, TREE_SUFFIX, filesUnder, storedTrees, sourceSha256, readerSha256, macrosSha256, treeTable, pandocVersion, makeTree, treeText, readRowTrees, readerOfFrame, framedPandocExample, writeRowProbeFiles, pandocTables, ownRows, rowTreeKey } from './make-pandoc-trees.mjs';
 import { CLASSES as REGISTER_CLASSES } from './register-roundtrip.known-failures.js';
@@ -64,17 +64,18 @@ export const ACCEPTANCE = [
   'packages/cli/test/fixtures/import-readback/rmarkdown/acceptance/paper.Rmd',
 ];
 
-// The engine's marks for what it could not do, by its own names: each one on a page, as its kind and its
-// text. The import's loss mark (`import-error`, `??import:`) is not one: the run says each in a line.
+// The engine's marks for what it could not do, by its own names (lift-lower-round-trip.md, "The acceptance set"):
+// each one on a page, as its text. Its `??…??` family by its text, but the import's loss mark (`??import:`),
+// which the run says in a line; a formula KaTeX could not read; an element of the `role="alert"` family.
+// A page's scripts and stylesheets are not read (`a ?? b`, `[role="alert"]`).
 const ERROR_MARKS = [
-  ['ref-error', /<a\b[^>]*\bclass="[^"]*\bref-error\b[^"]*"[^>]*>([^<]*)/g],
-  ['cite-error', /<cite\b[^>]*\bclass="[^"]*\bcite-error\b[^"]*"[^>]*>([^<]*)/g],
-  ['parse-error', /<parse-error\b[^>]*>([^<]*)/g],
-  ['tag-error', /<tag-error\b[^>]*>([^<]*)/g],
-  ['role=alert', /<[a-z][a-z0-9-]*\b[^>]*\brole="alert"[^>]*>/g],
+  /\?\?(?!import:)[a-z][a-z -]*:[^?<]*\?\?/g,
+  /<[a-z]+\b[^>]*\bclass="[^"]*\bkatex-error\b[^"]*"[^>]*>/g,
+  /<[a-z][a-z0-9-]*\b[^>]*\brole="alert"[^>]*>/g,
 ];
 export function errorMarks(html) {
-  return ERROR_MARKS.flatMap(([kind, re]) => [...html.matchAll(re)].map((m) => `${kind}: ${(m[1] ?? m[0]).trim()}`));
+  const page = html.replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<style\b[\s\S]*?<\/style>/g, '');
+  return ERROR_MARKS.flatMap((re) => [...page.matchAll(re)].map((m) => (m[0].startsWith('<') && /katex-error/.test(m[0]) ? `katex-error ${m[0]}` : m[0])));
 }
 
 // The CLI hands each importer an onDropped callback (its drops go on the run's file); without
@@ -224,12 +225,19 @@ export function run_tests() {
 
   // The acceptance set's documents cannot be excused: one in the registry is refused.
   for (const doc of ACCEPTANCE) assert.ok(!(doc in KNOWN_FAILURES), `import read-back: ${doc} is in the acceptance set, and cannot be in the registry`);
-  // The error marks are found by the engine's names, and the loss mark and a stylesheet's selector are not one.
-  assert.deepEqual(errorMarks('<p><a href="#x" class="ref-error">??ref: x??</a> <cite class="cite-error" data-keys="k">??cite: k??</cite> '
-    + '<parse-error>??parse: escape "\\q"??</parse-error> <tag-error>??tag: b — unclosed??</tag-error> <span class="import-error">??import: raw — x??</span></p>'
-    + '<div class="enscribe-math-error" role="alert">bad</div><style>[role="alert"]{color:red}</style>'),
-  ['ref-error: ??ref: x??', 'cite-error: ??cite: k??', 'parse-error: ??parse: escape "\\q"??', 'tag-error: ??tag: b — unclosed??', 'role=alert: <div class="enscribe-math-error" role="alert">'],
-  'import read-back: the error marks are found by the engine\'s names, and a loss mark and a stylesheet are not one');
+  // The error marks are found by the engine's names: a page of each kind, rendered by the engine, shows each, and
+  // its loss mark is not one.
+  const marked = String(render([
+    '<meta type=article>', '<title | Marks>', '</meta>', '',
+    'See <ref @sec:nowhere> and <cite @nokey>.', '',
+    'A formula KaTeX cannot read: $\\frac{1}{$.', '',
+    '<table json | {not json>', '',
+    'Lost: <lost what=raw | words>.', ''].join('\n'), join(FIXTURES_DIR, 'marks.emd')));
+  const found = errorMarks(marked);
+  for (const kind of [/^\?\?ref: sec:nowhere\?\?$/, /^\?\?cite: nokey\?\?$/, /^katex-error/, /^\?\?table-error:/]) {
+    assert.ok(found.some((m) => kind.test(m)), `import read-back: the error marks hold ${kind}: ${JSON.stringify(found)}`);
+  }
+  assert.ok(!found.some((m) => /import/.test(m)), `import read-back: the loss mark is not an error mark: ${JSON.stringify(found)}`);
 
   const records = runLaw();
   const ran = (command) => records.filter((r) => r.results && command in r.results).length;
