@@ -298,8 +298,18 @@ function stepTwoA() {
     assert.deepEqual(raw(exportOf(body, 'probe.emd', 'quarto').tree), [['RawBlock', 'html', '<!-- kilo\n  lima -->'], ['RawInline', 'html', '<!-- mike -->']]);
   });
 
+  check('quotation marks, dashes, the ellipsis and arrows are set as the page sets them; code and math as typed', () => {
+    const body = 'He said "go"--now---stop... it\'s the \'90s, a --> b. Keep `code "x" -- ...`\'s and $a -- b$. <em | "Oscar"> papa.';
+    const { tree } = exportOf(ARTICLE(body).replace('<title | Probe>', '<title | The "Probe" -- one>'), 'probe.emd');
+    const strs = [...nodesOf(tree.blocks)].filter((x) => x.t === 'Str').map((x) => x.c);
+    for (const w of ['“go”–now—stop…', 'it’s', '’90s,', '→', '’s', '“Oscar”']) assert.ok(strs.includes(w), `"${w}" is in the tree: ${JSON.stringify(strs)}`);
+    assert.deepEqual(nodesNamed(tree, 'Code').map((x) => x.c[1]), ['code "x" -- ...'], 'inline code as typed');
+    assert.deepEqual(nodesNamed(tree, 'Math').map((x) => x.c[1]), ['a -- b'], 'math as typed');
+    assert.equal(textOf(tree.meta.title).trim(), 'The “Probe” – one', 'the title as the page sets it');
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of step 2a's cases fail:\n    - ${failures.join('\n    - ')}`);
-  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX');
+  console.log('PASS: pandoc-export — step 2a: a comment in LaTeX; quotation marks and dashes');
 }
 
 export function run_tests() {

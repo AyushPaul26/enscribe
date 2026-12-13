@@ -7,6 +7,7 @@ import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
 import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
+import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
 import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
 import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION } from './pandoc-import.js';
@@ -447,6 +448,55 @@ function mapNodes(nodes, at) {
   return (nodes ?? []).flatMap((n) => mapNode(n, at));
 }
 
+// ─── Quotation marks and dashes: the render's rule, over Pandoc's tree ─────
+//
+// interchange.md, "Quotation marks and dashes": the page's rule (smart-typography.js) runs over the
+// tree as it runs over the page. What a node of Pandoc's tree is to it is said here, beside the tree,
+// as the page's adapter says it of the page's: Pandoc's text, its opaque spans and blocks (code, math,
+// raw content, a picture, whose words are its alt text, an attribute on the page), its inline
+// elements, its blocks, and a note, whose text the page sets apart from its line.
+
+const TYPOGRAPHY_INLINE = new Set(['Emph', 'Strong', 'Underline', 'Strikeout', 'Superscript', 'Subscript', 'SmallCaps', 'Quoted', 'Span', 'Link', 'Cite']);
+const TYPOGRAPHY_META = new Set(['MetaInlines', 'MetaBlocks', 'MetaList', 'MetaMap']);
+
+/** The nodes a Pandoc node holds, in reading order: every object with a kind in its content. */
+function pandocChildren(x) {
+  const out = [];
+  const visit = (v) => {
+    if (Array.isArray(v)) v.forEach(visit);
+    else if (v && typeof v === 'object') { if (typeof v.t === 'string') out.push(v); else Object.values(v).forEach(visit); }
+  };
+  visit(x.c);
+  return out;
+}
+
+/** What a node of Pandoc's tree is to the render's rule (educateTree); words in `literal` are as typed. */
+const pandocTypography = (literal) => ({
+  kindOf(x) {
+    if (x.t === 'Str') return literal.has(x) ? 'literal' : 'text';
+    if (x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak') return 'space';
+    if (x.t === 'Code') return 'verbatim-inline';
+    if (x.t === 'Math') return x.c[0].t === 'DisplayMath' ? 'verbatim-block' : 'verbatim-inline';
+    if (x.t === 'CodeBlock' || x.t === 'RawBlock' || x.t === 'Image') return 'verbatim-block';
+    if (x.t === 'Note') return 'apart';
+    if (TYPOGRAPHY_INLINE.has(x.t)) return 'inline';
+    if (BLOCK_KINDS.has(x.t) || TYPOGRAPHY_META.has(x.t) || x.t === 'Pandoc') return 'block';
+    return 'other'; // a raw inline (a comment), a value that is no content (a list's style, a quote's kind)
+  },
+  childrenOf(x) {
+    if (x.t === 'Pandoc') return [...Object.values(x.meta), ...x.blocks];
+    // A citation's words are its prefix and suffix; what it holds besides is Pandoc's fallback, which
+    // the writers do not print.
+    if (x.t === 'Cite') return x.c[0].flatMap((it) => [...it.citationPrefix, ...it.citationSuffix]);
+    // A term of a definition list is a line of its own, as on the page (`<dt>`).
+    if (x.t === 'DefinitionList') return x.c.flatMap(([term, defs]) => [{ t: 'Plain', c: term }, ...defs.flat()]);
+    if (x.t === 'MetaMap') return Object.values(x.c);
+    return pandocChildren(x);
+  },
+  getText: (x) => x.c,
+  setText: (x, value) => { x.c = value; },
+});
+
 // ─── The export ─────────────────────────────────────────────────────────────
 
 /** A node's place in the source: its tag, its span, and its text (a sub-parse counts from its own start). */
@@ -494,11 +544,16 @@ export function exportPandocTree(source, path, { table = 'pandoc', onDropped, on
   })(rendered);
   const doc = {
     meta: {}, summarized: new Set(), onDropped, onTaken, rows,
+    // Words written as typed (an echoed tag, what the parser could not read): the rule leaves them.
+    literal: new WeakSet(),
     refWords: (n) => referenceText(n, registry, config),
     // A node the render's run did not number, or that it cannot be matched to, is taken as numbered:
     // a loss said that did not happen is the safer error.
     numbered: (n) => (numbers.has(placeOf(n)) ? numbers.get(placeOf(n)) != null : true),
   };
   const blocks = asBlocks(mapNode(canonical, { doc, inline: false, inMeta: false }));
-  return { tree: { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks }, file };
+  const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
+  // The document as the rule's root: its metadata's values and its blocks, each a block of its own.
+  educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));
+  return { tree, file };
 }
