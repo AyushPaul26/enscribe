@@ -18041,9 +18041,17 @@ export const INTERCHANGE = deepFreeze({
       "name": "Quarto",
       "extends": "pandoc",
       "reader": "markdown-smart",
+      "labels": {
+        "fig-": "fig:",
+        "tbl-": "tab:",
+        "eq-": "eqn:",
+        "sec-": "sec:",
+      },
       "frames": {
         "import": {
           "body": "Alpha bravo.\n\n{example}\n\nCharlie delta.\n",
+          "meta": "---\n{example}\n---\n\nAlpha bravo.\n",
+          "cited": "---\nbibliography: probe.bib\n---\n\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n",
         },
       },
       "choices": {},
@@ -26093,30 +26101,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "cite-markup",
-          "from": "Cite",
-          "frame": "cited",
-          "variant": "with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma",
-          "example": "As shown [*see* @probe2024].",
-          "disposition": "degrades",
-          "to": "cite",
-          "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.",
-          "limit": "language",
-          "selectors": {
-            "from": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "cite",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "cite-narrative",
           "from": "Cite[mode=AuthorInText]",
           "frame": "cited",
@@ -26178,30 +26162,6 @@ export const INTERCHANGE = deepFreeze({
                   "value": "suppress-author",
                 },
               ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "cite-mixed",
-          "from": "Cite",
-          "frame": "cited",
-          "variant": "whose items have different forms",
-          "example": "As shown [-@probe2024, p. 7; @other2023].",
-          "disposition": "degrades",
-          "to": "cite",
-          "message": "A citation whose items have different forms takes one form for all of them.",
-          "limit": "language",
-          "selectors": {
-            "from": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "cite",
-              "classes": [],
-              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -26458,6 +26418,230 @@ export const INTERCHANGE = deepFreeze({
             },
           },
           "inherited": "pandoc",
+        },
+        {
+          "id": "document",
+          "from": "Pandoc",
+          "example": "A plain paragraph of the probe.",
+          "disposition": "maps",
+          "to": "config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]",
+          "note": "The words are the default of the choice of reference words (ruled on",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Pandoc",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-equations",
+                  "op": "=",
+                  "value": "labeled",
+                },
+                {
+                  "name": "number-figures",
+                  "op": "=",
+                  "value": "labeled",
+                },
+                {
+                  "name": "number-tables",
+                  "op": "=",
+                  "value": "labeled",
+                },
+                {
+                  "name": "ref-prefix-fig",
+                  "op": "=",
+                  "value": "Figure",
+                },
+                {
+                  "name": "ref-prefix-tab",
+                  "op": "=",
+                  "value": "Table",
+                },
+                {
+                  "name": "ref-prefix-eqn",
+                  "op": "=",
+                  "value": "Equation",
+                },
+                {
+                  "name": "ref-prefix-sec",
+                  "op": "=",
+                  "value": "Section",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "meta-number-sections",
+          "from": "Meta[key=number-sections]",
+          "frame": "meta",
+          "example": "number-sections: true",
+          "disposition": "maps",
+          "to": "config[number-sections]",
+          "note": "The author's value, `true` or `false`.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "number-sections",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-sections",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "meta-toc",
+          "from": "Meta[key=toc]",
+          "frame": "meta",
+          "example": "toc: true",
+          "disposition": "maps",
+          "to": "config[toc]",
+          "note": "The author's value, `true` or `false`.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "toc",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "toc",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "math-display-label",
+          "from": "Math[type=DisplayMath]",
+          "variant": "followed by a label, `{#eq-…}`, with only spaces between",
+          "example": "$$\na = b\n$$ {#eq-probe}",
+          "disposition": "maps",
+          "to": "display-math[id]",
+          "note": "Quarto reads only an id that starts `eq-` there; `{#eq-x}.` and `{#other}` stay as written, as in Quarto.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "ref",
+          "from": "Cite",
+          "variant": "each of whose keys is a label",
+          "example": "See @fig-probe and [@tbl-probe; -@fig-probe] here.",
+          "disposition": "maps",
+          "to": "ref",
+          "note": "One `<ref>` for each key, its target renamed by `labels`, separated by commas, as Quarto prints several. Each is built from its key as Quarto builds it: a key written `-@x`, or with words of the author's before it (`[Fig. @x]`), prints its number alone after them (\"Fig. 1\"); words after a key stand after it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "cite-markup-of-works",
+          "from": "Cite",
+          "frame": "cited",
+          "variant": "with markup in a prefix or a suffix, or, in a citation of several items, a prefix that ends with a comma",
+          "example": "As shown [*see* @probe2024].",
+          "disposition": "degrades",
+          "to": "cite",
+          "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.",
+          "limit": "language",
+          "note": "It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps the markup of the words before its key.",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "cite-mixed-of-works",
+          "from": "Cite",
+          "frame": "cited",
+          "variant": "whose items have different forms",
+          "example": "As shown [-@probe2024, p. 7; @other2023].",
+          "disposition": "degrades",
+          "to": "cite",
+          "message": "A citation whose items have different forms takes one form for all of them.",
+          "limit": "language",
+          "note": "It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps each key's form.",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
         },
       ],
     },

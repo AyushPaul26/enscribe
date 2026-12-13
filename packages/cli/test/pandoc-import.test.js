@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, IMPORTER_CASES, bibliographyPaths, renameLabelsByTarget } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -70,15 +70,175 @@ export function run_tests() {
 
   // ── the tables that read Pandoc's tree (notes/specs/interchange.md, "`extends`") ──
   {
-    const tables = loadPandocTables(INTERCHANGE, PANDOC_CASES);
+    const tables = loadPandocTables(INTERCHANGE, IMPORTER_CASES);
     assert.deepEqual(Object.keys(tables).sort(), ['pandoc', 'quarto'], 'every table that reads Pandoc\'s tree is loaded: Pandoc\'s, and each that extends it');
-    assert.throws(() => loadPandocTables(INTERCHANGE, { ...PANDOC_CASES, 'case-of-no-row': () => true }),
+    assert.throws(() => loadPandocTables(INTERCHANGE, { ...IMPORTER_CASES, 'case-of-no-row': () => true }),
       /case-of-no-row/, 'a case that names a row of no table the importer loads is refused');
     // A .qmd read by the Quarto table takes the rows it inherits (a heading is a section).
     const tree = convertPandoc({ meta: {}, blocks: [{ t: 'Header', c: [1, A(), [S('Intro')]] }] }, { table: 'quarto' });
     assert.equal(tagged(tree, 'section').length, 1, 'the Quarto table takes the rows it inherits');
     assert.throws(() => convertPandoc({ meta: {}, blocks: [] }, { table: 'nowhere' }), /nowhere/, 'a table no file declares is refused');
     console.log('PASS: pandoc-import — every table that reads Pandoc\'s tree is loaded, with its cases');
+  }
+
+  // ── Quarto's labels and references (notes/specs/interchange.md, "`labels`", "The Quarto table") ──
+  {
+    const cit = (id, mode = 'AuthorInText', prefix = []) => ({ citationId: id, citationPrefix: prefix, citationSuffix: [], citationMode: { t: mode }, citationNoteNum: 1, citationHash: 0 });
+    const cite = (...items) => ({ t: 'Cite', c: [items, [S('@x')]] });
+    const ast = { meta: {}, blocks: [
+      { t: 'Header', c: [1, ['sec-methods', [], []], [S('Methods')]] },
+      { t: 'Figure', c: [['fig-river', [], []], [null, [{ t: 'Plain', c: [S('A'), SP, S('river.')] }]], [{ t: 'Plain', c: [{ t: 'Image', c: [A(), [S('A'), SP, S('river.')], ['river.png', '']] }] }]] },
+      { t: 'Para', c: [
+        cite(cit('sec-methods')), SP, cite(cit('fig-river', 'NormalCitation')), SP, cite(cit('fig-river', 'SuppressAuthor')), SP,
+        cite(cit('Fig-river')), SP, cite(cit('fig-river', 'NormalCitation'), cit('sec-methods', 'NormalCitation')), SP,
+        cite(cit('fig-river', 'NormalCitation', [S('Fig.')])), SP,
+        cite(cit('fig-river', 'NormalCitation'), cit('knuth1984', 'NormalCitation')), SP, cite(cit('thm-main')), SP,
+        cite(cit('fig-river', 'NormalCitation', [{ t: 'Emph', c: [S('Fig.')] }])), SP,
+        cite(cit('fig-river', 'NormalCitation', [{ t: 'Emph', c: [S('see')] }]), cit('sec-methods', 'SuppressAuthor')), SP,
+        { t: 'Link', c: [A(), [S('the'), SP, S('methods')], ['#sec-methods', '']] },
+      ] },
+    ] };
+    const said = [];
+    const tree = convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: (m) => said.push(m) });
+    assert.equal(tagged(tree, 'section')[0].id, 'sec:methods', 'a heading\'s label is renamed by the table\'s labels');
+    assert.equal(tagged(tree, 'fig')[0].id, 'fig:river', 'a figure\'s label is renamed');
+    const refs = tagged(tree, 'ref');
+    // The last citation mixes forms (`[*see* @fig-river; -@sec-methods]`): each key keeps its own, as Quarto builds it.
+    assert.deepEqual(refs.map((r) => r.atRefs[0]), ['sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods', 'fig:river', 'fig:river', 'fig:river', 'sec:methods'],
+      `each citation of labels is a reference, one for each key, its target renamed: ${JSON.stringify(refs.map((r) => r.atRefs))}`);
+    assert.deepEqual(refs.map((r) => r.kwargs.format ?? null), [null, null, 'number', null, null, null, 'number', 'number', 'number', 'number'],
+      '[-@x] prints the number alone; so does a key with the author\'s words before it, which are its word (Quarto: "Fig. 1")');
+    const para = tree.children.find((n) => n.type === 'paragraph');
+    const two = para.children.findIndex((n) => n.tagname === 'ref' && n.atRefs[0] === 'sec:methods' && para.children.indexOf(n) > 0);
+    assert.equal(para.children[two - 1]?.value?.endsWith(', '), true, 'two keys in one bracket are two references, separated by a comma');
+    const cites = tagged(tree, 'cite');
+    assert.deepEqual(cites.map((c) => c.atRefs), [['fig-river', 'knuth1984'], ['thm-main']], 'a bracket that mixes a label and a work, and a key that is no label of the table, stay citations');
+    assert.equal(tagged(tree, 'a')[0].kwargs.href, '#sec:methods', 'a link to a label follows its renaming');
+    const fig = para.children.findIndex((n) => n.type === 'text' && n.value.endsWith('Fig. '));
+    assert.ok(fig >= 0 && para.children[fig + 1]?.tagname === 'ref', `the author's words beside a reference stand before it: ${JSON.stringify(para.children.map((n) => n.value ?? n.tagname))}`);
+    assert.deepEqual(said, [], `nothing is lost, so nothing is reported: the italic before a reference's key is kept: ${JSON.stringify(said)}`);
+    assert.equal(tagged(tree, 'i').length, 2, 'the markup of the words before a reference\'s key is kept');
+    // The table of Pandoc's tree renames nothing, and a citation stays a citation.
+    const plain = convertPandoc(structuredClone(ast), { onDropped: () => {} });
+    assert.equal(tagged(plain, 'section')[0].id, 'sec-methods');
+    assert.equal(tagged(plain, 'ref').length, 0);
+    console.log('PASS: pandoc-import — Quarto: labels renamed, citations of labels are references (#187 items 13, GAP-I1, I7, I9, I12)');
+  }
+
+  // ── #645: an entry of the metadata that meets two rows that agree takes both, and both report. Two
+  //    authors, one given as a map of fields, one as paragraphs: each loss is said.
+  {
+    const meta = { author: { t: 'MetaList', c: [
+      { t: 'MetaMap', c: { name: { t: 'MetaInlines', c: [S('Ada')] }, email: { t: 'MetaInlines', c: [S('ada@example.org')] } } },
+      { t: 'MetaBlocks', c: [{ t: 'Para', c: [S('Bea')] }, { t: 'Para', c: [S('of'), SP, S('the'), SP, S('lab')] }] },
+    ] } };
+    const said = [];
+    convertPandoc({ meta, blocks: [] }, { onDropped: (m) => said.push(m) });
+    const message = (id) => INTERCHANGE.pandoc.import.find((r) => r.id === id).message;
+    assert.deepEqual([...said].sort(), [message('meta-author-blocks'), message('meta-author-map')].sort(),
+      `both authors' losses are reported, whichever row is listed first (#645): ${JSON.stringify(said)}`);
+    console.log('PASS: pandoc-import — two rows that agree are both taken: an author\'s map and another\'s paragraphs both report (#645)');
+  }
+
+  // ── Quarto's label written as words after display mathematics, `{#eq-…}` ("What a row takes in",
+  //    "The Quarto table", notes/specs/interchange.md). A labelled equation alone in its paragraph meets two
+  //    rows that agree (it stands alone; its label is its id), and takes both.
+  {
+    const M = (tex) => ({ t: 'Math', c: [{ t: 'DisplayMath' }, tex] });
+    const ast = { meta: {}, blocks: [
+      { t: 'Para', c: [M('a = b'), SP, S('{#eq-one}')] },
+      { t: 'Para', c: [S('Text'), SP, M('e = f'), SP, S('{#eq-mid}'), SP, S('after.')] },
+      { t: 'Para', c: [M('g = h'), SP, S('{#eq-dot}.')] },
+      { t: 'Para', c: [M('i = j'), SP, S('{#other-label}')] },
+    ] };
+    const said = [];
+    const taken = [];
+    const tree = convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: (m) => said.push(m),
+      onTaken: (n, t) => { if (n.t === 'Math') taken.push([t.deciding, ...t.also, ...t.adding].map((r) => r.id).sort()); } });
+    assert.deepEqual(taken[0], ['math-display-alone', 'math-display-label'], `a labelled equation alone in its paragraph takes both rows that agree: ${JSON.stringify(taken)}`);
+    const maths = tagged(tree, 'display-math');
+    assert.deepEqual(maths.map((m) => m.id ?? null), ['eqn:one', 'eqn:mid', null, null], `an equation's label is its id, renamed; Quarto reads only {#eq-…} with only spaces before it: ${JSON.stringify(maths.map((m) => m.id))}`);
+    const blocks = tree.children.filter((c) => c.tagname !== 'config');
+    assert.equal(blocks[0]?.tagname, 'display-math', 'a labelled equation alone in its paragraph stands as a block, the label taken in');
+    const words = JSON.stringify(tree);
+    assert.ok(!words.includes('{#eq-one}') && !words.includes('{#eq-mid}'), 'a label taken in is not words on the page');
+    assert.ok(words.includes('{#eq-dot}.') && words.includes('{#other-label}'), 'what Quarto does not read as a label stays as written');
+    assert.deepEqual(said, [], `nothing is lost, so nothing is reported: ${JSON.stringify(said)}`);
+    console.log('PASS: pandoc-import — Quarto: an equation\'s label written as words is its id (#187 item 1, GAP-I2)');
+  }
+
+  // ── the document's settings ("The Quarto table", notes/specs/interchange.md): every Quarto document
+  //    numbers only labelled equations, figures and tables and prints Quarto's reference words; its
+  //    `number-sections` and `toc` are the settings of the same name, with the author's value. One
+  //    <config>, right after <meta>.
+  {
+    const configOf = (tree) => tagged(tree, 'config');
+    const meta = { title: { t: 'MetaInlines', c: [S('T')] }, 'number-sections': { t: 'MetaBool', c: true }, toc: { t: 'MetaBool', c: false } };
+    const said = [];
+    const tree = convertPandoc({ meta, blocks: [{ t: 'Para', c: [S('Text.')] }] }, { table: 'quarto', onDropped: (m) => said.push(m) });
+    const configs = configOf(tree);
+    assert.equal(configs.length, 1, 'one <config>');
+    assert.deepEqual(tree.children.slice(0, 2).map((n) => n.tagname), ['meta', 'config'], 'the <config> stands right after <meta>');
+    assert.deepEqual(configs[0].kwargs, {
+      'number-equations': 'labeled', 'number-figures': 'labeled', 'number-tables': 'labeled',
+      'ref-prefix-fig': 'Figure', 'ref-prefix-tab': 'Table', 'ref-prefix-eqn': 'Equation', 'ref-prefix-sec': 'Section',
+      'number-sections': 'true', toc: 'false',
+    }, `the document's settings, and the author's own values: ${JSON.stringify(configs[0].kwargs)}`);
+    assert.deepEqual(said, [], `nothing is lost: ${JSON.stringify(said)}`);
+    // With no front matter, the document's settings stand first.
+    const bare = convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [S('Text.')] }] }, { table: 'quarto' });
+    assert.equal(bare.children[0]?.tagname, 'config', 'with no <meta>, the <config> stands first');
+    // The table of Pandoc's tree sets nothing for the document, and names the keys it does not import.
+    const plainSaid = [];
+    const plain = convertPandoc({ meta, blocks: [] }, { onDropped: (m) => plainSaid.push(m) });
+    assert.equal(configOf(plain).length, 0, 'a document read by the table of Pandoc\'s tree has no <config>');
+    assert.ok(plainSaid.some((m) => m.includes('`number-sections`, `toc`')), `Pandoc's table names the keys it leaves out: ${JSON.stringify(plainSaid)}`);
+    console.log('PASS: pandoc-import — Quarto: the document\'s settings, and number-sections and toc, in one <config> after <meta> (GAP-I3, I13)');
+  }
+
+  // ── The acceptance file (#187, ruling Q6): an invented paper of my own, with one of each construct an
+  //    ordinary Quarto paper uses (`import-readback/quarto/acceptance/paper.qmd`; the read-back guard holds
+  //    its law). Imported by the Quarto table and rendered: every reference resolves, no label shows as
+  //    text, only the labelled equation is numbered, and what is lost is exactly this list, each item with
+  //    the work that removes it. The list only shrinks.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'quarto', 'acceptance');
+    const stored = JSON.parse(readFileSync(join(dir, 'paper.qmd.pandoc.json'), 'utf8'));
+    assert.equal(stored.from, detectFormat('paper.qmd'), 'the acceptance paper is read with the reader for a .qmd');
+    const said = [];
+    const tree = convertPandoc(stored.tree, { table: 'quarto', onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
+    const html = String(file);
+    const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id).message;
+    const STILL_LOST = [
+      [message('pandoc', 'div'), 'the `::: {#refs}` block: where the list of references stands (slice 6, #521)'],
+      [message('pandoc', 'raw-block'), 'the raw `\\appendix`: the sections after it as appendices (part 4)'],
+    ];
+    assert.deepEqual([...said].sort(), STILL_LOST.map(([m]) => m).sort(), `the run reports exactly the losses still owned: ${JSON.stringify(said)}`);
+    const marks = html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [];
+    assert.deepEqual(marks.map((m) => m.split(':')[0]), ['??import'], `one mark on the page, the raw \\appendix's (part 4): ${JSON.stringify(marks)}`);
+    assert.equal(file.messages.length, 0, `rendering it says nothing: ${file.messages.map((m) => m.reason).join(' | ')}`);
+    assert.equal((html.match(/class="ref"/g) ?? []).length, 10, 'all ten references resolve');
+    assert.ok(!/\{#[a-z]+-/.test(html), 'no label shows as text');
+    assert.deepEqual(html.match(/<equation-number>[^<]*/g), ['<equation-number>(1)'], 'only the labelled equation is numbered, as in Quarto');
+    console.log('PASS: pandoc-import — the acceptance paper: every reference resolves, no label as text, the labelled equation alone numbered, and two losses still owned (slice 6, part 4)');
+  }
+
+  // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
+  //    happened"; notes/specs/interchange.md, "Import loss accounting"). The main row of the metadata
+  //    takes every entry with no row of its own, and its one line names those entries, in order.
+  {
+    const said = [];
+    const meta = {
+      title: { t: 'MetaInlines', c: [S('A'), SP, S('Title')] },
+      'custom-setting': { t: 'MetaString', c: 'x' },
+      'other-key': { t: 'MetaBool', c: true },
+    };
+    convertPandoc({ meta, blocks: [] }, { onDropped: (m) => said.push(m) });
+    const row = INTERCHANGE.pandoc.import.find((r) => r.id === 'meta');
+    const line = `${row.message.replace(/\.$/, '')}: \`custom-setting\`, \`other-key\`.`;
+    assert.deepEqual(said, [line], `one line names the fields not imported: ${JSON.stringify(said)}`);
+    console.log('PASS: pandoc-import — the warning for front-matter fields names them, in one line');
   }
 
   // ── checklist item 7 on #187: a .qmd keeps its quotation marks as typed. Read from the stored tree

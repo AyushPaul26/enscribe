@@ -1,0 +1,77 @@
+---
+title: "Counting River Otters by Camera"
+subtitle: "An Invented Survey"
+author: "Rin Tamsin"
+date: today
+abstract: |
+  We count otters at three invented sites. The method is described
+  in @sec-methods and the counts are in @tbl-counts.
+number-sections: true
+toc: true
+bibliography: references.bib
+---
+
+# Introduction {#sec-intro}
+
+Otters are "hard to count," as field crews say. Earlier work used
+spraint surveys [@reyes2019], sometimes with locators [@reyes2019, p. 43]
+and sometimes with the author suppressed [-@okafor2021, p. 134].
+@bauer2017 [sec. 1.5] argues for cameras, and so do others [@okafor2021; @bauer2017].
+
+<!-- add a sentence about winter counts -->
+
+# Methods {#sec-methods}
+
+## Detection {#sec-detection}
+
+The detection rate is
+$$
+p = \frac{d}{n}
+$$ {#eq-rate}
+where $d$ is the number of detections and $n$ the number of nights.
+An unlabelled helper equation follows.
+
+$$
+q = 1 - p
+$$
+
+The estimate in @eq-rate uses *every* night, and **no** night is dropped.[^nights]
+
+[^nights]: A night is counted from dusk to dawn.
+
+1. Place the camera.
+2. Check it weekly.
+
+- Site A is upstream.
+- Site B is downstream.
+
+> A camera sees what a crew misses.
+
+The script is called `count.py`.
+
+**Theorem.** For every site, $0 \le p \le 1$.
+
+# Results {#sec-results}
+
+| Site | Nights | Rate |
+|------|--------|------|
+| A    | 30     | *high* |
+| B    | 28     | $p = 0.4$ |
+
+: Detections by site {#tbl-counts}
+
+![Otter tracks at site A.](figures/tracks.png){#fig-tracks}
+
+@fig-tracks shows tracks; @tbl-counts and @eq-rate give the rates, as
+@sec-detection explains. See also [Appendix A](#sec-appendix-a).
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+\appendix
+
+# Extra counts {#sec-appendix-a}
+
+Night-by-night counts are kept by the field crew.

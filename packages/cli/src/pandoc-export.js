@@ -206,7 +206,8 @@ const valueOf = (n, name) => (VALUE_OF[name] ? VALUE_OF[name](n) : enscribeView(
 
 /** The attributes the rows a node takes give the Pandoc node it becomes: its id, classes, fields and key-value attributes. */
 function attributesFor(n, taken, kind) {
-  const tests = [taken.deciding.selectors.to,
+  // Every deciding row taken (they agree, "How rows combine on one node"), and the adding rows.
+  const tests = [...[taken.deciding, ...(taken.also ?? [])].map((r) => r.selectors.to),
     ...taken.adding.filter((r) => r.to && r.to !== 'text' && EXPORT_ROWS.takesTests(kind, r)).map((r) => r.selectors.to)];
   const a = { id: PANDOC_ATTR_KINDS.has(kind) && n.id ? String(n.id) : null, classes: [], kv: [], fields: {} };
   // The node's own classes, after the rows' (interchange.md: kept as its id is).
@@ -391,7 +392,7 @@ function mapNode(n, at) {
   // A node that meets two rows the rule cannot tell apart takes neither: its kind's main row maps it,
   // and the run names both rows ("A tie at run time", interchange.md).
   if (taken.tie) at.doc.onDropped?.(`${describe(n)} meets two rows that cannot be told apart, ${taken.tie.map((r) => r.id).join(' and ')} (it carries the classes of both); it is exported as ${describe(n)} with no row of its own.`);
-  const rows = [taken.deciding, ...taken.adding];
+  const rows = [taken.deciding, ...(taken.also ?? []), ...taken.adding];
   if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
   at.doc.onTaken?.(n, taken);
   for (const r of rows) reportRow(r, at.doc);
