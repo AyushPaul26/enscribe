@@ -1,6 +1,7 @@
 ---
 semantic_role: example
 category: theorem-family
+id_prefix: ex
 semantic_family: formal-statements
 html_output:
   element: example

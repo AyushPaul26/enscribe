@@ -1,6 +1,7 @@
 ---
 semantic_role: code-block
 category: code
+id_prefix: code
 semantic_family: notation
 html_output:
   element: code-block

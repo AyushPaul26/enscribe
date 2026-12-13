@@ -1,6 +1,7 @@
 ---
 semantic_role: section
 category: sections
+id_prefix: sec
 semantic_family: structural-scaffolding
 html_output:
   element: section

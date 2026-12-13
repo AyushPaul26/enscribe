@@ -1,6 +1,7 @@
 ---
 semantic_role: corollary
 category: theorem-family
+id_prefix: cor
 semantic_family: formal-statements
 html_output:
   element: corollary
