@@ -44,6 +44,7 @@
     "./interpreter/lib/config-options-doc": "./src/interpreter/lib/config-options-doc.js",
     "./interpreter/lib/default-tag-attrs": "./src/interpreter/lib/default-tag-attrs.js",
     "./interpreter/plugins/ref-resolution": "./src/interpreter/plugins/ref-resolution.js",
+    "./interpreter/smart-typography": "./src/interpreter/smart-typography.js",
     "./parser": "./src/parser/index.js",
     "./parser/*": "./src/parser/*.js",
     "./browser": "./dist/enscribe.browser.js",
