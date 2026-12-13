@@ -138,4 +138,16 @@ export function run() {
       `its definition line shows as typed, its address a link: ${html}`);
   }
   console.log('PASS: Markdown\'s link syntax is not read; an address in it is a link like any other');
+
+  // ── Every link the reader makes is an address, and becomes <a> ────────────────
+  {
+    const html = render('Alpha www.example.com charlie.');
+    assert.ok(html.includes('<p>Alpha <a href="http://www.example.com">www.example.com</a> charlie.</p>'),
+      `a www. address is a link showing what was typed: ${html}`);
+  }
+  {
+    const html = render('Write to jg@gombe.example today.');
+    assert.ok(html.includes('<p>Write to <a href="mailto:jg@gombe.example">jg@gombe.example</a> today.</p>'), html);
+  }
+  console.log('PASS: www. and email addresses are links showing what was typed');
 }
