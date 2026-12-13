@@ -9903,6 +9903,7 @@ export const INTERCHANGE = deepFreeze({
         "import": {
           "body": "\\documentclass{article}\n\\usepackage{amsmath,amsthm,hyperref,cleveref}\n\\newtheorem{theorem}{Theorem}\n\\newtheorem{lemma}[theorem]{Lemma}\n\\theoremstyle{definition}\n\\newtheorem{definition}{Definition}\n\\begin{document}\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n\\end{document}\n",
           "plain": "\\documentclass{article}\n\\begin{document}\nAlpha bravo.\n\n{example}\n\nCharlie delta.\n\\end{document}\n",
+          "unnumbered": "\\documentclass{article}\n\\setcounter{secnumdepth}{-\\maxdimen}\n{example}\n\\begin{document}\nAlpha bravo.\n\\end{document}\n",
           "preamble": "\\documentclass{article}\n{example}\n\\begin{document}\nAlpha bravo.\n\\end{document}\n",
         },
       },
@@ -21411,6 +21412,72 @@ export const INTERCHANGE = deepFreeze({
               "name": "SkippedContent",
               "classes": [],
               "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "latex-secnumdepth-off",
+          "from": "SkippedContent[contents=\\setcounter{secnumdepth}{-\\maxdimen}]",
+          "frame": "preamble",
+          "example": "\\setcounter{secnumdepth}{-\\maxdimen}",
+          "disposition": "maps",
+          "to": "config[number-sections=false]",
+          "note": "Pandoc's LaTeX template writes this line for a document that numbers no sections, and the export writes it so (#536). It is read, and nothing is said; it wins over the article's own numbering (`latex-document`).",
+          "selectors": {
+            "from": {
+              "name": "SkippedContent",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "contents",
+                  "op": "=",
+                  "value": "\\setcounter{secnumdepth}{-\\maxdimen}",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-sections",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-secnumdepth-on",
+          "from": "SkippedContent[contents=\\setcounter{secnumdepth}{5}]",
+          "frame": "unnumbered",
+          "example": "\\setcounter{secnumdepth}{5}",
+          "disposition": "maps",
+          "to": "config[number-sections=true]",
+          "note": "Pandoc's LaTeX template writes this line for a document that numbers its sections. It is read, and nothing is said. An author's own `\\setcounter{secnumdepth}{…}` of another depth is a setting of the preamble, counted.",
+          "selectors": {
+            "from": {
+              "name": "SkippedContent",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "contents",
+                  "op": "=",
+                  "value": "\\setcounter{secnumdepth}{5}",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "number-sections",
+                  "op": "=",
+                  "value": "true",
+                },
+              ],
             },
           },
         },

@@ -964,9 +964,9 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps); **not working yet (#188)** |
-| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (maps); **not working yet (#188)** |
-| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (maps); **not working yet (#188)** |
+| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps) |
+| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (maps) |
+| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (maps) |
 
 <sub-sub-section | Constructs with no vocabulary file>
 
@@ -984,6 +984,8 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | LaTeX | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
 | `SkippedContent` | in the preamble | — | does not translate | A setting in the preamble, which tells LaTeX how to set the document, is not carried. (a limit of Enscribe) | once per run, in one line |
+| `SkippedContent[contents=\setcounter{secnumdepth}{-\maxdimen}]` |  | `config[number-sections=false]` | maps |  |  |
+| `SkippedContent[contents=\setcounter{secnumdepth}{5}]` |  | `config[number-sections=true]` | maps |  |  |
 | `CouldNotLoadIncludeFile` | a package or a class (`.sty`, `.cls`) | — | does not translate | A package or class the document loads is not read; a command of it that Enscribe does not read is said where the document uses it. (a limit of the outside reader) | once per run, in one line |
 | `MacroAlreadyDefined` | of a command Enscribe defines before the document (`\appendix`) | — | does not translate | The document's own definition of a command Enscribe reads itself is not used. | in one line for each name, with its lines |
 
