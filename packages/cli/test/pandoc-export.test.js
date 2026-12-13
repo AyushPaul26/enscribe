@@ -971,6 +971,19 @@ function theReviewOfStepTwoB() {
   check('8. the message of a reference written as its words says it may link nothing', () => {
     assert.ok(/links nothing/.test(INTERCHANGE.latex.export.find((r) => r.id === 'ref-words').message));
   });
+  check('7 (reply 28-9). a display whose environment Enscribe does not hold is said in one line of the export\'s run', () => {
+    if (!hasPandoc()) return;
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-word-'));
+    try {
+      writeFileSync(join(dir, 'paper.emd'), ARTICLE('<$$ matrix* #eq:m | a & b $$>'));
+      const r = invoke(['export', join(dir, 'paper.emd'), '--to', 'latex', '-o', join(dir, 'paper.tex')]);
+      assert.equal(r.code, 0, r.err);
+      assert.equal(r.lines.filter((l) => /matrix\*/.test(l)).length, 1, r.err);
+      assert.ok(r.lines.some((l) => /"matrix\*" is not an accepted display-math format/.test(l)), r.err);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   check('9, 10. a style the render does not know is the render\'s default, as on the page, and the default option is for the render\'s default', () => {
     const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
     const { tree, reports } = latex(`<config citation-style=chicagoo />\n\nCite <cite @g24>.\n\n${LIBRARY}`);
@@ -990,9 +1003,52 @@ function theReviewOfStepTwoB() {
   console.log('PASS: pandoc-export — the review of step 2b: a proof\'s amsthm, mathtools, an author\'s \\notag, a comment row, a target in a cell, an unread table, a misspelled style, the acceptance\'s font lines');
 }
 
+/** Step 2c: books, websites, master documents, minipages and an article's appendices (interchange.md). */
+function stepTwoC() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+
+  check('an article\'s appendices: LaTeX\'s \\appendix once, then a first-level heading each, in both tables', () => {
+    const body = '# Intro\n\nSee <ref @app:data>.\n\n<appendix #app:data | Data tables>\n\nMore.\n\n<appendix | Proofs>\n\nEven more.';
+    for (const table of ['quarto', 'latex']) {
+      const { tree } = exportOf(ARTICLE(body), 'probe.emd', table);
+      const shape = tree.blocks.map((b) => (b.t === 'Header' ? `H${b.c[0]}:${b.c[1][0]}:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? `R:${b.c[0]}:${b.c[1]}` : b.t));
+      assert.deepEqual(shape, ['H1::Intro', 'Para', 'R:latex:\\appendix', 'H1:app:data:Data tables', 'Para', 'H1::Proofs', 'Para'], table);
+    }
+  });
+
+  const shapeOf = (tree) => tree.blocks.map((b) => (b.t === 'Header' ? `H${b.c[0]}:${b.c[1][0]}:${b.c[1][1].join('.')}:${textOf(b.c[2]).trim()}` : b.t === 'RawBlock' ? `R:${b.c[0]}:${b.c[1]}` : b.t));
+  check('review 1. what follows an appendix is in it: a section a heading one level down', () => {
+    const body = '# Intro\n\n<appendix #app:a | Data>\n\nP.\n\n# Methods\n\n## Details\n\n### Deeper\n\n<appendix | Proofs>\n\n# Lemmas';
+    for (const table of ['quarto', 'latex']) {
+      assert.deepEqual(shapeOf(exportOf(ARTICLE(body), 'probe.emd', table).tree),
+        ['H1:::Intro', 'R:latex:\\appendix', 'H1:app:a::Data', 'Para', 'H2:::Methods', 'H3:::Details', 'H4:::Deeper', 'H1:::Proofs', 'H2:::Lemmas'], table);
+    }
+  });
+  check('review 2. an appendix\'s own settings: unnumbered, unlisted, and its numbering style and notes said', () => {
+    const { tree, reports } = exportOf(ARTICLE('<appendix -numbered | Notes>\n\n<appendix -listed | Proofs>\n\n<appendix numbering-style=roman note-position=end | Tables>'), 'probe.emd', 'latex');
+    assert.deepEqual(shapeOf(tree), ['R:latex:\\appendix', 'H1::unnumbered:Notes', 'H1::unlisted:Proofs', 'H1:::Tables']);
+    const said = (id) => INTERCHANGE.pandoc.export.find((r) => r.id === id)?.message;
+    for (const id of ['book-part-appendix-numbering-style', 'book-part-appendix-note-position']) assert.ok(said(id) && reports.includes(said(id)), `${id}: ${JSON.stringify(reports)}`);
+  });
+  check('review 4. the first appendix with a class and no id is no block of its own', () => {
+    assert.deepEqual(shapeOf(exportOf(ARTICLE('<appendix .extra | Proofs>\n\nP.'), 'probe.emd', 'latex').tree), ['R:latex:\\appendix', 'H1::extra:Proofs', 'Para']);
+  });
+  check('review 5 and 3. an appendix inside another construct, and metadata written for an appendix, stop the export in one line', () => {
+    const stops = (body, re) => assert.throws(() => exportOf(ARTICLE(body), 'probe.emd', 'latex'), (e) => e.name === 'ExportRefusal' && re.test(e.message) && !e.message.includes('\n'), body);
+    stops('> <appendix | Quoted>\n\n<appendix | Real>', /appendix.*inside/);
+    stops('<appendix | Proofs>\n\n<author | A. Coauthor>', /<author>.*appendix/);
+    stops('<appendix | Proofs>\n\n<subtitle | Of the theorems>', /<subtitle>.*appendix/);
+    stops('<appendix />\n\n<title | Notation>', /<title>.*appendix/);
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of step 2c's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — step 2c: an article\'s appendices');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

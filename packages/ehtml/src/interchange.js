@@ -9893,6 +9893,7 @@ export const INTERCHANGE = deepFreeze({
       "name": "LaTeX",
       "extends": "pandoc",
       "reader": "latex-auto_identifiers",
+      "export-note": "Characters are written as typed: whether one prints depends on the LaTeX engine and its font. pdfLaTeX stops at a character it has no definition for, and XeLaTeX and LuaLaTeX leave blank what the font lacks (#663).",
       "labels": "target",
       "frames": {
         "export": {
@@ -15186,6 +15187,275 @@ export const INTERCHANGE = deepFreeze({
               "name": "section",
               "classes": [],
               "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix",
+          "from": "book-part[type=appendix]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix #app:data | Data tables>\n\nThe tables.",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "book-part[type=appendix]",
+          "round-trip": "maps",
+          "note": "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which comes back a sub-section of the appendix until the import reads it a level up (#187). A book's appendices are a book's (step 2c).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix-unnumbered",
+          "from": "book-part[type=appendix][numbered=false]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix -numbered | Notation>\n\nThe symbols.",
+          "disposition": "maps",
+          "to": "Header[level=1].unnumbered",
+          "back": "book-part[type=appendix][numbered=false]",
+          "round-trip": "maps",
+          "note": "Its heading is unnumbered: LaTeX gives it no letter, as the page does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix-unlisted",
+          "from": "book-part[type=appendix][listed=false]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix -listed | Notation>\n\nThe symbols.",
+          "disposition": "maps",
+          "to": "Header[level=1].unlisted",
+          "back": "book-part[type=appendix][listed=false]",
+          "round-trip": "maps",
+          "note": "Its heading is unlisted: it is in no table of contents, as on the page.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix-numbering-style",
+          "from": "book-part[type=appendix][numbering-style]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix numbering-style=roman | Notation>\n\nThe symbols.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "An appendix's numbering style is not written.",
+          "limit": "format",
+          "back": "book-part[type=appendix]",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix-note-position",
+          "from": "book-part[type=appendix][note-position]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix note-position=end | Notation>\n\nThe symbols.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "An appendix's place for its notes is not written: each format places them itself.",
+          "limit": "format",
+          "back": "book-part[type=appendix]",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "note-position",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
             },
           },
           "inherited": "pandoc",
@@ -26634,6 +26904,270 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "book-part-appendix",
+          "from": "book-part[type=appendix]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix #app:data | Data tables>\n\nThe tables.",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "book-part[type=appendix]",
+          "round-trip": "maps",
+          "note": "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which comes back a sub-section of the appendix until the import reads it a level up (#187). A book's appendices are a book's (step 2c).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "book-part-appendix-unnumbered",
+          "from": "book-part[type=appendix][numbered=false]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix -numbered | Notation>\n\nThe symbols.",
+          "disposition": "maps",
+          "to": "Header[level=1].unnumbered",
+          "back": "book-part[type=appendix][numbered=false]",
+          "round-trip": "maps",
+          "note": "Its heading is unnumbered: LaTeX gives it no letter, as the page does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "book-part-appendix-unlisted",
+          "from": "book-part[type=appendix][listed=false]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix -listed | Notation>\n\nThe symbols.",
+          "disposition": "maps",
+          "to": "Header[level=1].unlisted",
+          "back": "book-part[type=appendix][listed=false]",
+          "round-trip": "maps",
+          "note": "Its heading is unlisted: it is in no table of contents, as on the page.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "book-part-appendix-numbering-style",
+          "from": "book-part[type=appendix][numbering-style]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix numbering-style=roman | Notation>\n\nThe symbols.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "An appendix's numbering style is not written.",
+          "limit": "format",
+          "back": "book-part[type=appendix]",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "book-part-appendix-note-position",
+          "from": "book-part[type=appendix][note-position]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix note-position=end | Notation>\n\nThe symbols.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "An appendix's place for its notes is not written: each format places them itself.",
+          "limit": "format",
+          "back": "book-part[type=appendix]",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "note-position",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "book-part-title",
           "from": "book-part-title",
           "frame": "book",
@@ -36103,6 +36637,275 @@ export const INTERCHANGE = deepFreeze({
               "name": "section",
               "classes": [],
               "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix",
+          "from": "book-part[type=appendix]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix #app:data | Data tables>\n\nThe tables.",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "book-part[type=appendix]",
+          "round-trip": "maps",
+          "note": "An article's appendix: a first-level heading, with its id and classes, and before the first appendix LaTeX's `\\appendix`, once, as raw LaTeX, which Quarto hands to LaTeX and leaves out of HTML. It is the line the import reads back (`raw-block-appendix-latex`, or `raw-block-appendix-tex` on a line of its own). What follows it, up to the next appendix, is in it: a section after it is a heading one level down, which comes back a sub-section of the appendix until the import reads it a level up (#187). A book's appendices are a book's (step 2c).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix-unnumbered",
+          "from": "book-part[type=appendix][numbered=false]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix -numbered | Notation>\n\nThe symbols.",
+          "disposition": "maps",
+          "to": "Header[level=1].unnumbered",
+          "back": "book-part[type=appendix][numbered=false]",
+          "round-trip": "maps",
+          "note": "Its heading is unnumbered: LaTeX gives it no letter, as the page does not.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix-unlisted",
+          "from": "book-part[type=appendix][listed=false]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix -listed | Notation>\n\nThe symbols.",
+          "disposition": "maps",
+          "to": "Header[level=1].unlisted",
+          "back": "book-part[type=appendix][listed=false]",
+          "round-trip": "maps",
+          "note": "Its heading is unlisted: it is in no table of contents, as on the page.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unlisted",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "listed",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix-numbering-style",
+          "from": "book-part[type=appendix][numbering-style]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix numbering-style=roman | Notation>\n\nThe symbols.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "An appendix's numbering style is not written.",
+          "limit": "format",
+          "back": "book-part[type=appendix]",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "numbering-style",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "book-part-appendix-note-position",
+          "from": "book-part[type=appendix][note-position]",
+          "example": "# Introduction\n\nThe paper begins here.\n\n<appendix note-position=end | Notation>\n\nThe symbols.",
+          "disposition": "degrades",
+          "to": "Header[level=1]",
+          "message": "An appendix's place for its notes is not written: each format places them itself.",
+          "limit": "format",
+          "back": "book-part[type=appendix]",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+                {
+                  "name": "note-position",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "book-part",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "appendix",
+                },
+              ],
             },
           },
           "inherited": "pandoc",

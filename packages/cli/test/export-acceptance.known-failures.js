@@ -18,8 +18,8 @@ export const CLASSES = {
     owner: 'the machine the acceptance runs on (reply 28-7 keeps `\\includesvg`)',
   },
   Q1: {
-    root: 'LaTeX\'s default font — it has no glyph for some characters a document holds (∎, ≡, ↗), which LaTeX leaves out with a warning',
-    owner: 'Ariel\'s question on fonts (#536, step 2b)',
+    root: 'LaTeX\'s engine and font — characters are written as typed, and whether one prints depends on the LaTeX engine and its font: XeLaTeX, which the run uses, leaves blank what Latin Modern lacks (∎, ≡, ↗), with a warning (pdfLaTeX stops at a character it has no definition for). "What translates" says so under the LaTeX export (reply 28-10)',
+    owner: 'mapping each such character to LaTeX\'s own symbol (#663, decision-needed)',
   },
   P1: {
     root: 'Pandoc 3.10 — its LaTeX writer writes a strikeout inside a strikeout as `\\st` inside `\\st`, which the soul package cannot set',
@@ -109,7 +109,6 @@ export const KNOWN_FAILURES = {
   'packages/enscribe/test/fixtures/document-52-book-numbering.emd': { latex: ['N1'], quarto: ['N1'] },
   'packages/enscribe/test/fixtures/document-55-table-cell-parse.emd': { latex: ['O1'] },
   'packages/enscribe/test/fixtures/document-6-cross-references.emd': { latex: ['I1'] },
-  'packages/enscribe/test/fixtures/document-60-appendix.emd': { latex: ['N1'], quarto: ['N1'] },
   'packages/enscribe/test/fixtures/document-61-library-src.emd': { latex: ['O1'] },
   'packages/enscribe/test/fixtures/document-64-config-toc-book.emd': { latex: ['N1'], quarto: ['N1'] },
   'packages/enscribe/test/fixtures/document-66-bare-booleans.emd': { latex: ['Q1'] },

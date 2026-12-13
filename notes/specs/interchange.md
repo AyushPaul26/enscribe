@@ -224,6 +224,25 @@ paper.emd
   (by design: it says so and shows a mark), and the export writes nothing for it.
   Inline code is one line, as the page reflows it (the render says so of code that
   holds lines): its line breaks are spaces, as CommonMark reads a code span.
+- **An appendix** of an article (`<appendix>`, `book-part[type=appendix]` in the
+  canonical tree) is a first-level heading, with its id and classes, and before the
+  first of them LaTeX's `\appendix`, once, as raw LaTeX (step 2c). It is the form
+  LaTeX's own appendices take, and the line the import reads (`raw-block-appendix-latex`,
+  or `raw-block-appendix-tex` where Pandoc's Markdown writer puts it on a line of its
+  own; `header-appendix`), so in Quarto too it is written as that raw line, which
+  Quarto hands to LaTeX and leaves out of HTML. What the page puts in an appendix is
+  written in it: everything after it, up to the next appendix, so a section after an
+  appendix is a heading one level down (a `<section>` second-level, as the page numbers
+  it A.1), which LaTeX letters as the appendix's. The import reads it back inside the
+  appendix, at the level it is written (a `<sub-section>`): reading it a level up is the
+  import's (Quarto's #187, LaTeX's #188; Pandoc's LaTeX reader keeps no `\appendix`, so
+  a LaTeX import loses the appendices until #188 reads them). An appendix
+  the page does not number (`-numbered`) is an unnumbered heading, one it does not list
+  (`-listed`) an unlisted one; its numbering style and the place of its notes are said.
+  An appendix inside another construct, and a title, a subtitle or an author written
+  for an appendix, stop the export in one line: `\appendix` stands only in the flow of
+  the document, and an appendix's own metadata has no form yet. A book's appendices are
+  a book's (step 2c).
 - **A table** becomes Pandoc's table: its id, its caption, its header row and its
   rows, the cells as the render reads them (a cell the author opted into markup keeps
   it; a table written as HTML rows is read as the render reads its grid, spans and
@@ -523,9 +542,15 @@ choices:                     # each key declared once
     options:                 # each option: what it does, and what it writes (a selector)
       boxed-text: { description: "…", writes: "boxed-text[content-type=marginnote]" }
       fn: { description: "…", writes: fn }
+export-note: "…"            # optional, with export: one paragraph the page shows under the export
 export: [ … ]                # rows keyed by the Enscribe construct
 import: [ … ]                # rows keyed by the other format's shape
 ```
+
+**`export-note`** says, once, what the export writes as typed and the format's own
+tools decide, which no row can: a row is about a construct, and this is about the file
+(LaTeX's: whether a character prints depends on the LaTeX engine and its font, #663).
+"What translates" shows it under the format's export, before its rows.
 
 **Two lists.** Export rows are keyed by the Enscribe construct (`from` is an
 Enscribe selector, `to` the other format's). Import rows are keyed by the other
