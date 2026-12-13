@@ -292,7 +292,12 @@ drop is never console-only:
   `degrades` or `none` row a node takes prints the row's `message`, for each node
   (`report: each`) or once in the run (`summary`), and the same message said again is
   printed once with its count, as Pandoc's own warnings are (Pandoc's tree gives no
-  position that would tell two apart). A `bibliography:` file the document names that
+  position that would tell two apart). The one line of the main row of the metadata,
+  which takes every entry with no row of its own, names those entries after its message,
+  in the order they stand (`… is not imported: `toc`, `crossref`.`): its words say what
+  kind of thing was left out, and only the names say which (Ariel, 2026-12-12: "just
+  report what actually happened"). Every other row of the metadata is about one entry,
+  which its selector names. A `bibliography:` file the document names that
   cannot be read is reported as any library that cannot be read is, once, in the
   engine's words ("Paths an import writes").
   What Pandoc itself warns about (an include file it could not load, for one)
@@ -344,7 +349,7 @@ For each format and each direction, every construct has one of four dispositions
 A degrade or a loss is reported to the user, on the stream and, where content is
 lost in the reading flow, by a marker in the document (the "Import loss accounting"
 section above). A setting or a piece of publishing metadata that is left out is
-listed once per run, in one line, not once per occurrence. Nothing is left out with
+listed once per run, in one line that names it, not once per occurrence. Nothing is left out with
 no report, so no row can say "never report".
 
 A round trip is the composition of the two conversions: what running the export and
@@ -573,12 +578,22 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   value is the node's, where the node has one. Every other row *decides*: it names
   another element, or another value, or `text`, or nothing (a `none` row). The main
   row decides.
-- **The node takes** the deciding row of highest rank it meets, and every adding row
-  it meets. A deciding row it meets but that is outranked is not taken: neither its
-  element nor its report applies. So a main row is taken only when no more specific
-  deciding row is met, as "The main row" says; and the `Block`, `Inline` and `Meta`
-  defaults of Pandoc's tree only for a node no row of its own takes.
-- **The element** is the one the deciding row it takes decides. Each adding row it
+- **The node takes** the deciding rows of highest rank it meets, and every adding row
+  it meets. When it meets several deciding rows of that rank, it takes all of them: the
+  loader lets two such rows stand together only when they *agree*, that is, when they do
+  not decide differently (the tie check below: the same element, the same values, both
+  `text` or both nothing, and the same disposition). A deciding row it meets but that is
+  outranked is not taken: neither its element nor its report applies, nor what it takes
+  in. So a main row is taken only when no more specific deciding row is met, as "The main
+  row" says; and the `Block`, `Inline` and `Meta` defaults of Pandoc's tree only for a
+  node no row of its own takes. Which rows a node takes is a set, read from the rows
+  alone: it never depends on their order (#645 was a warning lost to the order).
+- **The deciding rows it takes all apply.** They agree, so the element is the one any of
+  them decides. Its attributes are read from every one of their `to` selectors (a
+  presence test in one of them is read from the node as in any other), with those of the
+  adding rows below. Every one of them that `degrades` or does not translate is reported,
+  and every one that takes something in takes it in ("What a row takes in").
+- **The element** is the one the deciding rows it takes decide. Each adding row it
   takes adds its tests to that element when the element takes them: when it is the
   element the adding row names, or when the vocabulary gives it every attribute the
   adding row tests. A test with a value sets that value; a presence test takes the value
@@ -601,8 +616,9 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
   case cannot be shown to exclude another, so two variants of one kind that decide
   differently must have `from` selectors that exclude each other, whatever their ranks.
-  Classes never exclude each other: a node can carry both. So which row a node takes
-  never depends on the order of the rows.
+  Classes never exclude each other: a node can carry both. So which rows a node takes
+  never depends on the order of the rows: two deciding rows of one rank that it can meet
+  together either agree, and are taken together, or are refused here.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image, a table's cells and
@@ -616,10 +632,10 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   the node stands in its place; "alone" is read on the paragraph as its nodes stand once
   mapped, so a span round the node does not count. A row whose case is that a label is
   written as words after its node, where Pandoc leaves it as text (Quarto's
-  `math-display-label`: `{#eq-x}` after display mathematics, with only space between;
-  `table-caption-label`: `{#tbl-x}` at the end of a table's caption), takes in that
-  label and the space before it: they take no row, are not words of the paragraph or the
-  caption, and do not count against "alone"; the label is the node's id. A paragraph that
+  `math-display-label`: `{#eq-x}` after display mathematics, with only space between),
+  takes in that label and the space before it: they take no row, are not words of the
+  paragraph, and do not count against "alone"; the label is the node's id. A row takes
+  in what it takes in only when the node takes it. A paragraph that
   would hold nothing is not made, as the parser makes none. Which parts of a kind a
   builder takes in is stated once, beside the builder, in the converter.
 
@@ -889,11 +905,17 @@ are read by it.
   joins the map with the rows that make its target.
 - **References.** A citation each of whose keys is a label (its prefix is one of the
   map's; a key written with a capital, `@Fig-x`, is read with a small letter, as Quarto
-  looks it up) is a reference: one `<ref>` for each key, separated by commas, as Quarto
-  prints several. Written `[-@x]`, it prints the number alone (`format=number`). Words
-  of the author's beside a key (`[Fig. @x]`) are not kept: the reference prints its own
-  word, and the row says so (#502). A citation that mixes labels and works stays a
-  citation.
+  looks it up) is a reference: one row (`ref`), one `<ref>` for each key, separated by
+  commas, as Quarto prints several. Each reference is built from its key as Quarto builds
+  it (its filter `resolveRefs`), one key at a time, whatever form the others have: a key
+  written `-@x` prints the number alone (`format=number`); words written before a key are
+  the reference's word, so they stand before it, their markup kept, and it prints its
+  number alone (`[Fig. @x]` prints "Fig. 1", `[see @x]` "see 1", and `[Figs. @a; @b]`
+  "Figs. 1, Figure 2"). Words written after a key (`[@x, p. 3]`), which Quarto does not
+  print, stand after the reference, so nothing is lost. Pandoc's rows that say a
+  citation loses its words' markup (`cite-markup`) or its keys' different forms
+  (`cite-mixed`) are said in the Quarto table of a citation of works only, which loses
+  them; a reference keeps them. A citation that mixes labels and works stays a citation.
 - **A label written as words.** `{#eq-x}` after display mathematics, with only space
   between (Quarto reads only an id that starts `eq-` there), is the equation's id, taken
   in ("How rows combine on one node"). A table's label is not written as words: Pandoc's
@@ -901,9 +923,9 @@ are read by it.
   `table_attributes` extension), and the table of Pandoc's tree keeps a table's id. Any
   other attribute written there (Quarto's `tbl-colwidths`) is the table's too, and
   `table-attributes` reports it as not kept.
-- **Front matter.** `number-sections` and `toc` are the settings of the same name, in
-  the document's `<config>`. A key with no row of its own is reported as the table of
-  Pandoc's tree reports one.
+- **Front matter.** `number-sections` and `toc` are the settings of the same name, with
+  the author's value (`toc: false` is `toc=false`), in the document's `<config>`. A key
+  with no row of its own is reported as the table of Pandoc's tree reports one.
 
 ### The checks, when the tables are compiled
 
@@ -1014,11 +1036,15 @@ would be rows nothing runs. It fails, naming the row, when:
   counts as reported. The bare frame's own reports are set aside first. This is the
   `report` check.
 
-Two checks of the Pandoc importer stand apart from the rows. The importer must refuse
+Three checks of the Pandoc importer stand apart from the rows. The importer must refuse
 a table with a tie, a row with a case it has no case for, or a case that names no row
 ("How rows combine on one node"), each shown it by a table changed to something false.
-And the spec's worked example of how rows combine, run through the importer, must take
+The spec's worked example of how rows combine, run through the importer, must take
 the rows the spec says it takes, become the element it says, and report what it says.
+And for every table the importer loads, for every two rows of one kind, the rows a node
+takes when it meets both are the same whichever of the two is listed first; and two
+deciding rows of one rank whose selectors do not exclude each other agree, so a node
+that meets both takes both. A future row cannot bring the order back in.
 
 **The word rule.** A construct's words are the runs of letters and digits in its
 text, case ignored. Its own words are those every occurrence of which, in the framed

@@ -1,0 +1,2280 @@
+{
+ "pandoc": "3.10",
+ "from": "markdown-smart",
+ "source-sha256": "1c977f2011a0fb310101bd225615781772e8685ee7d362138898e8746bceb3fb",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1,
+   2
+  ],
+  "meta": {
+   "abstract": {
+    "t": "MetaBlocks",
+    "c": [
+     {
+      "t": "Para",
+      "c": [
+       {
+        "t": "Str",
+        "c": "We"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "count"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "otters"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "at"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "three"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "invented"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "sites."
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "The"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "method"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "is"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "described"
+       },
+       {
+        "t": "SoftBreak"
+       },
+       {
+        "t": "Str",
+        "c": "in"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Cite",
+        "c": [
+         [
+          {
+           "citationId": "sec-methods",
+           "citationPrefix": [],
+           "citationSuffix": [],
+           "citationMode": {
+            "t": "AuthorInText"
+           },
+           "citationNoteNum": 1,
+           "citationHash": 0
+          }
+         ],
+         [
+          {
+           "t": "Str",
+           "c": "@sec-methods"
+          }
+         ]
+        ]
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "and"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "the"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "counts"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "are"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "in"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Cite",
+        "c": [
+         [
+          {
+           "citationId": "tbl-counts",
+           "citationPrefix": [],
+           "citationSuffix": [],
+           "citationMode": {
+            "t": "AuthorInText"
+           },
+           "citationNoteNum": 2,
+           "citationHash": 0
+          }
+         ],
+         [
+          {
+           "t": "Str",
+           "c": "@tbl-counts"
+          }
+         ]
+        ]
+       },
+       {
+        "t": "Str",
+        "c": "."
+       }
+      ]
+     }
+    ]
+   },
+   "author": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Rin"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Tamsin"
+     }
+    ]
+   },
+   "bibliography": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "references.bib"
+     }
+    ]
+   },
+   "date": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "today"
+     }
+    ]
+   },
+   "number-sections": {
+    "t": "MetaBool",
+    "c": true
+   },
+   "subtitle": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "An"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Invented"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Survey"
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Counting"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "River"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Otters"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "by"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Camera"
+     }
+    ]
+   },
+   "toc": {
+    "t": "MetaBool",
+    "c": true
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec-intro",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Introduction"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Otters"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "are"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "\"hard"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "to"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "count,\""
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "as"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "field"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "crews"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "say."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Earlier"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "work"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "used"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "spraint"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "surveys"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "reyes2019",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 3,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@reyes2019]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "sometimes"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "locators"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "reyes2019",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "p."
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "43"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 4,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@reyes2019,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "p."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "43]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "sometimes"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "with"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "author"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "suppressed"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "okafor2021",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "p."
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "134"
+          }
+         ],
+         "citationMode": {
+          "t": "SuppressAuthor"
+         },
+         "citationNoteNum": 5,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[-@okafor2021,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "p."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "134]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "bauer2017",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": "sec."
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "1.5"
+          }
+         ],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 6,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@bauer2017"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "[sec."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "1.5]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "argues"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "for"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "cameras,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "so"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "do"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "others"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "okafor2021",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 7,
+         "citationHash": 0
+        },
+        {
+         "citationId": "bauer2017",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 7,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@okafor2021;"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@bauer2017]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "RawBlock",
+    "c": [
+     "html",
+     "<!-- add a sentence about winter counts -->"
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec-methods",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Methods"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     2,
+     [
+      "sec-detection",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Detection"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "detection"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "rate"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\np = \\frac{d}{n}\n"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "{#eq-rate}"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "where"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "InlineMath"
+       },
+       "d"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "number"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "of"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "detections"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "InlineMath"
+       },
+       "n"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "number"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "of"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "nights."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "An"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "unlabelled"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "helper"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "equation"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "follows."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\nq = 1 - p\n"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "estimate"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "in"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "eq-rate",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 8,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@eq-rate"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "uses"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Emph",
+      "c": [
+       {
+        "t": "Str",
+        "c": "every"
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "night,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Strong",
+      "c": [
+       {
+        "t": "Str",
+        "c": "no"
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "night"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "dropped."
+     },
+     {
+      "t": "Note",
+      "c": [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "night"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "counted"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "from"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "dusk"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "to"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "dawn."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "t": "OrderedList",
+    "c": [
+     [
+      1,
+      {
+       "t": "Decimal"
+      },
+      {
+       "t": "Period"
+      }
+     ],
+     [
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Place"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "the"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "camera."
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Check"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "it"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "weekly."
+         }
+        ]
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "t": "BulletList",
+    "c": [
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Site"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "A"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "is"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "upstream."
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Site"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "B"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "is"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "downstream."
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "BlockQuote",
+    "c": [
+     {
+      "t": "Para",
+      "c": [
+       {
+        "t": "Str",
+        "c": "A"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "camera"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "sees"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "what"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "a"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "crew"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "misses."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "script"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "called"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "count.py"
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Strong",
+      "c": [
+       {
+        "t": "Str",
+        "c": "Theorem."
+       }
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "For"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "every"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "site,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "InlineMath"
+       },
+       "0 \\le p \\le 1"
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec-results",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Results"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Table",
+    "c": [
+     [
+      "tbl-counts",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Detections"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "by"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "site"
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "t": "AlignDefault"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ],
+      [
+       {
+        "t": "AlignDefault"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ],
+      [
+       {
+        "t": "AlignDefault"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       [
+        [
+         "",
+         [],
+         []
+        ],
+        [
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Str",
+              "c": "Site"
+             }
+            ]
+           }
+          ]
+         ],
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Str",
+              "c": "Nights"
+             }
+            ]
+           }
+          ]
+         ],
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Str",
+              "c": "Rate"
+             }
+            ]
+           }
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       0,
+       [],
+       [
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "A"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "30"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Emph",
+               "c": [
+                {
+                 "t": "Str",
+                 "c": "high"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ],
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "B"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "28"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Math",
+               "c": [
+                {
+                 "t": "InlineMath"
+                },
+                "p = 0.4"
+               ]
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      []
+     ]
+    ]
+   },
+   {
+    "t": "Figure",
+    "c": [
+     [
+      "fig-tracks",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Otter"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "tracks"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "at"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "site"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "A."
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           []
+          ],
+          [
+           {
+            "t": "Str",
+            "c": "Otter"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "tracks"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "at"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "site"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "A."
+           }
+          ],
+          [
+           "figures/tracks.png",
+           ""
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "fig-tracks",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 10,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@fig-tracks"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "shows"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "tracks;"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "tbl-counts",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 11,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@tbl-counts"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "eq-rate",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 12,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@eq-rate"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "give"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "rates,"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "as"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "sec-detection",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "AuthorInText"
+         },
+         "citationNoteNum": 13,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "@sec-detection"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "explains."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "See"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "also"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Link",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "Appendix"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "A"
+        }
+       ],
+       [
+        "#sec-appendix-a",
+        ""
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "references",
+      [
+       "unnumbered"
+      ],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "References"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Div",
+    "c": [
+     [
+      "refs",
+      [],
+      []
+     ],
+     []
+    ]
+   },
+   {
+    "t": "RawBlock",
+    "c": [
+     "tex",
+     "\\appendix"
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "sec-appendix-a",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Extra"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "counts"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Night-by-night"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "counts"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "are"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "kept"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "by"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "field"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "crew."
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,9 +1,10 @@
 // How rows combine on one node (notes/specs/interchange.md, "How rows combine on one node"): the
 // one statement of it, for every converter that reads a table and for the guard that runs the
 // tables. A node meets every row of its kind whose `from` its view matches and, for a row with a
-// `variant`, whose case holds; it takes the deciding row of highest rank it meets and every adding
-// row it meets. Everything here is computed from the rows; the only code that names a row is a
-// converter's cases, one for each row with a variant.
+// `variant`, whose case holds; it takes the deciding rows of highest rank it meets (all of them: rows
+// of one rank that a node can meet together agree, or the loader refuses them) and every adding row it
+// meets. Everything here is computed from the rows; the only code that names a row is a converter's
+// cases, one for each row with a variant. Which rows a node takes never depends on their order (#645).
 //
 // The two sides of a row differ by direction: an import row's `from` is the other format's shape and
 // its `to` an Enscribe element; an export row the other way round. What a side knows (which names are
@@ -119,6 +120,20 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
     if (!variants.some((r) => r.id === id)) throw new Error(`${converter} has a case named ${id}, and ${table} has no row with a case of that id`);
   }
 
+  /**
+   * The rows a node takes, of the rows it meets ("How rows combine on one node"): every deciding row of the
+   * highest rank, and every adding row. Deciding rows of one rank that a node can meet together agree (the
+   * checks above refuse any two that would decide differently), so all of them are taken: `deciding` is the
+   * first in the table's order, whose element they all make, and `also` the others. Which rows are taken is
+   * a set, read from the rows alone: it never depends on their order (#645).
+   */
+  const choose = (met) => {
+    let top = -Infinity;
+    for (const r of met) if (deciding.get(r.id)) top = Math.max(top, rankOf(r));
+    const decide = rows.filter((r) => met.includes(r) && deciding.get(r.id) && rankOf(r) === top);
+    return { deciding: decide[0] ?? null, also: decide.slice(1), adding: rows.filter((r) => met.includes(r) && !deciding.get(r.id)) };
+  };
+
   /** Whether an element takes an adding row's tests: it is the element the row names, or its side gives it every attribute the row tests. */
   const takesTests = (element, row) => to.key(element) === to.key(row.selectors.to.name)
     || row.selectors.to.attrs.every((a) => to.takesAttribute(element, a.name));
@@ -129,7 +144,7 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
     /** Whether a row decides the element of its node, or adds to it. */
     decides: (row) => deciding.get(row.id),
     /**
-     * The rows a node takes: `{ deciding, adding }`, or null for a node of a kind with no row of its
+     * The rows a node takes: `{ deciding, also, adding }`, or null for a node of a kind with no row of its
      * own. `at` is where the node stands, for the cases.
      */
     take(node, at) {
@@ -143,10 +158,10 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
         const own = mains.find((r) => r.selectors.from.name === v.name) ?? mains.find((r) => from.key(r.selectors.from.name) === r.selectors.from.name) ?? mains[0];
         met = met.filter((r) => !isMainRow(r) || r === own);
       }
-      let top = null;
-      for (const r of met) if (deciding.get(r.id) && (top === null || rankOf(r) > rankOf(top))) top = r;
-      return { deciding: top, adding: met.filter((r) => !deciding.get(r.id)) };
+      return choose(met);
     },
+    /** The rows taken of the rows given as met, by the rule alone (the guard holds it to order). */
+    choose,
     /** The tests an adding row gives the element a node becomes, if the element takes them. */
     takesTests,
   };

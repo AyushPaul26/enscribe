@@ -797,7 +797,7 @@ function mapNode(n, at) {
     // LIFESPAN: pandoc-export part 2 (#536) gives it a row, from the corpus.
     throw new ExportRefusal(`export: ${describe(n)}, which no row of the table names, is not exported yet (#536).`);
   }
-  const rows = [taken.deciding, ...taken.adding];
+  const rows = [taken.deciding, ...(taken.also ?? []), ...taken.adding];
   if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
   at.doc.onTaken?.(n, taken);
   // A node says each message once, though two rows it takes say the same words. A node the render could
