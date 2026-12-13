@@ -162,9 +162,9 @@ paper.emd
   there: the paragraph's words before it, the block, then its words after it, as the
   page shows them (the HTML parser closes a paragraph at a block). An inline element
   that holds blocks (an `<u>` holding paragraphs) marks the line of each block it holds,
-  and leaves any other block as it is. A line that cannot end early (a heading, a term
-  of a definition list, the words of a link) stops the export with one line naming
-  what stands in it. A comment between the items of a definition list joins the
+  and leaves any other block as it is (a link and a span too, their id on the first
+  piece). A line that cannot end early (a heading, a term of a definition list, a value
+  of the metadata) stops the export with one line naming what stands in it. A comment between the items of a definition list joins the
   definition before it (before the list, where it comes first).
 - **A node's id and classes are kept**, whatever row decides, as the importer keeps an
   id: on the node it becomes, where that kind holds them (an `Attr`: `Header`, `Div`,
@@ -202,10 +202,12 @@ paper.emd
   its own start). It is still written, so the format's tool says so too. A picture the
   render cannot resolve (an asset in a format it does not show) is said in the render's
   words, and its caption is written. A picture the document holds (an asset, which the
-  page shows from a `data:` address) is written as a file: Pandoc writes it
-  (`--extract-media`) into a folder beside the output named after it (`paper-media/`),
-  under a name made from its bytes, which the output names. A file of that name holds
-  those bytes, so the export replaces no file with another.
+  page shows from a `data:` address) is written as a file: the export writes it into a
+  folder beside the output named after it (`paper-media/`), under a name made from its
+  bytes, which the output names; a picture named by a path or an address is left as it
+  is (Pandoc's `--extract-media` would copy, fetch or drop those too). A file of that
+  name holds those bytes, so the export replaces no file with another; one that holds
+  other bytes stops the export with one line.
 - **An SVG drawing** (`<svg>`) is a figure whose picture is the drawing, written as an
   SVG file the same way (its `viewBox`, `width` and `height` on it, as the page's), with
   its caption and number as a figure's. A drawing the page does not frame (no caption,
@@ -215,16 +217,18 @@ paper.emd
   (by design: it says so and shows a mark), and the export writes nothing for it.
 - **A table** becomes Pandoc's table: its id, its caption, its header row and its
   rows, the cells as the render reads them (a cell the author opted into markup keeps
-  it). A table the render cannot read is said in the render's words, and its caption is
-  written. A table written in HTML (no format word) is written as HTML, which only a
+  it; a table written as HTML rows is read as the render reads its grid, spans and
+  markup included). A table the render cannot read is said in the render's words, and
+  its caption is written. A table written in HTML (no format word) is written as HTML, which only a
   writer of HTML keeps: LaTeX's table says so. A table or a figure the render numbers
   and that has no caption is written with none, and LaTeX numbers only a captioned
   one: its row says so.
 - **A citation** becomes Pandoc's citation, each item as the render reads it (its
   prefix, its key, its locator and its suffix; `style=narrative` is Pandoc's
-  author-in-text, `suppress-author` its suppress-author), written back with the
-  engine's own writer of an item (`writeCiteInterior`), so that the locator reads as
-  Pandoc reads one. **The library** is written as one BibTeX file beside the output,
+  author-in-text, `suppress-author` its suppress-author, where the render writes that
+  form: a narrative citation names one work, and its prefix stands before it, as on the
+  page), written back with the engine's own writer of an item (`writeCiteInterior`), so
+  that the locator reads as Pandoc reads one. **The library** is written as one BibTeX file beside the output,
   named after it (`paper.bib` beside `paper.qmd`; for standard output, after the
   document, in the current folder), and the metadata names it (`bibliography:`). Each
   library the render's loader read is in it, in the document's order: a BibTeX
@@ -234,14 +238,19 @@ paper.emd
   file only where none is, or where the one there is the export's own (its first line
   says so); otherwise it stops with one line naming the file, and writes nothing. A
   library in another format is converted, and keeps the keys the document cites. **The
-  list of references** (`<bibliography>`) is the block Pandoc fills (`refs`), holding
-  the heading the page gives it; the importer keeps no such block, so the heading comes
-  back as a section (a gap of the import, #637). The list the page adds to a document
-  that cites and places none is left to the format's tool, which adds it at the end
-  under the heading the metadata names (`reference-section-title`), so it comes back as
-  the page's own. In LaTeX, biblatex prints the list at the end of the document under
-  the page's heading (`biblio-title`); a list with more of the document after it moves
-  there, which LaTeX's row says, and Pandoc's LaTeX reader reads no list back.
+  list of references** stands where the page puts it, at the end of the document,
+  wherever the author placed `<bibliography>`. It is the block Pandoc fills (`refs`),
+  holding the heading the page gives it; the importer keeps no such block, so the
+  heading comes back as a section (a gap of the import, #637). The list the page adds
+  to a document that cites and places none is left to the format's tool, which adds it
+  at the end under the heading the metadata names (`reference-section-title`), so it
+  comes back as the page's own. In LaTeX, biblatex prints the list at the end under the
+  page's heading (`biblio-title`), and Pandoc's LaTeX reader reads no list back. A
+  second list is left out and said: Pandoc's tree holds one.
+- **A box and a theorem in LaTeX.** Pandoc's LaTeX writer writes a block's content and
+  its id, not its mark (`theorem`, `aside`) nor its attributes (a theorem's name, a
+  box's type): LaTeX's table says so, row by row, until its own forms are written (a
+  theorem environment, step 2b).
 - **What Enscribe could not read** is written as the page shows it, as the author
   typed it, and its row says so: a tag the vocabulary does not hold (its opener, what
   it holds, its closer: the page's echo), a reference link (`[words][label]`, which
