@@ -791,15 +791,17 @@ are read by it.
   joins the map with the rows that make its target.
 - **References.** A citation each of whose keys is a label (its prefix is one of the
   map's; a key written with a capital, `@Fig-x`, is read with a small letter, as Quarto
-  looks it up) is a reference: one `<ref>` for each key, separated by commas, as Quarto
-  prints several. Written `[-@x]`, it prints the number alone (`format=number`). Each
-  reference is built from its key as Quarto builds it (its filter `resolveRefs`): words
-  written before the key are the reference's word, so they stand before it and it prints
-  its number alone (`[Fig. @x]` prints "Fig. 1", `[see @x]` "see 1", and
-  `[Figs. @a; @b]` "Figs. 1, Figure 2", one key at a time); their markup is kept. Words
-  written after a key (`[@x, p. 3]`), which Quarto does not print, stand after the
-  reference, so nothing is lost. A citation that mixes labels and works stays a
-  citation.
+  looks it up) is a reference: one row (`ref`), one `<ref>` for each key, separated by
+  commas, as Quarto prints several. Each reference is built from its key as Quarto builds
+  it (its filter `resolveRefs`), one key at a time, whatever form the others have: a key
+  written `-@x` prints the number alone (`format=number`); words written before a key are
+  the reference's word, so they stand before it, their markup kept, and it prints its
+  number alone (`[Fig. @x]` prints "Fig. 1", `[see @x]` "see 1", and `[Figs. @a; @b]`
+  "Figs. 1, Figure 2"). Words written after a key (`[@x, p. 3]`), which Quarto does not
+  print, stand after the reference, so nothing is lost. Pandoc's rows that say a
+  citation loses its words' markup (`cite-markup`) or its keys' different forms
+  (`cite-mixed`) are said in the Quarto table of a citation of works only, which loses
+  them; a reference keeps them. A citation that mixes labels and works stays a citation.
 - **A label written as words.** `{#eq-x}` after display mathematics, with only space
   between (Quarto reads only an id that starts `eq-` there), and `{#tbl-x}` at the end
   of a table's caption are the equation's and the table's ids, taken in ("How rows

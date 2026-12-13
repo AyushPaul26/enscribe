@@ -26100,30 +26100,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "cite-mixed",
-          "from": "Cite",
-          "frame": "cited",
-          "variant": "whose items have different forms",
-          "example": "As shown [-@probe2024, p. 7; @other2023].",
-          "disposition": "degrades",
-          "to": "cite",
-          "message": "A citation whose items have different forms takes one form for all of them.",
-          "limit": "language",
-          "selectors": {
-            "from": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "cite",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "note",
           "from": "Note",
           "example": "Text.^[A probe note.]",
@@ -26531,92 +26507,24 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
-          "id": "ref-in-text",
-          "from": "Cite[mode=AuthorInText]",
+          "id": "ref",
+          "from": "Cite",
           "variant": "each of whose keys is a label",
-          "example": "See @fig-probe here.",
+          "example": "See @fig-probe and [@tbl-probe; -@fig-probe] here.",
           "disposition": "maps",
           "to": "ref",
-          "note": "One `<ref>` for each key, its target renamed by `labels`. Quarto prints \"Figure 1\", as the document's settings make Enscribe print it.",
+          "note": "One `<ref>` for each key, its target renamed by `labels`, separated by commas, as Quarto prints several. Each is built from its key as Quarto builds it: a key written `-@x`, or with words of the author's before it (`[Fig. @x]`), prints its number alone after them (\"Fig. 1\"); words after a key stand after it.",
           "frame": "body",
           "selectors": {
             "from": {
               "name": "Cite",
               "classes": [],
-              "attrs": [
-                {
-                  "name": "mode",
-                  "op": "=",
-                  "value": "AuthorInText",
-                },
-              ],
+              "attrs": [],
             },
             "to": {
               "name": "ref",
               "classes": [],
               "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "ref-bracketed",
-          "from": "Cite[mode=NormalCitation]",
-          "variant": "each of whose keys is a label",
-          "example": "See [@fig-probe; @tbl-probe] here.",
-          "disposition": "maps",
-          "to": "ref",
-          "note": "One `<ref>` for each key, separated by commas, as Quarto prints several. Words of the author's beside a key stand beside its reference, which prints its own word as well (\"Fig. Figure 1\"; Quarto prints \"Fig. 1\").",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "mode",
-                  "op": "=",
-                  "value": "NormalCitation",
-                },
-              ],
-            },
-            "to": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-        },
-        {
-          "id": "ref-number",
-          "from": "Cite[mode=SuppressAuthor]",
-          "variant": "each of whose keys is a label",
-          "example": "See figure [-@fig-probe] here.",
-          "disposition": "maps",
-          "to": "ref[format=number]",
-          "note": "Quarto prints the number alone; so does `format=number`.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "mode",
-                  "op": "=",
-                  "value": "SuppressAuthor",
-                },
-              ],
-            },
-            "to": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "format",
-                  "op": "=",
-                  "value": "number",
-                },
-              ],
             },
           },
         },
@@ -26631,6 +26539,30 @@ export const INTERCHANGE = deepFreeze({
           "message": "The markup in a citation's prefix or suffix is not kept, nor raw content written for another format, nor the comma that ends a prefix in a citation of several items; its words are.",
           "limit": "language",
           "note": "It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps the markup of the words before its key.",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "cite-mixed-of-works",
+          "from": "Cite",
+          "frame": "cited",
+          "variant": "whose items have different forms",
+          "example": "As shown [-@probe2024, p. 7; @other2023].",
+          "disposition": "degrades",
+          "to": "cite",
+          "message": "A citation whose items have different forms takes one form for all of them.",
+          "limit": "language",
+          "note": "It overrides the row of Pandoc's tree for a citation whose keys are not all labels; a reference keeps each key's form.",
           "selectors": {
             "from": {
               "name": "Cite",

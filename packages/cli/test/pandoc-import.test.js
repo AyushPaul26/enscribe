@@ -93,6 +93,7 @@ export function run_tests() {
         cite(cit('fig-river', 'NormalCitation', [S('Fig.')])), SP,
         cite(cit('fig-river', 'NormalCitation'), cit('knuth1984', 'NormalCitation')), SP, cite(cit('thm-main')), SP,
         cite(cit('fig-river', 'NormalCitation', [{ t: 'Emph', c: [S('Fig.')] }])), SP,
+        cite(cit('fig-river', 'NormalCitation', [{ t: 'Emph', c: [S('see')] }]), cit('sec-methods', 'SuppressAuthor')), SP,
         { t: 'Link', c: [A(), [S('the'), SP, S('methods')], ['#sec-methods', '']] },
       ] },
     ] };
@@ -101,9 +102,10 @@ export function run_tests() {
     assert.equal(tagged(tree, 'section')[0].id, 'sec:methods', 'a heading\'s label is renamed by the table\'s labels');
     assert.equal(tagged(tree, 'fig')[0].id, 'fig:river', 'a figure\'s label is renamed');
     const refs = tagged(tree, 'ref');
-    assert.deepEqual(refs.map((r) => r.atRefs[0]), ['sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods', 'fig:river', 'fig:river'],
+    // The last citation mixes forms (`[*see* @fig-river; -@sec-methods]`): each key keeps its own, as Quarto builds it.
+    assert.deepEqual(refs.map((r) => r.atRefs[0]), ['sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods', 'fig:river', 'fig:river', 'fig:river', 'sec:methods'],
       `each citation of labels is a reference, one for each key, its target renamed: ${JSON.stringify(refs.map((r) => r.atRefs))}`);
-    assert.deepEqual(refs.map((r) => r.kwargs.format ?? null), [null, null, 'number', null, null, null, 'number', 'number'],
+    assert.deepEqual(refs.map((r) => r.kwargs.format ?? null), [null, null, 'number', null, null, null, 'number', 'number', 'number', 'number'],
       '[-@x] prints the number alone; so does a key with the author\'s words before it, which are its word (Quarto: "Fig. 1")');
     const para = tree.children.find((n) => n.type === 'paragraph');
     const two = para.children.findIndex((n) => n.tagname === 'ref' && n.atRefs[0] === 'sec:methods' && para.children.indexOf(n) > 0);
@@ -114,7 +116,7 @@ export function run_tests() {
     const fig = para.children.findIndex((n) => n.type === 'text' && n.value.endsWith('Fig. '));
     assert.ok(fig >= 0 && para.children[fig + 1]?.tagname === 'ref', `the author's words beside a reference stand before it: ${JSON.stringify(para.children.map((n) => n.value ?? n.tagname))}`);
     assert.deepEqual(said, [], `nothing is lost, so nothing is reported: the italic before a reference's key is kept: ${JSON.stringify(said)}`);
-    assert.equal(tagged(tree, 'i').length, 1, 'the markup of the words before a reference\'s key is kept');
+    assert.equal(tagged(tree, 'i').length, 2, 'the markup of the words before a reference\'s key is kept');
     // The table of Pandoc's tree renames nothing, and a citation stays a citation.
     const plain = convertPandoc(structuredClone(ast), { onDropped: () => {} });
     assert.equal(tagged(plain, 'section')[0].id, 'sec-methods');

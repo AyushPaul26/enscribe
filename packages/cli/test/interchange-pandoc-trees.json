@@ -10311,10 +10311,10 @@
    ]
   }
  },
- "quarto row ref-in-text": {
+ "quarto row ref": {
   "pandoc": "3.6.3",
   "from": "markdown-smart",
-  "source-sha256": "0647825338346218c58bf1084ddb651a0b8ce1623a400c73085dfd2756620a07",
+  "source-sha256": "c144b8e3da4e93645659726cb88a3e03e1aadd4e0d1a65f652454c5340c288db",
   "tree": {
    "pandoc-api-version": [
     1,
@@ -10377,63 +10377,7 @@
       },
       {
        "t": "Str",
-       "c": "here."
-      }
-     ]
-    },
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Charlie"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "delta."
-      }
-     ]
-    }
-   ]
-  }
- },
- "quarto row ref-bracketed": {
-  "pandoc": "3.6.3",
-  "from": "markdown-smart",
-  "source-sha256": "9e1acb094ffae5c654fa9fc5bb384e8d852a66e9b6efadc1db85178ae108a8e8",
-  "tree": {
-   "pandoc-api-version": [
-    1,
-    23,
-    1
-   ],
-   "meta": {},
-   "blocks": [
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Alpha"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "bravo."
-      }
-     ]
-    },
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "See"
+       "c": "and"
       },
       {
        "t": "Space"
@@ -10442,16 +10386,6 @@
        "t": "Cite",
        "c": [
         [
-         {
-          "citationId": "fig-probe",
-          "citationPrefix": [],
-          "citationSuffix": [],
-          "citationMode": {
-           "t": "NormalCitation"
-          },
-          "citationNoteNum": 1,
-          "citationHash": 0
-         },
          {
           "citationId": "tbl-probe",
           "citationPrefix": [],
@@ -10459,102 +10393,9 @@
           "citationMode": {
            "t": "NormalCitation"
           },
-          "citationNoteNum": 1,
+          "citationNoteNum": 2,
           "citationHash": 0
-         }
-        ],
-        [
-         {
-          "t": "Str",
-          "c": "[@fig-probe;"
          },
-         {
-          "t": "Space"
-         },
-         {
-          "t": "Str",
-          "c": "@tbl-probe]"
-         }
-        ]
-       ]
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "here."
-      }
-     ]
-    },
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Charlie"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "delta."
-      }
-     ]
-    }
-   ]
-  }
- },
- "quarto row ref-number": {
-  "pandoc": "3.6.3",
-  "from": "markdown-smart",
-  "source-sha256": "5b0823eb533b9893330f38b3dc3e70a8a827d90990b4c7a3831f0c07372aca96",
-  "tree": {
-   "pandoc-api-version": [
-    1,
-    23,
-    1
-   ],
-   "meta": {},
-   "blocks": [
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "Alpha"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "bravo."
-      }
-     ]
-    },
-    {
-     "t": "Para",
-     "c": [
-      {
-       "t": "Str",
-       "c": "See"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Str",
-       "c": "figure"
-      },
-      {
-       "t": "Space"
-      },
-      {
-       "t": "Cite",
-       "c": [
-        [
          {
           "citationId": "fig-probe",
           "citationPrefix": [],
@@ -10562,14 +10403,21 @@
           "citationMode": {
            "t": "SuppressAuthor"
           },
-          "citationNoteNum": 1,
+          "citationNoteNum": 2,
           "citationHash": 0
          }
         ],
         [
          {
           "t": "Str",
-          "c": "[-@fig-probe]"
+          "c": "[@tbl-probe;"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "-@fig-probe]"
          }
         ]
        ]
@@ -10693,6 +10541,159 @@
          {
           "t": "Str",
           "c": "@probe2024]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "quarto row cite-mixed-of-works": {
+  "pandoc": "3.6.3",
+  "from": "markdown-smart",
+  "source-sha256": "d3f467ae00a6f8b1ec65c777478785cac91144245363d25a28589ab95d9daa2b",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1
+   ],
+   "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "As"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "shown"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "probe2024",
+          "citationPrefix": [],
+          "citationSuffix": [
+           {
+            "t": "Str",
+            "c": ","
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "p."
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "7"
+           }
+          ],
+          "citationMode": {
+           "t": "SuppressAuthor"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         },
+         {
+          "citationId": "other2023",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[-@probe2024,"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "p."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "7;"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "@other2023]"
          }
         ]
        ]
