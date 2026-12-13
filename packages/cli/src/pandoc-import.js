@@ -25,8 +25,8 @@ import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-k
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { inlineToCanonicalSource } from './serialize-canonical.js';
-import { escapeHtml } from '@enscribejs/enscribe/core/escape-html';
-import { starredMathEnvironment } from '@enscribejs/enscribe/core/math-environments'; // #263: shared 3-entity element-text escaper
+import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
+import { starredMathEnvironment } from '@enscribejs/enscribe/core/math-environments';
 
 // ─── pandoc invocation ──────────────────────────────────────────────────────
 
