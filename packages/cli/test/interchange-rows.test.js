@@ -64,7 +64,7 @@ import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
 import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, loadPandocTables, PANDOC_CASES, IMPORTER_CASES, casesFor, PANDOC_SIDE, fieldsLine, sayingOf, BLOCK_KINDS, PANDOC_API_VERSION } from '../src/pandoc-import.js';
-import { enscribeView, GATE_GAPS, exportPandocTree, EXPORT_ROWS, EXPORT_CASES } from '../src/pandoc-export.js';
+import { enscribeView, GATE_GAPS, exportPandocTree, EXPORT_ROWS, EXPORT_CASES, EXPORT_TABLES, loadExportTables } from '../src/pandoc-export.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey, ROW_TREES_PATH } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -1409,13 +1409,15 @@ export function orderProblems(lists) {
 }
 
 function checkOrder() {
-  const exportHow = { cases: EXPORT_CASES, view: enscribeView, from: ENSCRIBE_SIDE, to: PANDOC_SIDE, table: "the table of Pandoc's tree", converter: 'the exporter' };
+  // Every table that writes Pandoc's tree, its rows loaded backwards, each with the cases of its own rows.
+  const backwards = loadExportTables(Object.fromEntries(Object.entries(INTERCHANGE)
+    .map(([name, t]) => [name, { ...t, export: t.export && [...t.export].reverse() }])), EXPORT_CASES);
   const lists = [
     ...Object.entries(loadPandocTables(INTERCHANGE, IMPORTER_CASES)).map(([name, loaded]) => {
       const rows = INTERCHANGE[name].import;
       return [`${name} import`, loaded, loadPandocRows([...rows].reverse(), casesFor(rows)), rows];
     }),
-    ['pandoc export', EXPORT_ROWS, loadRows([...INTERCHANGE.pandoc.export].reverse(), exportHow), INTERCHANGE.pandoc.export],
+    ...Object.entries(EXPORT_TABLES).map(([name, loaded]) => [`${name} export`, loaded, backwards[name], INTERCHANGE[name].export]),
   ];
   const { problems, counts } = orderProblems(lists);
   assert.deepEqual(problems, [], `interchange rows: which rows a node takes depends on the order of the rows: ${problems.slice(0, 3).join('; ')}`);

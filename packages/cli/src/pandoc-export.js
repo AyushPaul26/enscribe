@@ -149,7 +149,8 @@ export function loadExportTables(interchange, cases) {
     })];
   }));
 }
-const EXPORT_TABLES = loadExportTables(INTERCHANGE, CASES);
+/** The export rows of every table that writes Pandoc's tree, loaded, by the table's name. */
+export const EXPORT_TABLES = loadExportTables(INTERCHANGE, CASES);
 /** The export rows of the table of Pandoc's tree, loaded. */
 export const EXPORT_ROWS = EXPORT_TABLES.pandoc;
 export { CASES as EXPORT_CASES };
