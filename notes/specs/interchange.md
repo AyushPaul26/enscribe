@@ -256,10 +256,37 @@ paper.emd
   comes back as the page's own. In LaTeX, biblatex prints the list at the end under the
   page's heading (`biblio-title`), and Pandoc's LaTeX reader reads no list back. A list
   after the first is one the page leaves empty, and it is written as nothing.
-- **A box and a theorem in LaTeX.** Pandoc's LaTeX writer writes a block's content and
-  its id, not its mark (`theorem`, `aside`) nor its attributes (a theorem's name, a
-  box's type): LaTeX's table says so, row by row, until its own forms are written (a
-  theorem environment, step 2b).
+- **LaTeX's own forms** (step 2b). Where LaTeX has a form for what a construct is and
+  Pandoc's tree has no node for it, LaTeX's table writes the form as raw LaTeX, which
+  Pandoc's writer writes as it stands. They are the forms LaTeX's import rows read
+  ("The LaTeX table"), so what goes out comes back. The export writes what a thing is,
+  never commands that imitate the page's look ("LaTeX mixes semantics and typesetting.
+  Enscribe does not.", Ariel, 2026-12-12).
+  - **A display** the render numbers is LaTeX's `equation`, or the environment it
+    names (`align`, `gather`), with its id as its `\label`; one the render does not
+    number is Pandoc's `\[ … \]`, or its environment starred (`align*`). An
+    environment LaTeX numbers row by row, which the page numbers once (#541), is said.
+  - **A theorem, lemma, corollary, proposition, definition, example or remark** is
+    amsthm's environment of its name, its `name` the environment's title and its id its
+    `\label`; a proof is amsthm's `proof`, its `name` the title. The environments are
+    declared in the preamble as the render counts them: theorem, lemma, corollary and
+    proposition on one counter, definition, example and remark each on its own (in
+    their amsthm styles), reset where the render resets them (`numbering-reset`); one
+    the render does not number is its starred twin. A box (aside, frame, a disclosure,
+    a glossary) has no form in LaTeX: its content is written, with its id, and its row
+    says what is not.
+  - **A reference** to a target the render numbers is the words the render prints
+    around the number, by the render's own composer (`FORMAT_TEXT`), and LaTeX's
+    `\ref{id}` for the number, so LaTeX keeps it right; one to a target the render
+    does not number is its words, linked to the id (`\hyperref`). An id is written
+    unchanged, as the `\label` of the form that takes one.
+  - **The citation style** is a choice of LaTeX's table: the document's style
+    (`<config citation-style>`, Enscribe's default `chicago-author-date`) as biblatex's
+    style of the same name where TeX Live has one (`apa`, `ieee`, `vancouver`,
+    `chicago-authordate`, `authoryear`, `numeric`); a style with none is said.
+  - **An SVG picture** is LaTeX's `\includesvg`, which needs Inkscape where the file is
+    compiled: its row says so, once a run.
+  - **A character the font lacks** (open: Ariel's question on fonts).
 - **What Enscribe could not read** is written as the page shows it, as the author
   typed it, and its row says so: a tag the vocabulary does not hold (its opener, what
   it holds, its closer: the page's echo), what the parser could not read in a tag
@@ -271,9 +298,7 @@ paper.emd
   `message`, for each node (`report: each`) or once in the run (`summary`), through the
   same account as the import's ("Import loss accounting"): the same message said again
   is printed once, with its count (`pandoc-export:dropped`). What Pandoc says while
-  writing reaches the seam in Pandoc's words (`pandoc-export:pandoc-warning`). A LaTeX
-  file that includes an SVG picture (LaTeX's own `\includesvg`) needs Inkscape where it
-  is compiled: the run says so once.
+  writing reaches the seam in Pandoc's words (`pandoc-export:pandoc-warning`).
 - **The metadata.** An element of `<meta>` becomes an entry of Pandoc's metadata, built
   from what it holds: an author from its `<name>` (what else it holds takes rows of its
   own, and a line of it follows the name), the keywords one item for each, split at the
@@ -285,6 +310,13 @@ paper.emd
   document's date.
 - **Where it goes.** To standard output, or to the file `-o` names; the library's
   BibTeX file and the folder of the pictures the document holds beside it.
+- **Accepted.** The acceptance run exports each document of the corpus to both formats
+  and has the format's tool make it (`quarto render`, `latexmk -xelatex`). A pair is
+  accepted when every step exits 0 and nothing warns that something is missing or
+  unresolved (a layout warning does not count). A pair that is not is in a registry
+  beside the run, judged by `judgeRegistry` as the guards' registries are: classes with
+  owners, a list that only shrinks. It runs before a merge, where Quarto and LaTeX are;
+  CI has neither.
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 
@@ -1181,7 +1213,13 @@ is run through the exporter's first two steps, which give the tree `enscribe exp
 hands Pandoc's writer, and an export row of a table that extends Pandoc's (LaTeX's)
 through the exporter loaded with that table's rows, so it too runs with no Pandoc: the
 tree is the output, read by the view the import rows are read with (`pandocView`), and
-its round trip is that tree through the importer and `writeImported`. A
+its round trip is that tree through the importer and `writeImported`. An export row of
+LaTeX's table, its own and those it inherits, is also run through the file Pandoc's
+LaTeX writer makes of that tree and the tree Pandoc's LaTeX reader reads back from the
+file, both stored beside the rows (`make-pandoc-trees.mjs`, keyed by the tree's hash,
+made by the project's Pandoc), so the guard runs the true round trip with no Pandoc: a
+construct's words must reach the file unless its row says otherwise, and what comes
+back is read by LaTeX's import rows. A
 table whose format has no converter in the guard fails the guard, because its rows
 would be rows nothing runs. It fails, naming the row, when:
 
