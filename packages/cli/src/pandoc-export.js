@@ -13,6 +13,8 @@ import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
 import { readTableData, rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
 import { keepAddressAsTyped } from '@enscribejs/enscribe/interpreter/handlers/a';
 import { MATH_ENVIRONMENTS, DEFAULT_MATH_ENVIRONMENT, displayMathTex } from '@enscribejs/enscribe/core/math-environments';
+import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theorem';
+import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
 import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
 import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
@@ -87,6 +89,8 @@ const CASES = {
   'ref-unresolved': (n, at) => at.doc.refWords(n) === null,
   // Whether the render numbered it: the one decision (numbering.js), read from the render's own run.
   'display-math-numbered': (n, at) => at.doc.numbered(n),
+  // A proof the render numbers (`+numbered`): amsthm's proof has no number.
+  'proof-numbered': (n, at) => at.doc.numbered(n),
   // A display whose word is no display of LaTeX's: an environment LaTeX does not number (cases, a matrix).
   'display-math-inner': (n) => !MATH_ENVIRONMENTS.get(valueOf(n, 'environment'))?.latexNumbers,
   'title-id': (n, at) => at.inMeta && Boolean(n.id),
@@ -370,8 +374,10 @@ const COMMENT_IN = {
  */
 const FORM_OF = {
   html: { table: (n) => ({ text: rawTableHtml(n) }) },
-  latex: { 'display-math': latexDisplay },
+  latex: { 'display-math': latexDisplay, ...Object.fromEntries([...THEOREM_PREFIXES.keys()].map((kind) => [kind, latexTheorem])) },
 };
+/** What the forms of a format need in the file's preamble, from what they used (`doc.preamble`). */
+const PREAMBLE_OF = { latex: (environments) => theoremPreamble(environments) };
 /** What a raw node of a format holds: a construct in the format's own form; a comment in its spelling; any other node's text as typed. */
 function rawForm(n, format, inline, at) {
   if (n.type === 'enscribeTag' && FORM_OF[format]?.[n.tagname]) return FORM_OF[format][n.tagname](n, at);
@@ -379,11 +385,14 @@ function rawForm(n, format, inline, at) {
   if (comment && COMMENT_IN[format]) return { text: COMMENT_IN[format](comment[1], inline) };
   return { text: codeText(n) };
 }
-/** A raw node of a format; one whose form writes the node's id as its label is marked so (`carries`). */
+/**
+ * A raw node of a format, or, for a form round content, the nodes it gives (its opening and closing lines
+ * raw, its content Pandoc's). One whose form writes the node's id as its label is marked so (`carries`).
+ */
 function rawNode(kind, n, at, a) {
   const form = rawForm(n, a.fields.format, kind === 'RawInline', at);
-  const made = { t: kind, c: [a.fields.format, form.text] };
-  if (form.label) LABELLED.set(made, form.label);
+  const made = form.nodes ?? [{ t: kind, c: [a.fields.format, form.text] }];
+  if (form.label) LABELLED.set(made[0], form.label);
   return made;
 }
 /** The raw nodes whose text writes an id as its label: the id, by node. */
@@ -425,6 +434,71 @@ function latexDisplay(n, at) {
   const last = rows.findLastIndex((r) => r.text.trim() !== '');
   const marked = rows.map((r, i) => markRow(r, i === last ? mark : /\\(nonumber|notag)(?![A-Za-z])/.test(r.text) ? null : '\\nonumber', i === 0)).join('');
   return { text: `\\begin{${word}}\n${marked}\n\\end{${word}}`, label };
+}
+
+/**
+ * A theorem, lemma, corollary, proposition, definition, example or remark in LaTeX (interchange.md, "A
+ * theorem"): amsthm's environment of its name round its content, its `name` the title (Pandoc's words,
+ * which Pandoc's writer escapes) and its id the `\label`; its starred twin where the render does not
+ * number it, its id then an anchor before it. A proof is amsthm's `proof`, which has no number (its row
+ * says so). The environment is declared in the preamble (theoremPreamble).
+ */
+function latexTheorem(n, at) {
+  const kind = n.tagname;
+  const numbered = kind !== 'proof' && at.doc.numbered(n);
+  const env = kind === 'proof' ? 'proof' : numbered ? kind : `${kind}*`;
+  if (AMSTHM_STYLE[kind]) at.doc.preamble.add(env);
+  const label = numbered && n.id ? String(n.id) : null;
+  const given = n.kwargs?.name != null && String(n.kwargs.name) !== '' ? String(n.kwargs.name) : null;
+  // amsthm's proof prints its title in place of the word: the title is the head the render composes
+  // with its word, "Proof (name)" (the vocabulary's suffix; formatLabel's form, with no number).
+  const name = given === null ? null : textInlines(kind === 'proof' ? `${THEOREM_PREFIXES.get(kind)} (${given})` : given);
+  const raw = (text) => ({ t: 'RawInline', c: ['latex', text] });
+  const close = `${name ? ']' : ''}${label ? `\\label{${latexLabel(label)}}` : ''}`;
+  const opening = [raw(`\\begin{${env}}${name ? '[' : ''}`), ...(name ?? []), ...(close ? [raw(close)] : [])];
+  // The opening starts the first paragraph, as amsthm sets the head and the statement on one line: a
+  // line of its own would end a paragraph there (a blank line in the file).
+  const blocks = blocksOf(n, at);
+  const first = blocks[0];
+  const body = first && (first.t === 'Para' || first.t === 'Plain')
+    ? [{ t: first.t, c: [...opening, { t: 'SoftBreak' }, ...first.c] }, ...blocks.slice(1)]
+    : [{ t: 'Plain', c: opening }, ...blocks];
+  return { nodes: [...body, { t: 'RawBlock', c: ['latex', `\\end{${env}}`] }], label };
+}
+
+/** amsthm's style of each environment of the theorem family, as amsthm's own documentation sets them. */
+const AMSTHM_STYLE = { theorem: 'plain', lemma: 'plain', corollary: 'plain', proposition: 'plain', definition: 'definition', example: 'definition', remark: 'remark' };
+const AMSTHM_STYLES = ['plain', 'definition', 'remark'];
+/** The kinds of each style, in the render's order (THEOREM_PREFIXES): a counter's own kind comes before those that share it. */
+const KINDS_OF_STYLE = Object.fromEntries(AMSTHM_STYLES.map((style) => [style, [...THEOREM_PREFIXES.keys()].filter((k) => AMSTHM_STYLE[k] === style)]));
+for (const [kind, style] of Object.entries(AMSTHM_STYLE)) {
+  const counter = NUMBERED_TAGNAMES.get(kind);
+  const kinds = KINDS_OF_STYLE[style];
+  if (!THEOREM_PREFIXES.has(kind) || !counter || (counter !== kind && !(kinds.indexOf(counter) >= 0 && kinds.indexOf(counter) < kinds.indexOf(kind)))) {
+    throw new Error(`pandoc-export: the render counts <${kind}> on '${counter}', which LaTeX's preamble cannot declare before it (THEOREM_PREFIXES, NUMBERED_TAGNAMES)`);
+  }
+}
+
+/**
+ * The preamble of a LaTeX file that uses these environments (`theorem`, `theorem*`, …): amsthm, then
+ * each environment in its style, on the counter the render numbers its kind on (numbering.js: theorem,
+ * lemma, corollary and proposition share one), with the word the page prints (theorem.js). A counter's
+ * own environment is declared where another that shares it is used.
+ */
+function theoremPreamble(environments) {
+  const lines = ['\\usepackage{amsthm}'];
+  for (const style of AMSTHM_STYLES) {
+    const declared = [];
+    for (const kind of KINDS_OF_STYLE[style]) {
+      const word = THEOREM_PREFIXES.get(kind);
+      const counter = NUMBERED_TAGNAMES.get(kind);
+      const shared = KINDS_OF_STYLE[style].some((k) => k !== kind && NUMBERED_TAGNAMES.get(k) === kind && environments.has(k));
+      if (environments.has(kind) || shared) declared.push(counter === kind ? `\\newtheorem{${kind}}{${word}}` : `\\newtheorem{${kind}}[${counter}]{${word}}`);
+      if (environments.has(`${kind}*`)) declared.push(`\\newtheorem*{${kind}*}{${word}}`);
+    }
+    if (declared.length) lines.push(`\\theoremstyle{${style}}`, ...declared);
+  }
+  return lines.join('\n');
 }
 
 /**
@@ -1181,10 +1255,17 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
     say: (text, n, at, rule) => file.message(`pandoc-export: ${text}`, (at.within ?? n).position, `pandoc-export:${rule}`),
     // Words written as typed (an echoed tag, what the parser could not read): the rule leaves them.
     literal: new WeakSet(),
+    // What the forms written in the format's own spelling need in the file's preamble (PREAMBLE_OF).
+    preamble: new Set(),
     refWords: (n) => referenceText(n, registry, config),
-    // A node the render's run did not number, or that it cannot be matched to, is taken as numbered:
-    // a loss said that did not happen is the safer error.
-    numbered: (n) => { const r = renderedOf(n); return r && 'computedNumber' in r ? r.computedNumber != null : true; },
+    // A node the render's run numbered, as it numbered it. One the numbering never reached is numbered
+    // as its kind is by default (a remark, a proof: not), and one that cannot be matched to the render is
+    // taken as numbered: a loss said that did not happen is the safer error.
+    numbered: (n) => {
+      const r = renderedOf(n);
+      if (!r) return true;
+      return 'computedNumber' in r ? r.computedNumber != null : VOCABULARY[n.tagname]?.enscribe_attributes?.booleans?.numbered?.default !== false;
+    },
   };
   const top = { doc, inline: false, inMeta: false };
   const blocks = asBlocks(mapNode(canonical, top));
@@ -1204,6 +1285,9 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
   // The document as the rule's root: its metadata's values and its blocks, each a block of its own.
   educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));
+  // What the forms of the table's format used, declared in the file's preamble (LaTeX's theorems).
+  const format = INTERCHANGE[table].format;
+  if (doc.preamble.size && PREAMBLE_OF[format]) tree.meta['header-includes'] = { t: 'MetaBlocks', c: [{ t: 'RawBlock', c: [format, PREAMBLE_OF[format](doc.preamble)] }] };
   // The libraries, as one BibTeX file beside the output, which the metadata names.
   const library = sources.length ? libraryText(sources, basename(path)) : null;
   if (library !== null) tree.meta.bibliography = { t: 'MetaInlines', c: [{ t: 'Str', c: `${stem}.bib` }] };

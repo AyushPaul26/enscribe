@@ -277,7 +277,9 @@ paper.emd
     says the word is not written.
   - **A theorem, lemma, corollary, proposition, definition, example or remark** is
     amsthm's environment of its name, its `name` the environment's title and its id its
-    `\label`; a proof is amsthm's `proof`, its `name` the title. The environments the
+    `\label`; a proof is amsthm's `proof`, whose title replaces the word "Proof", so its
+    title is the head the render composes, "Proof (name)" (the vocabulary's suffix), which
+    LaTeX's import reads back as the name. The environments the
     document uses are declared in its preamble (`header-includes`, which loads amsthm)
     as the render counts them (its counters and its words, read from the engine):
     theorem, lemma, corollary and proposition on one counter, definition, example and

@@ -906,22 +906,23 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `glossary` |  | `Div.glossary` | degrades | Pandoc's tree has no glossary, and Pandoc's LaTeX writer writes no block's mark: it is written as its terms and their definitions, a description list. (a limit of LaTeX) | `dl` (degrades) |
-| `theorem` |  | `Div.theorem` | degrades | Pandoc's tree has no theorem, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `theorem[name]` |  | `Div.theorem[name]` | degrades | A theorem's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `lemma` |  | `Div.lemma` | degrades | Pandoc's tree has no lemma, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `lemma[name]` |  | `Div.lemma[name]` | degrades | A lemma's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `corollary` |  | `Div.corollary` | degrades | Pandoc's tree has no corollary, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `corollary[name]` |  | `Div.corollary[name]` | degrades | A corollary's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `proposition` |  | `Div.proposition` | degrades | Pandoc's tree has no proposition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `proposition[name]` |  | `Div.proposition[name]` | degrades | A proposition's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `definition` |  | `Div.definition` | degrades | Pandoc's tree has no definition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `definition[name]` |  | `Div.definition[name]` | degrades | A definition's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `example` |  | `Div.example` | degrades | Pandoc's tree has no example, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `example[name]` |  | `Div.example[name]` | degrades | An example's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `remark` |  | `Div.remark` | degrades | Pandoc's tree has no remark, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `remark[name]` |  | `Div.remark[name]` | degrades | A remark's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `proof` |  | `Div.proof` | degrades | Pandoc's tree has no proof, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label is not written. (a limit of LaTeX) | its words only (degrades) |
-| `proof[name]` |  | `Div.proof[name]` | degrades | A proof's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `theorem` |  | `RawBlock[format=latex]` | maps |  | `theorem` (maps); **not working yet (#188)** |
+| `theorem[name]` |  | `RawBlock[format=latex]` | maps |  | `theorem[name]` (maps); **not working yet (#188)** |
+| `lemma` |  | `RawBlock[format=latex]` | maps |  | `lemma` (maps); **not working yet (#188)** |
+| `lemma[name]` |  | `RawBlock[format=latex]` | maps |  | `lemma[name]` (maps); **not working yet (#188)** |
+| `corollary` |  | `RawBlock[format=latex]` | maps |  | `corollary` (maps); **not working yet (#188)** |
+| `corollary[name]` |  | `RawBlock[format=latex]` | maps |  | `corollary[name]` (maps); **not working yet (#188)** |
+| `proposition` |  | `RawBlock[format=latex]` | maps |  | `proposition` (maps); **not working yet (#188)** |
+| `proposition[name]` |  | `RawBlock[format=latex]` | maps |  | `proposition[name]` (maps); **not working yet (#188)** |
+| `definition` |  | `RawBlock[format=latex]` | maps |  | `definition` (maps); **not working yet (#188)** |
+| `definition[name]` |  | `RawBlock[format=latex]` | maps |  | `definition[name]` (maps); **not working yet (#188)** |
+| `example` |  | `RawBlock[format=latex]` | maps |  | `example` (maps); **not working yet (#188)** |
+| `example[name]` |  | `RawBlock[format=latex]` | maps |  | `example[name]` (maps); **not working yet (#188)** |
+| `remark` |  | `RawBlock[format=latex]` | maps |  | `remark` (maps); **not working yet (#188)** |
+| `remark[name]` |  | `RawBlock[format=latex]` | maps |  | `remark[name]` (maps); **not working yet (#188)** |
+| `proof` |  | `RawBlock[format=latex]` | maps |  | `proof` (maps); **not working yet (#188)** |
+| `proof[name]` |  | `RawBlock[format=latex]` | maps |  | `proof[name]` (maps); **not working yet (#188)** |
+| `proof` | numbered by the render | `RawBlock[format=latex]` | degrades | A proof's number is not written: amsthm's proof has none. (a limit of LaTeX) | `proof` (degrades); **not working yet (#188)** |
 
 <sub-sub-section | Notation>
 

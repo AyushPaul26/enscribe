@@ -640,10 +640,11 @@ function theSecondReviewsCases() {
     assert.equal(said.filter((m) => /^pandoc-export: the code "@snip"/.test(m)).length, 1, JSON.stringify(said));
     assert.ok(!reports.includes(message('diagram-src')), 'no row says a diagram was written');
   });
-  check('8. LaTeX says what it does not write of a block: its mark, a theorem\'s name, a box\'s type', () => {
+  check('8. LaTeX says what it does not write of a box: its mark, its type (a theorem is amsthm\'s since step 2b, and says nothing)', () => {
     const { reports } = inDir(ARTICLE('<theorem #thm:p name="Kilo Lima" | Lima.>\n\n<aside type=warning | Mike.>'), {}, 'latex');
     const latex = (id) => INTERCHANGE.latex.export.find((r) => r.id === id && !r.inherited)?.message;
-    for (const id of ['theorem', 'theorem-name', 'aside', 'aside-type']) assert.ok(latex(id) && reports.includes(latex(id)), `${id}: ${JSON.stringify(reports)}`);
+    for (const id of ['aside', 'aside-type']) assert.ok(latex(id) && reports.includes(latex(id)), `${id}: ${JSON.stringify(reports)}`);
+    assert.ok(!reports.some((r) => /theorem/i.test(r)), JSON.stringify(reports));
   });
   check('9. a node\'s id is written once', () => {
     const { tree, reports } = inDir(ARTICLE(`<table #tbl-a csv title="Kilo" caption="Lima">\nx,y\n1,2\n</table>\n\n<a #lnk href=https://example.org | Alpha <aside | Boxed.> bravo>\n\nCite <cite @g24>.\n\n<bibliography />\n\n<bibliography />\n\n${LIB}`));
@@ -811,6 +812,58 @@ function stepTwoB() {
       const paras = [...nodesOf(tree.blocks)].filter((b) => b.t === 'Para');
       assert.deepEqual(paras.map((p) => p.c.length), [1, 1, 1, 5], `${table}: ${JSON.stringify(paras.map((p) => p.c.map((x) => x.t)))}`);
     }
+  });
+
+  check('a theorem in LaTeX is amsthm\'s environment, its name the title and its id the \\label, declared in the preamble as the render counts it; a proof is amsthm\'s proof', () => {
+    const body = [
+      '<theorem #thm:parity name="Parity" | The sum of two even integers is even.>',
+      '<lemma #lem:half | Half of an even integer is an integer.>',
+      '<definition #def:even | An integer is even when two divides it.>',
+      '<theorem -numbered #thm:free | Free of a number.>',
+      '<remark | A remark.>',
+      '<proof name="of [parity]">\nWrite each as twice an integer.\n</proof>',
+      '<proof +numbered>\nNumbered.\n</proof>',
+    ].join('\n\n');
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'latex');
+    // The opening line: up to the line's end, at the start of the first paragraph (amsthm sets the head
+    // and the statement on one line).
+    const upTo = (inlines) => inlines.slice(0, inlines.findIndex((x) => x.t === 'SoftBreak') >>> 0);
+    const line = (b) => upTo(b.c).map((x) => (x.t === 'RawInline' ? x.c[1] : x.t === 'Str' ? x.c : x.t === 'Space' ? ' ' : `<${x.t}>`)).join('');
+    const opening = [...nodesOf(tree.blocks)].filter((b) => (b.t === 'Para' || b.t === 'Plain') && b.c[0]?.t === 'RawInline' && b.c[0].c[1].startsWith('\\begin{'));
+    assert.ok(opening.every((b) => b.t === 'Para' && b.c.some((x) => x.t === 'SoftBreak')), 'each opens its first paragraph');
+    assert.deepEqual(opening.map(line), [
+      '\\begin{theorem}[Parity]\\label{thm:parity}',
+      '\\begin{lemma}\\label{lem:half}',
+      '\\begin{definition}\\label{def:even}',
+      '\\begin{theorem*}',
+      '\\begin{remark*}',
+      '\\begin{proof}[Proof (of [parity])]',
+      '\\begin{proof}',
+    ], 'the opening of each, its name Pandoc\'s words (Pandoc\'s writer escapes them)');
+    const closing = [...nodesOf(tree.blocks)].filter((b) => b.t === 'RawBlock' && b.c[0] === 'latex' && b.c[1].startsWith('\\end{')).map((b) => b.c[1]);
+    assert.deepEqual(closing, ['\\end{theorem}', '\\end{lemma}', '\\end{definition}', '\\end{theorem*}', '\\end{remark*}', '\\end{proof}', '\\end{proof}']);
+    assert.ok(textOf(tree.blocks).includes('The sum of two even integers is even.'), 'its content is Pandoc\'s blocks between them');
+    const anchors = [...nodesOf(tree.blocks)].filter((x) => (x.t === 'Div' || x.t === 'Span') && x.c[0][0]).map((x) => x.c[0][0]);
+    assert.deepEqual(anchors, ['thm:free'], 'a \\label is written once; an unnumbered one\'s id is an anchor before it');
+    const preamble = tree.meta['header-includes'];
+    assert.equal(preamble?.t, 'MetaBlocks', JSON.stringify(preamble));
+    assert.deepEqual(preamble.c.map((b) => [b.t, b.c[0], b.c[1]]), [['RawBlock', 'latex', [
+      '\\usepackage{amsthm}',
+      '\\theoremstyle{plain}',
+      '\\newtheorem{theorem}{Theorem}',
+      '\\newtheorem*{theorem*}{Theorem}',
+      '\\newtheorem{lemma}[theorem]{Lemma}',
+      '\\theoremstyle{definition}',
+      '\\newtheorem{definition}{Definition}',
+      '\\theoremstyle{remark}',
+      '\\newtheorem*{remark*}{Remark}',
+    ].join('\n')]], 'the environments the document uses, on the render\'s counters');
+    assert.deepEqual(reports.filter((r) => /theorem|lemma|definition|remark|proof/i.test(r)), [latexMessage('proof-numbered')], `only a numbered proof loses something: ${JSON.stringify(reports)}`);
+    assert.ok(/number/.test(latexMessage('proof-numbered')), latexMessage('proof-numbered'));
+    // Pandoc's table keeps its blocks, and declares nothing.
+    const quarto = exportOf(ARTICLE(body), 'probe.emd', 'quarto').tree;
+    assert.equal(quarto.meta['header-includes'], undefined);
+    assert.ok(nodesNamed(quarto, 'Div').some((d) => d.c[0][1].includes('theorem')));
   });
 
   check('an id is spelled in LaTeX as Pandoc\'s LaTeX writer spells the ids it writes itself', () => {

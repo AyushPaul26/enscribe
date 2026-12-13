@@ -15654,13 +15654,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "theorem",
           "from": "theorem",
-          "example": "<theorem | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.theorem",
-          "message": "Pandoc's tree has no theorem, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<theorem #thm:parity | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "theorem",
+          "round-trip": "maps",
+          "note": "amsthm's `theorem` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`theorem*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15669,10 +15668,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "theorem",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "theorem",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -15681,12 +15689,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "theorem-name",
           "from": "theorem[name]",
           "example": "<theorem name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.theorem[name]",
-          "message": "A theorem's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "theorem[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{theorem}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15700,10 +15707,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "theorem",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "theorem",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -15716,13 +15732,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "lemma",
           "from": "lemma",
-          "example": "<lemma | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.lemma",
-          "message": "Pandoc's tree has no lemma, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<lemma #lem:half | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "lemma",
+          "round-trip": "maps",
+          "note": "amsthm's `lemma` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`lemma*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15731,10 +15746,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "lemma",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "lemma",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -15743,12 +15767,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "lemma-name",
           "from": "lemma[name]",
           "example": "<lemma name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.lemma[name]",
-          "message": "A lemma's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "lemma[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{lemma}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15762,10 +15785,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "lemma",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "lemma",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -15778,13 +15810,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "corollary",
           "from": "corollary",
-          "example": "<corollary | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.corollary",
-          "message": "Pandoc's tree has no corollary, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<corollary #cor:even | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "corollary",
+          "round-trip": "maps",
+          "note": "amsthm's `corollary` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`corollary*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15793,10 +15824,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "corollary",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "corollary",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -15805,12 +15845,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "corollary-name",
           "from": "corollary[name]",
           "example": "<corollary name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.corollary[name]",
-          "message": "A corollary's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "corollary[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{corollary}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15824,10 +15863,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "corollary",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "corollary",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -15840,13 +15888,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "proposition",
           "from": "proposition",
-          "example": "<proposition | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.proposition",
-          "message": "Pandoc's tree has no proposition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<proposition #prop:even | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "proposition",
+          "round-trip": "maps",
+          "note": "amsthm's `proposition` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`proposition*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15855,10 +15902,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "proposition",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "proposition",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -15867,12 +15923,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "proposition-name",
           "from": "proposition[name]",
           "example": "<proposition name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.proposition[name]",
-          "message": "A proposition's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "proposition[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{proposition}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15886,10 +15941,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "proposition",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "proposition",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -15902,13 +15966,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "definition",
           "from": "definition",
-          "example": "<definition | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.definition",
-          "message": "Pandoc's tree has no definition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<definition #def:even | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "definition",
+          "round-trip": "maps",
+          "note": "amsthm's `definition` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`definition*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15917,10 +15980,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "definition",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "definition",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -15929,12 +16001,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "definition-name",
           "from": "definition[name]",
           "example": "<definition name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.definition[name]",
-          "message": "A definition's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "definition[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{definition}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15948,10 +16019,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "definition",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "definition",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -15964,13 +16044,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "example",
           "from": "example",
-          "example": "<example | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.example",
-          "message": "Pandoc's tree has no example, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<example #exm:even | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "example",
+          "round-trip": "maps",
+          "note": "amsthm's `example` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`example*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15979,10 +16058,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "example",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "example",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -15991,12 +16079,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "example-name",
           "from": "example[name]",
           "example": "<example name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.example[name]",
-          "message": "An example's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "example[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{example}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16010,10 +16097,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "example",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "example",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -16027,12 +16123,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "remark",
           "from": "remark",
           "example": "<remark | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.remark",
-          "message": "Pandoc's tree has no remark, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "remark",
+          "round-trip": "maps",
+          "note": "amsthm's `remark` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`remark*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16041,10 +16136,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "remark",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "remark",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -16053,12 +16157,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "remark-name",
           "from": "remark[name]",
           "example": "<remark name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.remark[name]",
-          "message": "A remark's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "remark[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{remark}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16072,10 +16175,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "remark",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "remark",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -16089,12 +16201,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "proof",
           "from": "proof",
           "example": "<theorem | The sum of two even integers is even.>\n\n<proof>\nLet a and b be even. Then a + b is even.\n</proof>",
-          "disposition": "degrades",
-          "to": "Div.proof",
-          "message": "Pandoc's tree has no proof, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label is not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "proof",
+          "round-trip": "maps",
+          "note": "amsthm's `proof` environment round its content.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16103,10 +16214,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "proof",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "proof",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -16115,12 +16235,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "proof-name",
           "from": "proof[name]",
           "example": "<proof name=\"of parity\">\nLet a and b be even.\n</proof>",
-          "disposition": "degrades",
-          "to": "Div.proof[name]",
-          "message": "A proof's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "proof[name]",
+          "round-trip": "maps",
+          "note": "Its title is the head the render composes, `\\begin{proof}[Proof (of parity)]`: amsthm's proof prints its title in place of the word.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16134,16 +16253,61 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "proof",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "proof",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
                   "op": "present",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "proof-numbered",
+          "from": "proof",
+          "variant": "numbered by the render",
+          "example": "<proof +numbered>\nLet a and b be even.\n</proof>",
+          "disposition": "degrades",
+          "to": "RawBlock[format=latex]",
+          "message": "A proof's number is not written: amsthm's proof has none.",
+          "limit": "format",
+          "back": "proof",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
             },
           },
         },

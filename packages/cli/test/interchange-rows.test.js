@@ -82,6 +82,7 @@ const WORD_RULE_REASONS = {
   W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI, or as a file of its own)',
   W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
   W7: 'its words are written in a file of their own beside the output (a library\'s entries, in the BibTeX file the metadata names)',
+  W8: 'its target is the opening and the closing line of an environment of the format\'s own, written raw round its content (amsthm\'s theorems in LaTeX): its words stand between them',
 };
 const WORD_RULE_LIST = {
   'jats export a-bare': { to: 'W1', back: 'W1' },
@@ -185,6 +186,24 @@ const WORD_RULE_LIST = {
   'latex export svg': { to: 'W5' },
   'latex export svg-bare': { to: 'W5', back: 'W5' },
   'latex export fig-svg': { to: 'W2' },
+  // LaTeX's theorems and proofs (#536, step 2b): amsthm's environments round their content.
+  'latex export theorem': { to: 'W8' },
+  'latex export lemma': { to: 'W8' },
+  'latex export corollary': { to: 'W8' },
+  'latex export proposition': { to: 'W8' },
+  'latex export definition': { to: 'W8' },
+  'latex export example': { to: 'W8' },
+  'latex export remark': { to: 'W8' },
+  'latex export theorem-name': { to: 'W8' },
+  'latex export lemma-name': { to: 'W8' },
+  'latex export corollary-name': { to: 'W8' },
+  'latex export proposition-name': { to: 'W8' },
+  'latex export definition-name': { to: 'W8' },
+  'latex export example-name': { to: 'W8' },
+  'latex export remark-name': { to: 'W8' },
+  'latex export proof': { to: 'W8' },
+  'latex export proof-name': { to: 'W8' },
+  'latex export proof-numbered': { to: 'W8' },
   'pandoc export cite-narrative-group': { to: 'W1', back: 'W1' },
   // Code a dataset holds: the construct's words are the dataset's.
   'pandoc export code-src': { to: 'W1', back: 'W1' },

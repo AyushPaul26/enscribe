@@ -41,8 +41,9 @@ import { formatScopedNumber } from '../lib/scoped-number.js';
 import { convertChildren } from '../lib/ast-helpers.js';
 
 // Tagname → display-prefix mapping. Title-Cased per the amsthm
-// convention ("Theorem 1.", "Lemma 2.", etc.).
-const THEOREM_PREFIXES = new Map([
+// convention ("Theorem 1.", "Lemma 2.", etc.). Exported: the LaTeX export declares each
+// environment with the word the page prints (#536).
+export const THEOREM_PREFIXES = new Map([
   ['theorem',     'Theorem'],
   ['lemma',       'Lemma'],
   ['corollary',   'Corollary'],
