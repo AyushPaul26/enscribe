@@ -1,12 +1,13 @@
 {
- "pandoc": "3.6.3",
+ "pandoc": "3.10",
  "from": "markdown-smart",
  "source-sha256": "deedbbfbf6d62de4186fef7cc249a6f45e1c12718177b943a32f47301cbcba8a",
  "tree": {
   "pandoc-api-version": [
    1,
    23,
-   1
+   1,
+   2
   ],
   "meta": {
    "title": {
@@ -41,7 +42,7 @@
     "t": "Table",
     "c": [
      [
-      "",
+      "tbl-after",
       [],
       []
      ],
@@ -99,13 +100,6 @@
            },
            "y"
           ]
-         },
-         {
-          "t": "Space"
-         },
-         {
-          "t": "Str",
-          "c": "{#tbl-after}"
          }
         ]
        }
@@ -445,7 +439,7 @@
     "t": "Table",
     "c": [
      [
-      "",
+      "tbl-before",
       [],
       []
      ],
@@ -465,13 +459,6 @@
          {
           "t": "Str",
           "c": "before"
-         },
-         {
-          "t": "Space"
-         },
-         {
-          "t": "Str",
-          "c": "{#tbl-before}"
          }
         ]
        }
@@ -870,7 +857,12 @@
      [
       "",
       [],
-      []
+      [
+       [
+        "tbl-colwidths",
+        "[75,25]"
+       ]
+      ]
      ],
      [
       null,
@@ -881,13 +873,6 @@
          {
           "t": "Str",
           "c": "Widths"
-         },
-         {
-          "t": "Space"
-         },
-         {
-          "t": "Str",
-          "c": "{tbl-colwidths=\"[75,25]\"}"
          }
         ]
        }
@@ -1057,7 +1042,7 @@
     "t": "Table",
     "c": [
      [
-      "",
+      "tbl-grid",
       [],
       []
      ],
@@ -1084,13 +1069,6 @@
          {
           "t": "Str",
           "c": "table"
-         },
-         {
-          "t": "Space"
-         },
-         {
-          "t": "Str",
-          "c": "{#tbl-grid}"
          }
         ]
        }

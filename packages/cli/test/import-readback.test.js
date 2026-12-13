@@ -25,7 +25,8 @@
 //   - when this machine has the Pandoc version that made it, that Pandoc gives the same tree
 //     now, so a change to how the importer calls Pandoc fails;
 //   - with another version, or none, one line says the trees were not compared, and the
-//     guard goes on;
+//     guard goes on (that one Pandoc made every stored tree is held by the guard of the
+//     tables, interchange-rows.test.js, which reads every stored tree);
 //   - every file under the fixtures that `enscribe import` reads has a stored tree.
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
