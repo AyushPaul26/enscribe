@@ -1038,8 +1038,12 @@ whole document is mapped, by the one step `labels: target` takes (below), with t
 as its rule. So an id the map renames onto an id another element already has (Quarto's
 `fig-a` beside a heading the author gave `fig:a`) is said in the same words, and the
 second keeps its whole label after its element's prefix (`fig:fig-a`), as there (#638).
-Every reference to each label and every link to it follow the id its element ends with;
-one to a label no element carries is renamed by the map. Which citations are references is a
+Every reference to each label and every link to it follow the id its element ends with,
+in a table's cell too (a cell is written as text once the renaming is made); one to a
+label no element carries is renamed by the map. A label two elements carry is said for
+the second; a reference to it follows the last, as the engine resolves an id given
+twice. An element with no prefix of its own keeps the renamed id with a number after it
+(`fig:a-2`), so that a reference can still reach it. Which citations are references is a
 row of the format's table, whose case reads this map ("The Quarto table").
 
 So that each direction undoes the other, the map is one to one: the format's prefixes
@@ -1384,12 +1388,12 @@ are read by it.
   citation loses its words' markup (`cite-markup`) or its keys' different forms
   (`cite-mixed`) are said in the Quarto table of a citation of works only, which loses
   them; a reference keeps them. A citation that mixes labels and works (#638) is both,
-  in the order written: one row (`ref-and-cite`), each label a `<ref>` built as above,
-  each run of works written next to each other one `<cite>`, built as a citation of
-  works is, and `;` and a space between the parts, as typed (`[@fig-a; @smith2020]` is
-  "Figure 1; (Smith 2020)"). Nothing is lost, so nothing is said: Quarto itself prints
-  the references and drops the works without a word. `cite-markup` and `cite-mixed` are
-  said of its works only.
+  in the order written: one row (`ref-and-cite`). Each run of labels written next to each
+  other is a reference, as the row `ref` builds one (several separated by commas), and
+  each run of works is one citation, taking the rows a citation takes (its form, and
+  `cite-markup` and `cite-mixed` said of that run). `;` and a space stand between the
+  runs, as typed (`[@fig-a; @smith2020]` is "Figure 1; (Smith 2020)"). Nothing else is
+  lost: Quarto itself prints the references and drops the works without a word.
 - **A label written as words.** `{#eq-x}` after display mathematics, with only space
   between (Quarto reads only an id that starts `eq-` there), is the equation's id, taken
   in ("How rows combine on one node"). A table's label is not written as words: Pandoc's

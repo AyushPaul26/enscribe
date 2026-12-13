@@ -134,7 +134,12 @@ The guard is `packages/cli/test/import-readback.test.js`. It shares the comparis
 - its page holds no error mark;
 - the read-back law: the saved `.emd`, built again, gives the same page.
 
-An error mark is any of the engine's marks for what it could not do: a `ref-error` (`??ref:`), a `cite-error` (`??cite:`), a `parse-error` (`??parse:`), a `tag-error` (`??tag:`), and an element of the `role="alert"` family (`enscribe-*-error`). The import's loss mark, `import-error` (`<lost>`, `??import:`), is not one, because the run says each in a line. A failure names the document and the mark. A listed document cannot be in the registry: the guard refuses one there, in one line. An acceptance paper is a document an author would write, so a fault put in on purpose belongs in a small input of its own.
+An error mark is any of the engine's marks for what it could not do:
+- a mark of its `??…??` family: `??ref:` (in a `ref-error`), `??cite:` (in a `cite-error`), `??parse:`, `??tag:`, `??table-error:`, `??cite-error:`, `??include cycle:` and any other;
+- a formula KaTeX could not read (`katex-error`);
+- an element of the `role="alert"` family (`enscribe-*-error`).
+
+The import's loss mark, `??import:` (`import-error`, `<lost>`), is not one, because the run says each in a line. The guard's own check of the list renders a small document of each kind through the engine. A failure names the document and the mark. A listed document cannot be in the registry: the guard refuses one there, in one line. An acceptance paper is a document an author would write, so a fault put in on purpose belongs in a small input of its own.
 
 ## Scope
 
