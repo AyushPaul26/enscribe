@@ -1241,7 +1241,17 @@ are kept.
   `--emd` nothing is rendered, so the import says it once, in the engine's own words
   (`library-load: could not load library source "…": …`), and finishes. The import names
   only the files the document names: it does not look for a `.bib` the document does
-  not name, as Pandoc does not.
+  not name, as Pandoc does not. **A picture that is not there** (#639): each picture the
+  document names, a figure's or one in running text, is looked for from the source's
+  folder, where Pandoc read the document. Where no file is there, the run says so, one
+  line for each picture. A `.docx`, an `.odt` and an `.epub` hold their pictures inside
+  the file, and the import does not write them out: for a picture such a file names by
+  a relative path, the line is "The picture `media/rId9.png` is inside `paper.docx` and
+  was not brought over; the page names a file that is not there." For any other, "The
+  picture `kingfisher.png` is not there." A picture given as an address (a scheme, as
+  `https:` or `data:`) is not looked for. The look needs the source's folder, so it is
+  made where the import is given one (`enscribe import`), and not on a tree alone, as
+  the guards run a row's example. Writing the pictures out is an issue of its own.
 
 ### The Quarto table
 
