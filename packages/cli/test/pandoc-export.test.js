@@ -165,8 +165,12 @@ function theCommand() {
     const text = readFileSync(qmd, 'utf8');
     assert.equal(text.trimEnd(), written('quarto').trimEnd(), 'the .qmd is what Pandoc\'s Markdown writer writes for the tree');
     // An id is Quarto's label in the .qmd (`eqn:rss` is `eq-rss`, Quarto's own forms, reply 28-12).
-    for (const w of ['Ordinary Least Squares in One Page', 'The model', 'Eq. 1', 'eq-rss']) assert.ok(text.includes(w), `the .qmd holds "${w}"`);
-    assert.ok(q.err.includes(`pandoc-export: ${message('ref')} (5 times)`), `the losses are printed in the rows' words, each once with its count:\n${q.err}`);
+    // A reference to a numbered equation is Quarto's citation with the render's word (reply 28-13): Quarto
+    // numbers the display by its label as the page does, so no reference is said as words.
+    // Its words read with their spaces as one, since where Pandoc breaks a line is Pandoc's (#602).
+    const words = text.replace(/\s+/g, ' ');
+    for (const w of ['Ordinary Least Squares in One Page', 'The model', '{#eq-rss}', 'Eq. @eq-rss', 'Eq. @eq-slope']) assert.ok(words.includes(w), `the .qmd holds "${w}"`);
+    assert.ok(!q.err.includes(message('ref')), `a reference Quarto numbers as the page does loses nothing:\n${q.err}`);
     const t = invoke(['export', REGRESSION, '--to', 'latex']);
     assert.equal(t.code, 0, `export --to latex exits 0: ${t.err}`);
     assert.equal(t.out.trimEnd(), written('latex').trimEnd(), 'with no -o, the LaTeX file goes to standard output: what Pandoc\'s LaTeX writer writes for the tree');
@@ -805,9 +809,11 @@ function stepTwoB() {
   });
 
   check('in the table of Pandoc\'s tree, an environment is handed over as the render hands it to KaTeX, and its row says the word is not written', () => {
-    const body = '<math align #eq:two>\nx &= y \\\\\nz &= w\n</math>\n\n<math cases -numbered>\n1 & x > 0\n</math>';
+    const body = '<math align #eqn:two>\nx &= y \\\\\nz &= w\n</math>\n\n<math cases -numbered>\n1 & x > 0\n</math>';
     const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'quarto');
-    assert.deepEqual(nodesNamed(tree, 'Math').map((m) => m.c[1]), ['\\begin{aligned}\nx &= y \\\\\nz &= w\n\\end{aligned}', '\\begin{cases}\n1 & x > 0\n\\end{cases}']);
+    // The numbered one is Quarto's numbered equation (reply 28-13), round the same TeX.
+    assert.deepEqual(nodesNamed(tree, 'Math').map((m) => m.c[1]), ['\\begin{cases}\n1 & x > 0\n\\end{cases}']);
+    assert.deepEqual(nodesNamed(tree, 'RawInline').map((r) => r.c), [['markdown', '$$\n\\begin{aligned}\nx &= y \\\\\nz &= w\n\\end{aligned}\n$$ {#eq-two}']]);
     assert.equal(reports.filter((r) => r === message('display-math-environment')).length, 2, JSON.stringify(reports));
     assert.ok(/not written/.test(message('display-math-environment')), message('display-math-environment'));
   });
@@ -1160,6 +1166,72 @@ function theReviewOfQuartoForms() {
   console.log('PASS: pandoc-export — the review of Quarto\'s own forms: the list\'s id, the page\'s order, an unlinked reference, numbering by any heading, the name rows, labels by kind');
 }
 
+/** Quarto's numbered equations, and its references to equations, figures, tables and sections (reply 28-13, section 2). */
+function quartoNumbering() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const quarto = (body) => exportOf(ARTICLE(body), 'probe.emd', 'quarto');
+  const quartoMessage = (id) => INTERCHANGE.quarto.export.find((r) => r.id === id)?.message ?? `(no row ${id})`;
+  const raws = (tree) => nodesNamed(tree, 'RawInline').filter((r) => r.c[0] === 'markdown').map((r) => r.c[1]);
+  const cites = (tree) => nodesNamed(tree, 'Cite').map((c) => c.c[0].map((x) => `${x.citationMode.t}:${textOf(x.citationPrefix).trim()}:${x.citationId}`).join(';'));
+  const links = (tree) => nodesNamed(tree, 'Link').map((l) => `${l.c[2][0]}|${textOf(l.c[1]).trim()}`);
+
+  check('an equation the page numbers is Quarto\'s, `$$ … $$ {#eq-x}`; one with no id is given a label, said; one with an id the page does not number keeps it on a span, said', () => {
+    const { tree, reports } = quarto('<$$ #eqn:one | a = b $$>\n\n<$$ c = d $$>\n\n<$$ -numbered #eqn:plain | e = f $$>');
+    assert.deepEqual(raws(tree), ['$$a = b$$ {#eq-one}', '$$c = d$$ {#eq-1}']);
+    assert.deepEqual(nodesNamed(tree, 'Span').map((x) => x.c[0][0]), ['eqn:plain']);
+    assert.equal(reports.filter((r) => r === quartoMessage('display-math-unlabelled')).length, 1, JSON.stringify(reports));
+    assert.equal(reports.filter((r) => r === quartoMessage('display-math-id')).length, 1, JSON.stringify(reports));
+    // A fresh label is free in both spellings: an author's `eq-1` is not given again.
+    const taken = quarto('<$$ a = b $$>\n\nSee <span #eq-1 | this>.').tree;
+    assert.deepEqual(raws(taken), ['$$a = b$$ {#eq-2}']);
+  });
+  check('a figure the page numbers carries Quarto\'s label, with a caption or without; one with no id is given one, said; one the page does not number keeps its id as typed', () => {
+    const { tree, reports } = quarto('<fig #fig:a src=elephant.png | One.>\n\n<fig src=elephant.png | Two.>\n\n<fig #fig:bare src=elephant.png />\n\n<fig -numbered #fig:off src=elephant.png | Off.>');
+    assert.deepEqual(nodesNamed(tree, 'Figure').map((f) => f.c[0][0]), ['fig-a', 'fig-1', 'fig-bare', 'fig:off']);
+    assert.equal(reports.filter((r) => r === quartoMessage('fig-unlabelled')).length, 1, JSON.stringify(reports));
+  });
+  check('a table the page numbers carries Quarto\'s label where it has a caption; one with none carries none, and a reference past it is the page\'s words', () => {
+    const { tree, reports } = quarto('<table csv caption="One">\nx\n1\n</table>\n\n<table #tab:bare csv>\nx\n2\n</table>\n\n<table #tab:three csv caption="Three">\nx\n3\n</table>\n\nSee <ref @tab:three>.');
+    assert.deepEqual(nodesNamed(tree, 'Table').map((t) => t.c[0][0]), ['tbl-1', 'tab:bare', 'tbl-three']);
+    assert.equal(reports.filter((r) => r === quartoMessage('table-unlabelled')).length, 1, JSON.stringify(reports));
+    // Quarto counts two tables where the page counts three: its number is not the page's.
+    assert.deepEqual(cites(tree), []);
+    assert.deepEqual(links(tree), ['#tbl-three|table 3']);
+  });
+  check('a reference to an equation, a figure or a table Quarto numbers as the page does is Quarto\'s citation with the page\'s word; the number alone, the label alone', () => {
+    const { tree, reports } = quarto('<$$ #eqn:one | a = b $$>\n\n<fig #fig:a src=elephant.png | One.>\n\n<table #tab:a csv caption="One">\nx\n1\n</table>\n\nSee <ref @eqn:one>, <ref @fig:a>, <ref @tab:a> and <ref format=number @eqn:one>.');
+    assert.deepEqual(cites(tree), ['NormalCitation:equation:eq-one', 'NormalCitation:figure:fig-a', 'NormalCitation:table:tbl-a', 'SuppressAuthor::eq-one']);
+    assert.ok(!reports.includes(message('ref')), JSON.stringify(reports));
+  });
+  check('a reference to a section is Quarto\'s only where the document numbers its sections, the id is a section\'s, and Quarto\'s number is the page\'s', () => {
+    const body = '<section #sec:intro | Intro>\n\n<sub-section #sec:sub | Sub>\n\n<section #plain | Plain>\n\n<appendix | Data>\n\n<section #sec:inside | Inside>\n\nSee <ref @sec:intro>, <ref @sec:sub> and <ref @sec:inside>.';
+    const numbered = quarto(`<config number-sections=true />\n\n${body}`).tree;
+    assert.deepEqual(cites(numbered), ['NormalCitation:section:sec-intro', 'NormalCitation:section:sec-sub']);
+    // The appendix's section is A.1 on the page, 3.1 in Quarto (the appendix is a third first-level heading).
+    assert.deepEqual(links(numbered), ['#sec-inside|section A.1']);
+    const unnumbered = quarto(body).tree;
+    assert.deepEqual(cites(unnumbered), []);
+  });
+  check('a reference the page shows with no link to an equation Quarto numbers: its words, no citation, no link', () => {
+    const { tree } = quarto('<$$ #eqn:one | a = b $$>\n\nSee <ref @eqn:one -link>.');
+    assert.deepEqual(cites(tree), []);
+    assert.deepEqual(links(tree), []);
+    assert.match(textOf(tree.blocks[tree.blocks.length - 1].c), /See equation 1/);
+  });
+  check('in LaTeX, a list of references that stands before an appendix is said once: biblatex prints it after the appendices', () => {
+    const LIB = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+    const latexMessage = INTERCHANGE.latex.export.find((r) => r.id === 'bibliography-before-appendix')?.message ?? '(no row)';
+    const before = exportOf(ARTICLE(`Cite <cite @g24>.\n\n<bibliography />\n\n<appendix | Data>\n\nThe tables.\n\n${LIB}`), 'probe.emd', 'latex').reports;
+    assert.equal(before.filter((r) => r === latexMessage).length, 1, JSON.stringify(before));
+    const after = exportOf(ARTICLE(`Cite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography />\n\n${LIB}`), 'probe.emd', 'latex').reports;
+    assert.ok(!after.includes(latexMessage), JSON.stringify(after));
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of Quarto's numbers fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — Quarto\'s numbered equations, labels for what Quarto numbers, and references Quarto numbers as the page does; LaTeX\'s list before an appendix said');
+}
+
 /**
  * The page's order, read from the render itself (reply 28-14, section 2): for each ordering, the export's
  * headings stand in the order of the page's headings. The export states the page's order again
@@ -1199,7 +1271,7 @@ function thePagesOrder() {
 
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theReviewOfQuartoForms, thePagesOrder, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theReviewOfQuartoForms, quartoNumbering, thePagesOrder, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

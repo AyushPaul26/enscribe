@@ -255,7 +255,7 @@ function makeRowTrees() {
 // ─── the export rows of LaTeX's table ─────────────────────────────────────────
 
 /** The tables whose export rows also run through the file their format's writer makes (interchange.md, "The guard"). */
-export const WRITTEN_TABLES = Object.freeze(['latex']);
+export const WRITTEN_TABLES = Object.freeze(['latex', 'quarto']);
 
 /** A row's example in its frame of a direction: a frame of the row's own file (an inherited row keeps the frames of the file it comes from). A function replacer, so that `$$` in an example stays. */
 export function framedRowExample(table, direction, row, example = row.example) {

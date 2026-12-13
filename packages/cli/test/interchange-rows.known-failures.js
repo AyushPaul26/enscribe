@@ -62,6 +62,11 @@ export const CLASSES = {
     root: 'packages/ehtml/interchange/latex.yaml — LaTeX\'s import marks every article\'s sections numbered (its row keyed by the document) and reads neither Pandoc\'s `numbersections` nor the template\'s `\\setcounter{secnumdepth}{-\\maxdimen}`, so an article whose page does not number its sections comes back numbered; and the empty date Pandoc\'s template writes comes back as an empty <date>',
     owner: 'the LaTeX reader (#188)',
   },
+  // The export's own (#536, reply 28-13): a figure Quarto numbers that the Quarto import reads unnumbered.
+  C1: {
+    root: 'packages/cli/src/pandoc-import.js (the Quarto table) — a figure with a label and no caption (`![](elephant.png){#fig-bare}`) is read as an unnumbered figure, where Quarto numbers it by its label (Quarto prints "Figure 2" for it, measured 2026-12-13): the Quarto round trip of a numbered figure with no caption comes back unnumbered',
+    owner: 'the Quarto reader (#187)',
+  },
   U1: {
     root: 'Pandoc 3.10 — its LaTeX reader, reading a file its LaTeX writer made, expands the template\'s own `\\pandocbounded` (round every picture with no size) and loses the picture inside it: nothing of it comes back, and nothing says so',
     owner: 'pictures lost on import (#661): the LaTeX reader (#188); upstream, on the list of #654',
@@ -79,6 +84,8 @@ export const KNOWN_FAILURES = {
   'latex export section': { 'round trip': ['S1'] },
   'latex export sub-section': { 'round trip': ['S1'] },
   'latex export sub-sub-section': { 'round trip': ['S1'] },
+  // Quarto's own rows, run through the .qmd Pandoc's writer makes and the tree Enscribe's Quarto reader reads back.
+  'quarto export fig-uncaptioned': { 'round trip': ['C1'] },
   'latex export svg-bare': { back: ['U1'] },
   'latex export fig-svg': { 'round trip': ['U1', 'D1'] },
   'latex export theorem': { 'round trip': ['L1', 'D1'] },
