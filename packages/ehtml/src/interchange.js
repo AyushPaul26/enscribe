@@ -18002,12 +18002,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "header-nested",
           "from": "Header",
-          "variant": "inside a block quote, a list item, a definition, a note or an abstract",
+          "variant": "inside a block quote, a list item, a definition, a note, an abstract or a statement",
           "example": "> ## A Probe Heading",
           "disposition": "degrades",
           "to": "p",
-          "message": "A heading inside a block quote, a list, a note or an abstract is imported as a paragraph; an imported document has sections only in the flow of the document.",
-          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
+          "message": "A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document.",
+          "note": "A heading inside a statement is one its title does not take in (a second heading, or one beside `name=`). A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -18031,7 +18031,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\appendix\n\n# Notation\n\nAppendix text.",
           "disposition": "maps",
           "to": "book-part[type=appendix]",
-          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested`.",
+          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested` and the rows of the headings under an appendix.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -18055,6 +18055,124 @@ export const INTERCHANGE = deepFreeze({
                   "value": "appendix",
                 },
               ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-2",
+          "from": "Header[level=2]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "section",
+          "note": "One level up, as Enscribe's export writes an appendix's sections (`##` under the appendix's `#`), so that a round trip keeps the level. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "to": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-3",
+          "from": "Header[level=3]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-4",
+          "from": "Header[level=4]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "4",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-deep",
+          "from": "Header[level>=5]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\n##### Omega\n\nAppendix text.",
+          "disposition": "degrades",
+          "to": "sub-sub-section",
+          "message": "A heading below the third level of an appendix is imported as a third-level section.",
+          "limit": "language",
+          "note": "Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": ">=",
+                  "value": "5",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -27877,12 +27995,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "header-nested",
           "from": "Header",
-          "variant": "inside a block quote, a list item, a definition, a note or an abstract",
+          "variant": "inside a block quote, a list item, a definition, a note, an abstract or a statement",
           "example": "> ## A Probe Heading",
           "disposition": "degrades",
           "to": "p",
-          "message": "A heading inside a block quote, a list, a note or an abstract is imported as a paragraph; an imported document has sections only in the flow of the document.",
-          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
+          "message": "A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document.",
+          "note": "A heading inside a statement is one its title does not take in (a second heading, or one beside `name=`). A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -27905,7 +28023,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\appendix\n\n# Notation\n\nAppendix text.",
           "disposition": "maps",
           "to": "book-part[type=appendix]",
-          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested`.",
+          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested` and the rows of the headings under an appendix.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -27929,6 +28047,120 @@ export const INTERCHANGE = deepFreeze({
                   "value": "appendix",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "header-appendix-2",
+          "from": "Header[level=2]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "section",
+          "note": "One level up, as Enscribe's export writes an appendix's sections (`##` under the appendix's `#`), so that a round trip keeps the level. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "to": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-appendix-3",
+          "from": "Header[level=3]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-appendix-4",
+          "from": "Header[level=4]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "4",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-appendix-deep",
+          "from": "Header[level>=5]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\n##### Omega\n\nAppendix text.",
+          "disposition": "degrades",
+          "to": "sub-sub-section",
+          "message": "A heading below the third level of an appendix is imported as a third-level section.",
+          "limit": "language",
+          "note": "Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": ">=",
+                  "value": "5",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -29571,6 +29803,18 @@ export const INTERCHANGE = deepFreeze({
         "tbl-": "tab:",
         "eq-": "eqn:",
         "sec-": "sec:",
+        "thm-": "thm:",
+        "lem-": "lem:",
+        "cor-": "cor:",
+        "prp-": "prop:",
+        "def-": "def:",
+        "exm-": "ex:",
+        "prf-": "prf:",
+        "rem-": "rem:",
+        "cnj-": null,
+        "exr-": null,
+        "alg-": null,
+        "sol-": null,
       },
       "frames": {
         "import": {
@@ -37276,12 +37520,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "header-nested",
           "from": "Header",
-          "variant": "inside a block quote, a list item, a definition, a note or an abstract",
+          "variant": "inside a block quote, a list item, a definition, a note, an abstract or a statement",
           "example": "> ## A Probe Heading",
           "disposition": "degrades",
           "to": "p",
-          "message": "A heading inside a block quote, a list, a note or an abstract is imported as a paragraph; an imported document has sections only in the flow of the document.",
-          "note": "A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
+          "message": "A heading inside a block quote, a list, a note, an abstract or a statement is imported as a paragraph; an imported document has sections only in the flow of the document.",
+          "note": "A heading inside a statement is one its title does not take in (a second heading, or one beside `name=`). A heading in a table's cell is the table's to take in (`table-cell-blocks`). An abstract may hold sections, but sections an importer builds in one are folded into a paragraph when the page is rendered (#635). After `\\appendix` too, a heading inside a block quote, a list, a note or an abstract is a paragraph (decided together with `header-appendix`).",
           "limit": "language",
           "frame": "body",
           "selectors": {
@@ -37305,7 +37549,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\appendix\n\n# Notation\n\nAppendix text.",
           "disposition": "maps",
           "to": "book-part[type=appendix]",
-          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested`.",
+          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested` and the rows of the headings under an appendix.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -37329,6 +37573,124 @@ export const INTERCHANGE = deepFreeze({
                   "value": "appendix",
                 },
               ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-2",
+          "from": "Header[level=2]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "section",
+          "note": "One level up, as Enscribe's export writes an appendix's sections (`##` under the appendix's `#`), so that a round trip keeps the level. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "to": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-3",
+          "from": "Header[level=3]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-4",
+          "from": "Header[level=4]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "4",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-deep",
+          "from": "Header[level>=5]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\n##### Omega\n\nAppendix text.",
+          "disposition": "degrades",
+          "to": "sub-sub-section",
+          "message": "A heading below the third level of an appendix is imported as a third-level section.",
+          "limit": "language",
+          "note": "Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": ">=",
+                  "value": "5",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -38984,7 +39346,7 @@ export const INTERCHANGE = deepFreeze({
           "from": "Pandoc",
           "example": "A plain paragraph of the probe.",
           "disposition": "maps",
-          "to": "config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section]",
+          "to": "config[number-equations=labeled][number-figures=labeled][number-tables=labeled][ref-prefix-fig=Figure][ref-prefix-tab=Table][ref-prefix-eqn=Equation][ref-prefix-sec=Section][ref-prefix-thm=Theorem][ref-prefix-lem=Lemma][ref-prefix-cor=Corollary][ref-prefix-prop=Proposition][ref-prefix-def=Definition][ref-prefix-ex=Example][ref-prefix-prf=Proof][ref-prefix-rem=Remark]",
           "note": "The words are the default of the choice of reference words (ruled on",
           "frame": "body",
           "selectors": {
@@ -39031,6 +39393,46 @@ export const INTERCHANGE = deepFreeze({
                   "name": "ref-prefix-sec",
                   "op": "=",
                   "value": "Section",
+                },
+                {
+                  "name": "ref-prefix-thm",
+                  "op": "=",
+                  "value": "Theorem",
+                },
+                {
+                  "name": "ref-prefix-lem",
+                  "op": "=",
+                  "value": "Lemma",
+                },
+                {
+                  "name": "ref-prefix-cor",
+                  "op": "=",
+                  "value": "Corollary",
+                },
+                {
+                  "name": "ref-prefix-prop",
+                  "op": "=",
+                  "value": "Proposition",
+                },
+                {
+                  "name": "ref-prefix-def",
+                  "op": "=",
+                  "value": "Definition",
+                },
+                {
+                  "name": "ref-prefix-ex",
+                  "op": "=",
+                  "value": "Example",
+                },
+                {
+                  "name": "ref-prefix-prf",
+                  "op": "=",
+                  "value": "Proof",
+                },
+                {
+                  "name": "ref-prefix-rem",
+                  "op": "=",
+                  "value": "Remark",
                 },
               ],
             },
@@ -39274,6 +39676,1085 @@ export const INTERCHANGE = deepFreeze({
               "classes": [
                 "shortcode",
               ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-thm",
+          "from": "Div[id^=thm-]",
+          "example": "::: {#thm-line}\n## Straight lines\n\nThrough two points passes one line.\n:::",
+          "disposition": "maps",
+          "to": "theorem[id][name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph). Quarto counts each kind on its own; Enscribe counts theorem, lemma, corollary and proposition as one (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "thm-",
+                },
+              ],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-lem",
+          "from": "Div[id^=lem-]",
+          "example": "::: {#lem-helper name=\"A helper\"}\nEvery line has two points.\n:::",
+          "disposition": "maps",
+          "to": "lemma[id][name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph). Quarto counts each kind on its own; Enscribe counts theorem, lemma, corollary and proposition as one (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "lem-",
+                },
+              ],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-cor",
+          "from": "Div[id^=cor-]",
+          "example": "::: {#cor-plain name=\"Plain lines\"}\nA corollary.\n:::",
+          "disposition": "maps",
+          "to": "corollary[id][name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph). Quarto counts each kind on its own; Enscribe counts theorem, lemma, corollary and proposition as one (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "cor-",
+                },
+              ],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-prp",
+          "from": "Div[id^=prp-]",
+          "example": "::: {#prp-deep}\n### A title one level down\n\nA proposition.\n:::",
+          "disposition": "maps",
+          "to": "proposition[id][name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph). Quarto counts each kind on its own; Enscribe counts theorem, lemma, corollary and proposition as one (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "prp-",
+                },
+              ],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-def",
+          "from": "Div[id^=def-]",
+          "example": "::: {#def-line}\n## Lines\n\nA line is straight.\n:::",
+          "disposition": "maps",
+          "to": "definition[id][name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "def-",
+                },
+              ],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-exm",
+          "from": "Div[id^=exm-]",
+          "example": "::: {#exm-two}\n## Two points\n\nAnd a line.\n:::",
+          "disposition": "maps",
+          "to": "example[id][name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "exm-",
+                },
+              ],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-rem",
+          "from": "Div[id^=rem-]",
+          "example": "::: {#rem-note}\n## On lines\n\nA remark with a label.\n:::",
+          "disposition": "maps",
+          "to": "remark[id][name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "rem-",
+                },
+              ],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-prf",
+          "from": "Div[id^=prf-]",
+          "example": "::: {#prf-main name=\"Of the theorem\"}\nA proof with a label.\n:::",
+          "disposition": "maps",
+          "to": "proof[id][name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "prf-",
+                },
+              ],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-proof",
+          "from": "Div.proof",
+          "example": "::: {.proof name=\"Of the lemma\"}\nTake the two points.\n:::",
+          "disposition": "maps",
+          "to": "proof[name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-remark",
+          "from": "Div.remark",
+          "example": "::: {.remark}\n## In passing\n\nA remark.\n:::",
+          "disposition": "maps",
+          "to": "remark[name]",
+          "note": "The label is the id, renamed by `labels`; the title is `name=`, or else a heading that is the block's first block, taken in (with both, `name=` is the title and the heading stays inside, a paragraph).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-thm-title",
+          "from": "Div[id^=thm-]",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {#thm-bound}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "theorem[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "thm-",
+                },
+              ],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-lem-title",
+          "from": "Div[id^=lem-]",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {#lem-bound}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "lemma[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "lem-",
+                },
+              ],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-cor-title",
+          "from": "Div[id^=cor-]",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {#cor-bound}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "corollary[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "cor-",
+                },
+              ],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-prp-title",
+          "from": "Div[id^=prp-]",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {#prp-bound}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "proposition[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "prp-",
+                },
+              ],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-def-title",
+          "from": "Div[id^=def-]",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {#def-bound}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "definition[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "def-",
+                },
+              ],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-exm-title",
+          "from": "Div[id^=exm-]",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {#exm-bound}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "example[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "exm-",
+                },
+              ],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-rem-title",
+          "from": "Div[id^=rem-]",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {#rem-bound}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "remark[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "rem-",
+                },
+              ],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-prf-title",
+          "from": "Div[id^=prf-]",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {#prf-bound}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "proof[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "prf-",
+                },
+              ],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-proof-title",
+          "from": "Div.proof",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {.proof}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "proof[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-remark-title",
+          "from": "Div.remark",
+          "variant": "whose title holds markup (mathematics or a reference in its heading, or Markdown typed in `name=`)",
+          "example": "::: {.remark}\n## Bound on $x$\n\nA statement.\n:::",
+          "disposition": "degrades",
+          "to": "remark[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-cnj",
+          "from": "Div[id^=cnj-]",
+          "example": "::: {#cnj-guess}\nEvery circle is round.\n:::",
+          "disposition": "degrades",
+          "to": "text",
+          "word": "Conjecture",
+          "message": "A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.",
+          "limit": "language",
+          "note": "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "cnj-",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-exr",
+          "from": "Div[id^=exr-]",
+          "example": "::: {#exr-count}\nCount the otters.\n:::",
+          "disposition": "degrades",
+          "to": "text",
+          "word": "Exercise",
+          "message": "A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.",
+          "limit": "language",
+          "note": "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "exr-",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-alg",
+          "from": "Div[id^=alg-]",
+          "example": "::: {#alg-walk}\nWalk the river.\n:::",
+          "disposition": "degrades",
+          "to": "text",
+          "word": "Algorithm",
+          "message": "A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.",
+          "limit": "language",
+          "note": "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "alg-",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-sol",
+          "from": "Div[id^=sol-]",
+          "example": "::: {#sol-count}\nThree otters.\n:::",
+          "disposition": "degrades",
+          "to": "text",
+          "word": "Solution",
+          "message": "A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.",
+          "limit": "language",
+          "note": "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "sol-",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "quarto-solution",
+          "from": "Div.solution",
+          "example": "::: {.solution}\nThree otters.\n:::",
+          "disposition": "degrades",
+          "to": "text",
+          "word": "Solution",
+          "message": "A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing.",
+          "limit": "language",
+          "note": "Its text is headed by its word and title in bold, with no number. The word is Quarto's English word.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "solution",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-thm-attributes",
+          "from": "Div[id^=thm-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#thm-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "theorem",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "thm-",
+                },
+              ],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-lem-attributes",
+          "from": "Div[id^=lem-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#lem-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "lemma",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "lem-",
+                },
+              ],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-cor-attributes",
+          "from": "Div[id^=cor-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#cor-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "corollary",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "cor-",
+                },
+              ],
+            },
+            "to": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-prp-attributes",
+          "from": "Div[id^=prp-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#prp-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "proposition",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "prp-",
+                },
+              ],
+            },
+            "to": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-def-attributes",
+          "from": "Div[id^=def-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#def-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "definition",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "def-",
+                },
+              ],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-exm-attributes",
+          "from": "Div[id^=exm-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#exm-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "example",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "exm-",
+                },
+              ],
+            },
+            "to": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-rem-attributes",
+          "from": "Div[id^=rem-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#rem-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "remark",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "rem-",
+                },
+              ],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-prf-attributes",
+          "from": "Div[id^=prf-]",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {#prf-a .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "proof",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "^=",
+                  "value": "prf-",
+                },
+              ],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-proof-attributes",
+          "from": "Div.proof",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {.proof .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "proof",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "quarto-remark-attributes",
+          "from": "Div.remark",
+          "variant": "with classes or attributes other than its own and `name=`",
+          "example": "::: {.remark .column-margin}\nA statement in the margin.\n:::",
+          "disposition": "degrades",
+          "to": "remark",
+          "message": "A statement's classes and attributes other than its title are not kept.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "remark",
+              "classes": [],
               "attrs": [],
             },
           },

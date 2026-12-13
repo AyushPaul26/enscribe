@@ -163,7 +163,7 @@ const READER_FORM = /^[A-Za-z0-9_./-]+(?:[+-][A-Za-z0-9_]+)*$/;
 const FILE_KEYS = new Set(['format', 'name', 'extends', 'reader', 'labels', 'frames', 'choices', 'export', 'import']);
 const ROW_FIELDS = {
   export: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'back', 'round-trip', 'vocabulary']),
-  import: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note']),
+  import: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'word']),
 };
 const REQUIRED = ['id', 'from', 'example', 'disposition'];
 const VALUES = {
@@ -267,15 +267,17 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
   }
   // `labels: target` renames a label by the element it names, so it is no map and reads one way.
   if (src.labels !== undefined && src.labels !== 'target') {
-    if (!isObject(src.labels) || Object.values(src.labels).some((v) => typeof v !== 'string')) {
-      err(13, '"labels" must be the word `target`, or map each of the format\'s prefixes to Enscribe\'s');
+    // A prefix that maps to nothing (`~`) is a kind Enscribe has no element for: a reference to it is a
+    // `<ref>` whose id stands as written, and nothing maps back ("`labels`").
+    if (!isObject(src.labels) || Object.values(src.labels).some((v) => typeof v !== 'string' && v !== null)) {
+      err(13, '"labels" must be the word `target`, or map each of the format\'s prefixes to Enscribe\'s, or to nothing (~)');
     } else {
       const pairs = Object.entries(src.labels);
       for (const [theirs, ours] of pairs) {
-        if (!theirs || !ours) err(13, `"labels" has an empty prefix ("${theirs}": "${ours}")`);
-        else if (!ours.endsWith(':')) err(13, `"labels": Enscribe's prefix "${ours}" does not end with ":", the form of an Enscribe label`);
+        if (!theirs || ours === '') err(13, `"labels" has an empty prefix ("${theirs}": "${ours}")`);
+        else if (ours !== null && !ours.endsWith(':')) err(13, `"labels": Enscribe's prefix "${ours}" does not end with ":", the form of an Enscribe label`);
       }
-      for (const [side, values] of [['the format\'s', pairs.map(([t]) => t)], ['Enscribe\'s', pairs.map(([, o]) => o)]]) {
+      for (const [side, values] of [['the format\'s', pairs.map(([t]) => t)], ['Enscribe\'s', pairs.map(([, o]) => o).filter((o) => o !== null)]]) {
         values.forEach((a, i) => values.forEach((b, j) => {
           if (i >= j || !a || !b) return;
           if (a === b) err(13, `"labels" gives two prefixes ${side} prefix "${a}", so it cannot be read back`);
