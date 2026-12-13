@@ -1051,6 +1051,47 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 
 <sub-section | From Enscribe to Quarto>
 
+<sub-sub-section | Quotation & sourcing>
+
+| Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `ref` | to a statement Quarto numbers (a theorem, lemma, corollary, proposition, definition or example the page numbers) | `Cite` | maps |  | `ref` (degrades) |
+| `ref` | to an id that does not exist | `Emph` | degrades | A cross-reference to an id that does not exist is written as the mark the page shows, in italics. (a limit of Quarto) | `i` (degrades) |
+| `bibliography` |  | `Header[level=1].unnumbered` | maps |  | `bibliography` (maps) |
+
+<sub-sub-section | Formal statements>
+
+| Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `theorem` |  | `Div` | maps |  | `theorem` (maps) |
+| `theorem[name]` |  | `Div[name]` | maps |  | `theorem[name]` (maps) |
+| `theorem` | with no id | `Div` | degrades | A theorem with no id is given a label of its kind, which Quarto needs to know it as a theorem: the label comes back as its id. (a limit of Quarto) | `theorem` (degrades) |
+| `theorem` | not numbered by the render | `Div.theorem` | degrades | A theorem the page does not number is written with no label, as its content alone: Quarto has no theorem without a number. (a limit of Quarto) | its words only (degrades) |
+| `lemma` |  | `Div` | maps |  | `lemma` (maps) |
+| `lemma[name]` |  | `Div[name]` | maps |  | `lemma[name]` (maps) |
+| `lemma` | with no id | `Div` | degrades | A lemma with no id is given a label of its kind, which Quarto needs to know it as a lemma: the label comes back as its id. (a limit of Quarto) | `lemma` (degrades) |
+| `lemma` | not numbered by the render | `Div.lemma` | degrades | A lemma the page does not number is written with no label, as its content alone: Quarto has no lemma without a number. (a limit of Quarto) | its words only (degrades) |
+| `corollary` |  | `Div` | maps |  | `corollary` (maps) |
+| `corollary[name]` |  | `Div[name]` | maps |  | `corollary[name]` (maps) |
+| `corollary` | with no id | `Div` | degrades | A corollary with no id is given a label of its kind, which Quarto needs to know it as a corollary: the label comes back as its id. (a limit of Quarto) | `corollary` (degrades) |
+| `corollary` | not numbered by the render | `Div.corollary` | degrades | A corollary the page does not number is written with no label, as its content alone: Quarto has no corollary without a number. (a limit of Quarto) | its words only (degrades) |
+| `proposition` |  | `Div` | maps |  | `proposition` (maps) |
+| `proposition[name]` |  | `Div[name]` | maps |  | `proposition[name]` (maps) |
+| `proposition` | with no id | `Div` | degrades | A proposition with no id is given a label of its kind, which Quarto needs to know it as a proposition: the label comes back as its id. (a limit of Quarto) | `proposition` (degrades) |
+| `proposition` | not numbered by the render | `Div.proposition` | degrades | A proposition the page does not number is written with no label, as its content alone: Quarto has no proposition without a number. (a limit of Quarto) | its words only (degrades) |
+| `definition` |  | `Div` | maps |  | `definition` (maps) |
+| `definition[name]` |  | `Div[name]` | maps |  | `definition[name]` (maps) |
+| `definition` | with no id | `Div` | degrades | A definition with no id is given a label of its kind, which Quarto needs to know it as a definition: the label comes back as its id. (a limit of Quarto) | `definition` (degrades) |
+| `definition` | not numbered by the render | `Div.definition` | degrades | A definition the page does not number is written with no label, as its content alone: Quarto has no definition without a number. (a limit of Quarto) | its words only (degrades) |
+| `example` |  | `Div` | maps |  | `example` (maps) |
+| `example[name]` |  | `Div[name]` | maps |  | `example[name]` (maps) |
+| `example` | with no id | `Div` | degrades | A example with no id is given a label of its kind, which Quarto needs to know it as a example: the label comes back as its id. (a limit of Quarto) | `example` (degrades) |
+| `example` | not numbered by the render | `Div.example` | degrades | A example the page does not number is written with no label, as its content alone: Quarto has no example without a number. (a limit of Quarto) | its words only (degrades) |
+| `proof` |  | `Div.proof` | maps |  | `proof` (maps) |
+| `proof` | numbered by the render | `Div.proof` | degrades | A proof's number is not written: Quarto's proof has none. (a limit of Quarto) | `proof` (degrades) |
+| `remark` |  | `Div.remark` | maps |  | `remark` (maps) |
+| `remark` | numbered by the render | `Div.remark` | degrades | A remark's number is not written: Quarto's remark has none. (a limit of Quarto) | `remark` (degrades) |
+
 <sub-sub-section | Structural scaffolding>
 
 | Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |

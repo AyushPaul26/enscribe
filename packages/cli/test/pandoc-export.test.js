@@ -163,7 +163,8 @@ function theCommand() {
     assert.equal(q.code, 0, `export --to quarto exits 0: ${q.err}`);
     const text = readFileSync(qmd, 'utf8');
     assert.equal(text.trimEnd(), written('quarto').trimEnd(), 'the .qmd is what Pandoc\'s Markdown writer writes for the tree');
-    for (const w of ['Ordinary Least Squares in One Page', 'The model', 'Eq. 1', 'eqn:rss']) assert.ok(text.includes(w), `the .qmd holds "${w}"`);
+    // An id is Quarto's label in the .qmd (`eqn:rss` is `eq-rss`, Quarto's own forms, reply 28-12).
+    for (const w of ['Ordinary Least Squares in One Page', 'The model', 'Eq. 1', 'eq-rss']) assert.ok(text.includes(w), `the .qmd holds "${w}"`);
     assert.ok(q.err.includes(`pandoc-export: ${message('ref')} (5 times)`), `the losses are printed in the rows' words, each once with its count:\n${q.err}`);
     const t = invoke(['export', REGRESSION, '--to', 'latex']);
     assert.equal(t.code, 0, `export --to latex exits 0: ${t.err}`);
@@ -723,8 +724,9 @@ function theSecondReviewsCases() {
       const r = invoke(['export', join(dir, 'paper.emd'), '--to', 'quarto', '-o', join(dir, 'paper.qmd')]);
       assert.equal(r.code, 0, r.err);
       const qmd = readFileSync(join(dir, 'paper.qmd'), 'utf8');
-      assert.ok(/!\[[^\]]*\]\(river\.png\)\{#fig:b/.test(qmd), `the figure made from its caption is Quarto's own:\n${qmd}`);
-      assert.ok(!/<figure id="fig:b"/.test(qmd), 'and not raw HTML');
+      // Its label is Quarto's (`fig-b`, Quarto's own forms, reply 28-12).
+      assert.ok(/!\[[^\]]*\]\(river\.png\)\{#fig-b/.test(qmd), `the figure made from its caption is Quarto's own:\n${qmd}`);
+      assert.ok(!/<figure id="fig-b"/.test(qmd), 'and not raw HTML');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -1060,8 +1062,44 @@ function quartoForms() {
     assert.deepEqual(exportOf(ARTICLE(body), 'probe.emd', 'latex').tree.meta.numbersections, { t: 'MetaBool', c: true });
     assert.deepEqual(quarto('# Intro\n\nText.').tree.meta['number-sections'], { t: 'MetaBool', c: false }, 'the render\'s default');
   });
+  check('labels: ids, link targets and references renamed by `labels`, the other way', () => {
+    const { tree } = quarto('<section #sec:intro | Intro>\n\nSee <ref @sec:intro> and <a href=#sec:intro | there>.\n\n<table #tab:otters csv caption="Otters">\nx,y\n1,2\n</table>');
+    assert.ok(nodesNamed(tree, 'Header').some((h) => h.c[1][0] === 'sec-intro'), JSON.stringify(nodesNamed(tree, 'Header').map((h) => h.c[1][0])));
+    assert.deepEqual(nodesNamed(tree, 'Link').map((l) => l.c[2][0]), ['#sec-intro', '#sec-intro']);
+    assert.ok(nodesNamed(tree, 'Table').some((t) => t.c[0][0] === 'tbl-otters'));
+    assert.ok(nodesNamed(exportOf(ARTICLE('<section #sec:intro | Intro>'), 'probe.emd', 'latex').tree, 'Header').some((h) => h.c[1][0] === 'sec:intro'), 'LaTeX\'s ids are not Quarto\'s');
+  });
+  check('statements: Quarto\'s blocks by label, a proof and a remark by class; one with no id gets a label, one unnumbered none, each said', () => {
+    const { tree, reports } = quarto([
+      '<theorem #thm:main name="Main result" | A statement.>',
+      '<lemma #half | Half of it.>',
+      '<theorem | No id.>',
+      '<theorem -numbered #thm:free | Free of a number.>',
+      '<proof name="of the main result">\nThe proof.\n</proof>',
+      '<proof #prf:p>\nAnother.\n</proof>',
+      '<remark | A remark.>',
+    ].join('\n\n'));
+    assert.deepEqual(divs(tree), ['thm-main||name=Main result', 'lem-half||', 'thm-1||', 'thm:free|theorem|', '|proof|name=of the main result', 'prf-p|proof|', '|remark|']);
+    const said = (id) => INTERCHANGE.quarto.export.find((r) => r.id === id)?.message;
+    for (const id of ['theorem-unlabelled', 'theorem-unnumbered']) assert.ok(said(id) && reports.includes(said(id)), `${id}: ${JSON.stringify(reports)}`);
+  });
+  check('a reference to a statement: the render\'s words before its label; the number alone; other targets linked', () => {
+    const { tree } = quarto('<theorem #thm:main | A.>\n\n<lemma #lem:half | B.>\n\n<section #sec:intro | Intro>\n\nSee <ref @thm:main>, <ref @lem:half>, <ref format=number @thm:main> and <ref @sec:intro>.');
+    const cites = nodesNamed(tree, 'Cite').map((c) => c.c[0].map((x) => `${x.citationMode.t}:${textOf(x.citationPrefix).trim()}:${x.citationId}`).join(';'));
+    assert.deepEqual(cites, ['NormalCitation:theorem:thm-main', 'NormalCitation:lemma:lem-half', 'SuppressAuthor::thm-main']);
+    assert.deepEqual(nodesNamed(tree, 'Link').map((l) => l.c[2][0]), ['#sec-intro']);
+  });
+  check('the list of references under its own heading: the heading, unnumbered, then the empty block; with no marker, the front matter\'s title', () => {
+    const { tree } = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n<bibliography #references />\n\n${LIBRARY}`);
+    const last = tree.blocks.slice(-2);
+    assert.deepEqual([last[0].t, last[0].c[1][0], last[0].c[1][1], textOf(last[0].c[2]).trim()], ['Header', 'references', ['unnumbered'], 'Works cited']);
+    assert.deepEqual([last[1].t, last[1].c[0][0], last[1].c[1].length], ['Div', 'refs', 0]);
+    const auto = quarto(`<config bibliography-heading="Works cited" />\n\nCite <cite @g24>.\n\n${LIBRARY}`).tree;
+    assert.equal(textOf(auto.meta['reference-section-title']).trim(), 'Works cited');
+  });
+
   assert.equal(failures.length, 0, `${failures.length} of Quarto's forms fail:\n    - ${failures.join('\n    - ')}`);
-  console.log('PASS: pandoc-export — section numbering, as each format\'s setting');
+  console.log('PASS: pandoc-export — Quarto\'s own forms: labels, statements, references to them, the list of references; section numbering');
 }
 
 export function run_tests() {

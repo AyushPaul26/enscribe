@@ -34714,411 +34714,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "theorem",
-          "from": "theorem",
-          "example": "<theorem | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.theorem",
-          "message": "Pandoc's tree has no theorem: it is written as a block marked `theorem`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "theorem",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "theorem",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "theorem-name",
-          "from": "theorem[name]",
-          "example": "<theorem name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.theorem[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "theorem",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "theorem",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "lemma",
-          "from": "lemma",
-          "example": "<lemma | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.lemma",
-          "message": "Pandoc's tree has no lemma: it is written as a block marked `lemma`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "lemma",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "lemma",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "lemma-name",
-          "from": "lemma[name]",
-          "example": "<lemma name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.lemma[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "lemma",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "lemma",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "corollary",
-          "from": "corollary",
-          "example": "<corollary | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.corollary",
-          "message": "Pandoc's tree has no corollary: it is written as a block marked `corollary`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "corollary",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "corollary",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "corollary-name",
-          "from": "corollary[name]",
-          "example": "<corollary name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.corollary[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "corollary",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "corollary",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "proposition",
-          "from": "proposition",
-          "example": "<proposition | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.proposition",
-          "message": "Pandoc's tree has no proposition: it is written as a block marked `proposition`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "proposition",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "proposition",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "proposition-name",
-          "from": "proposition[name]",
-          "example": "<proposition name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.proposition[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "proposition",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "proposition",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "definition",
-          "from": "definition",
-          "example": "<definition | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.definition",
-          "message": "Pandoc's tree has no definition: it is written as a block marked `definition`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "definition",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "definition",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "definition-name",
-          "from": "definition[name]",
-          "example": "<definition name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.definition[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "definition",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "definition",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "example",
-          "from": "example",
-          "example": "<example | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.example",
-          "message": "Pandoc's tree has no example: it is written as a block marked `example`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "example",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "example",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "example-name",
-          "from": "example[name]",
-          "example": "<example name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "maps",
-          "to": "Div.example[name]",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its `name` is kept as an attribute of the block, which Pandoc's Markdown writer writes and its LaTeX writer does not.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "example",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "example",
-              ],
-              "attrs": [
-                {
-                  "name": "name",
-                  "op": "present",
-                },
-              ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "remark",
-          "from": "remark",
-          "example": "<remark | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.remark",
-          "message": "Pandoc's tree has no remark: it is written as a block marked `remark`, with its id; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "remark",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "remark",
-              ],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "remark-name",
           "from": "remark[name]",
           "example": "<remark name=\"Parity\" | The sum of two even integers is even.>",
@@ -35150,33 +34745,6 @@ export const INTERCHANGE = deepFreeze({
                   "op": "present",
                 },
               ],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "proof",
-          "from": "proof",
-          "example": "<theorem | The sum of two even integers is even.>\n\n<proof>\nLet a and b be even. Then a + b is even.\n</proof>",
-          "disposition": "degrades",
-          "to": "Div.proof",
-          "message": "Pandoc's tree has no proof: it is written as a block marked `proof`, with its id; its label is not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "proof",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [
-                "proof",
-              ],
-              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -35506,37 +35074,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "ref-unresolved",
-          "from": "ref",
-          "variant": "to an id that does not exist",
-          "example": "See <ref @eqn:missing> for details.",
-          "disposition": "degrades",
-          "to": "Emph",
-          "message": "A cross-reference to an id that does not exist is written as the mark the page shows, in italics.",
-          "limit": "format",
-          "back": "i",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Emph",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "i",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "cite",
           "from": "cite",
           "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -35674,41 +35211,6 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "cite",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "bibliography",
-          "from": "bibliography",
-          "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "maps",
-          "to": "Div[id=refs]",
-          "back": "section",
-          "round-trip": "degrades",
-          "note": "Pandoc places the list of references in the block whose id is `refs`; the block holds the heading the page gives the list. The importer keeps no `refs` block: the heading comes back as an unnumbered section, and the page adds the list at the end.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "bibliography",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Div",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "id",
-                  "op": "=",
-                  "value": "refs",
-                },
-              ],
-            },
-            "back": {
-              "name": "section",
               "classes": [],
               "attrs": [],
             },
@@ -37140,6 +36642,994 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "theorem",
+          "from": "theorem",
+          "example": "<theorem #thm:main | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div",
+          "back": "theorem",
+          "round-trip": "maps",
+          "note": "Quarto's block, marked by its label, `::: {#thm-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "theorem-name",
+          "from": "theorem[name]",
+          "example": "<theorem #thm:main name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div[name]",
+          "back": "theorem[name]",
+          "round-trip": "maps",
+          "note": "Its name is the block's `name`, which Quarto prints as its title.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "theorem-unlabelled",
+          "from": "theorem",
+          "variant": "with no id",
+          "example": "<theorem | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div",
+          "message": "A theorem with no id is given a label of its kind, which Quarto needs to know it as a theorem: the label comes back as its id.",
+          "limit": "format",
+          "back": "theorem",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "theorem-unnumbered",
+          "from": "theorem",
+          "variant": "not numbered by the render",
+          "example": "<theorem -numbered #thm:free | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.theorem",
+          "message": "A theorem the page does not number is written with no label, as its content alone: Quarto has no theorem without a number.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "lemma",
+          "from": "lemma",
+          "example": "<lemma #lem:main | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div",
+          "back": "lemma",
+          "round-trip": "maps",
+          "note": "Quarto's block, marked by its label, `::: {#lem-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "lemma-name",
+          "from": "lemma[name]",
+          "example": "<lemma #lem:main name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div[name]",
+          "back": "lemma[name]",
+          "round-trip": "maps",
+          "note": "Its name is the block's `name`, which Quarto prints as its title.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "lemma-unlabelled",
+          "from": "lemma",
+          "variant": "with no id",
+          "example": "<lemma | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div",
+          "message": "A lemma with no id is given a label of its kind, which Quarto needs to know it as a lemma: the label comes back as its id.",
+          "limit": "format",
+          "back": "lemma",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "lemma-unnumbered",
+          "from": "lemma",
+          "variant": "not numbered by the render",
+          "example": "<lemma -numbered #lem:free | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.lemma",
+          "message": "A lemma the page does not number is written with no label, as its content alone: Quarto has no lemma without a number.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "corollary",
+          "from": "corollary",
+          "example": "<corollary #cor:main | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div",
+          "back": "corollary",
+          "round-trip": "maps",
+          "note": "Quarto's block, marked by its label, `::: {#cor-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "corollary-name",
+          "from": "corollary[name]",
+          "example": "<corollary #cor:main name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div[name]",
+          "back": "corollary[name]",
+          "round-trip": "maps",
+          "note": "Its name is the block's `name`, which Quarto prints as its title.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "corollary-unlabelled",
+          "from": "corollary",
+          "variant": "with no id",
+          "example": "<corollary | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div",
+          "message": "A corollary with no id is given a label of its kind, which Quarto needs to know it as a corollary: the label comes back as its id.",
+          "limit": "format",
+          "back": "corollary",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "corollary-unnumbered",
+          "from": "corollary",
+          "variant": "not numbered by the render",
+          "example": "<corollary -numbered #cor:free | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.corollary",
+          "message": "A corollary the page does not number is written with no label, as its content alone: Quarto has no corollary without a number.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "corollary",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "corollary",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "proposition",
+          "from": "proposition",
+          "example": "<proposition #prop:main | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div",
+          "back": "proposition",
+          "round-trip": "maps",
+          "note": "Quarto's block, marked by its label, `::: {#prp-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "proposition-name",
+          "from": "proposition[name]",
+          "example": "<proposition #prop:main name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div[name]",
+          "back": "proposition[name]",
+          "round-trip": "maps",
+          "note": "Its name is the block's `name`, which Quarto prints as its title.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "proposition-unlabelled",
+          "from": "proposition",
+          "variant": "with no id",
+          "example": "<proposition | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div",
+          "message": "A proposition with no id is given a label of its kind, which Quarto needs to know it as a proposition: the label comes back as its id.",
+          "limit": "format",
+          "back": "proposition",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "proposition-unnumbered",
+          "from": "proposition",
+          "variant": "not numbered by the render",
+          "example": "<proposition -numbered #prop:free | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.proposition",
+          "message": "A proposition the page does not number is written with no label, as its content alone: Quarto has no proposition without a number.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proposition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proposition",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "definition",
+          "from": "definition",
+          "example": "<definition #def:main | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div",
+          "back": "definition",
+          "round-trip": "maps",
+          "note": "Quarto's block, marked by its label, `::: {#def-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "definition-name",
+          "from": "definition[name]",
+          "example": "<definition #def:main name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div[name]",
+          "back": "definition[name]",
+          "round-trip": "maps",
+          "note": "Its name is the block's `name`, which Quarto prints as its title.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "definition-unlabelled",
+          "from": "definition",
+          "variant": "with no id",
+          "example": "<definition | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div",
+          "message": "A definition with no id is given a label of its kind, which Quarto needs to know it as a definition: the label comes back as its id.",
+          "limit": "format",
+          "back": "definition",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "definition-unnumbered",
+          "from": "definition",
+          "variant": "not numbered by the render",
+          "example": "<definition -numbered #def:free | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.definition",
+          "message": "A definition the page does not number is written with no label, as its content alone: Quarto has no definition without a number.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "example",
+          "from": "example",
+          "example": "<example #ex:main | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div",
+          "back": "example",
+          "round-trip": "maps",
+          "note": "Quarto's block, marked by its label, `::: {#exm-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "example-name",
+          "from": "example[name]",
+          "example": "<example #ex:main name=\"Parity\" | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div[name]",
+          "back": "example[name]",
+          "round-trip": "maps",
+          "note": "Its name is the block's `name`, which Quarto prints as its title.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+            "back": {
+              "name": "example",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "example-unlabelled",
+          "from": "example",
+          "variant": "with no id",
+          "example": "<example | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div",
+          "message": "A example with no id is given a label of its kind, which Quarto needs to know it as a example: the label comes back as its id.",
+          "limit": "format",
+          "back": "example",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "example-unnumbered",
+          "from": "example",
+          "variant": "not numbered by the render",
+          "example": "<example -numbered #ex:free | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.example",
+          "message": "A example the page does not number is written with no label, as its content alone: Quarto has no example without a number.",
+          "limit": "format",
+          "back": "text",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "example",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "example",
+              ],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "proof",
+          "from": "proof",
+          "example": "<theorem #thm:main | The sum of two even integers is even.>\n\n<proof>\nLet a and b be even. Then a + b is even.\n</proof>",
+          "disposition": "maps",
+          "to": "Div.proof",
+          "back": "proof",
+          "round-trip": "maps",
+          "note": "Quarto's proof, `::: {.proof}`, with its label where it has an id (`{#prf-x .proof}`); its name is the block's `name`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "proof-numbered",
+          "from": "proof",
+          "variant": "numbered by the render",
+          "example": "<proof +numbered>\nLet a and b be even.\n</proof>",
+          "disposition": "degrades",
+          "to": "Div.proof",
+          "message": "A proof's number is not written: Quarto's proof has none.",
+          "limit": "format",
+          "back": "proof",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "remark",
+          "from": "remark",
+          "example": "<remark | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "Div.remark",
+          "back": "remark",
+          "round-trip": "maps",
+          "note": "Quarto's remark, `::: {.remark}`, with its label where it has an id (`{#rem-x .remark}`).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "remark-numbered",
+          "from": "remark",
+          "variant": "numbered by the render",
+          "example": "<remark +numbered | The sum of two even integers is even.>",
+          "disposition": "degrades",
+          "to": "Div.remark",
+          "message": "A remark's number is not written: Quarto's remark has none.",
+          "limit": "format",
+          "back": "remark",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Div",
+              "classes": [
+                "remark",
+              ],
+              "attrs": [],
+            },
+            "back": {
+              "name": "remark",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-statement",
+          "from": "ref",
+          "variant": "to a statement Quarto numbers (a theorem, lemma, corollary, proposition, definition or example the page numbers)",
+          "example": "<theorem #thm:main | The sum of two even integers is even.>\n\nAs <ref @thm:main> shows.",
+          "disposition": "maps",
+          "to": "Cite",
+          "back": "ref",
+          "round-trip": "degrades",
+          "note": "A citation of its label holding the words the render prints before the number (`[theorem @thm-main]`), or the label alone where it prints the number alone (`-@thm-main`): Quarto prints the number, by its own count (#528). The import reads the words back as words before a reference that prints its number alone, so the page reads the same, and only the number is a link.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-unresolved-quarto",
+          "from": "ref",
+          "variant": "to an id that does not exist",
+          "example": "See <ref @eqn:missing> for details.",
+          "disposition": "degrades",
+          "to": "Emph",
+          "message": "A cross-reference to an id that does not exist is written as the mark the page shows, in italics.",
+          "limit": "format",
+          "back": "i",
+          "round-trip": "degrades",
+          "note": "Decided together with `ref-statement`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Emph",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "i",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "bibliography",
+          "from": "bibliography",
+          "example": "<config bibliography-heading=\"Works cited\" />\n\nSupported by data <cite @goodall2024>.\n\n<bibliography #references />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "maps",
+          "to": "Header[level=1].unnumbered",
+          "back": "bibliography",
+          "round-trip": "maps",
+          "note": "The heading the page gives the list, unnumbered, with the list's id (`# Works cited {#references .unnumbered}`), then the empty block Quarto fills, `::: {#refs}`, where the page shows the list; never the heading inside the block, which reads back as two headings.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Header",
+              "classes": [
+                "unnumbered",
+              ],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "1",
+                },
+              ],
+            },
+            "back": {
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },

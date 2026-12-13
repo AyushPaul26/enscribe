@@ -193,6 +193,10 @@ const WORD_RULE_LIST = {
   'latex export svg-bare': { to: 'W5', back: 'W5' },
   'latex export fig-svg': { to: 'W2' },
   'latex export cite': { to: 'W1', back: 'W1' },
+  // Quarto's own forms (#536, reply 28-12): a reference and a list have no words of their own.
+  'quarto export ref-statement': { to: 'W1', back: 'W1' },
+  'quarto export ref-unresolved-quarto': { to: 'W1', back: 'W1' },
+  'quarto export bibliography': { to: 'W1', back: 'W1' },
   // An article's appendix (#536, step 2c): LaTeX's \\appendix, then its heading.
   'pandoc export book-part-appendix': { to: 'W8' },
   // LaTeX's references (#536, step 2b): the words the render prints, round `\\ref` or linked.

@@ -108,6 +108,345 @@ export:
     note: "The document's section numbering is the format's setting (`number-sections`), which the choice `section-numbering` writes."
 
 
+  # ── Statements: Quarto's blocks, marked by a label (a theorem's kind) or a class (a proof, a remark) ─
+  - id: theorem
+    from: theorem
+    example: |-
+      <theorem #thm:main | The sum of two even integers is even.>
+    disposition: maps
+    to: Div
+    back: theorem
+    round-trip: maps
+    note: "Quarto's block, marked by its label, `::: {#thm-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528)."
+  - id: theorem-name
+    from: theorem[name]
+    example: |-
+      <theorem #thm:main name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div[name]
+    back: theorem[name]
+    round-trip: maps
+    note: "Its name is the block's `name`, which Quarto prints as its title."
+  - id: theorem-unlabelled
+    from: theorem
+    variant: "with no id"
+    example: |-
+      <theorem | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div
+    message: "A theorem with no id is given a label of its kind, which Quarto needs to know it as a theorem: the label comes back as its id."
+    limit: format
+    back: theorem
+    round-trip: degrades
+  - id: theorem-unnumbered
+    from: theorem
+    variant: "not numbered by the render"
+    example: |-
+      <theorem -numbered #thm:free | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.theorem
+    message: "A theorem the page does not number is written with no label, as its content alone: Quarto has no theorem without a number."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: lemma
+    from: lemma
+    example: |-
+      <lemma #lem:main | The sum of two even integers is even.>
+    disposition: maps
+    to: Div
+    back: lemma
+    round-trip: maps
+    note: "Quarto's block, marked by its label, `::: {#lem-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528)."
+  - id: lemma-name
+    from: lemma[name]
+    example: |-
+      <lemma #lem:main name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div[name]
+    back: lemma[name]
+    round-trip: maps
+    note: "Its name is the block's `name`, which Quarto prints as its title."
+  - id: lemma-unlabelled
+    from: lemma
+    variant: "with no id"
+    example: |-
+      <lemma | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div
+    message: "A lemma with no id is given a label of its kind, which Quarto needs to know it as a lemma: the label comes back as its id."
+    limit: format
+    back: lemma
+    round-trip: degrades
+  - id: lemma-unnumbered
+    from: lemma
+    variant: "not numbered by the render"
+    example: |-
+      <lemma -numbered #lem:free | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.lemma
+    message: "A lemma the page does not number is written with no label, as its content alone: Quarto has no lemma without a number."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: corollary
+    from: corollary
+    example: |-
+      <corollary #cor:main | The sum of two even integers is even.>
+    disposition: maps
+    to: Div
+    back: corollary
+    round-trip: maps
+    note: "Quarto's block, marked by its label, `::: {#cor-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528)."
+  - id: corollary-name
+    from: corollary[name]
+    example: |-
+      <corollary #cor:main name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div[name]
+    back: corollary[name]
+    round-trip: maps
+    note: "Its name is the block's `name`, which Quarto prints as its title."
+  - id: corollary-unlabelled
+    from: corollary
+    variant: "with no id"
+    example: |-
+      <corollary | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div
+    message: "A corollary with no id is given a label of its kind, which Quarto needs to know it as a corollary: the label comes back as its id."
+    limit: format
+    back: corollary
+    round-trip: degrades
+  - id: corollary-unnumbered
+    from: corollary
+    variant: "not numbered by the render"
+    example: |-
+      <corollary -numbered #cor:free | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.corollary
+    message: "A corollary the page does not number is written with no label, as its content alone: Quarto has no corollary without a number."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: proposition
+    from: proposition
+    example: |-
+      <proposition #prop:main | The sum of two even integers is even.>
+    disposition: maps
+    to: Div
+    back: proposition
+    round-trip: maps
+    note: "Quarto's block, marked by its label, `::: {#prp-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528)."
+  - id: proposition-name
+    from: proposition[name]
+    example: |-
+      <proposition #prop:main name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div[name]
+    back: proposition[name]
+    round-trip: maps
+    note: "Its name is the block's `name`, which Quarto prints as its title."
+  - id: proposition-unlabelled
+    from: proposition
+    variant: "with no id"
+    example: |-
+      <proposition | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div
+    message: "A proposition with no id is given a label of its kind, which Quarto needs to know it as a proposition: the label comes back as its id."
+    limit: format
+    back: proposition
+    round-trip: degrades
+  - id: proposition-unnumbered
+    from: proposition
+    variant: "not numbered by the render"
+    example: |-
+      <proposition -numbered #prop:free | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.proposition
+    message: "A proposition the page does not number is written with no label, as its content alone: Quarto has no proposition without a number."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: definition
+    from: definition
+    example: |-
+      <definition #def:main | The sum of two even integers is even.>
+    disposition: maps
+    to: Div
+    back: definition
+    round-trip: maps
+    note: "Quarto's block, marked by its label, `::: {#def-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528)."
+  - id: definition-name
+    from: definition[name]
+    example: |-
+      <definition #def:main name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div[name]
+    back: definition[name]
+    round-trip: maps
+    note: "Its name is the block's `name`, which Quarto prints as its title."
+  - id: definition-unlabelled
+    from: definition
+    variant: "with no id"
+    example: |-
+      <definition | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div
+    message: "A definition with no id is given a label of its kind, which Quarto needs to know it as a definition: the label comes back as its id."
+    limit: format
+    back: definition
+    round-trip: degrades
+  - id: definition-unnumbered
+    from: definition
+    variant: "not numbered by the render"
+    example: |-
+      <definition -numbered #def:free | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.definition
+    message: "A definition the page does not number is written with no label, as its content alone: Quarto has no definition without a number."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: example
+    from: example
+    example: |-
+      <example #ex:main | The sum of two even integers is even.>
+    disposition: maps
+    to: Div
+    back: example
+    round-trip: maps
+    note: "Quarto's block, marked by its label, `::: {#exm-main}`: the id with Quarto's prefix for its kind (`labels`); an id without the kind's prefix takes it, and comes back with Enscribe's. Quarto counts each kind on its own, and Enscribe theorems, lemmas, corollaries and propositions on one count (#528)."
+  - id: example-name
+    from: example[name]
+    example: |-
+      <example #ex:main name="Parity" | The sum of two even integers is even.>
+    disposition: maps
+    to: Div[name]
+    back: example[name]
+    round-trip: maps
+    note: "Its name is the block's `name`, which Quarto prints as its title."
+  - id: example-unlabelled
+    from: example
+    variant: "with no id"
+    example: |-
+      <example | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div
+    message: "A example with no id is given a label of its kind, which Quarto needs to know it as a example: the label comes back as its id."
+    limit: format
+    back: example
+    round-trip: degrades
+  - id: example-unnumbered
+    from: example
+    variant: "not numbered by the render"
+    example: |-
+      <example -numbered #ex:free | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.example
+    message: "A example the page does not number is written with no label, as its content alone: Quarto has no example without a number."
+    limit: format
+    back: text
+    round-trip: degrades
+  - id: proof
+    from: proof
+    example: |-
+      <theorem #thm:main | The sum of two even integers is even.>
+
+      <proof>
+      Let a and b be even. Then a + b is even.
+      </proof>
+    disposition: maps
+    to: Div.proof
+    back: proof
+    round-trip: maps
+    note: "Quarto's proof, `::: {.proof}`, with its label where it has an id (`{#prf-x .proof}`); its name is the block's `name`."
+  - id: proof-numbered
+    from: proof
+    variant: "numbered by the render"
+    example: |-
+      <proof +numbered>
+      Let a and b be even.
+      </proof>
+    disposition: degrades
+    to: Div.proof
+    message: "A proof's number is not written: Quarto's proof has none."
+    limit: format
+    back: proof
+    round-trip: degrades
+  - id: remark
+    from: remark
+    example: |-
+      <remark | The sum of two even integers is even.>
+    disposition: maps
+    to: Div.remark
+    back: remark
+    round-trip: maps
+    note: "Quarto's remark, `::: {.remark}`, with its label where it has an id (`{#rem-x .remark}`)."
+  - id: remark-numbered
+    from: remark
+    variant: "numbered by the render"
+    example: |-
+      <remark +numbered | The sum of two even integers is even.>
+    disposition: degrades
+    to: Div.remark
+    message: "A remark's number is not written: Quarto's remark has none."
+    limit: format
+    back: remark
+    round-trip: degrades
+
+  # ── References: a citation of a statement's label, with the words the page prints ─────────────
+  - id: ref-statement
+    from: ref
+    variant: "to a statement Quarto numbers (a theorem, lemma, corollary, proposition, definition or example the page numbers)"
+    example: |-
+      <theorem #thm:main | The sum of two even integers is even.>
+
+      As <ref @thm:main> shows.
+    disposition: maps
+    to: Cite
+    back: ref
+    round-trip: degrades
+    note: "A citation of its label holding the words the render prints before the number (`[theorem @thm-main]`), or the label alone where it prints the number alone (`-@thm-main`): Quarto prints the number, by its own count (#528). The import reads the words back as words before a reference that prints its number alone, so the page reads the same, and only the number is a link."
+  - id: ref-unresolved-quarto
+    from: ref
+    variant: "to an id that does not exist"
+    example: |-
+      See <ref @eqn:missing> for details.
+    disposition: degrades
+    to: Emph
+    message: "A cross-reference to an id that does not exist is written as the mark the page shows, in italics."
+    limit: format
+    back: i
+    round-trip: degrades
+    note: "Decided together with `ref-statement`."
+
+  # ── The list of references: its heading, then the block Quarto fills ──────────────────────────
+  - id: bibliography
+    from: bibliography
+    example: |-
+      <config bibliography-heading="Works cited" />
+
+      Supported by data <cite @goodall2024>.
+
+      <bibliography #references />
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: maps
+    to: Header[level=1].unnumbered
+    back: bibliography
+    round-trip: maps
+    note: "The heading the page gives the list, unnumbered, with the list's id (`# Works cited {#references .unnumbered}`), then the empty block Quarto fills, `::: {#refs}`, where the page shows the list; never the heading inside the block, which reads back as two headings."
 
 import:
 
