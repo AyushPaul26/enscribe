@@ -6034,6 +6034,542 @@
    ]
   }
  },
+ "row header-appendix-2": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "5ffdbdbcb90e1d6160a7f36a1e99c43a4997784cda40511f9e8186697d6754d3",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "RawBlock",
+     "c": [
+      "tex",
+      "\\appendix"
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "notation",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Notation"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      2,
+      [
+       "symbols",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Symbols"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Appendix"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "text."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row header-appendix-3": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "b4fdb6adaee492a11c697fa9278e8b66f5d7f590751eccc495da789d4111433f",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "RawBlock",
+     "c": [
+      "tex",
+      "\\appendix"
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "notation",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Notation"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      2,
+      [
+       "symbols",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Symbols"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      3,
+      [
+       "greek",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Greek"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Appendix"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "text."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row header-appendix-4": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "6ae7a000e7cf44b95ba3ae83158e6e0d997391a44b076976801e3827685395e4",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "RawBlock",
+     "c": [
+      "tex",
+      "\\appendix"
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "notation",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Notation"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      2,
+      [
+       "symbols",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Symbols"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      3,
+      [
+       "greek",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Greek"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      4,
+      [
+       "upper-case",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Upper"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "case"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Appendix"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "text."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row header-appendix-deep": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "9b76bf5130b09d4f1eb2d68084ffd4c71182d2399c8698d771112423746ede02",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "RawBlock",
+     "c": [
+      "tex",
+      "\\appendix"
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "notation",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Notation"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      2,
+      [
+       "symbols",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Symbols"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      3,
+      [
+       "greek",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Greek"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      4,
+      [
+       "upper-case",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Upper"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "case"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      5,
+      [
+       "omega",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Omega"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Appendix"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "text."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "row header-unnumbered": {
   "pandoc": "3.10",
   "from": "markdown",

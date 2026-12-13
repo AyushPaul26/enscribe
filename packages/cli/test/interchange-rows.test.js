@@ -1414,18 +1414,18 @@ function checkImporterLoad() {
   // holds it to the table: it refuses, naming the decider, one that names a row the table does not have,
   // rows of two kinds, a row with no variant, a row with a case of its own, or fewer than two rows, and a
   // row that two deciders name; and a row with a variant that no case and no decider names.
-  const DECIDER = 'header-nested header-appendix';
+  const DECIDER = 'header-nested header-appendix header-appendix-2 header-appendix-3 header-appendix-4 header-appendix-deep';
   assert.equal(typeof PANDOC_CASES[DECIDER], 'function', 'interchange rows: the importer decides header-nested and header-appendix together');
   assert.ok(!('header-nested' in PANDOC_CASES) && !('header-appendix' in PANDOC_CASES), 'interchange rows: and neither has a case of its own');
   const { [DECIDER]: decideHeadings, ...undecided } = PANDOC_CASES;
   const cased = (id, from, cls) => ({ id, from, variant: 'probe', to: 'hr', disposition: 'maps',
     selectors: { from: { name: from, classes: [cls], attrs: [] }, to: { name: 'hr', classes: [], attrs: [] } } });
-  refuses('a decider that names a row the table does not have', rows, { ...undecided, 'header-nested header-appendix header-sideways': decideHeadings },
-    ['header-nested header-appendix header-sideways', 'header-sideways']);
-  refuses('a decider that names rows of two kinds', [...rows, cased('div-probe', 'Div', 'probe')], { ...undecided, 'header-nested header-appendix div-probe': decideHeadings },
-    ['header-nested header-appendix div-probe', 'div-probe']);
-  refuses('a decider that names a row with no variant', rows, { ...undecided, 'header-nested header-appendix header-2': decideHeadings },
-    ['header-nested header-appendix header-2', 'header-2']);
+  refuses('a decider that names a row the table does not have', rows, { ...undecided, [`${DECIDER} header-sideways`]: decideHeadings },
+    [`${DECIDER} header-sideways`, 'header-sideways']);
+  refuses('a decider that names rows of two kinds', [...rows, cased('div-probe', 'Div', 'probe')], { ...undecided, [`${DECIDER} div-probe`]: decideHeadings },
+    [`${DECIDER} div-probe`, 'div-probe']);
+  refuses('a decider that names a row with no variant', rows, { ...undecided, [`${DECIDER} header-2`]: decideHeadings },
+    [`${DECIDER} header-2`, 'header-2']);
   refuses('a decider that names a row with a case of its own', rows, { ...PANDOC_CASES, 'header-appendix': () => true }, [DECIDER, 'header-appendix']);
   refuses('a decider of fewer than two rows', rows, { ...undecided, 'header-nested header-nested': decideHeadings, 'header-appendix': () => true },
     ['header-nested header-nested']);
@@ -1438,7 +1438,7 @@ function checkImporterLoad() {
   const heading = { t: 'Header', c: [1, ['a', [], []], [{ t: 'Str', c: 'A' }]] };
   const misled = wrong.take(heading, { container: null, wrappers: 0, paragraph: null, afterAppendix: true });
   assert.ok(misled.deciding.id === 'header' && misled.undecided?.name === DECIDER && misled.undecided?.answer === 'header-2'
-    && JSON.stringify(misled.undecided?.rows.map((r) => r.id)) === JSON.stringify(['header-nested', 'header-appendix']),
+    && JSON.stringify(misled.undecided?.rows.map((r) => r.id)) === JSON.stringify(DECIDER.split(' ')),
   `interchange rows: a decider's wrong answer takes neither row, and names the decider, its answer and its rows: ${JSON.stringify({ deciding: misled.deciding?.id, undecided: misled.undecided && { ...misled.undecided, rows: misled.undecided.rows?.map((r) => r.id) } })}`);
   // The order check covers rows decided together: listed either way, one decider decides the same rows, and a
   // node that meets one of them takes the same rows. A load that does not decide them together is named.
@@ -1446,7 +1446,9 @@ function checkImporterLoad() {
   const backward = loadPandocRows([...rows].reverse(), PANDOC_CASES);
   const together = orderProblems([['probe import', forward, backward, rows]]);
   assert.deepEqual(together.problems, [], `interchange rows: the order check holds the rows decided together, both ways: ${together.problems.join('; ')}`);
-  assert.ok(/, 3 decided together/.test(together.counts[0]), `interchange rows: the order check counts the three pairs decided together: ${together.counts[0]}`);
+  // header-nested with each of the five rows of the headings under an appendix (which exclude each other by
+  // level), and each raw TeX format's two rows.
+  assert.ok(/, 7 decided together/.test(together.counts[0]), `interchange rows: the order check counts the seven pairs decided together: ${together.counts[0]}`);
   const blind = orderProblems([['probe import', forward, { ...backward, decidedWith: () => null }, rows]]);
   assert.ok(blind.problems.some((m) => m.includes('header-nested') && m.includes('header-appendix') && m.includes('decided together')),
     `interchange rows: the order check names a pair decided together in one order and not the other: ${blind.problems.join('; ')}`);

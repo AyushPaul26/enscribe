@@ -899,14 +899,14 @@ export function run_tests() {
     for (const [table, format] of [['quarto', 'tex'], ['quarto', 'latex'], ['pandoc', 'tex'], ['pandoc', 'latex']]) {
       const got = run(shape(format), table);
       const ids = table === 'quarto' ? ['sec:main', 'sec:a', 'sec:a-detail', 'sec:b'] : ['sec-main', 'sec-a', 'sec-a-detail', 'sec-b'];
-      assert.deepEqual(got.taken, ['Header header', `RawBlock raw-block-appendix-${format}`, 'Header header-appendix', 'Header header-2', 'Header header-appendix'],
+      assert.deepEqual(got.taken, ['Header header', `RawBlock raw-block-appendix-${format}`, 'Header header-appendix', 'Header header-appendix-2', 'Header header-appendix'],
         `${table}, ${format}: the command takes raw-block-appendix-${format}, each first-level heading after it header-appendix`);
       // The Quarto table's document row writes its `<config>` first ("The Quarto table"); the rest is compared.
       assert.equal(got.emd.replace(/^<config [^\n]*\n\n/, ''), `<section #${ids[0]} | Main>\n\nBody.\n\n<book-part #${ids[1]} type=appendix | Extra>\n\nText.\n\n`
-        + `<sub-section #${ids[2]} | Detail>\n\nMore.\n\n<book-part #${ids[3]} type=appendix | Second>\n\nTwo.\n`,
+        + `<section #${ids[2]} | Detail>\n\nMore.\n\n<book-part #${ids[3]} type=appendix | Second>\n\nTwo.\n`,
         `${table}, ${format}: the headings after \\appendix are appendices, with their ids; the command stands nowhere`);
       assert.deepEqual([got.reports, got.lost.length], [[], 0], `${table}, ${format}: nothing is reported, and no loss mark stands for the command`);
-      const appendix = new RegExp(`<book-part id="${ids[1]}" book-part-type="appendix">[\\s\\S]*<sub-section id="${ids[2]}">[\\s\\S]*</book-part>\\s*<book-part id="${ids[3]}" book-part-type="appendix">`);
+      const appendix = new RegExp(`<book-part id="${ids[1]}" book-part-type="appendix">[\\s\\S]*<section id="${ids[2]}">[\\s\\S]*</book-part>\\s*<book-part id="${ids[3]}" book-part-type="appendix">`);
       assert.ok(appendix.test(got.html), `${table}, ${format}: the page has two appendices, the sub-section inside the first: ${got.html.slice(got.html.indexOf('<book-part'), got.html.indexOf('<book-part') + 400)}`);
     }
 
@@ -921,6 +921,15 @@ export function run_tests() {
     assert.deepEqual(quoted.reports, [message('header-nested')], 'reported once, in the words of header-nested');
     assert.deepEqual(tagged(quoted.tree, 'book-part').map((n) => n.id), ['sec:a'], 'the heading after the quotation is the one appendix');
 
+    // The headings under an appendix are read one level up (part 5b): `##` a section of the appendix, `###`
+    // a sub-section, `####` a sub-sub-section, a deeper one a sub-sub-section, reported once.
+    const levels = run([H(1, 'sec-main', 'Main'), RAW('\\appendix'), H(1, 'sec-a', 'Extra'), H(2, 'sec-m', 'Methods'), P('M.'), H(3, 'sec-d', 'Detail'),
+      H(4, 'sec-e', 'Deeper'), H(5, 'sec-f', 'Deepest'), P('F.')]);
+    assert.deepEqual(levels.taken, ['Header header', 'RawBlock raw-block-appendix-tex', 'Header header-appendix', 'Header header-appendix-2', 'Header header-appendix-3', 'Header header-appendix-4', 'Header header-appendix-deep'],
+      `the headings under an appendix take their rows: ${JSON.stringify(levels.taken)}`);
+    assert.deepEqual(['section', 'sub-section', 'sub-sub-section'].map((t) => tagged(levels.tree, t).map((n) => n.id)), [['sec:main', 'sec:m'], ['sec:d'], ['sec:e', 'sec:f']],
+      'one level up: a section, a sub-section, two sub-sub-sections');
+    assert.deepEqual(levels.reports, [message('header-appendix-deep')], `the heading below the third level of an appendix is reported once: ${JSON.stringify(levels.reports)}`);
     // A level-2 heading after \appendix, before any first-level one, is a sub-section; a first-level
     // heading before \appendix is a section.
     const early = run([H(1, 'sec-main', 'Main'), RAW('\\appendix'), H(2, 'sec-x', 'Early'), H(1, 'sec-a', 'Extra')]);
@@ -957,7 +966,7 @@ export function run_tests() {
   // mark and a line in the run name the decider, its answer and its rows. Run on the tables loaded with a
   // wrong decider (the loaded tables may be given as `tables`).
   {
-    const name = 'header-nested header-appendix';
+    const name = 'header-nested header-appendix header-appendix-2 header-appendix-3 header-appendix-4 header-appendix-deep';
     assert.equal(typeof IMPORTER_CASES[name], 'function', 'the importer decides header-nested and header-appendix together');
     const tables = loadPandocTables(INTERCHANGE, { ...IMPORTER_CASES, [name]: () => 'header-2' });
     const reports = [];
