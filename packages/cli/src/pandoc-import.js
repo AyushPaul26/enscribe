@@ -21,7 +21,7 @@ import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 
 import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, meetsSelector } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
@@ -599,7 +599,15 @@ const metaItems = (value) => (value?.t === 'MetaList' ? value.c : value ? [value
 const givenAsBlocks = (maps) => (n) => metaItems(n.value).some((v) => (v.t === 'MetaBlocks' && (v.c.length > 1 || !isLine(v.c))) || (maps && v.t === 'MetaMap'));
 
 const CASES = {
-  'code-block-attributes': (n) => kvs(n).some(([k]) => !ENSCRIBE_SIDE.takesAttribute('code-block', k)),
+  // A key-value attribute that no row the block meets keeps: the presence tests in the `to` of the rows
+  // of its kind, without a case, whose `from` it meets (the Quarto table's `cell` keeps `options`). An
+  // attribute from another format whose name an Enscribe attribute has is not that attribute.
+  'code-block-attributes': (n) => {
+    const view = pandocView(n);
+    const kept = new Set((_rows.rowsOf('CodeBlock') ?? []).filter((r) => r.variant === undefined && meetsSelector(r.selectors.from, view))
+      .flatMap((r) => r.selectors.to.attrs.filter((a) => a.op === 'present').map((a) => a.name)));
+    return kvs(n).some(([k]) => !kept.has(k));
+  },
   // Quarto's (quarto.yaml): inline code a knitr or Jupyter run would replace with its value. Pandoc
   // reads it as ordinary inline code, so the case reads its text (interchange.md, "The Quarto table").
   'code-expression': (n) => /^(?:r[ #]|\{[A-Za-z]+\} )/.test(n.c[1]),
@@ -939,15 +947,14 @@ const BUILDERS = {
     ...defs.map((blocks) => makeTag('dd', mapBlocks(blocks, { ...FLOW, container: 'definition' }))),
   ])),
   hr: () => ({ type: 'thematicBreak' }),
-  // A code block: built from its text, its language (its first class, a format word), its other
-  // classes and the key-value attributes `<code-block>` has (code-block-attributes reports the others);
-  // and from what its rows give it (placed). It is the Markdown fence the gate keeps (#480), or the tag
-  // when it carries an id, a class or an attribute, which a fence cannot.
+  // A code block: built from its text, its language (its first class, a format word) and its other
+  // classes, which `<code-block>` has; and from what its rows give it (placed): a key-value attribute
+  // only where a row keeps it (code-block-attributes reports the others). It is the Markdown fence the
+  // gate keeps (#480), or the tag when it carries an id, a class or an attribute, which a fence cannot.
   // LIFESPAN: the fence, until #480 settles which form the gate keeps.
   'code-block'(n, at, taken, attrs) {
     const lang = classesOf(n)[0] ?? null;
-    const own = Object.fromEntries(kvs(n).filter(([k]) => k !== 'id' && ENSCRIBE_SIDE.takesAttribute('code-block', k)));
-    const { id, classes, kwargs } = placed('code-block', { ...own, ...attrs });
+    const { id, classes, kwargs } = placed('code-block', attrs);
     const kept = [...new Set([...classesOf(n).slice(1), ...classes])];
     if (!id && kept.length === 0 && Object.keys(kwargs).length === 0) return { type: 'code', lang, value: n.c[1] };
     return { ...makeOpaqueTag('code-block', `${n.c[1]}\n`, { contentHandler: 'code-block', id, classes: kept, kwargs, positional: lang ? [lang] : [] }), form: 'long' };
