@@ -49,18 +49,12 @@ export const CLASSES = {
     owner: '#119',
   },
   // LaTeX's export rows write LaTeX's own forms (#536, step 2b); LaTeX's import rows read them back (#188, L4).
-  U1: {
-    root: 'Pandoc 3.10 — its LaTeX reader, reading a file its LaTeX writer made, expands the template\'s own `\\pandocbounded` (round every picture with no size) and loses the picture inside it: nothing of it comes back, and nothing says so',
-    owner: 'pictures lost on import (#661): the LaTeX reader (#188); upstream, on the list of #654',
-  },
 };
 
 // KNOWN_FAILURES: "<format> <list> <row id>" → check → the classes that block it.
 export const KNOWN_FAILURES = {
   // The export rows of Pandoc's tree (#536).
   // LaTeX's own rows, run through the file Pandoc's LaTeX writer makes and the tree its reader reads back.
-  'latex export svg-bare': { back: ['U1'] },
-  'latex export fig-svg': { 'round trip': ['U1'] },
   'pandoc export code-block-src': { 'round trip': ['G1'] },
   'pandoc export bib-entry': { from: ['B1'] },
   'pandoc export minipage': { converter: ['E1'] },
