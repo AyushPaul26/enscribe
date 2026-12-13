@@ -976,7 +976,8 @@ Enscribe does not mix them (`DESIGN.md`: the vocabulary holds what a document is
 it is displayed is the display ladder's and the themes'). So the import carries what each thing is, and leaves
 how LaTeX was told to set it. A typesetting command that is left is still reported,
 as every loss is: by the row that takes its node (a figure's placement, a table's
-alignment), or, for a command Pandoc skips before its tree, by Pandoc's log (#647).
+alignment), or, for a command Pandoc skips before its tree, by Pandoc's log (#647, the
+slice after this one: until it is built, such a command vanishes with no line).
 
 - **The document.** An article numbers its sections: the row keyed by the document,
   `Pandoc`, sets `number-sections` in the document's `<config>`.
@@ -998,9 +999,9 @@ alignment), or, for a command Pandoc skips before its tree, by Pandoc's log (#64
   reference attributes as lost.
 - **Theorems and proofs.** Pandoc gives a theorem environment as a block whose class is
   the environment's name and whose id is its label, and prints its name, number and
-  title at its head. A row for each name (amsthm's `theorem`, `lemma`, `corollary`,
-  `proposition`, `definition`, `example`, `remark`, and the short names authors use,
-  `thm`, `lem`, …) makes the element: the label its id, the title its `name`; what
+  title at its head (in bold, or in italics in amsthm's remark style). A row for each
+  environment name a document uses (the acceptance input's: `theorem`, `lemma`,
+  `definition`, `proof`) makes the element: the label its id, the title its `name`; what
   Pandoc printed is taken in, and the italics Pandoc gives a statement in amsthm's plain
   style. `proof` is `<proof>`, its title its `name`, and Pandoc's closing box taken in;
   a title holding a reference keeps its words, and says so. An environment of a name no
