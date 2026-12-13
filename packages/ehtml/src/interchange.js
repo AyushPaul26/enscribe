@@ -9236,6 +9236,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "    <p>Alpha <uri>https://example.org/docs</uri> bravo.</p>",
           "disposition": "maps",
           "to": "a",
+          "note": "Its target is its `xlink:href` when it has one, as an `<ext-link>`'s, and its text is its words; with no `xlink:href`, its text is both.",
           "frame": "body",
           "selectors": {
             "from": {
