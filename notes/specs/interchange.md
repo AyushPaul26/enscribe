@@ -280,7 +280,9 @@ paper.emd
   to a document that cites and places none is left to the format's tool, which adds it
   at the end under the heading the metadata names (`reference-section-title`), so it
   comes back as the page's own. In LaTeX, biblatex prints the list at the end under the
-  page's heading (`biblio-title`), and Pandoc's LaTeX reader reads no list back. A list
+  page's heading (`biblio-title`), where Pandoc's template puts `\printbibliography`,
+  after the appendices: a list that stands before an appendix on the page is printed
+  after it, and the run says so in one line. Pandoc's LaTeX reader reads no list back. A list
   after the first is one the page leaves empty, and it is written as nothing.
 - **LaTeX's own forms** (step 2b). Where LaTeX has a form for what a construct is and
   Pandoc's tree has no node for it, LaTeX's table writes the form as raw LaTeX, which
@@ -373,28 +375,51 @@ paper.emd
     (`<aside #thm:sketch>`), since Quarto takes an element whose label has a kind's
     prefix for one of that kind. Two ids that would be written the same (`thm:a` and a
     theorem's `a`, both `thm-a`) stop the export in one line naming them.
+  - **What Quarto numbers by its label.** Quarto numbers a statement, an equation, a
+    figure (a drawing is one) and a table only where it has a label of its kind, and
+    counts each kind on its own, in the order of the file. So an element of such a kind
+    that the page numbers is written with its label, its id with Quarto's prefix: an id
+    that does not begin with its kind's prefix takes it (`<lemma #half>` is
+    `lem-half`, `<$$ #one …>` is `eq-one`), and comes back with Enscribe's. One with no
+    id is given a label of its kind (`thm-1`, `eq-1`, `fig-1`, `tbl-1`), free in both
+    spellings (an author's `eq-1` is not given again), and the run says so once for each
+    kind. One the page does not number keeps its id as typed, so that Quarto does not
+    number it either, as the page does not. A table with no caption carries no label,
+    since Pandoc's Markdown writer drops the id of a table with no caption: it is
+    unnumbered in Quarto, and its row says its number is not written. A figure with no
+    caption carries its label, which Quarto numbers.
+  - **An equation** the page numbers is Quarto's own, `$$ … $$ {#eq-x}`, round the TeX
+    Pandoc's display math would hold (an environment as the form that prints no number
+    of its own, its row says so). One with an id the page does not number is Pandoc's
+    span round the display, which Quarto leaves unnumbered and a link to the id reaches;
+    the Quarto import keeps no span's id, so the run says in one line that a round trip
+    loses it.
   - **A theorem, lemma, corollary, proposition, definition or example** is Quarto's
-    block marked by its label, `::: {#thm-x name="T"}`, then its content. Its name is
-    the block's `name`, which Quarto prints as its title and the import reads back: the
-    page's name is an attribute, words with no markup, so the attribute keeps all of
-    it. Its label is its id with Quarto's prefix for
-    its kind (`labels`, by the element's own prefix): an id that does not begin with that
-    prefix takes it (`<lemma #half>` is `lem-half`), and comes back with Enscribe's. One
-    with no id is given a label of its kind, `thm-1` and so on, since Quarto knows a kind
-    only by its label, free in both spellings (an author's `thm-1` is not given again);
-    one the page does not number is written with no label, so Quarto shows its content
-    alone, as the page shows it, since Quarto has no theorem without a number. Each says
-    so once in the run. **A proof** is `::: {.proof}`, **a remark**
+    block marked by its label, `::: {#thm-x name="T"}`, then its content, its label as
+    above ("What Quarto numbers by its label"). Its name is the block's `name`, which
+    Quarto prints as its title and the import reads back: the page's name is an
+    attribute, words with no markup, so the attribute keeps all of it. One the page does
+    not number is written with no label, so Quarto shows its content alone, as the page
+    shows it, since Quarto has no theorem without a number, and the run says so. **A proof** is `::: {.proof}`, **a remark**
     `::: {.remark}`, each with its label where it has an id (`{#prf-x .proof}`,
     `{#rem-x .remark}`) and its name as the block's `name`.
   - **A reference** to a statement Quarto numbers is a citation of its label holding
     the words the render prints before the number (`[theorem @thm-x]`, "theorem 1"), or
     the label alone where the render prints the number alone (`-@thm-x`): Quarto prints
     the number, by its own count (each kind on its own, #528), and the import reads the
-    words back as the reference's word. A reference to any other target is its words
-    linked to the renamed id, as in Pandoc's table, and a reference the page shows with
-    no link (`-link`) is its words alone, as there (`ref-unlinked`), since Quarto's
-    citation is a link.
+    words back as the reference's word. A reference to an equation, a figure, a table or
+    a section is the same citation (`[equation @eq-x]`, `-@fig-x`) where Quarto numbers
+    the target as the page does: the export counts what Quarto numbers in the order it
+    writes the document (each kind by its labels; the headings, as Pandoc numbers them,
+    `1`, `1.1`, where the document numbers its sections, a heading after an article's
+    appendix a level down), and compares that number with the one in the page's words
+    for the reference. A section's reference is Quarto's only where the document
+    numbers its sections and the section's id is one Quarto reads as a section's
+    (`sec-`). Where Quarto's number is not the page's (a table with no caption before
+    the target, an appendix's section, which the page letters), and for any other
+    target, the reference is its words linked to the renamed id, as in Pandoc's table,
+    which the run says. A reference the page shows with no link (`-link`) is its words
+    alone, as there (`ref-unlinked`), since Quarto's citation is a link.
   - **The list of references** under a heading is that heading, `.unnumbered`, with the
     list's id, then the empty block Quarto fills, `::: {#refs}`, where the marker stands
     (`# Works cited {#references .unnumbered}`); an id `refs` is the block's alone, and
@@ -1692,15 +1717,18 @@ hands Pandoc's writer, and an export row of a table that extends Pandoc's (LaTeX
 through the exporter loaded with that table's rows, so it too runs with no Pandoc: the
 tree is the output, read by the view the import rows are read with (`pandocView`), and
 its round trip is that tree through the importer and `writeImported`. An export row of
-LaTeX's own (a row it inherits is run in the table it comes from, "`extends`") is run
-through the file Pandoc's LaTeX writer makes of that tree, with the options `enscribe
-export` gives it, and the tree Pandoc's reader reads back from the file, with the reader
-`enscribe import` picks for a `.tex`; so is the bare frame its example stands in. Both are
+LaTeX's own or Quarto's own (a row it inherits is run in the table it comes from,
+"`extends`") is run through the file Pandoc's writer makes of that tree, with the options
+`enscribe export` gives it, and the tree Pandoc's reader reads back from the file, with
+the reader `enscribe import` picks for a `.tex` or a `.qmd` (for a `.qmd`, Enscribe's
+Quarto reader); so is the bare frame its example stands in. A form of the format's own
+written raw (Quarto's numbered equation, `$$ … $$ {#eq-x}`) is read back only so, as the
+format's file holds it. Both are
 stored beside the rows (`make-pandoc-trees.mjs --rows`, keyed by the row, with the hash
 of the tree they were made from, made by the project's Pandoc), so the guard runs the
 true round trip with no Pandoc: a construct's words must reach the file, unless its row
 writes nothing of it or the word rule's list places its words elsewhere (W5, W6, W7),
-and what comes back is read by the table `enscribe import` reads a `.tex` by. A stored
+and what comes back is read by the table `enscribe import` reads the file by. A stored
 round trip made from another tree than the exporter gives now is stale, and fails the
 guard as a stored tree made from another example does. A
 table whose format has no converter in the guard fails the guard, because its rows
