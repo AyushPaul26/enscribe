@@ -44,10 +44,16 @@ function valid() {
       frames: structuredClone(FRAMES),
       choices: {
         notes: { default: 'fn', options: { fn: { description: 'a footnote', writes: 'fn' }, box: { description: 'a box', writes: 'boxed-text' } } },
+        // A choice that follows a setting of the document: the document's value picks the option.
+        style: {
+          follows: 'citation-style', default: 'chi', unmatched: 'ay', message: 'The style has no form here: the author-year one is written.',
+          options: { chi: { description: 'Chicago', for: ['chicago-author-date', 'chicago'], writes: 'style[name=chi]' }, ay: { description: 'author-year', for: ['author-year'], writes: 'style[name=ay]' } },
+        },
       },
       export: [
         { id: 'b', from: 'b', example: 'x <b | y> z', disposition: 'maps', to: 'strong', back: 'b', 'round-trip': 'maps' },
         { id: 'b-keyword', from: 'b[type=keyword]', example: 'x <b type=keyword | y> z', disposition: 'degrades', to: 'strong', message: 'The type is not written.', back: 'b', 'round-trip': 'degrades' },
+        { id: 'b-styled', from: 'b', variant: 'in a document that names a style', example: 'x <b | y> z', disposition: 'choice', choice: 'style', to: 'strong', back: 'b', 'round-trip': 'maps' },
         { id: 'bold', from: 'bold', example: 'x <bold | y> z', disposition: 'maps', to: 'strong', back: 'b', 'round-trip': 'degrades' },
         { id: 'note', from: 'note', example: 'x<note | y>', disposition: 'choice', choice: 'notes', to: 'fn', back: 'note', 'round-trip': 'maps' },
         { id: 'note-two', from: 'note', variant: 'two paragraphs', example: 'x<note | y\n\nz>', disposition: 'choice', choice: 'notes', to: 'fn', back: 'note', 'round-trip': 'maps' },
@@ -176,6 +182,13 @@ provoke('an option whose `writes` is not a selector of the six forms', 1, (f) =>
 provoke('a row naming an undeclared choice', 7, (f) => { row(f, 'export', 'note').choice = 'placement'; }, { row: 'note' });
 provoke('`choice` without `disposition: choice`', 7, (f) => { row(f, 'export', 'b').choice = 'notes'; }, { row: 'b' });
 provoke('`disposition: choice` without `choice`', 7, (f) => { delete row(f, 'export', 'note-two').choice; }, { row: 'note-two' });
+provoke('a choice that follows nothing and has a `message`', 1, (f) => { f.alpha.choices.notes.message = 'x'; });
+provoke('an option with `for` in a choice that follows nothing', 1, (f) => { f.alpha.choices.notes.options.fn.for = ['x']; });
+provoke('an option whose `for` is not a list of values', 1, (f) => { f.alpha.choices.style.options.ay.for = 'author-year'; });
+provoke('an option of a choice that follows a setting, with no `for`', 7, (f) => { delete f.alpha.choices.style.options.ay.for; });
+provoke('a value two options of a choice are for', 7, (f) => { f.alpha.choices.style.options.ay.for = ['author-year', 'chicago']; });
+provoke('a choice that follows a setting, with no `message`', 7, (f) => { delete f.alpha.choices.style.message; });
+provoke('an `unmatched` that is not an option', 7, (f) => { f.alpha.choices.style.unmatched = 'harvard'; });
 provoke('a choice key declared in a file and in the file it extends', 7, (f) => { f.ext.choices = { headings: { default: 'a', options: { a: { description: 'A', writes: 'a' }, b: { description: 'B', writes: 'b' } } } }; }, { file: 'ext' });
 
 // 8 — disposition against fields.

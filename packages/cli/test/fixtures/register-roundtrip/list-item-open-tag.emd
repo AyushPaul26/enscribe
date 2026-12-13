@@ -1,0 +1,13 @@
+A tag left open in a list item is unclosed at the next item, in both spellings of the list (#484).
+
+<list>
+<li> one <b | held
+<li> two> end
+<li> three
+</list>
+
+The same list in Markdown.
+
+- one <b | held
+- two> end
+- three

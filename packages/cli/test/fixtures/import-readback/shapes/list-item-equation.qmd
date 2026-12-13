@@ -1,0 +1,15 @@
+---
+title: An equation in a list item
+---
+
+1.  Kilo: $$
+     x = y + z
+     $$ {#eq-kilo}
+
+    where lima is mike.
+
+2.  November: $$
+     p = q r
+     $$ {#eq-november}
+
+See @eq-kilo and @eq-november.

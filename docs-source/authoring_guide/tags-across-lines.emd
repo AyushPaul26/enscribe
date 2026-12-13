@@ -86,6 +86,28 @@ A second result holds for every odd prime.
 <note | This one stands alone.>
 </minipage>
 
+A list item is read the same way. What follows its marker is read as a line of its own,
+so the item's first paragraph goes on over the lines under it, and a tag opened on the
+marker's line may close on a later one:
+
+<code-block #code:tal-list-item>
+<list>
+<li> The first item, whose sentence
+goes on over a second line.
+<li> The second item, with <b | a bold phrase
+that closes on the next line>.
+</list>
+</code-block>
+
+<minipage #mp:tal-list-item>
+<list>
+<li> The first item, whose sentence
+goes on over a second line.
+<li> The second item, with <b | a bold phrase
+that closes on the next line>.
+</list>
+</minipage>
+
 The same holds for every tag that sits in a line of text: bold and italic and the other
 formatting tags, a link, inline code, inline maths, a cross-reference, a citation and
 a footnote. A box, a figure, a display equation or a heading on a line of its own is
@@ -133,3 +155,7 @@ Some text <b | that is never closed
 
 The next paragraph still renders.
 </minipage>
+
+In a list, a tag left open among an item's words stops at the next item, even when a
+`>` comes later: the flag stands in the item where the `>` was left out, and the items
+after it are read as usual, whether the list is written with `<li>` or with `-`.

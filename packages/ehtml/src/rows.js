@@ -5,9 +5,11 @@
 // of one rank that a node can meet together agree, or the loader refuses them) and every adding row it
 // meets. A row with a case adds or decides against its base, the row of its own `from` with no case
 // where that row decides. Two deciding rows that each test one class, a different one, do not tie at
-// load; a node carrying both meets a tie, named in what `take` returns. Everything here is computed
-// from the rows; the only code that names a row is a converter's cases, one for each row with a
-// variant. Which rows a node takes never depends on their order (#645).
+// load; a node carrying both meets a tie, named in what `take` returns. Two rows whose cases cannot
+// both hold may be decided together: one decider, named by their ids, says which of them holds, and is
+// their only case. Everything here is computed from the rows; the only code that names a row is a
+// converter's cases, one for each row with a variant, or one decider for the rows it names. Which rows a
+// node takes never depends on their order (#645).
 //
 // The two sides of a row differ by direction: an import row's `from` is the other format's shape and
 // its `to` an Enscribe element; an export row the other way round. What a side knows (which names are
@@ -59,6 +61,16 @@ export function rowDecides(row, main, side = ENSCRIBE_SIDE) {
 /** A row whose `from` tests one class and nothing else, with no case (`Div.theorem`). */
 const oneClass = (row) => row.variant === undefined && row.selectors.from.attrs.length === 0 && row.selectors.from.classes.length === 1;
 
+/**
+ * The deciders among a converter's cases ("Cases decided together"): an entry whose key names several
+ * rows, their ids with a space between them, is a decider; its function answers, for a node, the id of
+ * the one of its rows that holds, or none. Every other entry is one row's case.
+ */
+export const DECIDER_SEPARATOR = ' ';
+const isDecider = (key) => key.includes(DECIDER_SEPARATOR);
+/** The ids a case or a decider names. */
+export const namedRows = (key) => key.split(DECIDER_SEPARATOR).filter(Boolean);
+
 /** What a deciding row decides, as one string: an element with its value tests, `text`, or nothing. */
 function decision(row, side) {
   if (row.disposition === 'none' || !row.to) return 'nothing';
@@ -70,11 +82,12 @@ function decision(row, side) {
 /**
  * The rows of a table's list, indexed for a converter, with the checks the spec puts on loading them:
  * a tie between two rows of one kind is refused, naming both; every row with a case has one in
- * `cases`, and every case names such a row.
+ * `cases`, or is named by one decider there, and every case and decider names such rows.
  *
  * @param {object[]} rows - one list of a table (`INTERCHANGE.<format>.import` or `.export`)
  * @param {object} how
- * @param {Record<string, Function>} how.cases - row id → (node, at) => boolean
+ * @param {Record<string, Function>} how.cases - row id → (node, at) => boolean; and, for rows decided
+ *   together, their ids with a space between them → (node, at) => the id of the one that holds, or null
  * @param {(node: object) => ({ name: string, classes: string[], attrs: Map<string, string> } | null)} how.view
  *   what a selector sees of a node of the side `from` names (null: the node is no construct)
  * @param {{ key: Function, takesAttribute: Function }} how.from - the side `from` names
@@ -88,6 +101,34 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
     const kind = from.key(row.selectors.from.name);
     if (!byKind.has(kind)) byKind.set(kind, []);
     byKind.get(kind).push(row);
+  }
+  // The deciders, held to the table ("Cases decided together"): each names two rows or more, each a row of
+  // the table, of one kind, with a variant and no case of its own; no row is named by two.
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const deciderOf = new Map(); // row id → the key of the decider that names it
+  for (const key of Object.keys(cases).filter(isDecider)) {
+    const ids = namedRows(key);
+    const refuse = (why) => { throw new Error(`${table}: ${converter}'s decider ${key} ${why}`); };
+    if (new Set(ids).size < 2) refuse('names fewer than two rows');
+    const missing = ids.filter((id) => !byId.has(id));
+    if (missing.length) refuse(`names ${missing.join(', ')}, which the table does not have`);
+    const kinds = new Set(ids.map((id) => from.key(byId.get(id).selectors.from.name)));
+    if (kinds.size > 1) refuse(`names rows of ${kinds.size} kinds (${ids.map((id) => `${id}: ${byId.get(id).selectors.from.name}`).join(', ')})`);
+    for (const id of ids) {
+      if (byId.get(id).variant === undefined) refuse(`names ${id}, a row with no variant`);
+      if (typeof cases[id] === 'function') refuse(`names ${id}, which has a case of its own`);
+      if (deciderOf.has(id)) refuse(`names ${id}, which the decider ${deciderOf.get(id)} names too`);
+      deciderOf.set(id, key);
+    }
+  }
+  // Every row with a case has one, or a decider; every case names such a row. Checked before the ties,
+  // which are read from the cases.
+  const variants = rows.filter((r) => r.variant !== undefined);
+  for (const row of variants) {
+    if (typeof cases[row.id] !== 'function' && !deciderOf.has(row.id)) throw new Error(`${table}: the row ${row.id} has a case ("${row.variant}") and ${converter} has none for it, nor a decider that names it`);
+  }
+  for (const id of Object.keys(cases).filter((k) => !isDecider(k))) {
+    if (!variants.some((r) => r.id === id)) throw new Error(`${converter} has a case named ${id}, and ${table} has no row with a case of that id`);
   }
   const deciding = new Map();
   for (const [kind, list] of byKind) {
@@ -104,6 +145,8 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
       for (let j = i + 1; j < list.length; j++) {
         const [a, b] = [list[i], list[j]];
         if (excludeEachOther(a.selectors.from, b.selectors.from)) continue;
+        // Rows decided together are never met together: their decider names at most one.
+        if (deciderOf.has(a.id) && deciderOf.get(a.id) === deciderOf.get(b.id)) continue;
         if (deciding.get(a.id) && deciding.get(b.id)) {
           // They decide differently: another element, value, `text` or nothing, or another disposition.
           // Two rows of one rank, or two rows with cases (a case cannot be shown to exclude another),
@@ -124,13 +167,6 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
         }
       }
     }
-  }
-  const variants = rows.filter((r) => r.variant !== undefined);
-  for (const row of variants) {
-    if (typeof cases[row.id] !== 'function') throw new Error(`${table}: the row ${row.id} has a case ("${row.variant}") and ${converter} has none for it`);
-  }
-  for (const id of Object.keys(cases)) {
-    if (!variants.some((r) => r.id === id)) throw new Error(`${converter} has a case named ${id}, and ${table} has no row with a case of that id`);
   }
 
   /**
@@ -164,23 +200,44 @@ export function loadRows(rows, { cases, view, from, to, table, converter }) {
     rowsOf: (kind) => byKind.get(from.key(kind)),
     /** Whether a row decides the element of its node, or adds to it. */
     decides: (row) => deciding.get(row.id),
+    /** The key of the decider that names a row, or null for a row no decider names. */
+    decidedWith: (id) => deciderOf.get(id) ?? null,
     /**
      * The rows a node takes: `{ deciding, also, adding }`, or null for a node of a kind with no row of its
-     * own, and `tie` when it meets two rows the rule tells apart only at run time (`choose`). `at` is
-     * where the node stands, for the cases.
+     * own; `tie` when it meets two rows the rule tells apart only at run time (`choose`); and `undecided`,
+     * `{ name, answer, rows }`, when a decider answers none of its rows: the node then meets none of them,
+     * and the converter reports it ("Cases decided together"). `at` is where the node stands, for the cases.
      */
     take(node, at) {
       const v = view(node);
       const list = v ? byKind.get(from.key(v.name)) : undefined;
       if (!list) return null;
-      let met = list.filter((r) => meetsSelector(r.selectors.from, v) && (r.variant === undefined || cases[r.id](node, at)));
+      // Each decider answers once for the node, and only where one of its rows' `from` matches it.
+      const answers = new Map();
+      let undecided = null;
+      const holds = (r) => {
+        if (r.variant === undefined) return true;
+        const key = deciderOf.get(r.id);
+        if (key === undefined) return cases[r.id](node, at);
+        if (!answers.has(key)) {
+          const answer = cases[key](node, at) ?? null;
+          const ids = namedRows(key);
+          if (answer !== null && !ids.includes(answer)) {
+            undecided = { name: key, answer, rows: ids.map((id) => byId.get(id)) };
+            answers.set(key, null);
+          } else answers.set(key, answer);
+        }
+        return answers.get(key) === r.id;
+      };
+      let met = list.filter((r) => meetsSelector(r.selectors.from, v) && holds(r));
       // Of the main rows of an element and its aliases, the node takes the one of its own name.
       const mains = met.filter(isMainRow);
       if (mains.length > 1) {
         const own = mains.find((r) => r.selectors.from.name === v.name) ?? mains.find((r) => from.key(r.selectors.from.name) === r.selectors.from.name) ?? mains[0];
         met = met.filter((r) => !isMainRow(r) || r === own);
       }
-      return choose(met);
+      const taken = choose(met);
+      return undecided ? { ...taken, undecided } : taken;
     },
     /** The rows taken of the rows given as met, by the rule alone (the guard holds it to order). */
     choose,

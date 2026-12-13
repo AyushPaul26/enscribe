@@ -33,7 +33,7 @@ import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
 import { detectFormat, tableFor, runPandoc, convertPandoc, pandocSaid, writePandoc, requirePandocMinimum, PANDOC_WRITERS, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
-import { exportPandocTree, ExportRefusal } from './pandoc-export.js';
+import { exportPandocTree, exportTableFor, writerOptions, ExportRefusal, LIBRARY_MARK } from './pandoc-export.js';
 
 const require = createRequire(import.meta.url);
 const PKG = require('../package.json');
@@ -715,28 +715,50 @@ function doExport(opts, diag) {
   } catch (e) {
     throw new CliError(e.message);
   }
+  // Pandoc runs in the folder the output goes to (the current one for standard output); a path the
+  // output names is written from it, and what is written beside it is named after it (its library, the
+  // folder of its pictures).
+  const outDir = opts.output ? dirname(resolve(opts.output)) : process.cwd();
+  const stem = basename(opts.output ?? opts.input).replace(/\.[^.]*$/, '');
   return withQuiet(opts.quiet, () => {
     const losses = lossAccount('pandoc-export');
     let made;
     try {
-      made = exportPandocTree(source, opts.input, { onDropped: losses.onDropped });
+      made = exportPandocTree(source, opts.input, { table: exportTableFor(opts.to), outDir, name: stem, onDropped: losses.onDropped });
     } catch (e) {
       if (e instanceof ExportRefusal) throw new CliError(e.message);
       throw e;
     }
-    const { tree, file } = made;
+    const { tree, file, library, media } = made;
+    // The library's file replaces only one the export wrote (its first line says so); a picture's file
+    // is named from its bytes, so one of that name holds them. Else the export stops, and writes nothing.
+    const libraryPath = library === null ? null : join(outDir, `${stem}.bib`);
+    if (libraryPath && existsSync(libraryPath) && !readFileSync(libraryPath, 'utf8').startsWith(LIBRARY_MARK)) {
+      throw new CliError(`export: ${libraryPath} is there, and the export did not write it: it is not replaced, and nothing is written`);
+    }
+    for (const picture of media) {
+      const at = join(outDir, picture.name);
+      if (existsSync(at) && !readFileSync(at).equals(picture.bytes)) {
+        throw new CliError(`export: ${at} is there, and holds another picture: it is not replaced, and nothing is written`);
+      }
+    }
     losses.report(file);
     try {
-      return writePandoc(tree, writer.writer, {
-        options: writer.options,
-        // Pandoc runs in the folder the output goes to: the current one for standard output.
-        cwd: opts.output ? dirname(resolve(opts.output)) : process.cwd(),
+      const written = writePandoc(tree, writer.writer, {
+        options: writerOptions(opts.to, tree),
+        cwd: outDir,
         label: opts.output ?? `the export of ${opts.input}`,
         limits,
         onMessage: (said) => file.message(`pandoc-export: Pandoc: ${pandocSaid(said)}`, undefined, 'pandoc-export:pandoc-warning'),
       });
+      if (libraryPath) writeFileGuarded(libraryPath, library);
+      for (const picture of media) {
+        mkdirGuarded(dirname(join(outDir, picture.name)));
+        writeFileGuarded(join(outDir, picture.name), picture.bytes);
+      }
+      return written;
     } catch (e) {
-      throw new CliError(e.message);
+      throw e instanceof CliError ? e : new CliError(e.message);
     } finally {
       suppressMessagesIfQuiet(file);
       diag?.report(file);

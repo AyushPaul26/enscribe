@@ -31,9 +31,10 @@ import { CLASSES, KNOWN_FAILURES } from './register-roundtrip.known-failures.js'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-const CORPUS_ROOTS = ['packages/enscribe/test/fixtures', 'packages/cli/test/fixtures', 'docs-source', 'examples'];
+/** The corpus: every `.emd` under these folders (the export's acceptance run reads the same). */
+export const CORPUS_ROOTS = ['packages/enscribe/test/fixtures', 'packages/cli/test/fixtures', 'docs-source', 'examples'];
 
-function emdFilesUnder(dir) {
+export function emdFilesUnder(dir) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules') continue;

@@ -17,15 +17,31 @@ All mark an item the same way.
 ## Item content
 Runs after the marker until the next marker / nested `<list>` / `</list>`. It can be
 multiple paragraphs — they follow the normal paragraph rules and need no indentation.
+
+**The marker is only the marker.** What follows it on its line (after the spaces) is read as
+that line would be read on its own. So the item's first paragraph is a paragraph like any
+other: a line directly under it continues it (`shorthand-syntax.md`, "A tag that sits in a line
+of text"), and a tag opened on the marker's line holds it open across lines ("A tag holds its
+paragraph open"). A block may begin right after the marker: `<li> > a quote` is a quote,
+`` <li> ``` `` opens a code fence, and `<li> - x` is an empty item followed by the item `x`, as
+`- x` on a line of its own inside a `<list>` is (§"Item markers").
+
+**Where an item ends.** A line that begins with a marker starts the next item — a tag still
+open in the item's paragraph is unclosed there and flagged in its own item, as in a Markdown
+list item — unless a block begun in the item still owns its lines (a code fence, an HTML block,
+a nested `<list>`, a tag that begins its own line), whose line it then is.
+(Ruled 2026-12-12, #484: a forgotten `>` costs one item, not the rest of the list, and the two
+spellings of one list give one page.)
 A single-paragraph item stays bare while a multi-paragraph item wraps: this is the
 **tight/loose** content-model state (`<item>` carries `contains: [inline, block]`),
 defined in `notes/specs/shape-tokens.md` §"Content model and single-paragraph wrapping".
 
 ## Recognition
 Markers are recognized only at flow position — a marker begins a line. An inline
-`<-` / `->` in prose (R's `x <- y`, an arrow) is never claimed. `<li>` is claimed by
-enscribe's flow tokenizers ahead of the HTML-block construct, so the HTML tag name is
-no collision here. A marker outside a `<list>` has no item to attach to and renders
+`<-` / `->` in prose (R's `x <- y`, an arrow) is never claimed. A marker is read as
+Markdown's `-` is: as a container that opens at the start of a line (after at most three
+spaces) and holds the item's lines, so it is claimed ahead of every block construct and
+the HTML tag name `li` is no collision here. A marker outside a `<list>` has no item to attach to and renders
 literally (an unknown tag).
 
 ## `<list {args}>` container

@@ -2,14 +2,27 @@
 // tree"): an Enscribe document's canonical tree becomes Pandoc's tree by the export rows of the
 // disposition tables, and Pandoc's own writer writes the file.
 
-import { dirname, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { VOCABULARY } from '@enscribejs/ehtml';
 import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast, buildEnscribePipeline, hasMasterSrcEntries } from '@enscribejs/enscribe';
-import { referenceText } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
+import { referenceText, referenceAroundNumber } from '@enscribejs/enscribe/interpreter/plugins/ref-resolution';
+import { educateTree } from '@enscribejs/enscribe/interpreter/smart-typography';
+import { readTableData, rawTableHtml } from '@enscribejs/enscribe/interpreter/handlers/table';
+import { keepAddressAsTyped } from '@enscribejs/enscribe/interpreter/handlers/a';
+import { MATH_ENVIRONMENTS, DEFAULT_MATH_ENVIRONMENT, displayMathTex } from '@enscribejs/enscribe/core/math-environments';
+import { THEOREM_PREFIXES } from '@enscribejs/enscribe/interpreter/handlers/theorem';
+import { NUMBERED_TAGNAMES } from '@enscribejs/enscribe/interpreter/plugins/numbering';
+import { KNOWN_CITATION_STYLES, DEFAULT_CITATION_STYLE } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
+import { enscribeTableCellParse } from '@enscribejs/enscribe/interpreter/plugins/table-cell-parse';
+import { parseCiteInterior, mergeKwargLocators, writeCiteInterior } from '@enscribejs/enscribe/interpreter/lib/cite-items';
+import { unknownTagEcho } from '@enscribejs/enscribe/interpreter/interpret-plugin';
+import { citationForm } from '@enscribejs/enscribe/interpreter/plugins/cite-resolution';
 import { ensureRegistry } from '@enscribejs/enscribe/core/registry';
-import { ENSCRIBE_CONFIG } from '@enscribejs/enscribe/core/file-data-keys';
-import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, tieLine } from './pandoc-import.js';
+import { ENSCRIBE_CONFIG, ENSCRIBE_CITATIONS } from '@enscribejs/enscribe/core/file-data-keys';
+import { PANDOC_SIDE, PANDOC_FIELDS, PANDOC_ATTR_KINDS, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tieLine } from './pandoc-import.js';
 import { runArticleFile } from './render-document.js';
 
 // ─── The canonical tree, as the tables' selectors see it ────────────────────
@@ -33,7 +46,10 @@ export const GATE_GAPS = [
   { type: 'thematicBreak', element: 'hr', issue: '#480', probe: 'Alpha.\n\n---\n\nBravo.\n' },
   { type: 'break', element: 'br', issue: '#481', probe: 'Alpha  \nbravo.\n' },
 ];
-const MDAST_ELEMENT = { ...CANONICAL_MDAST, ...Object.fromEntries(GATE_GAPS.map((g) => [g.type, g.element])) };
+// The parser's nodes for what it could not read, each a construct of its own (interchange.md, "What
+// Enscribe could not read"). Permanent.
+const PARSER_NODES = { enscribeParseError: 'parse-error', enscribeTagError: 'tag-error' };
+const MDAST_ELEMENT = { ...CANONICAL_MDAST, ...PARSER_NODES, ...Object.fromEntries(GATE_GAPS.map((g) => [g.type, g.element])) };
 
 /** What a selector sees of a canonical tree node: its name, classes and attributes (null: no construct). */
 export function enscribeView(node) {
@@ -44,7 +60,8 @@ export function enscribeView(node) {
     const names = (VOCABULARY[node.tagname]?.enscribe_attributes?.positional ?? []).map((p) => p.name);
     (node.positional ?? []).forEach((v, i) => { if (names[i]) attrs.set(names[i], String(v)); });
     if (node.id) attrs.set('id', String(node.id));
-    return { name: node.tagname, classes: node.classes ?? [], attrs };
+    // Every tag the vocabulary does not hold is one construct.
+    return { name: VOCABULARY[node.tagname] ? node.tagname : 'unknown-tag', classes: node.classes ?? [], attrs };
   }
   const name = MDAST_ELEMENT[node?.type];
   if (!name) return null;
@@ -71,25 +88,91 @@ const CASES = {
   'list-marker': (n) => n.ordered !== true && /list-style-type:/.test(n.data?.hProperties?.style ?? ''),
   'comment-inline': (n, at) => at.inline,
   'ref-unresolved': (n, at) => at.doc.refWords(n) === null,
+  // A reference whose target's form in LaTeX carries no number of LaTeX's, the render's (latexNumbers).
+  'ref-words': (n, at) => {
+    if (at.doc.refWords(n) === null) return false;
+    const target = at.doc.targetOf(String(n.atRefs?.[0] ?? n.kwargs?.target ?? ''));
+    return target === null || !latexNumbers(target, at);
+  },
   // Whether the render numbered it: the one decision (numbering.js), read from the render's own run.
   'display-math-numbered': (n, at) => at.doc.numbered(n),
+  // A proof the render numbers (`+numbered`): amsthm's proof has no number.
+  'proof-numbered': (n, at) => at.doc.numbered(n),
+  // A display whose word is no display of LaTeX's: an environment LaTeX does not number (cases, a matrix).
+  'display-math-inner': (n) => !MATH_ENVIRONMENTS.get(valueOf(n, 'environment'))?.latexNumbers,
   'title-id': (n, at) => at.inMeta && Boolean(n.id),
   // A list whose items carry a box (`- [x]`): the parser keeps it as the item's `checked`.
   'list-task': (n) => (n.children ?? []).some((item) => typeof item.checked === 'boolean'),
+  // Whether the render numbered a figure, a drawing or a table (its run), and whether it has a caption
+  // or a title (what it holds, or its attributes, as the render reads them: frameParts).
+  'fig-unnumbered': (n, at) => !at.doc.numbered(n),
+  'fig-uncaptioned': (n, at) => !at.doc.inData.has(n) && at.doc.numbered(n) && !frameParts(n).hasCaption,
+  // A `<fig>` inside `<data>` declares an asset (the render's store), which figures place by `src=@id`.
+  'fig-asset': (n, at) => at.doc.inData.has(n),
+  'svg-bare': (n, at) => !at.doc.numbered(n) && !frameParts(n).hasCaption && !frameParts(n).title,
+  'svg-unnumbered': (n, at) => !at.doc.numbered(n) && (frameParts(n).hasCaption || Boolean(frameParts(n).title)),
+  'svg-uncaptioned': (n, at) => at.doc.numbered(n) && !frameParts(n).hasCaption,
+  // A table with no format word that the render's run holds as no grid of rows is written in HTML (the
+  // escape hatch, which the page passes through).
+  'table-html': (n, at) => isHtmlTable(n, at),
+  'table-unnumbered': (n, at) => !isHtmlTable(n, at) && !at.doc.numbered(n),
+  'table-uncaptioned': (n, at) => !isHtmlTable(n, at) && at.doc.numbered(n) && !frameParts(n).hasCaption,
+  // The list of references the page adds to a document that cites and places none (the exporter adds
+  // it where the page does); and, for biblatex's list, printed at the end, one with more after it.
+  'bibliography-auto': (n) => n.auto === true,
+  // A library the render's loader read in a format other than BibTeX.
+  'library-converted': (n, at) => at.doc.librarySource(n)?.bibtex === false,
+  'date-beside-publication-date': (n, at) => at.doc.publicationDate,
+  // A figure whose picture is an SVG file: a path to one, or one the document holds.
+  'fig-svg': (n, at) => /\.svg$|^data:image\/svg\+xml/i.test(String((at.doc.rendered(n) ?? n).kwargs?.src ?? '')),
+  // A narrative citation the render writes narrative: one work (citationForm).
+  'cite-narrative': (n) => citationForm(n.kwargs?.style, citeItemsOf(n).items.length).form === 'narrative',
 };
+
+/** Whether a table is written in HTML: no format word and no cells, in the render's run (a table that places a dataset has its word there). */
+function isHtmlTable(n, at) {
+  const r = at.doc.rendered(n) ?? n;
+  return !r.positional?.[0] && !r._parsedCells && !r._htmlTable && !n._parsedCells;
+}
 
 // LIFESPAN: pandoc-export part 2 (#536) builds these rows and deletes this list. Until then a node that
 // takes one stops the export with one line naming it, so nothing is written in a form the table does
 // not say.
-const NOT_EXPORTED_YET = new Set(['table', 'fig', 'figure', 'cite', 'bibliography', 'bib-entry', 'library', 'svg', 'display-math-environment',
-  'code-src', 'code-block-src', 'diagram-src',
+const NOT_EXPORTED_YET = new Set(['bib-entry',
   'book', 'book-title', 'book-subtitle', 'book-front', 'book-body', 'book-back', 'book-part', 'book-part-title', 'book-part-subtitle']);
 
-/** The export rows of the table of Pandoc's tree, loaded: a tie, a case with no row and a row with no case are refused. */
-export const EXPORT_ROWS = loadRows(INTERCHANGE.pandoc.export, {
-  cases: CASES, view: enscribeView, from: ENSCRIBE_SIDE, to: PANDOC_SIDE, table: "the table of Pandoc's tree", converter: 'the exporter',
-});
+/**
+ * The export rows of every table that writes through Pandoc's tree, loaded: the table of Pandoc's tree,
+ * and each table that extends it, with the rows it inherits ("`extends`", interchange.md). A table is
+ * loaded with the cases of its own rows and of those it inherits; a case that names a row of no table
+ * is refused, as is a tie, or a row with a case and none for it (loadRows).
+ */
+export function loadExportTables(interchange, cases) {
+  const names = Object.keys(interchange).filter((n) => n === 'pandoc' || interchange[n].extends === 'pandoc');
+  const cased = (rows) => new Set(rows.filter((r) => r.variant !== undefined).map((r) => r.id));
+  for (const id of Object.keys(cases)) {
+    if (!names.some((n) => cased(interchange[n].export ?? []).has(id))) {
+      throw new Error(`the exporter has a case named ${id}, and no table that writes Pandoc's tree has a row with a case of that id`);
+    }
+  }
+  return Object.fromEntries(names.map((n) => {
+    const rows = interchange[n].export ?? [];
+    const own = cased(rows);
+    return [n, loadRows(rows, {
+      cases: Object.fromEntries(Object.entries(cases).filter(([id]) => own.has(id))),
+      view: enscribeView, from: ENSCRIBE_SIDE, to: PANDOC_SIDE,
+      table: n === 'pandoc' ? "the table of Pandoc's tree" : `the ${interchange[n].name} table`, converter: 'the exporter',
+    })];
+  }));
+}
+/** The export rows of every table that writes Pandoc's tree, loaded, by the table's name. */
+export const EXPORT_TABLES = loadExportTables(INTERCHANGE, CASES);
+/** The export rows of the table of Pandoc's tree, loaded. */
+export const EXPORT_ROWS = EXPORT_TABLES.pandoc;
 export { CASES as EXPORT_CASES };
+
+/** The table a format is written by: its own, where it has one that extends Pandoc's; else Pandoc's. */
+export const exportTableFor = (format) => (format !== 'pandoc' && EXPORT_TABLES[format] ? format : 'pandoc');
 
 /** Thrown for a document the export does not write: the CLI prints its message as one line. */
 export class ExportRefusal extends Error {
@@ -150,26 +233,65 @@ function asBlocks(nodes, tight = false) {
   return out;
 }
 
-/** Inlines where a line stands. A block there has no place in Pandoc's tree. */
-function asInlines(nodes) {
+/**
+ * Inlines where a line that cannot end early stands (interchange.md, "Where a node stands"): a block
+ * there has no place in Pandoc's tree, and the export stops, naming the node that holds the line.
+ */
+function asInlines(nodes, holder) {
   const block = nodes.find((x) => !inlineFamily(x));
-  // LIFESPAN: pandoc-export part 2 (#536) decides a block inside a line by a row, from the corpus.
-  if (block) throw new ExportRefusal(`export: a ${block.t} inside a line is not exported yet (#536).`);
+  if (block) throw new ExportRefusal(`export: ${holder ? describe(holder) : 'a line'} holds a block (a ${block.t} in Pandoc's tree) in a line, which cannot end early: it cannot be exported.`);
   return nodes;
 }
 
-/**
- * A line a node holds: its inlines, or, where it holds them in one paragraph (a Markdown heading's
- * title, as the gate gives it), that paragraph's inlines; the paragraph takes no row of its own.
- */
-function lineOf(n, at) {
+/** The nodes a node holds as its line: its content, or, where it holds them in one paragraph (a Markdown heading's title, as the gate gives it), that paragraph's; the paragraph takes no row of its own. */
+function lineNodes(n, at) {
   const content = contentOf(n, at);
   const shown = content.filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
-  const line = shown.length === 1 && shown[0].type === 'paragraph' ? shown[0].children : content;
-  return tidy(asInlines(mapNodes(line, { ...at, inline: true, inMeta: false })));
+  return shown.length === 1 && shown[0].type === 'paragraph' ? shown[0].children : content;
 }
 // What a node holds is not `<meta>`'s own child: only the Meta builder maps those (`inMeta`).
-const spanOf = (n, at) => asInlines(mapNodes(contentOf(n, at), { ...at, inline: true, inMeta: false }));
+const inLine = (at) => ({ ...at, inline: true, inMeta: false });
+
+/** A line, mapped, and the first node of it that became a block (null where none did). */
+function lineWith(nodes, at) {
+  const made = [];
+  let block = null;
+  for (const c of nodes) {
+    const m = mapNode(c, at);
+    if (!block && m.some((x) => !inlineFamily(x))) block = c;
+    made.push(...m);
+  }
+  return { made, block };
+}
+
+/** A line that cannot end early (a heading's, a term's, a metadata value's): its inlines; a block in it stops the export, naming it. */
+function lineOf(n, at) {
+  const { made, block } = lineWith(lineNodes(n, at), inLine(at));
+  if (block) throw new ExportRefusal(`export: ${describe(block)} inside ${describe(n)} cannot be exported: ${describe(n)} holds a line, which cannot end early.`);
+  return tidy(made);
+}
+
+/**
+ * What an inline element holds, marked by it (interchange.md, "Where a node stands"): its inlines in one
+ * node of its kind; where it holds blocks, the line of each paragraph in one, and any other block as
+ * it is. `make(inlines, first)` builds the kind; an id is the first piece's only.
+ */
+function marked(n, at, make) {
+  const made = mapNodes(contentOf(n, at), inLine(at));
+  if (made.every(inlineFamily)) return make(made, true);
+  const out = [];
+  let run = [];
+  const piece = (c) => make(c, out.length === 0);
+  // A piece holds no space at its ends: the block between two pieces stands for it.
+  const flush = () => { const line = tidy(run); if (line.length) out.push(piece(line)); run = []; };
+  for (const x of made) {
+    if (inlineFamily(x)) { run.push(x); continue; }
+    flush();
+    out.push(x.t === 'Para' || x.t === 'Plain' ? { t: x.t, c: [piece(x.c)] } : x);
+  }
+  flush();
+  return out;
+}
 const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), { ...at, inline: false, inMeta: false }), tight);
 
 /**
@@ -177,9 +299,25 @@ const blocksOf = (n, at, tight = false) => asBlocks(mapNodes(contentOf(n, at), {
  * the render prints for it, or the mark the page shows for a target that does not exist.
  */
 function contentOf(n, at) {
+  // What Enscribe could not read, as the page shows it: as typed (`literal`, which the typography
+  // leaves), round what the parser did read of it.
+  const typed = (value) => ({ type: 'text', value, literal: true });
+  if (n.type === 'enscribeTag' && !VOCABULARY[n.tagname]) {
+    const echo = unknownTagEcho(n);
+    return echo.whole !== undefined ? [typed(echo.whole)] : [typed(echo.open), ...children(n), typed(echo.close)];
+  }
+  if (n.type === 'enscribeParseError') return [typed(String(n.source ?? ''))];
+  // A loss mark's words are shown as typed on the page (handlers/lost.js).
+  if (n.type === 'enscribeTag' && n.tagname === 'lost') return children(n).map((c) => (c.type === 'text' ? typed(c.value) : c));
+  if (n.type === 'enscribeTagError') return [typed(String(n.source ?? `<${n.tagname}${n.rawArgs?.trim() ? ` ${n.rawArgs.trim()}` : ''}>`))];
   if (n.type === 'enscribeTag' && n.tagname === 'ref') {
     const words = at.doc.refWords(n);
     return [{ type: 'text', value: words ?? `??ref: ${n.atRefs?.[0] ?? n.kwargs?.target ?? ''}??` }];
+  }
+  // A list of references holds the heading the page gives it, unnumbered (the list is Pandoc's).
+  if (n.type === 'enscribeTag' && n.tagname === 'bibliography') {
+    const heading = at.doc.headingOf(n);
+    return heading === null ? [] : [{ type: 'enscribeTag', tagname: 'section-title', positional: [], kwargs: {}, booleans: {}, classes: ['unnumbered'], id: null, content: [{ type: 'text', value: heading }] }];
   }
   // Content held as text (a sealed box's, `<minipage>`) is not children: a builder that reads children
   // would lose it in silence, so the export stops instead. LIFESPAN of the word "yet": pandoc-export
@@ -205,17 +343,18 @@ const VALUE_OF = {
 const valueOf = (n, name) => (VALUE_OF[name] ? VALUE_OF[name](n) : enscribeView(n)?.attrs.get(name) ?? null);
 
 /** The attributes the rows a node takes give the Pandoc node it becomes: its id, classes, fields and key-value attributes. */
-function attributesFor(n, taken, kind) {
+function attributesFor(n, taken, kind, rows) {
   // Every deciding row taken (they agree, "How rows combine on one node"), and the adding rows.
   const tests = [...[taken.deciding, ...(taken.also ?? [])].map((r) => r.selectors.to),
-    ...taken.adding.filter((r) => r.to && r.to !== 'text' && EXPORT_ROWS.takesTests(kind, r)).map((r) => r.selectors.to)];
+    ...taken.adding.filter((r) => r.to && r.to !== 'text' && rows.takesTests(kind, r)).map((r) => r.selectors.to)];
   const a = { id: PANDOC_ATTR_KINDS.has(kind) && n.id ? String(n.id) : null, classes: [], kv: [], fields: {} };
   // The node's own classes, after the rows' (interchange.md: kept as its id is).
   const own = PANDOC_ATTR_KINDS.has(kind) ? (n.classes ?? []) : [];
   for (const sel of tests) {
     for (const c of sel.classes) if (!a.classes.includes(c)) a.classes.push(c);
     for (const t of sel.attrs) {
-      if (t.name === 'id') continue;
+      // A row that names the id (`Div[id=refs]`) gives the node that id; the node's own goes on an anchor.
+      if (t.name === 'id') { if (t.op === '=') a.id = t.value; continue; }
       const v = t.op === '=' ? t.value : valueOf(n, t.name);
       if (v === null || v === undefined || v === '') continue;
       if ((PANDOC_FIELDS[kind] ?? []).includes(t.name)) a.fields[t.name] = String(v);
@@ -224,6 +363,302 @@ function attributesFor(n, taken, kind) {
   }
   for (const c of own) if (!a.classes.includes(c)) a.classes.push(c);
   return a;
+}
+
+/**
+ * A comment in a format's own spelling, from the words between its `<!--` and `-->`: how each format
+ * writes a comment, which Pandoc's tree has no node for (a raw node of the format holds it). HTML's is
+ * the comment as typed. LaTeX's puts each line after a `%`; in a line, the line ends after it, so that
+ * the words that follow are not in the comment.
+ */
+const COMMENT_IN = {
+  latex: (words, inline) => words.trim().split(/\r?\n/).map((l) => (l.trim() ? `% ${l.trimEnd()}` : '%')).join('\n') + (inline ? '\n' : ''),
+};
+/**
+ * A construct in a format's own form, where a row writes it as a raw node of that format: a table in
+ * HTML, as the page holds it (a table's escape hatch); a display in LaTeX ("LaTeX's own forms",
+ * interchange.md). Each gives the text, and the id it writes as its own label, if it writes one.
+ */
+const FORM_OF = {
+  html: { table: (n) => ({ text: rawTableHtml(n) }) },
+  latex: { 'display-math': latexDisplay, ref: latexReference, ...Object.fromEntries([...THEOREM_PREFIXES.keys()].map((kind) => [kind, latexTheorem])) },
+};
+/** What the forms of a format need in the file's preamble, from what they used (`doc.preamble`). */
+const PREAMBLE_OF = { latex: (needs) => latexPreamble(needs) };
+/** What a raw node of a format holds: a construct in the format's own form; a comment in its spelling; any other node's text as typed. */
+function rawForm(n, format, inline, at) {
+  if (n.type === 'enscribeTag' && FORM_OF[format]?.[n.tagname]) return FORM_OF[format][n.tagname](n, at);
+  const comment = n.type === 'html' ? /^<!--([\s\S]*)-->$/.exec(String(n.value ?? '').trim()) : null;
+  if (comment && COMMENT_IN[format]) return { text: COMMENT_IN[format](comment[1], inline) };
+  return { text: codeText(n) };
+}
+/**
+ * A raw node of a format, or, for a form round content, the nodes it gives (its opening and closing lines
+ * raw, its content Pandoc's). One whose form writes the node's id as its label is marked so (`carries`).
+ */
+function rawNode(kind, n, at, a) {
+  const form = rawForm(n, a.fields.format, kind === 'RawInline', at);
+  const made = form.nodes ?? [{ t: kind, c: [a.fields.format, form.text] }];
+  if (form.label) LABELLED.set(made[0], form.label);
+  return made;
+}
+/** The raw nodes whose text writes an id as its label: the id, by node. */
+const LABELLED = new WeakMap();
+
+/**
+ * An id as Pandoc's LaTeX writer spells the ids it writes itself (its `toLabel`, measured on Pandoc
+ * 3.10): the characters a URL escapes are escaped as LaTeX writes a URL (`\` as `/`), then each
+ * character but an ASCII letter, a digit and `_-+=:;.` is `ux` and its code. A `\label` and a `\ref`
+ * the export writes so meet those Pandoc writes (interchange.md, "A reference").
+ */
+const URL_SPELLING = { '%': '\\%', '#': '\\#', '{': '\\%7B', '}': '\\%7D', '^': '\\%5E', '|': '\\%7C', '`': '\\%60', '\\': '/' };
+export const latexLabel = (id) => [...[...String(id)].map((c) => URL_SPELLING[c] ?? c).join('')]
+  .map((c) => (/^[A-Za-z0-9_\-+=:;.]$/.test(c) ? c : `ux${c.codePointAt(0).toString(16)}`)).join('');
+
+/**
+ * A display in LaTeX (interchange.md, "A display"). Numbered by the render: `equation`, or the
+ * environment its word names, with its id as the `\label` at the end of its last row; an environment
+ * LaTeX numbers row by row has `\nonumber` on each other row, so that LaTeX prints the page's one
+ * number (#541). Not numbered: `\[ … \]`, or the environment starred, its id an anchor before it (the
+ * form writes no label). A word that is no display of LaTeX's (`cases`, a matrix) stands inside
+ * `equation`, or inside `\[ … \]`.
+ */
+function latexDisplay(n, at) {
+  const word = valueOf(n, 'environment') ?? DEFAULT_MATH_ENVIRONMENT;
+  const body = codeText(n).trim();
+  const numbered = at.doc.numbered(n);
+  const label = numbered && n.id ? String(n.id) : null;
+  const mark = label ? `\\label{${latexLabel(label)}}` : null;
+  const env = MATH_ENVIRONMENTS.get(word);
+  if (ENVIRONMENT_PACKAGE[word]) at.doc.preamble.add(`package:${ENVIRONMENT_PACKAGE[word]}`);
+  if (!env?.latexNumbers) {
+    // A word the table does not hold renders an error block, which the render's run has said.
+    const inner = env ? `\\begin{${word}}\n${body}\n\\end{${word}}` : body;
+    return numbered ? { text: `\\begin{equation}\n${markRow({ text: inner, sep: '' }, mark, true)}\n\\end{equation}`, label } : { text: `\\[\n${inner}\n\\]` };
+  }
+  if (!numbered) return { text: word === DEFAULT_MATH_ENVIRONMENT ? `\\[\n${body}\n\\]` : `\\begin{${word}*}\n${body}\n\\end{${word}*}` };
+  // `equation` numbers its one row; every other environment LaTeX numbers numbers each row. The row
+  // that carries the number (and the label) is the last one with words that its author left numbered;
+  // where the author marked every one (`\\notag`), LaTeX would print no number, where the page prints
+  // one, so the mark leaves the last row with words.
+  const rows = word === DEFAULT_MATH_ENVIRONMENT ? [{ text: body, sep: '' }] : rowsOf(body);
+  const hasWords = (r) => withoutComments(r.text).trim() !== '';
+  const unnumbered = (r) => UNNUMBERED_ROW.test(withoutComments(r.text));
+  let last = rows.findLastIndex((r) => hasWords(r) && !unnumbered(r));
+  if (last < 0) {
+    last = rows.findLastIndex(hasWords);
+    if (last >= 0) rows[last] = { ...rows[last], text: rows[last].text.replace(new RegExp(`\\s*${UNNUMBERED_ROW.source}`, 'g'), '') };
+  }
+  const marked = rows.map((r, i) => markRow(r, i === last ? mark : unnumbered(r) ? null : '\\nonumber', i === 0)).join('');
+  return { text: `\\begin{${word}}\n${marked}\n\\end{${word}}`, label };
+}
+
+/** An author's mark that a row of an environment LaTeX numbers row by row takes no number. */
+const UNNUMBERED_ROW = /\\(?:nonumber|notag)(?![A-Za-z])/;
+/** A body of TeX with its comments taken out (a `%` that is not escaped, to the line's end). */
+const withoutComments = (tex) => tex.replace(/(^|[^\\])%.*$/gm, '$1');
+/** The package of LaTeX's that holds an environment the template's amsmath does not (mathtools'). */
+const ENVIRONMENT_PACKAGE = { dcases: 'mathtools', rcases: 'mathtools' };
+/** The packages a preamble loads, in the order it loads them. */
+const PACKAGE_ORDER = ['mathtools', 'amsthm'];
+
+/**
+ * A theorem, lemma, corollary, proposition, definition, example or remark in LaTeX (interchange.md, "A
+ * theorem"): amsthm's environment of its name round its content, its `name` the title (Pandoc's words,
+ * which Pandoc's writer escapes) and its id the `\label`; its starred twin where the render does not
+ * number it, its id then an anchor before it. A proof is amsthm's `proof`, which has no number (its row
+ * says so). The environment is declared in the preamble (theoremPreamble).
+ */
+function latexTheorem(n, at) {
+  const kind = n.tagname;
+  const numbered = kind !== 'proof' && at.doc.numbered(n);
+  const env = kind === 'proof' ? 'proof' : numbered ? kind : `${kind}*`;
+  at.doc.preamble.add('package:amsthm');
+  if (AMSTHM_STYLE[kind]) at.doc.preamble.add(env);
+  const label = numbered && n.id ? String(n.id) : null;
+  const given = n.kwargs?.name != null && String(n.kwargs.name) !== '' ? String(n.kwargs.name) : null;
+  // amsthm's proof prints its title in place of the word: the title is the head the render composes
+  // with its word, "Proof (name)" (the vocabulary's suffix; formatLabel's form, with no number).
+  const name = given === null ? null : textInlines(kind === 'proof' ? `${THEOREM_PREFIXES.get(kind)} (${given})` : given);
+  const raw = (text) => ({ t: 'RawInline', c: ['latex', text] });
+  const close = `${name ? ']' : ''}${label ? `\\label{${latexLabel(label)}}` : ''}`;
+  const opening = [raw(`\\begin{${env}}${name ? '[' : ''}`), ...(name ?? []), ...(close ? [raw(close)] : [])];
+  // The opening starts the first paragraph, as amsthm sets the head and the statement on one line: a
+  // line of its own would end a paragraph there (a blank line in the file).
+  const blocks = blocksOf(n, at);
+  const first = blocks[0];
+  const body = first && (first.t === 'Para' || first.t === 'Plain')
+    ? [{ t: first.t, c: [...opening, { t: 'SoftBreak' }, ...first.c] }, ...blocks.slice(1)]
+    : [{ t: 'Plain', c: opening }, ...blocks];
+  return { nodes: [...body, { t: 'RawBlock', c: ['latex', `\\end{${env}}`] }], label };
+}
+
+/**
+ * A reference in LaTeX (interchange.md, "A reference"): to a target whose form carries a number of
+ * LaTeX's own, the render's (latexNumbers), the words the render prints round LaTeX's `\\ref` for the
+ * number (`\\ref*` where the reference links nothing); to any other, its words, linked to the id
+ * (`\\hyperref`), or alone where it links nothing. The words are Pandoc's, which its writer escapes.
+ */
+function latexReference(n, at) {
+  const id = String(n.atRefs?.[0] ?? n.kwargs?.target ?? '');
+  const label = latexLabel(id);
+  const links = valueOf(n, 'link') !== 'false';
+  const raw = (text) => ({ t: 'RawInline', c: ['latex', text] });
+  const target = at.doc.targetOf(id);
+  const parts = target && latexNumbers(target, at) ? at.doc.refParts(n) : null;
+  if (parts) return { nodes: [...textInlines(parts.before), raw(`\\ref${links ? '' : '*'}{${label}}`), ...textInlines(parts.after)] };
+  const words = textInlines(at.doc.refWords(n) ?? '');
+  return { nodes: links ? [raw(`\\hyperref[${label}]{`), ...words, raw('}')] : words };
+}
+
+/**
+ * Whether a target's form in LaTeX carries a number of LaTeX's own, the render's: a display or a
+ * theorem the render numbers (LaTeX's rows write its environment and its `\\label`), or a figure or a
+ * table the render numbers, with a caption (the row it takes makes Pandoc's figure or table, whose
+ * `\\caption` and `\\label` Pandoc's writer writes, and LaTeX numbers only a captioned one).
+ */
+function latexNumbers(target, at) {
+  if (target.type !== 'enscribeTag' || !at.doc.numbered(target)) return false;
+  if (target.tagname === 'display-math' || AMSTHM_STYLE[target.tagname]) return true;
+  const kind = at.doc.rows.take(target, { ...at, inline: false, inMeta: false })?.deciding?.selectors.to?.name;
+  return (kind === 'Figure' || (kind === 'Table' && !tableUnread(target, at))) && frameParts(target).hasCaption;
+}
+
+/**
+ * Whether the render could not read a table, and shows the reason in place of its rows (an error of
+ * its own, or a dataset its loader cannot read): the table builder then writes its caption alone.
+ */
+function tableUnread(n, at) {
+  if (at.doc.renderedError(n)) return true;
+  const rendered = at.doc.rendered(n) ?? n;
+  const cells = tableCells(n, rendered, at);
+  return !cells.grid && !cells.carried && readTableData(rendered, { assetsDir: at.doc.folder }).error !== undefined;
+}
+
+/**
+ * What the choices that rows the document took name write (interchange.md, "Choices"): each one's option,
+ * once. A choice that follows a setting of the document takes the option the setting's value is for
+ * (`<config>`'s), or, where the document sets none, the default, which is the option for the render's
+ * default value; a value no option is for is said, in the choice's words, and `unmatched` is written.
+ * Any other takes its default, until the flags and the pins are built (`quarto-choices`).
+ */
+function writeChoices(tree, table, doc) {
+  for (const key of doc.choices) {
+    const choice = table.choices[key];
+    let option = choice.default;
+    if (choice.follows !== undefined) {
+      // The render's value: the document's, where the render accepts it (it says a value it does not,
+      // and takes its default), else its default.
+      const setting = RENDER_SETTINGS[choice.follows];
+      const given = doc.config?.get(choice.follows);
+      const value = given !== undefined && given !== null && setting.accepts.has(String(given)) ? String(given) : setting.default;
+      option = Object.entries(choice.options).find(([, o]) => o.for.includes(value))?.[0];
+      if (!option) {
+        doc.onDropped?.(choice.message);
+        option = choice.unmatched;
+      }
+    }
+    writeOption(tree, choice.options[option]);
+  }
+}
+
+/** The settings of the render a choice can follow: the values it accepts, and its default. */
+const RENDER_SETTINGS = { 'citation-style': { accepts: KNOWN_CITATION_STYLES, default: DEFAULT_CITATION_STYLE } };
+// A choice follows a setting the render has, and its default is the option for the render's default.
+for (const table of Object.values(INTERCHANGE)) {
+  for (const [key, choice] of Object.entries(table.choices ?? {})) {
+    if (choice.follows === undefined) continue;
+    const setting = RENDER_SETTINGS[choice.follows];
+    if (!setting) throw new Error(`pandoc-export: the ${table.name} table's choice ${key} follows ${choice.follows}, a setting the exporter does not know (RENDER_SETTINGS)`);
+    if (!choice.options[choice.default].for.includes(setting.default)) throw new Error(`pandoc-export: the ${table.name} table's choice ${key} has the default ${choice.default}, which is not for the render's default ${choice.follows}, ${setting.default}`);
+  }
+}
+
+/** What an option writes into the tree: an entry of the metadata, `Meta[key=K][K=V]`, the entry K holding V. */
+function writeOption(tree, option) {
+  const sel = option.selectors.writes;
+  const key = sel.attrs.find((a) => a.name === 'key' && a.op === '=')?.value;
+  const value = sel.attrs.find((a) => a.name === key && a.op === '=')?.value;
+  if (sel.name !== 'Meta' || !key || value === undefined) throw new Error(`the exporter cannot write ${option.writes}: an option it writes is an entry of the metadata, Meta[key=K][K=V]`);
+  tree.meta[key] = { t: 'MetaString', c: value };
+}
+
+/** amsthm's style of each environment of the theorem family, as amsthm's own documentation sets them. */
+const AMSTHM_STYLE = { theorem: 'plain', lemma: 'plain', corollary: 'plain', proposition: 'plain', definition: 'definition', example: 'definition', remark: 'remark' };
+const AMSTHM_STYLES = ['plain', 'definition', 'remark'];
+/** The kinds of each style, in the render's order (THEOREM_PREFIXES): a counter's own kind comes before those that share it. */
+const KINDS_OF_STYLE = Object.fromEntries(AMSTHM_STYLES.map((style) => [style, [...THEOREM_PREFIXES.keys()].filter((k) => AMSTHM_STYLE[k] === style)]));
+for (const [kind, style] of Object.entries(AMSTHM_STYLE)) {
+  const counter = NUMBERED_TAGNAMES.get(kind);
+  const kinds = KINDS_OF_STYLE[style];
+  if (!THEOREM_PREFIXES.has(kind) || !counter || (counter !== kind && !(kinds.indexOf(counter) >= 0 && kinds.indexOf(counter) < kinds.indexOf(kind)))) {
+    throw new Error(`pandoc-export: the render counts <${kind}> on '${counter}', which LaTeX's preamble cannot declare before it (THEOREM_PREFIXES, NUMBERED_TAGNAMES)`);
+  }
+}
+
+/**
+ * The preamble of a LaTeX file, from what its forms used (`package:<name>`, an environment's name):
+ * the packages, then each theorem environment in its style, on the counter the render numbers its kind
+ * on (numbering.js: theorem, lemma, corollary and proposition share one), with the word the page prints
+ * (theorem.js). A counter's own environment is declared where another that shares it is used.
+ */
+function latexPreamble(environments) {
+  const packages = PACKAGE_ORDER.filter((p) => environments.has(`package:${p}`));
+  for (const need of environments) if (need.startsWith('package:') && !PACKAGE_ORDER.includes(need.slice(8))) throw new Error(`pandoc-export: the package ${need.slice(8)} has no place in PACKAGE_ORDER`);
+  const lines = packages.map((p) => `\\usepackage{${p}}`);
+  for (const style of AMSTHM_STYLES) {
+    const declared = [];
+    for (const kind of KINDS_OF_STYLE[style]) {
+      const word = THEOREM_PREFIXES.get(kind);
+      const counter = NUMBERED_TAGNAMES.get(kind);
+      const shared = KINDS_OF_STYLE[style].some((k) => k !== kind && NUMBERED_TAGNAMES.get(k) === kind && environments.has(k));
+      if (environments.has(kind) || shared) declared.push(counter === kind ? `\\newtheorem{${kind}}{${word}}` : `\\newtheorem{${kind}}[${counter}]{${word}}`);
+      if (environments.has(`${kind}*`)) declared.push(`\\newtheorem*{${kind}*}{${word}}`);
+    }
+    if (declared.length) lines.push(`\\theoremstyle{${style}}`, ...declared);
+  }
+  return lines.join('\n');
+}
+
+/**
+ * The rows of an environment's body, each with the separator after it (`\\`, `\\*`, `\\[2pt]`; none
+ * after the last): split at each `\\` that stands outside braces, a nested environment and a comment.
+ */
+function rowsOf(tex) {
+  const rows = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < tex.length; i++) {
+    const c = tex[i];
+    if (c === '%') { const end = tex.indexOf('\n', i); i = end < 0 ? tex.length : end; continue; }
+    if (c === '{') depth++;
+    else if (c === '}') depth--;
+    else if (c === '\\') {
+      if (tex[i + 1] === '\\' && depth === 0) {
+        const sep = /^\\\\\*?(\[[^\]]*\])?/.exec(tex.slice(i))[0];
+        rows.push({ text: tex.slice(start, i), sep });
+        i += sep.length - 1;
+        start = i + 1;
+        continue;
+      }
+      // A command (`\begin` and `\end` open and close a nested environment), or an escaped character.
+      const name = /^\\([A-Za-z]+)/.exec(tex.slice(i))?.[1];
+      if (name === 'begin') depth++;
+      else if (name === 'end') depth--;
+      i += name ? name.length : 1;
+    }
+  }
+  rows.push({ text: tex.slice(start), sep: '' });
+  return rows;
+}
+
+/** A row with a mark at its end (`\label{…}`, `\nonumber`), before its separator; on a line of its own after a comment. */
+function markRow(row, mark, first) {
+  if (!mark) return row.text + row.sep;
+  const words = row.text.trimEnd();
+  const comment = /(^|[^\\])%/.test(words.slice(words.lastIndexOf('\n') + 1));
+  const before = words ? `${words}${comment ? '\n' : ' '}` : first ? '' : ' ';
+  return `${before}${mark}${row.sep ? ` ${row.sep}` : row.text.slice(words.length)}`;
 }
 
 /** A code node's text and language: a tag's opaque content, or a Markdown node's value. */
@@ -237,6 +672,8 @@ const codeLanguage = (n) => (n.type === 'code' ? n.lang
 /** An entry of the metadata, built from the element its row names. */
 function metaValue(n, at, key) {
   if (key === 'abstract') return { t: 'MetaBlocks', c: blocksOf(n, at) };
+  // A list of references the format's tool prints (biblatex's, citeproc's): the heading the page gives it.
+  if (key === 'biblio-title' || key === 'reference-section-title') return { t: 'MetaInlines', c: textInlines(at.doc.headingOf(n) ?? '') };
   if (key === 'keywords') {
     // One item for each keyword, split at the commas between them; a keyword keeps its markup.
     const items = [[]];
@@ -253,7 +690,7 @@ function metaValue(n, at, key) {
     if (!name) return { t: 'MetaInlines', c: lineOf(n, at) };
     const made = mapNodes(children(n).filter((c) => c !== name), { ...at, inline: false, inMeta: false });
     // A paragraph's words join the line; any other block has no place in it (asInlines stops).
-    const more = tidy(made.flatMap((x) => (x.t === 'Para' || x.t === 'Plain' ? [{ t: 'Space' }, ...x.c] : asInlines([x]))));
+    const more = tidy(made.flatMap((x) => (x.t === 'Para' || x.t === 'Plain' ? [{ t: 'Space' }, ...x.c] : asInlines([x], n))));
     return { t: 'MetaInlines', c: more.length ? [...lineOf(name, at), { t: 'Space' }, ...more] : lineOf(name, at) };
   }
   return { t: 'MetaInlines', c: lineOf(n, at) };
@@ -272,62 +709,313 @@ function addMeta(doc, key, value) {
 }
 
 /** Builders by the Pandoc kind they make. */
-const wrap = (t) => (n, at) => ({ t, c: spanOf(n, at) });
+const wrap = (t) => (n, at) => marked(n, at, (c) => ({ t, c }));
+/** An Attr for a piece of a marked line: the id on the first piece only. */
+const pieceAttr = (a, first) => [first ? a.id ?? '' : '', a.classes, a.kv];
 const BUILDERS = {
   // The document: what the node holds stands in its place.
   Pandoc: (n, at) => mapNodes(children(n), at),
   // An entry of the metadata, or the metadata itself (`<meta>`, `<data>`), whose children are entries.
   Meta(n, at, a) {
+    // A library: its entries go into the BibTeX file the metadata names, made once from the libraries
+    // the render's loader read (exportPandocTree).
+    if (a.fields.key === 'bibliography') return [];
     if (a.fields.key) { addMeta(at.doc, a.fields.key, metaValue(n, { ...at, inMeta: true }, a.fields.key)); return []; }
     return mapNodes(children(n), { ...at, inMeta: true });
   },
-  Para: (n, at) => ({ t: 'Para', c: lineOf(n, at) }),
+  // A paragraph: its line, which ends at a block made in it (the block stands between its two parts).
+  Para: (n, at) => asBlocks(lineWith(lineNodes(n, at), inLine(at)).made),
   Header: (n, at, a) => ({ t: 'Header', c: [Number(a.fields.level ?? 1), attr(a), lineOf(n, at)] }),
   Emph: wrap('Emph'), Strong: wrap('Strong'), Underline: wrap('Underline'), Strikeout: wrap('Strikeout'),
   Superscript: wrap('Superscript'), Subscript: wrap('Subscript'), SmallCaps: wrap('SmallCaps'),
-  Quoted: (n, at, a) => ({ t: 'Quoted', c: [{ t: a.fields.type ?? 'DoubleQuote' }, spanOf(n, at)] }),
-  // Code: its first class is its language (as Pandoc's readers give it).
+  Quoted: (n, at, a) => marked(n, at, (c) => ({ t: 'Quoted', c: [{ t: a.fields.type ?? 'DoubleQuote' }, c] })),
+  // Code: its first class is its language (as Pandoc's readers give it). Its text and language are the
+  // render's: a dataset it places (`src="@id"`) is read there. Code the render could not read (a file a
+  // path names, which it does not read) is none, and the render says why.
   Code(n, at, a) {
-    const lang = codeLanguage(n);
-    return { t: 'Code', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(n).trim()] };
+    if (at.doc.renderedError(n)) { at.doc.sayError(n, at, `the code "${n.kwargs?.src ?? ''}"`); return []; }
+    const r = at.doc.rendered(n) ?? n;
+    const lang = codeLanguage(r);
+    // One line, as the page reflows inline code: a line break is a space, as CommonMark reads a code span.
+    return { t: 'Code', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(r).trim().replace(/\r?\n/g, ' ')] };
   },
   CodeBlock(n, at, a) {
-    const lang = codeLanguage(n);
-    return { t: 'CodeBlock', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(n).replace(/\n$/, '')] };
+    if (at.doc.renderedError(n)) { at.doc.sayError(n, at, `the code "${n.kwargs?.src ?? ''}"`); return []; }
+    const r = at.doc.rendered(n) ?? n;
+    const lang = codeLanguage(r);
+    return { t: 'CodeBlock', c: [[a.id ?? '', lang ? [lang, ...a.classes] : a.classes, a.kv], codeText(r).replace(/\n$/, '')] };
   },
-  Math: (n, at, a) => ({ t: 'Math', c: [{ t: a.fields.type ?? 'InlineMath' }, codeText(n).trim()] }),
+  // A display's environment is handed over as the render hands it to KaTeX: the form that prints no
+  // number of its own (`align` as `aligned`, displayMathTex); Pandoc's display math has no environment.
+  Math(n, at, a) {
+    const type = a.fields.type ?? 'InlineMath';
+    const tex = codeText(n).trim();
+    return { t: 'Math', c: [{ t: type }, type === 'DisplayMath' ? displayMathTex(valueOf(n, 'environment'), tex) : tex] };
+  },
   // A link: its words, or, for an address with none, the address.
   Link(n, at, a) {
-    const words = spanOf(n, at);
-    return { t: 'Link', c: [attr(a), words.length ? words : textInlines(a.fields.target ?? ''), [a.fields.target ?? '', a.fields.title ?? '']] };
+    const target = [a.fields.target ?? '', a.fields.title ?? ''];
+    return marked(n, at, (words, first) => keepAddress({ t: 'Link', c: [pieceAttr(a, first), words.length ? words : textInlines(target[0]), target] }, at));
   },
   Note: (n, at) => ({ t: 'Note', c: blocksOf(n, at) }),
-  Span: (n, at, a) => ({ t: 'Span', c: [attr(a), spanOf(n, at)] }),
+  Span: (n, at, a) => marked(n, at, (c, first) => ({ t: 'Span', c: [pieceAttr(a, first), c] })),
   Div: (n, at, a) => ({ t: 'Div', c: [attr(a), blocksOf(n, at)] }),
   // A list: built from its items, each the blocks it holds; a tight list's paragraphs are Plain.
   BulletList: (n, at) => ({ t: 'BulletList', c: itemsOf(n, at) }),
   OrderedList: (n, at, a) => ({ t: 'OrderedList', c: [[Number(a.fields.start ?? 1), { t: a.fields.style ?? 'Decimal' }, { t: 'Period' }], itemsOf(n, at)] }),
   // A definition list: built from its terms (`<dt>`) and definitions (`<dd>`), which take no row.
+  // A comment between its items joins the definition before it, or goes before the list where it
+  // comes first (interchange.md, "Where a node stands").
   DefinitionList(n, at) {
     const items = [];
+    const before = [];
     for (const c of children(n)) {
       if (c.type === 'enscribeTag' && c.tagname === 'dt') items.push([anchored(c, lineOf(c, at), { ...at, inline: true }), []]);
       else if (c.type === 'enscribeTag' && c.tagname === 'dd') {
         if (!items.length) items.push([[], []]);
         items[items.length - 1][1].push(asBlocks(anchored(c, blocksOf(c, at), { ...at, inline: false })));
+      } else if (c.type === 'html') {
+        const made = asBlocks(mapNode(c, { ...at, inline: false, inMeta: false }));
+        const defined = [...items].reverse().find(([, defs]) => defs.length);
+        if (defined) defined[1][defined[1].length - 1].push(...made);
+        else before.push(...made);
       } else if (!(c.type === 'text' && /^\s*$/.test(c.value))) {
-        // LIFESPAN: pandoc-export part 2 (#536) gives it a row, from the corpus.
+        // LIFESPAN: pandoc-export part 2 (#536): what else stands between a list's items is decided
+        // by a row when a document holds it.
         throw new ExportRefusal(`export: a ${c.tagname ? `<${c.tagname}>` : c.type} inside a definition list is not exported yet (#536).`);
       }
     }
-    return { t: 'DefinitionList', c: items };
+    return [...before, { t: 'DefinitionList', c: items }];
   },
   BlockQuote: (n, at) => ({ t: 'BlockQuote', c: blocksOf(n, at) }),
   HorizontalRule: () => ({ t: 'HorizontalRule' }),
   LineBreak: () => ({ t: 'LineBreak' }),
-  RawBlock: (n, at, a) => ({ t: 'RawBlock', c: [a.fields.format, codeText(n)] }),
-  RawInline: (n, at, a) => ({ t: 'RawInline', c: [a.fields.format, codeText(n)] }),
+  RawBlock: (n, at, a) => rawNode('RawBlock', n, at, a),
+  // A citation: each item as the render reads it (the engine's reader), its locator and suffix as
+  // the engine's writer writes them after the key, which is how Pandoc reads a suffix. What Pandoc's
+  // readers hold beside the items is the citation as typed. An item the render cannot read follows
+  // it as typed; the render says why.
+  Cite(n, at, a) {
+    const { items, malformed } = citeItemsOf(n);
+    const asTyped = (text) => { const words = textInlines(text); for (const w of words) if (w.t === 'Str') at.doc.literal.add(w); return words; };
+    const out = [];
+    // A narrative citation names one work, and its prefix stands before it, as on the page.
+    const lead = a.fields.mode === 'AuthorInText' && items[0]?.prefix ? items[0].prefix : '';
+    if (lead) out.push(...textInlines(lead), { t: 'Space' });
+    if (items.length) {
+      const citations = items.map((it, i) => ({
+        citationId: it.key,
+        citationPrefix: it.prefix && !(lead && i === 0) ? textInlines(it.prefix) : [],
+        citationSuffix: textInlines(writeCiteInterior([{ ...it, prefix: '' }]).slice(`@${it.key}`.length)),
+        citationMode: { t: a.fields.mode ?? 'NormalCitation' },
+        citationNoteNum: 0,
+        citationHash: 0,
+      }));
+      out.push({ t: 'Cite', c: [citations, textInlines(`[${writeCiteInterior(items)}]`)] });
+    }
+    for (const typed of malformed) out.push(...(out.length ? [{ t: 'Space' }] : []), ...asTyped(typed));
+    return out;
+  },
+  // A picture alone (a drawing the page does not frame), with the node's id and classes.
+  Image(n, at, a) {
+    const picture = pictureOf(n, at, []);
+    if (picture) picture.c[0] = [a.id ?? '', a.classes, picture.c[0][2]];
+    return picture ?? [];
+  },
+  // A table: its caption, its header row and its rows, the cells as the render reads them; a title it
+  // has goes before it (Pandoc's table has none, and the title takes rows of its own).
+  Table(n, at, a) {
+    const rendered = at.doc.rendered(n) ?? n;
+    const { caption, title } = frameParts(n);
+    const block = { ...at, inline: false, inMeta: false };
+    const before = title ? asBlocks(mapNodes([title], block)) : [];
+    const captionBlocks = asBlocks(mapNodes(caption, block), true);
+    // The cells as the render reads them, before it resolves what they hold: the gate's (a Markdown
+    // table), or the render's own cell readers run again on the table as its run holds it (a dataset
+    // it places, read; its grid, where it is written as HTML rows).
+    // A table the render could not read shows the reason in place of its rows: it is said, and its
+    // caption is kept.
+    if (at.doc.renderedError(n)) {
+      at.doc.sayError(n, at, 'the table');
+      return [...before, ...captionBlocks.map((b) => ({ t: 'Para', c: b.c }))];
+    }
+    const cells = tableCells(n, rendered, at);
+    const markup = (c) => tidy(asInlines(mapNodes(c.inline, inLine(at)), n));
+    const cellOf = (c) => (Array.isArray(c?.inline) ? markup(c) : textInlines(c?.text == null ? '' : String(c.text)));
+    let rows;
+    if (cells.grid) {
+      rows = cells.grid.rows.map((r) => ({ head: r.section === 'head', cells: r.cells.map((c) => ({ inlines: cellOf(c), rowspan: c.rowspan ?? 1, colspan: c.colspan ?? 1 })) }));
+    } else {
+      let read = cells.carried;
+      if (!read) {
+        read = readTableData(rendered, { assetsDir: at.doc.folder });
+        if (read.error !== undefined) {
+          // The page shows the reason in place of the rows: it is said, and the caption is kept.
+          at.doc.say(`the table: ${read.error}`, n, at, 'table-unread');
+          return [...before, ...captionBlocks.map((b) => ({ t: 'Para', c: b.c }))];
+        }
+        read = { headers: read.headers?.map((text) => ({ text })) ?? null, rows: read.rows.map((r) => r.map((text) => ({ text }))) };
+      }
+      const one = (c) => ({ inlines: cellOf(c), rowspan: 1, colspan: 1 });
+      rows = [...(read.headers ? [{ head: true, cells: read.headers.map(one) }] : []), ...read.rows.map((r) => ({ head: false, cells: r.map(one) }))];
+    }
+    return [...before, pandocTable(attr(a), captionBlocks, rows)];
+  },
+  // A figure (a `<fig>`, or a drawing the page frames): its caption, its title, its picture where it
+  // has one, and what else it holds (interchange.md, "A figure"). The id of an asset's first
+  // placement is the render's.
+  Figure(n, at, a) {
+    const rendered = at.doc.rendered(n);
+    const { caption, title, held } = frameParts(n);
+    const block = { ...at, inline: false, inMeta: false };
+    const captionBlocks = asBlocks(mapNodes(caption, block), true);
+    const body = title ? asBlocks(mapNodes([title], block)) : [];
+    const picture = pictureOf(n, at, captionBlocks);
+    if (picture) body.push({ t: 'Plain', c: [picture] });
+    body.push(...asBlocks(mapNodes(held, block)));
+    return { t: 'Figure', c: [[a.id ?? rendered?.id ?? '', a.classes, a.kv], [null, captionBlocks], body] };
+  },
+  RawInline: (n, at, a) => rawNode('RawInline', n, at, a),
 };
+
+/**
+ * A frame's parts, as the render reads them (lib/frameable.js): its caption, its `<caption>`'s content
+ * or, where its content is opaque (a table, a drawing), its `caption=`; with neither, what it holds is
+ * its caption (a figure's pipe content). Its title, its `<title>` or its `title=` (as a `<title>`, which
+ * takes rows of its own). What else it holds, beside a caption.
+ */
+function frameParts(n) {
+  const kids = typeof n.content === 'string' ? [] : children(n);
+  const isTag = (c, name) => c.type === 'enscribeTag' && c.tagname === name;
+  const captionTag = kids.find((c) => isTag(c, 'caption'));
+  const titleTag = kids.find((c) => isTag(c, 'title'));
+  const rest = kids.filter((c) => c !== captionTag && c !== titleTag);
+  const words = (v) => [{ type: 'text', value: String(v) }];
+  let caption = rest;
+  let held = [];
+  if (captionTag) { caption = children(captionTag); held = rest; }
+  else if (typeof n.kwargs?.caption === 'string') { caption = words(n.kwargs.caption); held = rest; }
+  const title = titleTag ?? (typeof n.kwargs?.title === 'string'
+    ? { type: 'enscribeTag', tagname: 'title', positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content: words(n.kwargs.title) }
+    : null);
+  const hasCaption = caption.some((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
+  return { caption, title, held, hasCaption };
+}
+
+// An SVG drawing as a file of its own: the attributes the page puts on its `<svg>` (the vocabulary's
+// mapping), and the drawing.
+const SVG_ATTRIBUTES = Object.entries(VOCABULARY.svg?.enscribe_attributes?.kwargs ?? {}).filter(([, d]) => d?.maps_to?.html).map(([k, d]) => [k, d.maps_to.html]);
+const escapeAttribute = (v) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function svgFile(n) {
+  const attributes = SVG_ATTRIBUTES.filter(([k]) => n.kwargs?.[k] != null).map(([k, html]) => ` ${html}="${escapeAttribute(String(n.kwargs[k]))}"`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg"${attributes}>${typeof n.content === 'string' ? n.content : ''}</svg>`;
+}
+/** Where a construct's picture is, where it is not its `src=`: a drawing's is the drawing, as a file the document holds. */
+const PICTURE_OF = { svg: (n) => `data:image/svg+xml;base64,${Buffer.from(svgFile(n), 'utf8').toString('base64')}` };
+
+/**
+ * A node's picture, as the page shows it: its address (the render's, which resolves an asset to the
+ * `data:` address the page uses), its alt text (`alt=`, or the caption's words) and its width. A
+ * picture the render could not resolve is said in its words, and there is none.
+ */
+function pictureOf(n, at, captionBlocks) {
+  // The render's reason, framed as the export frames a picture it cannot find.
+  if (at.doc.renderedError(n)) { at.doc.sayError(n, at, `the picture "${n.kwargs?.src}"`); return null; }
+  const src = PICTURE_OF[n.tagname]?.(n) ?? at.doc.rendered(n)?.kwargs?.src ?? n.kwargs?.src;
+  if (src == null || src === '') return null;
+  // Alt text made from the caption is the caption's words themselves (the same nodes), so the two stay
+  // equal through whatever the tree goes through (the typography sets them once); an author's `alt=` is
+  // its own words. A picture whose alt text is its caption is the format's own figure.
+  const alt = n.kwargs?.alt != null ? textInlines(String(n.kwargs.alt)) : lineOfBlocks(captionBlocks);
+  const kv = n.kwargs?.width != null ? [['width', String(n.kwargs.width)]] : [];
+  return { t: 'Image', c: [['', [], kv], alt, [pictureAddress(String(src), n, at), '']] };
+}
+
+/**
+ * A link that shows its own address: its words are the address's characters, which the typography
+ * leaves as typed, as the page's does. Whether it shows its address is the `<a>` handler's own test
+ * (keepAddressAsTyped), asked of the page's link this link is.
+ */
+function keepAddress(link, at) {
+  const [only, ...rest] = link.c[1];
+  if (only?.t !== 'Str' || rest.length) return link;
+  const page = { properties: { href: link.c[2][0] }, children: [{ type: 'text', value: only.c }] };
+  keepAddressAsTyped(page);
+  if (page.children[0].data?.verbatim) at.doc.literal.add(only);
+  return link;
+}
+
+/**
+ * A table's cells, as the render reads them and before it resolves what they hold: a Markdown table's,
+ * which the gate carries (`_parsedCells`); else the render's own readers (table-cell-parse: the cells a
+ * data table opts into markup, `_parsedCells`; the grid of a table written as HTML rows, `_htmlTable`),
+ * run again on a copy of the table as the render's run holds it.
+ */
+function tableCells(n, rendered, at) {
+  if (n._parsedCells) return { carried: n._parsedCells };
+  const copy = structuredClone({ ...rendered, _parsedCells: undefined, _htmlTable: undefined });
+  enscribeTableCellParse({ assetsDir: at.doc.folder })({ type: 'root', children: [copy] }, { data: { [ENSCRIBE_CONFIG]: at.doc.config } });
+  return { carried: copy._parsedCells ?? null, grid: copy._htmlTable ?? null };
+}
+
+/**
+ * Pandoc's table: its head rows and body rows, each cell with its spans; its width, the columns its
+ * widest row covers, a cell spanning rows covering the rows below.
+ */
+function pandocTable(attribute, captionBlocks, rows) {
+  const noAttr = ['', [], []];
+  const covered = [];
+  let width = 1;
+  rows.forEach((row, r) => {
+    let col = 0;
+    for (const c of row.cells) {
+      while (covered[r]?.[col]) col++;
+      for (let i = 0; i < c.rowspan; i++) for (let j = 0; j < c.colspan; j++) ((covered[r + i] ??= [])[col + j] = true);
+      col += c.colspan;
+    }
+    width = Math.max(width, covered[r]?.length ?? 0);
+  });
+  const cellOf = (c) => [noAttr, { t: 'AlignDefault' }, c.rowspan, c.colspan, c.inlines.length ? [{ t: 'Plain', c: c.inlines }] : []];
+  const rowOf = (row) => [noAttr, row.cells.map(cellOf)];
+  return { t: 'Table', c: [
+    attribute, [null, captionBlocks],
+    Array.from({ length: width }, () => [{ t: 'AlignDefault' }, { t: 'ColWidthDefault' }]),
+    [noAttr, rows.filter((r) => r.head).map(rowOf)],
+    [[noAttr, 0, [], rows.filter((r) => !r.head).map(rowOf)]],
+    [noAttr, []],
+  ] };
+}
+
+/**
+ * A citation's items as the render reads them (cite-resolution.js): the item grammar where it has `@`
+ * keys, else its keys; the long form (`page=`, `prefix=`, `suffix=`) merged onto them; and what it
+ * could not read, as typed.
+ */
+function citeItemsOf(n) {
+  const read = n.rawArgs?.trim() ? parseCiteInterior(n.rawArgs) : { kind: 'legacy', keys: n.atRefs ?? [] };
+  const items = read.kind === 'legacy' ? read.keys.map((key) => ({ key, prefix: '', locator: '', label: '', suffix: '' })) : read.items;
+  return { items: mergeKwargLocators(items, n.kwargs).items, malformed: read.kind === 'legacy' ? [] : read.malformed };
+}
+
+/** The words of blocks as one line (a caption's, for a picture's alt text). */
+function lineOfBlocks(blocks) {
+  return blocks.flatMap((b, i) => [...(i ? [{ t: 'Space' }] : []), ...(b.t === 'Para' || b.t === 'Plain' ? b.c : [])]);
+}
+
+/**
+ * A picture's address as the output names it (interchange.md, "A figure"): a picture the document
+ * holds (a `data:` address), a file the export writes beside the output, named from its bytes; a path,
+ * from the folder the output is written to; any other address as it is. A path to no file is said, at
+ * the line of the construct it stands in.
+ */
+function pictureAddress(src, n, at) {
+  const held = /^data:([^;,]+);base64,(.*)$/is.exec(src);
+  if (held) return at.doc.hold(held[1], Buffer.from(held[2], 'base64'));
+  if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return src;
+  const file = resolve(at.doc.folder, src);
+  if (!existsSync(file)) at.doc.say(`the picture "${src}": file not found`, n, at, 'file-not-found');
+  return isAbsolute(src) ? src : relative(at.doc.outDir, file).split(sep).join('/');
+}
 
 function itemsOf(n, at) {
   const tight = n.spread !== true;
@@ -341,10 +1029,13 @@ function itemsOf(n, at) {
   });
 }
 
-// Every deciding row's `to` names a kind a builder makes, or the row waits for part 2.
-for (const r of INTERCHANGE.pandoc.export) {
-  if (NOT_EXPORTED_YET.has(r.id) || r.disposition === 'none' || r.to === 'text' || !EXPORT_ROWS.decides(r)) continue;
-  if (!BUILDERS[r.selectors.to.name]) throw new Error(`the table of Pandoc's tree: the export row ${r.id} names ${r.selectors.to.name}, which the exporter cannot build`);
+// Every deciding row's `to`, in every table the exporter loads, names a kind a builder makes, or the
+// row waits for part 2.
+for (const [name, rows] of Object.entries(EXPORT_TABLES)) {
+  for (const r of INTERCHANGE[name].export ?? []) {
+    if (NOT_EXPORTED_YET.has(r.id) || r.disposition === 'none' || r.to === 'text' || !rows.decides(r)) continue;
+    if (!BUILDERS[r.selectors.to.name]) throw new Error(`the ${name} table: the export row ${r.id} names ${r.selectors.to.name}, which the exporter cannot build`);
+  }
 }
 for (const id of NOT_EXPORTED_YET) {
   if (!INTERCHANGE.pandoc.export.some((r) => r.id === id)) throw new Error(`the exporter waits for the row ${id}, which the table of Pandoc's tree does not have`);
@@ -354,7 +1045,7 @@ for (const id of NOT_EXPORTED_YET) {
 
 /** A row a node takes, reported if it loses something: its message, for each node or once a run. */
 function reportRow(row, doc) {
-  if (row.disposition === 'maps') return;
+  if (row.disposition === 'maps' || row.disposition === 'choice') return;
   if (row.report === 'summary') {
     if (doc.summarized.has(row.id)) return;
     doc.summarized.add(row.id);
@@ -362,8 +1053,22 @@ function reportRow(row, doc) {
   doc.onDropped?.(row.message);
 }
 
-/** Whether a Pandoc node carries this id (in its `Attr`). */
-const carries = (x, id) => (x.t === 'Header' ? x.c[1][0] : PANDOC_ATTR_KINDS.has(x.t) ? x.c[0][0] : null) === id;
+/** Whether a block holds any words (a list the page fills holds its heading). */
+const textOfBlocks = (x) => JSON.stringify(x).includes('"t":"Str"');
+
+/** Whether a Pandoc node, or one it holds, carries this id. */
+function carriesWithin(nodes, id) {
+  let found = false;
+  (function walk(x) {
+    if (found || !x || typeof x !== 'object') return;
+    if (typeof x.t === 'string' && carries(x, id)) { found = true; return; }
+    for (const v of Array.isArray(x) ? x : Object.values(x)) if (v && typeof v === 'object') walk(v);
+  })(nodes);
+  return found;
+}
+
+/** Whether a Pandoc node carries this id: in its `Attr`, or, a raw node, as the label its text writes. */
+const carries = (x, id) => LABELLED.get(x) === id || (x.t === 'Header' ? x.c[1][0] : PANDOC_ATTR_KINDS.has(x.t) ? x.c[0][0] : null) === id;
 
 /**
  * A node's id kept (interchange.md, "Export through Pandoc's tree"): on the node it becomes, where
@@ -373,17 +1078,25 @@ function anchored(n, made, at) {
   const id = n.id ? String(n.id) : '';
   const classes = n.classes ?? [];
   if ((!id && classes.length === 0) || made.length === 0) return made;
-  // A node that became one node of a kind holding an Attr carries them already (attributesFor).
+  // A node that became one node of a kind holding an Attr carries them already (attributesFor); one
+  // that made more, one of which carries its id (a table after its title, a link's first piece), keeps
+  // it there: an id is written once.
   if (made.length === 1 && PANDOC_ATTR_KINDS.has(made[0].t) && (!id || carries(made[0], id))) return made;
-  if (at.inline || made.every(inlineFamily)) return [{ t: 'Span', c: [[id, classes, []], asInlines(made)] }];
+  if (id && carriesWithin(made, id)) return made;
+  // A node in a line that became blocks is anchored as a block; the line ends at it.
+  if (made.every(inlineFamily)) return [{ t: 'Span', c: [[id, classes, []], made] }];
   return [{ t: 'Div', c: [[id, classes, []], asBlocks(made)] }];
 }
 
 const describe = (n) => (n.type === 'enscribeTag' ? `<${n.tagname}>` : `a Markdown ${n.type}`);
 
 function mapNode(n, at) {
-  if (n.type === 'text') return textInlines(n.value);
-  const taken = EXPORT_ROWS.take(n, at);
+  if (n.type === 'text') {
+    const words = textInlines(n.value);
+    if (n.literal) for (const w of words) if (w.t === 'Str') at.doc.literal.add(w);
+    return words;
+  }
+  const taken = at.doc.rows.take(n, at);
   if (!taken) {
     if (n.type === 'root') return mapNodes(n.children, at);
     // LIFESPAN: pandoc-export part 2 (#536) gives it a row, from the corpus.
@@ -393,24 +1106,152 @@ function mapNode(n, at) {
   // and the run names both rows ("A tie at run time", interchange.md).
   if (taken.tie) at.doc.onDropped?.(tieLine(describe(n), taken.tie, `exported as ${describe(n)}, as neither kind`));
   const rows = [taken.deciding, ...(taken.also ?? []), ...taken.adding];
+  // A row that names a choice: the option the choice picks is written, once (writeChoices).
+  for (const r of rows) if (r.choice) at.doc.choices.add(r.choice);
   if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
   at.doc.onTaken?.(n, taken);
-  for (const r of rows) reportRow(r, at.doc);
+  // A node says each message once, though two rows it takes say the same words. A node the render could
+  // not read is said in the render's words (its builder), and its rows say nothing of a form not written.
+  const said = new Set();
+  for (const r of at.doc.renderedError(n) ? [] : rows) {
+    if (r.message && said.has(r.message)) continue;
+    if (r.message) said.add(r.message);
+    reportRow(r, at.doc);
+  }
   const d = taken.deciding;
   if (d.disposition === 'none' || !d.to) return [];
-  const made = d.to === 'text' ? mapNodes(contentOf(n, at), at)
-    : [].concat(BUILDERS[d.selectors.to.name](n, at, attributesFor(n, taken, d.selectors.to.name), taken));
-  return anchored(n, made, at);
+  // What a tag holds was parsed apart, its places counted from its own start: a message about it
+  // names the line of the outermost construct it stands in (`within`), whose place is the document's.
+  const inner = n.type === 'enscribeTag' && !at.within ? { ...at, within: n } : at;
+  const made = d.to === 'text' ? mapNodes(contentOf(n, inner), inner)
+    : [].concat(BUILDERS[d.selectors.to.name](n, inner, attributesFor(n, taken, d.selectors.to.name, at.doc.rows), taken));
+  const placed = anchored(n, made, at);
+  // A display standing as a block is a paragraph of its own ("Where a node stands", interchange.md): its
+  // form is of Pandoc's inline family, and displays side by side would otherwise share one paragraph.
+  return !at.inline && n.tagname === 'display-math' && placed.every(inlineFamily) ? [{ t: 'Para', c: placed }] : placed;
 }
 
 function mapNodes(nodes, at) {
   return (nodes ?? []).flatMap((n) => mapNode(n, at));
 }
 
+// ─── Quotation marks and dashes: the render's rule, over Pandoc's tree ─────
+//
+// interchange.md, "Quotation marks and dashes": the page's rule (smart-typography.js) runs over the
+// tree as it runs over the page. What a node of Pandoc's tree is to it is said here, beside the tree,
+// as the page's adapter says it of the page's: Pandoc's text, its opaque spans and blocks (code, math,
+// raw content, a picture, whose words are its alt text, an attribute on the page), its inline
+// elements, its blocks, and a note, whose text the page sets apart from its line.
+
+const TYPOGRAPHY_INLINE = new Set(['Emph', 'Strong', 'Underline', 'Strikeout', 'Superscript', 'Subscript', 'SmallCaps', 'Quoted', 'Span', 'Link', 'Cite']);
+const TYPOGRAPHY_META = new Set(['MetaInlines', 'MetaBlocks', 'MetaList', 'MetaMap']);
+
+/** The nodes a Pandoc node holds, in reading order: every object with a kind in its content. */
+function pandocChildren(x) {
+  const out = [];
+  const visit = (v) => {
+    if (Array.isArray(v)) v.forEach(visit);
+    else if (v && typeof v === 'object') { if (typeof v.t === 'string') out.push(v); else Object.values(v).forEach(visit); }
+  };
+  visit(x.c);
+  return out;
+}
+
+/** What a node of Pandoc's tree is to the render's rule (educateTree); words in `literal` are as typed. */
+const pandocTypography = (literal) => ({
+  kindOf(x) {
+    if (x.t === 'Str') return literal.has(x) ? 'literal' : 'text';
+    if (x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak') return 'space';
+    if (x.t === 'Code') return 'verbatim-inline';
+    if (x.t === 'Math') return x.c[0].t === 'DisplayMath' ? 'verbatim-block' : 'verbatim-inline';
+    if (x.t === 'CodeBlock' || x.t === 'RawBlock' || x.t === 'Image') return 'verbatim-block';
+    if (x.t === 'Note') return 'apart';
+    if (TYPOGRAPHY_INLINE.has(x.t)) return 'inline';
+    if (BLOCK_KINDS.has(x.t) || TYPOGRAPHY_META.has(x.t) || x.t === 'Pandoc') return 'block';
+    return 'other'; // a raw inline (a comment), a value that is no content (a list's style, a quote's kind)
+  },
+  childrenOf(x) {
+    if (x.t === 'Pandoc') return [...Object.values(x.meta), ...x.blocks];
+    // A citation's words are its prefix and suffix; what it holds besides is Pandoc's fallback, which
+    // the writers do not print.
+    if (x.t === 'Cite') return x.c[0].flatMap((it) => [...it.citationPrefix, ...it.citationSuffix]);
+    // A term of a definition list is a line of its own, as on the page (`<dt>`).
+    if (x.t === 'DefinitionList') return x.c.flatMap(([term, defs]) => [{ t: 'Plain', c: term }, ...defs.flat()]);
+    if (x.t === 'MetaMap') return Object.values(x.c);
+    return pandocChildren(x);
+  },
+  getText: (x) => x.c,
+  setText: (x, value) => { x.c = value; },
+});
+
+// ─── The library: one BibTeX file beside the output ─────────────────────────
+
+/** The first line of the BibTeX file the export writes: it says so, and so the export may write it again. */
+export const LIBRARY_MARK = '@comment{Written by enscribe export';
+
+/**
+ * The BibTeX file of a document's libraries (interchange.md, "A citation"): each library the render's
+ * loader read, in order; a BibTeX library as typed, any other converted by its reading (citation-js).
+ */
+function libraryText(sources, from) {
+  // A converted entry keeps the key the document cites it by, its id: citation-js makes a label of its
+  // own for a key it finds unsafe (one with `-`, `:`, `.`, `/`), so each entry is written alone, its
+  // label then made its id.
+  const converted = (cite) => cite.data.map((e) => String(new cite.constructor([e]).format('biblatex')).trim().replace(/^(@\w+\{)[^,\n]*,/, `$1${e.id},`)).join('\n\n');
+  const parts = sources.map((x) => (x.bibtex ? x.content.trim() : String(converted(x.cite)).trim()));
+  return `${LIBRARY_MARK} from ${from}; each export writes it again.}\n\n${parts.join('\n\n')}\n`;
+}
+
+/** The text of a heading the render wrote as HTML (`<h2>References</h2>`, its characters escaped). */
+function textOfHtml(html) {
+  const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", '#x27': "'" };
+  return html.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|apos|#39|#x27);/g, (m, e) => ENTITIES[e]).trim();
+}
+
+// ─── The writer's options a document needs ──────────────────────────────────
+
+/**
+ * The options of Pandoc's writer that a document needs beyond its format's (PANDOC_WRITERS)
+ * (interchange.md, "A citation"): one that cites is written with its format's citation options
+ * (`citations`: LaTeX's, biblatex's). The pictures a document holds are files the export writes
+ * itself, not Pandoc (`--extract-media` would copy, fetch or drop the other pictures too).
+ */
+export function documentWriterOptions(tree, { citations = [] } = {}) {
+  return cites(tree) ? citations : [];
+}
+
+/** The options `enscribe export --to <format>` gives Pandoc's writer for a tree: its format's, and the document's. */
+export function writerOptions(format, tree) {
+  const writer = PANDOC_WRITERS[format];
+  return [...writer.options, ...documentWriterOptions(tree, { citations: writer.citations ?? [] })];
+}
+
+/** A picture's file name, from its bytes and its kind: the same picture is one file. */
+const PICTURE_EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
+const pictureName = (mime, bytes) => `${createHash('sha1').update(bytes).digest('hex')}.${PICTURE_EXTENSIONS[mime.toLowerCase()] ?? 'bin'}`;
+
+/** Whether a tree cites, names a library, or holds a list of references. */
+function cites(tree) {
+  if (tree.meta.bibliography || tree.meta['biblio-title'] || tree.meta['reference-section-title']) return true;
+  let found = false;
+  (function walk(x) {
+    if (found || !x || typeof x !== 'object') return;
+    if (x.t === 'Cite') { found = true; return; }
+    for (const v of Array.isArray(x) ? x : Object.values(x)) if (v && typeof v === 'object') walk(v);
+  })(tree.blocks);
+  return found;
+}
+
 // ─── The export ─────────────────────────────────────────────────────────────
 
-/** A node's place in the source: its tag, its span, and its text (a sub-parse counts from its own start). */
-const placeOf = (n) => `${n.tagname}:${n.position?.start?.offset}:${n.position?.end?.offset}:${typeof n.content === 'string' ? n.content : ''}`;
+/**
+ * A node's place in the source: its tag, its span and its arguments as typed, and its text (a sub-parse
+ * counts from its own start, so its text tells two apart). `bare` leaves the text out: the render's
+ * run fills some in (a table that places a dataset).
+ */
+const placeOf = (n, bare = false) => `${n.tagname}:${n.position?.start?.offset}:${n.position?.end?.offset}:${n.rawArgs ?? ''}${bare ? '' : `:${typeof n.content === 'string' ? n.content : ''}`}`;
+/** A node's span and its arguments as typed: where the render's run turned it into an error node in place (keeping them). */
+const spanAt = (n) => `${n.position?.start?.offset}:${n.position?.end?.offset}:${n.rawArgs ?? ''}`;
 
 const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own file', website: 'a website' };
 
@@ -423,39 +1264,180 @@ const CLASS_WORDS = { book: 'a book', 'book-part': 'a chapter kept as its own fi
  * @param {string} source - the document's text
  * @param {string} path - its path (its folder is the render's)
  * @param {object} [opts]
+ * @param {string} [opts.table] - the table the format is written by (exportTableFor), Pandoc's by default
+ * @param {string} [opts.outDir] - the folder the output is written to (a path is written from it): the current one by default
+ * @param {string} [opts.name] - the output's name, without its extension, which what is written beside it
+ *   takes (`<name>.bib`, `<name>-media/`): the document's name by default
  * @param {(message: string) => void} [opts.onDropped] - each loss, in its row's words
  * @param {(node: object, taken: object) => void} [opts.onTaken] - the rows each node takes (the guard reads them)
- * @returns {{ tree: object, file: import('vfile').VFile }}
+ * @returns {{ tree: object, file: import('vfile').VFile, library: string|null, media: Array<{ name: string, bytes: Buffer }> }}
+ *   the tree, the render's file, the BibTeX file's text where the document holds a library the render
+ *   read (the metadata names it, `<name>.bib`), and the pictures the document holds, each a file the
+ *   output names (`<name>-media/…`), all beside the output
  * @throws {ExportRefusal} for a document the export does not write yet, naming what
  */
-export function exportPandocTree(source, path, { onDropped, onTaken } = {}) {
+export function exportPandocTree(source, path, { table = 'pandoc', outDir, name, onDropped, onTaken } = {}) {
+  // What is written beside the output is named after it: its library, the folder of its pictures.
+  const stem = name ?? basename(path).replace(/\.[^.]*$/, '');
+  const rows = EXPORT_TABLES[table];
+  if (!rows) throw new Error(`the exporter has no table ${table}: it writes by ${Object.keys(EXPORT_TABLES).join(', ')}`);
   // LIFESPAN: pandoc-export part 2 (#536) reads a master document assembled, and a book.
   if (hasMasterSrcEntries(buildEnscribePipeline({}).parse(source))) {
     throw new ExportRefusal('export: a document assembled from other files (a master document) is not exported yet (#536).');
   }
-  const canonical = liftToCanonicalMdast(source);
+  // The tree the page reads: an unclosed tag split by the render's own recovery (interchange.md, "What
+  // Enscribe could not read").
+  const canonical = liftToCanonicalMdast(source, { recover: true });
   const meta = canonical.children.find((c) => c.type === 'enscribeTag' && c.tagname === 'meta');
   const type = meta?.kwargs?.type;
   if (type && type !== 'article') {
     throw new ExportRefusal(`export: ${CLASS_WORDS[type] ?? `a document of type ${type}`} (<meta type=${type}>) is not exported yet (#536).`);
   }
-  const { tree: rendered, file } = runArticleFile({ value: source, path }, { assetsDir: dirname(resolve(path)) });
+  const folder = dirname(resolve(path));
+  const { tree: rendered, file } = runArticleFile({ value: source, path }, { assetsDir: folder });
   const registry = ensureRegistry(file);
   const config = file.data[ENSCRIBE_CONFIG];
-  // What the render numbered, by the node's place in the source (both trees are parsed from it).
-  const numbers = new Map();
+  // The render's node at each place in the source (both trees are parsed from it). What a tag holds
+  // counts its places from its own start, so two nodes can share one: the nodes of a place are paired
+  // in the order of the document, the n-th of the export's with the n-th of the render's, where the two
+  // trees hold as many there (else only where each holds one). An error node the run made in place of
+  // a node keeps its span and its arguments.
+  const byKey = (tree, key, keep) => {
+    const map = new Map();
+    (function walk(x) {
+      if (!x || typeof x !== 'object') return;
+      if (x.type === 'enscribeTag' && x.position && keep(x)) {
+        const k = key(x);
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(x);
+      }
+      for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
+    })(tree);
+    return map;
+  };
+  const any = () => true;
+  const isError = (x) => /^__.+-error$/.test(x.tagname);
+  const pair = (mine, theirs) => (n, key) => {
+    const r = theirs.get(key) ?? [];
+    const c = mine.get(key) ?? [];
+    if (r.length === c.length) return r[c.indexOf(n)] ?? null;
+    return r.length === 1 && c.length === 1 ? r[0] : null;
+  };
+  const atPlace = pair(byKey(canonical, (x) => placeOf(x), any), byKey(rendered, (x) => placeOf(x), any));
+  const atBarePlace = pair(byKey(canonical, (x) => placeOf(x, true), any), byKey(rendered, (x) => placeOf(x, true), any));
+  const errorAt = pair(byKey(canonical, spanAt, any), byKey(rendered, spanAt, isError));
+  const renderedOf = (n) => (n.position ? atPlace(n, placeOf(n)) ?? atBarePlace(n, placeOf(n, true)) : null);
+  // The nodes inside `<data>`: what they declare is the render's store.
+  const inData = new WeakSet();
+  (function walk(x, inside) {
+    if (!x || typeof x !== 'object') return;
+    if (inside) inData.add(x);
+    const here = inside || (x.type === 'enscribeTag' && x.tagname === 'data');
+    for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach((c) => walk(c, here));
+  })(canonical, false);
+  // The lists of references the page shows, in order, each with its heading (the render's run).
+  const headings = [];
   (function walk(x) {
     if (!x || typeof x !== 'object') return;
-    if (x.type === 'enscribeTag' && 'computedNumber' in x && x.position) numbers.set(placeOf(x), x.computedNumber);
+    if (x.type === 'enscribeTag' && x.tagname === '__bibliography') headings.push(textOfHtml(String(x.kwargs?.headingHtml ?? '')));
     for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
   })(rendered);
+  // The lists the document places, in order.
+  const lists = [];
+  (function walk(x) {
+    if (!x || typeof x !== 'object') return;
+    if (x.type === 'enscribeTag' && x.tagname === 'bibliography') lists.push(x);
+    for (const k of ['children', 'content']) if (Array.isArray(x[k])) x[k].forEach(walk);
+  })(canonical);
+  // The libraries the render's loader read, in the document's order (library-load.js: sources).
+  const sources = file.data[ENSCRIBE_CITATIONS]?.sources ?? [];
   const doc = {
-    meta: {}, summarized: new Set(), onDropped, onTaken,
+    meta: {}, summarized: new Set(), onDropped, onTaken, rows, folder, inData, lists, config,
+    // The pictures the document holds, written beside the output: the path the output names them by.
+    media: new Map(),
+    hold(mime, bytes) {
+      const file = `${stem}-media/${pictureName(mime, bytes)}`;
+      if (!this.media.has(file)) this.media.set(file, bytes);
+      return file;
+    },
+    publicationDate: (canonical.children ?? []).some((c) => c.type === 'enscribeTag' && c.tagname === 'meta' && children(c).some((x) => x.type === 'enscribeTag' && x.tagname === 'publication-date')),
+    headingOf: (n) => (n.auto ? headings[headings.length - 1] : headings[lists.indexOf(n)]) ?? null,
+    librarySource: (n) => sources.find((x) => x.node?.position && placeOf(x.node) === placeOf(n)) ?? null,
+    outDir: resolve(outDir ?? process.cwd()),
+    rendered: renderedOf,
+    renderedError: (n) => (n.position ? errorAt(n, spanAt(n)) : null),
+    // What the render shows in place of a node it could not read is said in its words, framed by what
+    // the node is, unless the render's run said those words already.
+    sayError(n, at, what) {
+      const words = String(this.renderedError(n)?.kwargs?.message ?? 'not read');
+      if (!file.messages.some((m) => String(m.reason).includes(words))) this.say(`${what}: ${words}`, n, at, 'not-read');
+    },
+    // What the export says of a place, on the render's file, with the export's messages.
+    say: (text, n, at, rule) => file.message(`pandoc-export: ${text}`, (at.within ?? n).position, `pandoc-export:${rule}`),
+    // Words written as typed (an echoed tag, what the parser could not read): the rule leaves them.
+    literal: new WeakSet(),
+    // What the forms written in the format's own spelling need in the file's preamble (PREAMBLE_OF).
+    preamble: new Set(),
+    // The choices of the table that a row the document takes names (writeChoices).
+    choices: new Set(),
     refWords: (n) => referenceText(n, registry, config),
-    // A node the render's run did not number, or that it cannot be matched to, is taken as numbered:
-    // a loss said that did not happen is the safer error.
-    numbered: (n) => (numbers.has(placeOf(n)) ? numbers.get(placeOf(n)) != null : true),
+    // The words of a reference round its number, for a form that prints the number itself (LaTeX's \\ref).
+    refParts: (n) => referenceAroundNumber(n, registry, config),
+    // The node of the document that carries an id: a reference's target.
+    targetOf(id) {
+      if (!this.ids) {
+        this.ids = new Map();
+        // A node's children and content, and the cells of a table as the gate read them (`_parsedCells`).
+        const walk = (x) => {
+          if (!x || typeof x !== 'object') return;
+          if (Array.isArray(x)) { for (const y of x) walk(y); return; }
+          if (x.type === 'enscribeTag' && x.id && !this.ids.has(String(x.id))) this.ids.set(String(x.id), x);
+          for (const k of ['children', 'content']) if (Array.isArray(x[k])) walk(x[k]);
+          if (x._parsedCells) walkCells(x._parsedCells);
+        };
+        const walkCells = (x) => {
+          if (!x || typeof x !== 'object') return;
+          if (x.type) { walk(x); return; }
+          for (const v of Object.values(x)) walkCells(v);
+        };
+        walk(canonical);
+      }
+      return this.ids.get(id) ?? null;
+    },
+    // A node the render's run numbered, as it numbered it. One the numbering never reached is numbered
+    // as its kind is by default (a remark, a proof: not), and one that cannot be matched to the render is
+    // taken as numbered: a loss said that did not happen is the safer error.
+    numbered: (n) => {
+      const r = renderedOf(n);
+      if (!r) return true;
+      return 'computedNumber' in r ? r.computedNumber != null : VOCABULARY[n.tagname]?.enscribe_attributes?.booleans?.numbered?.default !== false;
+    },
   };
-  const blocks = asBlocks(mapNode(canonical, { doc, inline: false, inMeta: false }));
-  return { tree: { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks }, file };
+  const top = { doc, inline: false, inMeta: false };
+  const blocks = asBlocks(mapNode(canonical, top));
+  // The list of references stands where the page puts it, at the end of the document, wherever the
+  // author placed it; a list the page leaves empty (one after the first) is nothing, as on the page
+  // (interchange.md, "A citation").
+  const listAt = blocks.findIndex((b) => carriesWithin([b], 'refs'));
+  if (listAt >= 0) {
+    const list = blocks.splice(listAt, 1);
+    for (let i = blocks.length - 1; i >= 0; i--) if (carriesWithin([blocks[i]], 'refs') && !textOfBlocks(blocks[i])) blocks.splice(i, 1);
+    blocks.push(...list);
+  }
+  // The list the page adds at the end of a document that cites and places none: where the page adds it.
+  if (lists.length === 0 && headings.length > 0) {
+    blocks.push(...asBlocks(mapNode({ type: 'enscribeTag', tagname: 'bibliography', positional: [], kwargs: {}, booleans: {}, classes: [], id: null, content: [], auto: true }, top)));
+  }
+  const tree = { 'pandoc-api-version': [...PANDOC_API_VERSION], meta: doc.meta, blocks };
+  // The document as the rule's root: its metadata's values and its blocks, each a block of its own.
+  educateTree({ t: 'Pandoc', meta: tree.meta, blocks: tree.blocks }, pandocTypography(doc.literal));
+  // What the choices that rows named write (LaTeX's citation style).
+  writeChoices(tree, INTERCHANGE[table], doc);
+  // What the forms of the table's format used, declared in the file's preamble (LaTeX's theorems).
+  const format = INTERCHANGE[table].format;
+  if (doc.preamble.size && PREAMBLE_OF[format]) tree.meta['header-includes'] = { t: 'MetaBlocks', c: [{ t: 'RawBlock', c: [format, PREAMBLE_OF[format](doc.preamble)] }] };
+  // The libraries, as one BibTeX file beside the output, which the metadata names.
+  const library = sources.length ? libraryText(sources, basename(path)) : null;
+  if (library !== null) tree.meta.bibliography = { t: 'MetaInlines', c: [{ t: 'Str', c: `${stem}.bib` }] };
+  return { tree, file, library, media: [...doc.media].map(([file, bytes]) => ({ name: file, bytes })) };
 }

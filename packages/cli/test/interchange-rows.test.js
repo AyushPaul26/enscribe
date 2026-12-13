@@ -63,9 +63,9 @@ import { DEFAULT_PREFIXES } from '@enscribejs/enscribe/core/ref-prefixes';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, loadPandocTables, PANDOC_CASES, IMPORTER_CASES, casesFor, PANDOC_SIDE, fieldsLine, sayingOf, BLOCK_KINDS, PANDOC_API_VERSION } from '../src/pandoc-import.js';
-import { enscribeView, GATE_GAPS, exportPandocTree, EXPORT_ROWS, EXPORT_CASES } from '../src/pandoc-export.js';
-import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey, ROW_TREES_PATH } from './make-pandoc-trees.mjs';
+import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, loadPandocTables, PANDOC_CASES, IMPORTER_CASES, casesFor, PANDOC_SIDE, fieldsLine, sayingOf, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tableFor } from '../src/pandoc-import.js';
+import { enscribeView, GATE_GAPS, exportPandocTree, EXPORT_ROWS, EXPORT_CASES, EXPORT_TABLES, loadExportTables } from '../src/pandoc-export.js';
+import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey, ROW_TREES_PATH, WRITTEN_TABLES, framedRowExample, exportTripJobs, exportTripKey, exportedTree, exportTreeSha256, makeExportTrip } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
 import { HANDLED_META, HANDLED_BACK, DROPPED_METADATA } from '../src/jats-import/index.js';
@@ -76,11 +76,13 @@ import { CHECKS, CLASSES, KNOWN_FAILURES } from './interchange-rows.known-failur
 // fails, and so does a listed pair the guard no longer meets.
 const WORD_RULE_REASONS = {
   W1: 'the construct has no words of its own (a link, a citation, a cross-reference, a figure with no caption, the place of a generated list)',
-  W2: 'its words reach the output only further than one element inside its target (a figure\'s caption, a book part\'s title group, the article\'s metadata, a note in a note group)',
+  W2: 'its words reach the output only further than one element inside its target (a figure\'s caption, or its alt text inside its picture; a book part\'s title group, the article\'s metadata, a note in a note group)',
   W3: 'its target\'s words are generated (the title "Untitled"; the number of a cross-reference)',
   W4: 'the Enscribe tree keeps a section flat, so the body of the section the shape becomes is not inside it',
-  W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI)',
+  W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI, or as a file of its own)',
   W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
+  W7: 'its words are written in a file of their own beside the output (a library\'s entries, in the BibTeX file the metadata names)',
+  W8: 'its target is the opening and the closing line of an environment of the format\'s own, written raw round its content (amsthm\'s theorems in LaTeX): its words stand between them',
 };
 const WORD_RULE_LIST = {
   'jats export a-bare': { to: 'W1', back: 'W1' },
@@ -161,9 +163,71 @@ const WORD_RULE_LIST = {
   'pandoc export ref-unresolved': { to: 'W1', back: 'W1' },
   'pandoc export article-back': { to: 'W2' },
   'pandoc export glossary': { to: 'W2' },
+  // A figure's caption is also its picture's alt text, inside the picture (#536, step 2a).
+  'pandoc export fig': { to: 'W2' },
+  'pandoc export figure': { to: 'W2' },
+  'pandoc export fig-unnumbered': { to: 'W2' },
+  'pandoc export fig-align': { to: 'W2' },
+  'pandoc export fig-type': { to: 'W2' },
+  'pandoc export fig-border': { to: 'W2' },
+  'pandoc export fig-uncaptioned': { to: 'W1', back: 'W1' },
+  // A drawing is a picture written as an SVG file: its words are markup the output carries encoded.
+  'pandoc export svg': { to: 'W5' },
+  'pandoc export svg-unnumbered': { to: 'W5' },
+  'pandoc export svg-border': { to: 'W5' },
+  'pandoc export svg-bare': { to: 'W5', back: 'W5' },
+  'pandoc export svg-uncaptioned': { to: 'W5', back: 'W5' },
+  // A citation, a list of references and a library (#536, step 2a).
+  'pandoc export cite': { to: 'W1', back: 'W1' },
+  'pandoc export cite-narrative': { to: 'W1', back: 'W1' },
+  'pandoc export cite-suppress-author': { to: 'W1', back: 'W1' },
+  'pandoc export bibliography': { to: 'W1', back: 'W1' },
+  'pandoc export data': { to: 'W7', back: 'W7' },
+  'pandoc export library': { to: 'W7', back: 'W7' },
+  'pandoc export library-converted': { to: 'W7', back: 'W7' },
+  'latex export bibliography': { to: 'W1' },
+  'latex export bibliography-id': { to: 'W1' },
+  'latex export glossary': { to: 'W2' },
+  // LaTeX's own rows for an SVG picture (#536, step 2b): as Pandoc's drawing and figure rows.
+  'latex export svg': { to: 'W5' },
+  'latex export svg-bare': { to: 'W5', back: 'W5' },
+  'latex export fig-svg': { to: 'W2' },
+  'latex export cite': { to: 'W1', back: 'W1' },
+  // LaTeX's references (#536, step 2b): the words the render prints, round `\\ref` or linked.
+  'latex export ref': { to: 'W1', back: 'W1' },
+  'latex export ref-words': { to: 'W1', back: 'W1' },
+  'latex export ref-type': { to: 'W1', back: 'W1' },
+  'latex export ref-unlinked': { to: 'W1', back: 'W1' },
+  // LaTeX's theorems and proofs (#536, step 2b): amsthm's environments round their content.
+  'latex export theorem': { to: 'W8' },
+  'latex export lemma': { to: 'W8' },
+  'latex export corollary': { to: 'W8' },
+  'latex export proposition': { to: 'W8' },
+  'latex export definition': { to: 'W8' },
+  'latex export example': { to: 'W8' },
+  'latex export remark': { to: 'W8' },
+  'latex export theorem-name': { to: 'W8' },
+  'latex export lemma-name': { to: 'W8' },
+  'latex export corollary-name': { to: 'W8' },
+  'latex export proposition-name': { to: 'W8' },
+  'latex export definition-name': { to: 'W8' },
+  'latex export example-name': { to: 'W8' },
+  'latex export remark-name': { to: 'W8' },
+  'latex export proof': { to: 'W8' },
+  'latex export proof-name': { to: 'W8' },
+  'latex export proof-numbered': { to: 'W8' },
+  'pandoc export cite-narrative-group': { to: 'W1', back: 'W1' },
+  // Code a dataset holds: the construct's words are the dataset's.
+  'pandoc export code-src': { to: 'W1', back: 'W1' },
+  'pandoc export code-block-src': { to: 'W1', back: 'W1' },
+  'pandoc export diagram-src': { to: 'W1', back: 'W1' },
   'pandoc import horizontal-rule': { to: 'W1' },
+  'pandoc import raw-block-appendix-tex': { to: 'W1' },
+  'pandoc import raw-block-appendix-latex': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
 };
+/** The reasons of the list that say a construct's words are written somewhere other than its target. */
+const WORDS_ELSEWHERE = new Set(['W5', 'W6', 'W7']);
 const WORD_RULE_SEEN = new Set();
 const WORD_RULE_HELD = new Set();
 const WORD_LIST_PROBLEMS = [];
@@ -178,7 +242,7 @@ let countingPairs = true; // false while the false rows run: they are not rows o
 // attribute no row says anything about fails, and nothing an author writes is left out of the rows in
 // silence. The list only shrinks: a name a row now covers, or one the vocabulary no longer declares, fails.
 const ATTRIBUTE_REASONS = {
-  A1: 'read by the exporter itself: what the element is built from (a link\'s address, a code\'s language), or the document\'s class',
+  A1: 'read by the exporter itself: what the element is built from (a link\'s address, a code\'s language, a figure\'s picture, a table\'s rows, an opaque frame\'s caption, a citation\'s items, a library\'s text), or the document\'s class',
   A2: 'lifted by the gate into a child element, which takes rows of its own',
   A3: 'named in the message of its element\'s main row',
   A4: 'its element is left out whole, by a `none` row that reports it',
@@ -188,14 +252,17 @@ const ATTRIBUTE_REASONS = {
   A8: 'decided by the render\'s own run, which a case reads (whether it numbered the node)',
 };
 const ATTRIBUTES_WITHOUT_ROW = {
-  'a.href': 'A1', 'code.language': 'A1', 'diagram.engine': 'A1', 'ref.format': 'A1', 'meta.type': 'A1',
-  'aside.title': 'A2', 'aside.caption': 'A2', 'frame.title': 'A2', 'frame.caption': 'A2', 'minipage.title': 'A2', 'minipage.caption': 'A2', 'author.name': 'A2', 'author.affiliation': 'A2', 'author.orcid': 'A2', 'author.email': 'A2',
+  'a.href': 'A1', 'fig.src': 'A1', 'fig.alt': 'A1', 'fig.width': 'A1', 'code.language': 'A1',
+  'svg.width': 'A1', 'svg.height': 'A1', 'svg.viewBox': 'A1', 'svg.caption': 'A1',
+  'table.format': 'A1', 'table.headers': 'A1', 'table.parse-text': 'A1', 'table.parse-columns': 'A1', 'table.src': 'A1', 'table.caption': 'A1',
+  'cite.keys': 'A1', 'cite.page': 'A1', 'cite.chapter': 'A1', 'cite.section': 'A1', 'cite.prefix': 'A1', 'cite.suffix': 'A1', 'library.format': 'A1', 'library.src': 'A1', 'diagram.engine': 'A1', 'ref.format': 'A1', 'meta.type': 'A1',
+  'aside.title': 'A2', 'aside.caption': 'A2', 'fig.caption': 'A2', 'frame.title': 'A2', 'frame.caption': 'A2', 'minipage.title': 'A2', 'minipage.caption': 'A2', 'author.name': 'A2', 'author.affiliation': 'A2', 'author.orcid': 'A2', 'author.email': 'A2',
   'abbr.title': 'A3', 'lost.what': 'A3', 'lost.line': 'A3', 'aside.numbered': 'A3', 'aside.border': 'A3', 'frame.numbered': 'A3', 'frame.border': 'A3', 'theorem.numbered': 'A3', 'lemma.numbered': 'A3', 'corollary.numbered': 'A3', 'proposition.numbered': 'A3', 'definition.numbered': 'A3', 'example.numbered': 'A3', 'remark.numbered': 'A3', 'proof.numbered': 'A3', 'details.open': 'A3', 'diagram.caption': 'A3',
   'config.notes': 'A4', 'editor.name': 'A4', 'editor.affiliation': 'A4', 'editor.orcid': 'A4', 'editor.email': 'A4', 'editor.role': 'A4', 'item.src': 'A4', 'nav-group.title': 'A4', 'license.href': 'A4', 'dataset.format': 'A4',
   'bib-entry.type': 'A5', 'note-list.type': 'A5',
-  'bibliography.style': 'A6', 'bibliography.sort': 'A6', 'bibliography.type': 'A6', 'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'cite.keys': 'A6', 'cite.page': 'A6', 'cite.chapter': 'A6', 'cite.section': 'A6', 'cite.prefix': 'A6', 'cite.suffix': 'A6', 'cite.style': 'A6', 'fig.src': 'A6', 'fig.alt': 'A6', 'fig.align': 'A6', 'fig.width': 'A6', 'fig.type': 'A6', 'fig.caption': 'A6', 'fig.numbered': 'A6', 'fig.border': 'A6', 'library.format': 'A6', 'library.src': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 'svg.width': 'A6', 'svg.height': 'A6', 'svg.viewBox': 'A6', 'svg.caption': 'A6', 'svg.numbered': 'A6', 'svg.border': 'A6', 'table.parse-columns': 'A6', 'table.caption': 'A6', 'table.src': 'A6', 'table.type': 'A6', 'table.headers': 'A6', 'table.numbered': 'A6', 'table.parse-text': 'A6', 'table.format': 'A6',
-  'ref.preview': 'A7', 'ref.title': 'A7',
-  'display-math.numbered': 'A8',
+  'book-part.type': 'A6', 'book-part.numbering-style': 'A6', 'book-part.note-position': 'A6', 'book-part.listed': 'A6', 'book-part.numbered': 'A6', 'book.numbering-style': 'A6', 'book.note-position': 'A6', 'meta.book-part-type': 'A6', 'minipage.numbered': 'A6', 'minipage.border': 'A6', 
+  'ref.preview': 'A7', 'ref.title': 'A7', 'table.type': 'A7', 'bibliography.style': 'A7', 'bibliography.sort': 'A7', 'bibliography.type': 'A7',
+  'display-math.numbered': 'A8', 'fig.numbered': 'A8', 'svg.numbered': 'A8', 'table.numbered': 'A8',
 };
 
 /** The attribute check over the export rows of the table of Pandoc's tree: what fails, as messages. */
@@ -209,7 +276,9 @@ function checkExportAttributes(table) {
     seen.add(entry);
     const a = entry.enscribe_attributes ?? {};
     const rows = (table.export ?? []).filter((r) => key(r.selectors.from.name) === name);
-    const covered = new Set([...rows.flatMap((r) => r.selectors.from.attrs.map((x) => x.name)), ...rows.flatMap((r) => r.selectors.to?.attrs?.map((x) => x.name) ?? [])]);
+    // A `to` test reads the node's attribute of its name only where it is a presence test (`[target]`);
+    // a value test sets a field of the output (`RawBlock[format=html]`), whatever the node holds.
+    const covered = new Set([...rows.flatMap((r) => r.selectors.from.attrs.map((x) => x.name)), ...rows.flatMap((r) => r.selectors.to?.attrs?.filter((x) => x.op === 'present').map((x) => x.name) ?? [])]);
     for (const attr of new Set([...Object.keys(a.kwargs ?? {}), ...Object.keys(a.booleans ?? {}), ...(a.positional ?? []).map((p) => p.name)])) {
       if (attr === 'id') continue;
       const pair = `${name}.${attr}`;
@@ -335,6 +404,12 @@ const FALSE_ROWS = [
     change: withRow({ example: '<subtitle | A Second Line>', frame: 'meta' }) },
   { label: 'X4', format: 'pandoc', direction: 'export', id: 'b', check: 'round trip', what: 'a round trip said to degrade, where the construct comes back whole and the page is the same',
     change: withRow({ 'round-trip': 'degrades' }) },
+  // LaTeX's own rows run through the file Pandoc's LaTeX writer makes: LaTeX takes no HTML.
+  { label: 'X5', format: 'latex', direction: 'export', id: 'table-html', check: 'to', what: 'a table written in HTML said to degrade to its words in LaTeX',
+    change: withRow({ disposition: 'degrades', to: 'text', message: 'x', back: 'text', 'round-trip': 'degrades' }) },
+  // A choice that follows a setting: the option for the render's default value is the default.
+  { label: 'X6', format: 'latex', direction: 'export', id: 'cite', check: 'choice', what: 'the citation-style default changed to `apa`',
+    change: (table, row) => [{ ...table, choices: { ...table.choices, 'citation-style': { ...table.choices['citation-style'], default: 'apa' } } }, row] },
 ];
 
 const PNG = PROBE_PNG;
@@ -381,6 +456,8 @@ function wordsOf(node) {
   if (Array.isArray(node)) return node.map(wordsOf).join(' ');
   // A comment (`html`) holds its words in its value, as code does.
   if (['text', 'inlineCode', 'code', 'math', 'inlineMath', 'html'].includes(node.type)) return node.value ?? '';
+  // What the parser could not read holds its words as typed, in `source`.
+  if (node.type === 'enscribeParseError') return node.source ?? '';
   let out = typeof node.content === 'string' ? node.content : '';
   for (const key of ['children', 'content']) if (Array.isArray(node[key])) out += ' ' + node[key].map(wordsOf).join(' ');
   return out;
@@ -578,8 +655,7 @@ function applyWordRule(key, check, instances, evaluate, broken) {
 /** The row's example in its frame: a frame of the row's own file (an inherited row keeps the
  *  frames of the file it comes from). A function replacer, so that `$$` in an example stays. */
 function framed(table, direction, row, example = row.example) {
-  const frames = (row.inherited ? INTERCHANGE[row.inherited] : table).frames;
-  return frames[direction][row.frame].replace('{example}', () => example);
+  return framedRowExample(table, direction, row, example);
 }
 
 /** `to` (or `back`) holds against the bare frame: more often than there, or at all when the bare
@@ -1023,24 +1099,29 @@ function pandocTreeProblems(tree) {
  * tree through the importer and writeImported, as `import --emd` writes it.
  */
 function pandocExportRun(table, row, example, dir) {
-  writeFileSync(join(dir, 'elephant.png'), PNG);
-  const probe = join(dir, 'probe.emd');
-  writeFileSync(probe, framed(table, 'export', row, example));
-  const reports = [];
-  const taken = [];
-  let tree = null;
-  let error = null;
-  try {
-    ({ tree } = exportPandocTree(readFileSync(probe, 'utf8'), probe, { onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) }));
-  } catch (e) { error = e; }
+  const { tree, error, reports, taken, probe } = exportedTree(table, framed(table, 'export', row, example), dir);
+  // What comes back: for a table whose rows also run through its format's file (LaTeX's own rows), the
+  // tree Pandoc's reader read from the file Pandoc's writer made of this tree, stored, read by the
+  // table `enscribe import` reads that file by; else this tree, read by the row's table. A stored round
+  // trip missing or made from another tree is a problem of the stored trees (checkPandocTrees).
+  let read = tree;
+  let readBy = table.format;
+  let written = null;
+  if (tree && WRITTEN_TABLES.includes(table.format) && !row.inherited) {
+    const rec = rowTrees()[exportTripKey(table, row, example)];
+    const fresh = rec && rec['tree-sha256'] === exportTreeSha256(tree);
+    read = fresh ? rec.tree : null;
+    written = fresh ? rec.written : null;
+    readBy = tableFor(`probe.${PANDOC_WRITERS[table.format].extension}`);
+  }
   let back = null;
-  if (tree) {
-    const imported = convertPandoc(structuredClone(tree), { onDropped: () => {} });
+  if (read) {
+    const imported = convertPandoc(structuredClone(read), { table: readBy, onDropped: () => {} });
     const backPath = join(dir, 'back.emd');
     writeFileSync(backPath, writeImported(imported, new VFile({ path: join(dir, 'back.md') }), null));
     back = source(backPath);
   }
-  return { src: source(probe), tree, error, reports, taken, back };
+  return { src: source(probe), tree, error, reports, taken, back, written };
 }
 
 function checkPandocExportRow(table, row, dir, bare) {
@@ -1079,6 +1160,13 @@ function checkPandocExportRow(table, row, dir, bare) {
   // valid
   for (const p of pandocTreeProblems(run.tree)) broken.valid.push(`the tree is not Pandoc's: ${p}`);
 
+  // The file the format's writer made (LaTeX's own rows): the construct's words reach it, unless its row
+  // writes nothing of it, or the word rule's list says its words are written elsewhere (W5, W6, W7).
+  if (run.written !== null && row.disposition !== 'none' && !WORDS_ELSEWHERE.has(WORD_RULE_LIST[`${table.format} export ${row.id}`]?.to)) {
+    const inFile = new Set(wordsIn(run.written.toLowerCase()));
+    const missing = wordsIn(words).filter((w) => !inFile.has(w));
+    if (missing.length) broken.to.push(`its words do not reach the file Pandoc's writer makes (${[...new Set(missing)].slice(0, 4).join(', ')})`);
+  }
   // to
   const els = pandocElements(run.tree);
   const treeWords = norm(pandocText(Object.values(run.tree.meta ?? {})) + ' ' + pandocText(run.tree.blocks));
@@ -1099,6 +1187,9 @@ function checkPandocExportRow(table, row, dir, bare) {
     const once = row.selectors.to.name === 'Pandoc';
     if (!enough(count(els), frame.tree ? count(pandocElements(frame.tree)) : 0, inFrame || once)) broken.to.push(`${row.to} is not in the tree`);
   }
+  // choice: the default's `writes` is in the tree, and no other option's.
+  const bareEls = frame.tree ? pandocElements(frame.tree) : [];
+  checkChoice(table, row, (sel) => els.filter((e) => meetsSelector(sel, e.view)).length, (sel) => bareEls.filter((e) => meetsSelector(sel, e.view)).length, inFrame, broken);
   const key = `${table.format} export ${row.id}`;
   const instances = exportInstances(src, fromSel);
   if (row.disposition !== 'none' && row.to !== 'text') {
@@ -1112,7 +1203,7 @@ function checkPandocExportRow(table, row, dir, bare) {
   const takenMessages = new Set(run.taken.flatMap(({ t }) => [t.deciding, ...t.adding].map((r) => r?.message).filter(Boolean)));
   const stray = own.filter((r) => !messages.has(r));
   if (stray.length) broken.report.push(`the run reports what is no row's message: ${JSON.stringify(stray.slice(0, 2)).slice(0, 140)}`);
-  if (row.disposition === 'maps') {
+  if (row.disposition === 'maps' || row.disposition === 'choice') {
     const unsaid = own.filter((r) => !takenMessages.has(r));
     if (unsaid.length) broken.report.push(`a maps row, and the run reports ${JSON.stringify(unsaid.slice(0, 2)).slice(0, 140)}`);
   } else {
@@ -1145,6 +1236,28 @@ function checkPandocTrees(tables) {
     if (JSON.stringify(makeTextTree(job.text, job.reader).tree) !== JSON.stringify(rec.tree)) problems.push(`${job.key}: Pandoc ${here} gives another tree now`);
   }
   const keys = new Set(jobs.map((j) => j.key));
+  // The stored round trips of the export rows of a table whose rows also run through its format's file:
+  // each made from the tree the exporter gives now, and, where this machine has the Pandoc that made it,
+  // the file and the tree read back that Pandoc gives now.
+  const tripWork = mkdtempSync(join(tmpdir(), 'enscribe-export-trips-'));
+  try {
+    for (const job of exportTripJobs()) {
+      const dir = join(tripWork, job.key.replace(/\W+/g, '-'));
+      mkdirSync(dir, { recursive: true });
+      const { tree } = exportedTree(job.table, framed(job.table, 'export', job.row, job.example), dir);
+      const rec = trees[job.key];
+      if (!tree) { if (rec) problems.push(`${job.key}: a stored round trip, and the exporter refuses the example`); continue; }
+      keys.add(job.key);
+      if (!rec) { problems.push(`${job.key} has no stored round trip through the file Pandoc's writer makes`); continue; }
+      if (rec['tree-sha256'] !== exportTreeSha256(tree)) { problems.push(`${job.key}: the exporter gives another tree than the one its stored round trip was made from`); continue; }
+      if ((rec['reader-sha256'] ?? null) !== readerSha256(rec.from)) { problems.push(`${job.key}: its file was read back by another version of the reader ${rec.from}`); continue; }
+      if (rec.pandoc !== here) { notCompared[rec.pandoc] = (notCompared[rec.pandoc] ?? 0) + 1; continue; }
+      const now = makeExportTrip(job.table, tree);
+      if (now.written !== rec.written || JSON.stringify(now.tree) !== JSON.stringify(rec.tree)) problems.push(`${job.key}: Pandoc ${here} writes another file, or reads another tree back, now`);
+    }
+  } finally {
+    rmSync(tripWork, { recursive: true, force: true });
+  }
   for (const key of Object.keys(trees)) if (!keys.has(key)) problems.push(`${key}: a stored tree for no row or frame of a table`);
   for (const [version, n] of Object.entries(notCompared)) {
     console.log(`interchange rows: ${n} stored trees of the table of Pandoc's tree were made with Pandoc ${version}; this machine has ${here ? `Pandoc ${here}` : 'no Pandoc'}: not compared with a fresh run`);
@@ -1245,8 +1358,8 @@ function checkImporterLoad() {
     to: 'section[numbered=true]', selectors: { from: { name: 'Header', classes: ['numbered'], attrs: [] },
       to: { name: 'section', classes: [], attrs: [{ name: 'numbered', op: '=', value: 'true' }] } } }], PANDOC_CASES, ['header-unnumbered', 'header-numbered-false']);
   // A row with a case the importer has none for; a case that names no such row.
-  const { 'header-nested': _nested, ...withoutNested } = PANDOC_CASES;
-  refuses('a row with a case the importer does not have', rows, withoutNested, ['header-nested']);
+  const { 'header-attributes': _attributes, ...withoutAttributes } = PANDOC_CASES;
+  refuses('a row with a case the importer does not have', rows, withoutAttributes, ['header-attributes']);
   refuses('a case that names no row', rows, { ...PANDOC_CASES, 'header-sideways': () => true }, ['header-sideways']);
   // `[level>=4]` does not exclude `[level=5]`, nor another `>=`: two rows of one rank deciding
   // differently from header-deep tie.
@@ -1281,6 +1394,49 @@ function checkImporterLoad() {
   // The order check holds the pair: listed either way, a node that meets both meets the same tie.
   const order = orderProblems([['probe import', withClasses, loadPandocRows([...probeRows].reverse(), PANDOC_CASES), probeRows]]);
   assert.deepEqual(order.problems, [], `interchange rows: the order check finds the pair of one class each told apart, both ways: ${order.problems.join('; ')}`);
+
+  // Cases decided together ("How rows combine on one node"): one decider, named by the ids of the rows it
+  // decides between (its key in the cases: the ids, a space between them), is their only case. The loader
+  // holds it to the table: it refuses, naming the decider, one that names a row the table does not have,
+  // rows of two kinds, a row with no variant, a row with a case of its own, or fewer than two rows, and a
+  // row that two deciders name; and a row with a variant that no case and no decider names.
+  const DECIDER = 'header-nested header-appendix';
+  assert.equal(typeof PANDOC_CASES[DECIDER], 'function', 'interchange rows: the importer decides header-nested and header-appendix together');
+  assert.ok(!('header-nested' in PANDOC_CASES) && !('header-appendix' in PANDOC_CASES), 'interchange rows: and neither has a case of its own');
+  const { [DECIDER]: decideHeadings, ...undecided } = PANDOC_CASES;
+  const cased = (id, from, cls) => ({ id, from, variant: 'probe', to: 'hr', disposition: 'maps',
+    selectors: { from: { name: from, classes: [cls], attrs: [] }, to: { name: 'hr', classes: [], attrs: [] } } });
+  refuses('a decider that names a row the table does not have', rows, { ...undecided, 'header-nested header-appendix header-sideways': decideHeadings },
+    ['header-nested header-appendix header-sideways', 'header-sideways']);
+  refuses('a decider that names rows of two kinds', [...rows, cased('div-probe', 'Div', 'probe')], { ...undecided, 'header-nested header-appendix div-probe': decideHeadings },
+    ['header-nested header-appendix div-probe', 'div-probe']);
+  refuses('a decider that names a row with no variant', rows, { ...undecided, 'header-nested header-appendix header-2': decideHeadings },
+    ['header-nested header-appendix header-2', 'header-2']);
+  refuses('a decider that names a row with a case of its own', rows, { ...PANDOC_CASES, 'header-appendix': () => true }, [DECIDER, 'header-appendix']);
+  refuses('a decider of fewer than two rows', rows, { ...undecided, 'header-nested header-nested': decideHeadings, 'header-appendix': () => true },
+    ['header-nested header-nested']);
+  refuses('a row that two deciders name', [...rows, cased('header-probe', 'Header', 'probe')], { ...PANDOC_CASES, 'header-appendix header-probe': () => null },
+    [DECIDER, 'header-appendix header-probe', 'header-appendix']);
+  refuses('a row with a variant that no case and no decider names', rows, undecided, ['header-nested', 'nor a decider']);
+  // A wrong answer is no row of the decider's: the node takes none of its rows, its kind's main row maps
+  // it, and the rows taken name the decider and its answer, for the converter to report.
+  const wrong = loadPandocRows(rows, { ...undecided, [DECIDER]: () => 'header-2' });
+  const heading = { t: 'Header', c: [1, ['a', [], []], [{ t: 'Str', c: 'A' }]] };
+  const misled = wrong.take(heading, { container: null, wrappers: 0, paragraph: null, afterAppendix: true });
+  assert.ok(misled.deciding.id === 'header' && misled.undecided?.name === DECIDER && misled.undecided?.answer === 'header-2'
+    && JSON.stringify(misled.undecided?.rows.map((r) => r.id)) === JSON.stringify(['header-nested', 'header-appendix']),
+  `interchange rows: a decider's wrong answer takes neither row, and names the decider, its answer and its rows: ${JSON.stringify({ deciding: misled.deciding?.id, undecided: misled.undecided && { ...misled.undecided, rows: misled.undecided.rows?.map((r) => r.id) } })}`);
+  // The order check covers rows decided together: listed either way, one decider decides the same rows, and a
+  // node that meets one of them takes the same rows. A load that does not decide them together is named.
+  const forward = loadPandocRows(rows, PANDOC_CASES);
+  const backward = loadPandocRows([...rows].reverse(), PANDOC_CASES);
+  const together = orderProblems([['probe import', forward, backward, rows]]);
+  assert.deepEqual(together.problems, [], `interchange rows: the order check holds the rows decided together, both ways: ${together.problems.join('; ')}`);
+  assert.ok(/, 3 decided together/.test(together.counts[0]), `interchange rows: the order check counts the three pairs decided together: ${together.counts[0]}`);
+  const blind = orderProblems([['probe import', forward, { ...backward, decidedWith: () => null }, rows]]);
+  assert.ok(blind.problems.some((m) => m.includes('header-nested') && m.includes('header-appendix') && m.includes('decided together')),
+    `interchange rows: the order check names a pair decided together in one order and not the other: ${blind.problems.join('; ')}`);
+  console.log('PASS: the importer refuses a decider that names a row of no table, rows of two kinds, a row with no variant or with a case of its own, fewer than two rows, or a row another decider names, and a row no case or decider names; a wrong answer takes neither row and names the decider; the order check holds rows decided together');
 
   // A row with a case is compared with its base, the row of its own `from` with no case where that row decides
   // (`math-display` for a display): a case that numbers a display adds to the display, and combines with
@@ -1339,7 +1495,9 @@ function checkCombination() {
  * for every two rows of one kind, a node that meets both takes the same rows from either load. And two
  * deciding rows of one rank whose selectors do not exclude each other agree (else the loader refuses them
  * as a tie), so a node that meets both takes both, or are two rows of one class each, so a node that
- * meets both meets a tie naming both. A future row cannot bring the order back in.
+ * meets both meets a tie naming both. Two rows decided together are never met together: listed either way,
+ * one decider decides both, and a node that meets one of them takes the same rows. A future row cannot
+ * bring the order back in.
  */
 export function orderProblems(lists) {
   const rank = (r) => (r.variant !== undefined ? 1000 : 0) + r.selectors.from.classes.length + r.selectors.from.attrs.length;
@@ -1348,6 +1506,7 @@ export function orderProblems(lists) {
   const counts = [];
   for (const [label, loaded, reversed, rows] of lists) {
     let pairs = 0;
+    let decided = 0;
     const kinds = new Set(rows.map((r) => loaded.rowsOf(r.selectors.from.name)));
     for (const list of kinds) {
       for (let i = 0; i < list.length; i++) {
@@ -1355,6 +1514,20 @@ export function orderProblems(lists) {
           const [a, b] = [list[i], list[j]];
           // Two rows whose selectors exclude each other are never met together.
           if (excludeEachOther(a.selectors.from, b.selectors.from)) continue;
+          // Two rows decided together are never met together either: one decider names at most one of them
+          // ("Cases decided together"). Listed either way, the same decider decides both, and a node that
+          // meets one of them takes the same rows.
+          const decider = loaded.decidedWith(a.id);
+          if (decider !== null && decider === loaded.decidedWith(b.id)) {
+            decided++;
+            if (reversed.decidedWith(a.id) !== decider || reversed.decidedWith(b.id) !== decider) {
+              problems.push(`${label}: ${a.id} and ${b.id} are decided together (${decider}) when the table lists its rows one way, and not the other`);
+            }
+            for (const r of [a, b]) {
+              if (ids(loaded.choose([r])) !== ids(reversed.choose([r]))) problems.push(`${label}: a node that meets ${r.id}, decided together with another row, takes other rows when the table lists its rows the other way`);
+            }
+            continue;
+          }
           pairs++;
           if (ids(loaded.choose([a, b])) !== ids(reversed.choose([a, b]))) {
             problems.push(`${label}: a node that meets ${a.id} and ${b.id} takes other rows when the table lists its rows the other way`);
@@ -1373,19 +1546,21 @@ export function orderProblems(lists) {
         }
       }
     }
-    counts.push(`${pairs} in ${label}`);
+    counts.push(`${pairs} in ${label}, ${decided} decided together`);
   }
   return { problems, counts };
 }
 
 function checkOrder() {
-  const exportHow = { cases: EXPORT_CASES, view: enscribeView, from: ENSCRIBE_SIDE, to: PANDOC_SIDE, table: "the table of Pandoc's tree", converter: 'the exporter' };
+  // Every table that writes Pandoc's tree, its rows loaded backwards, each with the cases of its own rows.
+  const backwards = loadExportTables(Object.fromEntries(Object.entries(INTERCHANGE)
+    .map(([name, t]) => [name, { ...t, export: t.export && [...t.export].reverse() }])), EXPORT_CASES);
   const lists = [
     ...Object.entries(loadPandocTables(INTERCHANGE, IMPORTER_CASES)).map(([name, loaded]) => {
       const rows = INTERCHANGE[name].import;
       return [`${name} import`, loaded, loadPandocRows([...rows].reverse(), casesFor(rows)), rows];
     }),
-    ['pandoc export', EXPORT_ROWS, loadRows([...INTERCHANGE.pandoc.export].reverse(), exportHow), INTERCHANGE.pandoc.export],
+    ...Object.entries(EXPORT_TABLES).map(([name, loaded]) => [`${name} export`, loaded, backwards[name], INTERCHANGE[name].export]),
   ];
   const { problems, counts } = orderProblems(lists);
   assert.deepEqual(problems, [], `interchange rows: which rows a node takes depends on the order of the rows: ${problems.slice(0, 3).join('; ')}`);
