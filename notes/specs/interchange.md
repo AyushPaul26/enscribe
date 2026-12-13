@@ -233,10 +233,11 @@ paper.emd
   Quarto hands to LaTeX and leaves out of HTML. What the page puts in an appendix is
   written in it: everything after it, up to the next appendix, so a section after an
   appendix is a heading one level down (a `<section>` second-level, as the page numbers
-  it A.1), which LaTeX letters as the appendix's. The import reads it back inside the
-  appendix, at the level it is written (a `<sub-section>`): reading it a level up is the
-  import's (Quarto's #187, LaTeX's #188; Pandoc's LaTeX reader keeps no `\appendix`, so
-  a LaTeX import loses the appendices until #188 reads them). An appendix
+  it A.1), which LaTeX letters as the appendix's, where the document numbers its
+  sections (section numbering, below). The Quarto import reads a heading under an
+  appendix a level up, so the section comes back the appendix's `<section>` (#187,
+  part 5b); Pandoc's LaTeX reader keeps no `\appendix`, so a LaTeX import loses the
+  appendices until #188 reads them. An appendix
   the page does not number (`-numbered`) is an unnumbered heading, one it does not list
   (`-listed`) an unlisted one; its numbering style and the place of its notes are said.
   An appendix inside another construct, and a title, a subtitle or an author written
@@ -344,7 +345,42 @@ paper.emd
     `footnote`, `endnote`) is said, and biblatex's `authoryear` is written.
   - **An SVG picture** is LaTeX's `\includesvg`, which needs Inkscape where the file is
     compiled: its row says so, once a run.
-  - **A character the font lacks** (open: Ariel's question on fonts).
+  - **A character** is written as typed; whether it prints depends on the LaTeX
+    engine and its font, which "What translates" says once (LaTeX's `export-note`;
+    #663, reply 28-10).
+- **Section numbering** is a choice of each format's table that follows the
+  document's `number-sections` (the render's: false unless the document sets it), named
+  by the row of a section: Quarto's `number-sections` and Pandoc's `numbersections` for
+  LaTeX, in the metadata, so the format numbers the sections the page numbers, and a
+  LaTeX appendix is lettered. The import reads Quarto's back as the setting.
+- **Quarto's own forms** (Quarto's table; the forms session 29's Quarto import reads,
+  "The Quarto table").
+  - **Labels.** Every id the export writes, the target of every reference and the
+    address of every link to an id are renamed by `labels`, read the other way
+    (`tab:otters` is `tbl-otters`), so Quarto knows a figure's, a table's or a
+    statement's kind by its label, and the import renames it back.
+  - **A theorem, lemma, corollary, proposition, definition or example** is Quarto's
+    block marked by its label, `::: {#thm-x}`, its name a heading that is the block's
+    first block (`## T`), then its content. Its label is its id with Quarto's prefix for
+    its kind (`labels`, by the element's own prefix): an id that does not begin with that
+    prefix takes it (`<lemma #half>` is `lem-half`), and comes back with Enscribe's. One
+    with no id is given a label of its kind, `thm-1` and so on, since Quarto knows a kind
+    only by its label; one the page does not number is written with no label, so Quarto
+    shows its content alone, as the page shows it, since Quarto has no theorem without a
+    number. Each says so once in the run. **A proof** is `::: {.proof}`, **a remark**
+    `::: {.remark}`, each with its label where it has an id (`{#prf-x}`, `{#rem-x}`) and
+    its name as the first block's heading.
+  - **A reference** to a statement Quarto numbers is a citation of its label holding
+    the words the render prints before the number (`[theorem @thm-x]`, "theorem 1"), or
+    the label alone where the render prints the number alone (`-@thm-x`): Quarto prints
+    the number, by its own count (each kind on its own, #528), and the import reads the
+    words back as the reference's word. A reference to any other target is its words
+    linked to the renamed id, as in Pandoc's table.
+  - **The list of references** under a heading is that heading, `.unnumbered`, with the
+    list's id, then the empty block Quarto fills, `::: {#refs}`, where the marker stands
+    (`# Works cited {#references .unnumbered}`); the list the page adds at the end, with
+    no marker, is the front matter's `reference-section-title`. The heading is never
+    written inside the block, which reads back as two headings.
 - **What Enscribe could not read** is written as the page shows it, as the author
   typed it, and its row says so: a tag the vocabulary does not hold (its opener, what
   it holds, its closer: the page's echo), what the parser could not read in a tag
