@@ -631,30 +631,39 @@ const appendixCommand = (n, at) => n.t === 'RawBlock' && (n.c[0] === 'tex' || n.
 const rawMathEnvironment = (n) => mathEnvironment(n.c[0], n.c[1]) !== null;
 /** header-nested's test, decided together with header-appendix: a heading inside a block quote, a list item, a definition, a note or an abstract. */
 const nestedHeading = (n, at) => at.container !== null;
+/** Inlines that are words, with or without formatting: no note, citation, link, mathematics, code or raw content. */
+const FORMATTING = new Set(['Emph', 'Strong', 'Underline', 'Strikeout', 'Superscript', 'Subscript', 'SmallCaps']);
+const wordsAndFormatting = (inlines) => (inlines ?? []).every((x) => x.t === 'Str' || x.t === 'Space' || x.t === 'SoftBreak' || (FORMATTING.has(x.t) && wordsAndFormatting(x.c)));
+/**
+ * A heading as the list's heading ("The list of references"): its words, read as the front matter's are,
+ * and whether it held formatting; or null where its title is more than words.
+ */
+function listHeadingOf(h) {
+  const inlines = h?.t === 'Header' ? h.c[2] : null;
+  if (!inlines || !wordsAndFormatting(inlines)) return null;
+  return { words: line(wordsOf(inlines)), markup: !plainWords(inlines) };
+}
+
 /**
  * Where Pandoc's `refs` block stands among the blocks beside it ("The list of references",
  * notes/specs/interchange.md), read from the structure alone, never from a heading's words: `heading`, the
- * heading of the section it is the whole of (it holds nothing, the heading stands right before it, and
- * after it comes a heading of its level or above, `\appendix`, or the end), or null; and `moved`, whether a
- * section of the document follows it (a heading after it, before `\appendix`), so that the list, which the
- * pipeline places after the last section, does not stand where the block does (#521).
+ * heading of the section it is the whole of (it is one of the document's own blocks and holds nothing, the
+ * heading stands right before it with a title of words, and after it comes a heading of its level or
+ * above, `\appendix`, or the end), or null; and `moved`, whether the list, which the pipeline places after
+ * the last section, will not stand where the block does: anything but the end or `\appendix` comes after it
+ * (after `\appendix`, anything at all), or it stands inside another block (#521).
  */
 function listPlace(n, at) {
   const sib = at.siblings ?? [];
   const i = sib.indexOf(n);
+  const own = i >= 0 && at.outermost === true;
   const before = i > 0 ? sib[i - 1] : null;
+  const next = sib[i + 1];
   let heading = null;
-  if (i >= 0 && at.container === null && before?.t === 'Header' && blocksOf(n).length === 0) {
-    const next = sib[i + 1];
+  if (own && before?.t === 'Header' && blocksOf(n).length === 0 && listHeadingOf(before)) {
     if (next === undefined || (next.t === 'Header' && next.c[0] <= before.c[0]) || appendixCommand(next, at)) heading = before;
   }
-  let moved = false;
-  if (i >= 0 && at.afterAppendix !== true) {
-    for (const b of sib.slice(i + 1)) {
-      if (appendixCommand(b, at)) break;
-      if (b.t === 'Header') { moved = true; break; }
-    }
-  }
+  const moved = !own || (next !== undefined && !(at.afterAppendix !== true && appendixCommand(next, at)));
   return { heading, moved };
 }
 /** Raw HTML holding only one comment. */
@@ -734,6 +743,7 @@ const keyAsLookedUp = (key) => key.charAt(0).toLowerCase() + key.slice(1);
  * which stand nowhere and are no node's words, and the label each node reads, which is its id.
  */
 let _takenIn = new WeakMap(); // a list of inlines → the indices of its words taken in
+let _fieldMarkup = false; // per run: whether `reference-section-title` held formatting (takeInListHeading says it where the field heads the list)
 let _afterAppendix = false; // per run: whether a block the walk has passed took a row of `\appendix` (mapBlocks, APPENDIX_COMMAND)
 let _labelOf = new WeakMap();
 /** Take in the word at `i` of `list`: by its place, not its object, since a tree may share one node in two places. */
@@ -799,6 +809,7 @@ const CASES = {
   // the document's end or its appendices.
   'div-refs-moved': (n, at) => listPlace(n, at).moved,
   'div-refs-own-heading': (n, at) => listPlace(n, at).heading === null,
+  'div-refs-attributes': (n) => classesOf(n).length > 0 || kvs(n).length > 0,
   'code-language': (n) => Boolean(attrOf(n)[0]) || classesOf(n).length > 0,
   'code-attributes': (n) => classesOf(n).length > 1 || kvs(n).length > 0,
   'math-display-alone': (n, at) => alone(at),
@@ -846,7 +857,7 @@ const CASES = {
   // The metadata. An entry given as blocks, where its element holds a line ("The metadata").
   'meta-author-map': (n) => metaItems(n.value).some((v) => v.t === 'MetaMap'),
   // An author given as a map is meta-author-map's; any other such field's map is its own row's.
-  ...Object.fromEntries(['title', 'subtitle', 'author', 'date', 'keywords', 'lang'].map((key) => [`meta-${key}-blocks`, givenAsBlocks(key !== 'author')])),
+  ...Object.fromEntries(['title', 'subtitle', 'author', 'date', 'keywords', 'lang', 'reference-section-title'].map((key) => [`meta-${key}-blocks`, givenAsBlocks(key !== 'author')])),
 };
 
 /**
@@ -955,6 +966,8 @@ function pathFor(p) {
 
 /** Where a node stands in the flow of the document: no container, no wrapper, no paragraph. */
 const FLOW = Object.freeze({ container: null, wrappers: 0, paragraph: null });
+/** Where the document's own blocks stand: the flow, walked as the document's own (`at.outermost`, mapBlocks). */
+const DOCUMENT = Object.freeze({ ...FLOW });
 
 /** The rows reported once in a run (`report: summary`). */
 let _summarized = new Set();
@@ -1047,10 +1060,12 @@ const VALUE_OF = {
   environment: (n) => displayEnvironment(n)?.word ?? null,
   // An image's `width`; a figure's is its first image's.
   width: (n) => imageKv(n.t === 'Figure' ? figureImages(n)[0] : n.t === 'Image' ? n : null, 'width'),
-  // The list's heading, from `reference-section-title`: its words; markup is not kept, and the run says so.
+  // The list's heading, from `reference-section-title`: its words. Whether it held formatting is kept for
+  // the step, which says it where the field heads the list (takeInListHeading).
   'bibliography-heading': (n) => {
     if (n.t !== 'Meta') return null;
-    if (!plainWords(metaLine(n.value))) say('list-heading-markup', LIST_HEADING_MARKUP);
+    const inlines = n.value?.t === 'MetaInlines' ? n.value.c : [];
+    if (!plainWords(inlines)) _fieldMarkup = true;
     return metaScalar(n.value);
   },
 };
@@ -1181,17 +1196,21 @@ const csvCell = (s) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
  * Builders by the element a deciding row names. Each is given the node, where it stands, the rows it
  * takes and the element's attributes, and says what of the node it is built from.
  */
-/** The marker of a list of references whose heading the step takes in ("The list of references"). */
+/** On the marker of a list of references whose heading the step takes in, or on a last heading the step makes the list's: the heading's words ("The list of references"). */
 const TAKES_LIST_HEADING = Symbol('the heading before this list heads it');
+const IS_LIST_HEADING = Symbol('this last heading heads the list');
 /** The run's lines of the step that takes in the list's heading (notes/specs/interchange.md, "The list of references"). */
 const LIST_HEADING_MARKUP = 'The heading of the list of references keeps its words; its markup is not kept.';
 const LIST_HEADING_FIELD = 'The front matter\'s `reference-section-title` is not used: the heading written before the list of references heads it.';
+const LIST_SECOND = 'A second `refs` block holds no list of its own: the page shows the list once, and the heading before the block stays a section.';
+const listNoId = (ids) => `A link or a reference to the list of references (${ids.map((id) => `\`#${id}\``).join(', ')}) finds no target: the list carries no id on the page.`;
 
 const BUILDERS = {
   // Pandoc's `refs` block (div-refs): what it holds, then the marker where the list stands.
   bibliography: (n, at, taken, attrs) => {
     const marker = { ...makeTag('bibliography', [], placed('bibliography', attrs)), selfClosing: true, content: null };
-    if (listPlace(n, at).heading) marker[TAKES_LIST_HEADING] = true;
+    const { heading } = listPlace(n, at);
+    if (heading) marker[TAKES_LIST_HEADING] = listHeadingOf(heading);
     return [...mapBlocks(blocksOf(n), at), marker];
   },
   // A paragraph: built from the node's inlines (a line block's lines, a heading's title). When every
@@ -1571,7 +1590,7 @@ function mapInlines(inlines, at = FLOW) {
 function mapBlocks(blocks, at = FLOW) {
   const out = [];
   for (const b of blocks ?? []) {
-    const here = { ...at, siblings: blocks, ...(_afterAppendix ? { afterAppendix: true } : {}) };
+    const here = { ...at, siblings: blocks, outermost: at === DOCUMENT, ...(_afterAppendix ? { afterAppendix: true } : {}) };
     const r = byRows(b, here, BLOCKS);
     if (r) out.push(...(Array.isArray(r) ? r : [r]));
   }
@@ -1630,24 +1649,20 @@ export function bibliographyPaths(meta) {
  * @param {{ table?: string, onDropped?: Function, onTaken?: Function, paths?: { source: string, target: string } }} [opts]
  * @returns {import('mdast').Root}
  */
-/** The words of a heading's title, and whether it holds anything but words (its markup, which the list's heading does not keep). */
-function titleWords(nodes) {
-  let markup = false;
-  const words = (list) => (list ?? []).map((x) => {
-    if (x.type === 'text') return x.value;
-    markup = true;
-    if (typeof x.value === 'string') return x.value;
-    return words(x.children ?? (Array.isArray(x.content) ? x.content : []));
-  }).join('');
-  return { words: line(words(nodes)), markup };
+/** Whether a document has a `refs` block anywhere. */
+const hasRefsBlock = (ast) => [...pandocNodes(ast)].some(({ node }) => node.t === 'Div' && attrOf(node)[0] === 'refs');
+/** Whether a document cites a work (a citation one of whose keys is not a label of the table), or names `nocite`. */
+function citesAWork(ast) {
+  if (ast.meta?.nocite !== undefined) return true;
+  const isLabel = (key) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(key).startsWith(p));
+  return [...pandocNodes(ast)].some(({ node }) => node.t === 'Cite' && node.c[0].some((it) => !isLabel(it.citationId)));
 }
 
 /**
  * The list of references (notes/specs/interchange.md, "The table of Pandoc's tree"), once the whole tree is
- * mapped: the heading of the section that holds only the list, which div-refs's builder marked, or the last
- * heading of a document that names a bibliography and has no `refs` block and no `reference-section-title`,
- * heads the list. Its words are the list's heading (`bibliography-heading`, in the one `<config>`), its id
- * the list's id, and no section is written for it. Read from the structure alone.
+ * mapped: the heading of the section that holds only the list, whose marker div-refs's builder marked, or
+ * the last heading the walk marked, heads the list. Its words are the list's heading (`bibliography-heading`,
+ * in the one `<config>`), its id the list's id, and no section is written for it. Each line is said once.
  */
 function takeInListHeading(root) {
   const kids = root.children;
@@ -1661,33 +1676,35 @@ function takeInListHeading(root) {
     return config;
   };
   const field = kids.some((x) => x?.tagname === 'config' && x.kwargs?.['bibliography-heading'] !== undefined);
-  const headList = (heading, list) => {
-    const { words, markup } = titleWords(heading.content);
+  // The heading is removed by itself, not by its place: configOf may put a <config> before it.
+  const headList = (heading, list, { words, markup }) => {
     configOf().kwargs['bibliography-heading'] = words;
     if (heading.id) list.id = heading.id;
     if (markup) say('list-heading-markup', LIST_HEADING_MARKUP);
   };
-  // The heading is removed by itself, not by its place: headList may put a <config> before it.
-  const marked = kids.findIndex((x) => x?.[TAKES_LIST_HEADING] === true);
-  if (marked > 0 && isHeading(kids[marked - 1])) {
-    const [heading, list] = [kids[marked - 1], kids[marked]];
+  const markers = kids.filter((x) => x?.[TAKES_LIST_HEADING]);
+  let taken = false;
+  for (const [k, list] of markers.entries()) {
+    const heading = kids[kids.indexOf(list) - 1];
+    if (!isHeading(heading)) continue;
+    if (k > 0) { say('list-second', LIST_SECOND); break; }
     if (field) say('list-heading-field', LIST_HEADING_FIELD);
-    headList(heading, list);
+    headList(heading, list, list[TAKES_LIST_HEADING]);
     kids.splice(kids.indexOf(heading), 1);
-    return;
+    taken = true;
   }
-  // The last heading, with nothing under it: Pandoc puts the list there when the document names a
-  // bibliography and neither places the list nor names its heading.
-  const hasList = [...tagsOf(root)].some((t) => t.tagname === 'bibliography');
-  const namesLibrary = [...tagsOf(root)].some((t) => t.tagname === 'library');
-  let last = kids.length - 1;
-  while (last >= 0 && kids[last]?.type === 'enscribeTag' && kids[last].tagname === 'data') last--;
-  if (!hasList && !field && namesLibrary && isHeading(kids[last])) {
-    const heading = kids[last];
+  const last = kids.find((x) => x?.[IS_LIST_HEADING]);
+  if (last && !taken) {
     const list = { ...makeTag('bibliography', [], {}), selfClosing: true, content: null };
-    headList(heading, list);
-    kids.splice(kids.indexOf(heading), 1, list);
+    headList(last, list, last[IS_LIST_HEADING]);
+    kids.splice(kids.indexOf(last), 1, list);
+    taken = true;
   }
+  if (!taken && field && _fieldMarkup) say('list-heading-markup', LIST_HEADING_MARKUP);
+  // The page gives the list no id: a link or a reference to one of its ids finds no target.
+  const ids = new Set([...tagsOf(root)].filter((t) => t.tagname === 'bibliography' && t.id).map((t) => t.id));
+  const pointed = [...ids].filter((id) => [...tagsOf(root)].some((t) => (t.tagname === 'ref' && (t.atRefs ?? []).includes(id)) || (t.tagname === 'a' && t.kwargs?.href === `#${id}`)));
+  if (pointed.length) say('list-no-id', listNoId(pointed));
 }
 
 /** Every Enscribe tag in a tree, in document order. */
@@ -1751,6 +1768,7 @@ export function convertPandoc(ast, opts = {}) {
   _labels = INTERCHANGE[opts.table ?? 'pandoc'].labels ?? null;
   _takenIn = new WeakMap();
   _afterAppendix = false;
+  _fieldMarkup = false;
   _labelOf = new WeakMap();
   try {
     const { head, tail } = mapMeta(ast.meta);
@@ -1761,7 +1779,15 @@ export function convertPandoc(ast, opts = {}) {
     const docTaken = _rows.take(doc, FLOW);
     const docBuilt = docTaken ? [buildByRows(doc, FLOW, docTaken, 'Pandoc') ?? []].flat() : [];
     if (docTaken) _onTaken?.(doc, docTaken);
-    const body = mapBlocks(ast.blocks ?? []);
+    const body = mapBlocks(ast.blocks ?? [], DOCUMENT);
+    // The last heading heads the list where Pandoc puts the list under it: the document cites a work and
+    // names a bibliography, and has no `refs` block and no `reference-section-title` ("The list of references").
+    const lastBlock = (ast.blocks ?? []).at(-1);
+    const lastHeading = listHeadingOf(lastBlock);
+    if (lastHeading && body.length && !hasRefsBlock(ast) && ast.meta?.['reference-section-title'] === undefined
+      && (bibliographyPaths(ast.meta).length > 0 || ast.meta?.references !== undefined) && citesAWork(ast)) {
+      body.at(-1)[IS_LIST_HEADING] = lastHeading;
+    }
     // Every setting the rows give, in one <config> right after <meta> (first when there is none); an entry's
     // setting wins over the document's for the same key ("The metadata").
     const isConfig = (el) => el?.tagname === 'config';
