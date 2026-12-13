@@ -1,0 +1,28 @@
+# Own line
+
+{{< include _a.qmd >}}
+
+# In a list
+
+- item {{< include _a.qmd >}}
+
+# In a quotation
+
+> {{< include _a.qmd >}}
+
+# In a code block
+
+```
+{{< include _a.qmd >}}
+```
+
+# In a cell
+
+```{python}
+{{< include _a.qmd >}}
+x = 1
+```
+
+# Quoted
+
+{{< include "_with space.qmd" >}}

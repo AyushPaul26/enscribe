@@ -1,0 +1,5 @@
+{{< include _a.qmd >}} {{< include _c.qmd >}}
+
+{{< include _c.qmd >}} see {{< kbd X >}}
+
+{{< include sub/../_d2.qmd >}}

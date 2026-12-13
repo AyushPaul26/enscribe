@@ -131,7 +131,9 @@ other messages.
 
 A Quarto or R Markdown file (.qmd, .Rmd) is read as Quarto reads it. Each code
 cell becomes a listing of its code, with its options kept; nothing runs, and the
-run says so once. Inline expressions and shortcodes are kept as typed.
+run says so once. Inline expressions and shortcodes are kept as typed. A line
+holding only {{< include file >}} is replaced by that file's text, as Quarto
+does; the run names the files, and the split into files is not kept.
 
 Usage:
   enscribe import <input> [options]

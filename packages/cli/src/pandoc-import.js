@@ -862,8 +862,22 @@ function equationLabel(n, at) {
 const allLabels = (n) => n.c[0].length > 0
   && n.c[0].every((it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(it.citationId).startsWith(p)));
 
-/** The Quarto table's statements with an element, by the name in their rows' ids (`quarto-thm`, `quarto-thm-title`). */
-const QUARTO_STATEMENT_KINDS = ['thm', 'lem', 'cor', 'prp', 'def', 'exm', 'rem', 'prf', 'proof', 'remark'];
+/**
+ * The Quarto table's statements, read from its own rows by their shape, so that a kind added to the table
+ * needs no line of code (reply 29-13): a row whose `to` names a theorem-like element (the vocabulary's
+ * `theorem-family`). Without a case, it makes the element (`quarto-thm`); with a case, it adds to it, and
+ * its `to` tests `name` where the case is the title's markup (`quarto-thm-title`) and nothing where it is the
+ * statement's classes and attributes (`quarto-thm-attributes`). A row with a `word` is a kind with no
+ * element (read where the line is said, NAMED_IN_LINE).
+ */
+const QUARTO_OWN_ROWS = (INTERCHANGE.quarto?.import ?? []).filter((r) => !(INTERCHANGE.pandoc?.import ?? []).some((p) => p.id === r.id));
+const isStatementRow = (r) => VOCABULARY[r.selectors?.to?.name]?.category === 'theorem-family';
+const testsName = (r) => r.selectors.to.attrs.some((a) => a.name === 'name');
+const QUARTO_TITLE_ROWS = QUARTO_OWN_ROWS.filter((r) => isStatementRow(r) && r.variant !== undefined && testsName(r)).map((r) => r.id);
+const QUARTO_ATTRIBUTE_ROWS = QUARTO_OWN_ROWS.filter((r) => isStatementRow(r) && r.variant !== undefined && !testsName(r));
+/** A statement's own class: the class of the row that makes its element by a class (`Div.proof`, `proof`), if any. */
+const OWN_CLASS = Object.fromEntries(QUARTO_OWN_ROWS.filter((r) => isStatementRow(r) && r.variant === undefined && r.selectors.from.classes.length === 1)
+  .map((r) => [r.selectors.to.name, r.selectors.from.classes[0]]));
 
 const CASES = {
   // The Quarto table (quarto.yaml): a citation of labels is a reference.
@@ -928,11 +942,11 @@ const CASES = {
   // A statement titled with markup: one test for every kind, read on the title the format's parts find.
   ...Object.fromEntries(['theorem', 'lemma', 'definition', 'proof'].map((kind) => [`latex-${kind}-title`, (n) => titleHasMarkup(latexStatementParts(n, kind).title)])),
   // The Quarto table's: a statement whose title holds markup (its heading's, or Markdown typed in name=).
-  ...Object.fromEntries(QUARTO_STATEMENT_KINDS.map((kind) => [`quarto-${kind}-title`, quartoTitleMarkup])),
-  // A statement's classes and attributes other than its own class (`proof`, `remark`, which a `prf-` or a
-  // `rem-` block may carry too) and `name=`.
-  ...Object.fromEntries(QUARTO_STATEMENT_KINDS.map((kind) => [`quarto-${kind}-attributes`,
-    (n) => kvs(n).some(([k]) => k !== 'name') || classesOf(n).some((c) => c !== ({ prf: 'proof', rem: 'remark' }[kind] ?? kind))])),
+  ...Object.fromEntries(QUARTO_TITLE_ROWS.map((id) => [id, quartoTitleMarkup])),
+  // A statement's classes and attributes other than its element's own class (`proof`, `remark`, which a
+  // `prf-` or a `rem-` block may carry too) and `name=`.
+  ...Object.fromEntries(QUARTO_ATTRIBUTE_ROWS.map((r) => [r.id,
+    (n) => kvs(n).some(([k]) => k !== 'name') || classesOf(n).some((c) => c !== OWN_CLASS[r.selectors.to.name])])),
   'latex-theorem-unknown': (n) => theoremShaped(n) && !_rows.rowsOf('Div')?.some((r) => r.variant === undefined
     && r.selectors.from.attrs.length === 0 && r.selectors.from.classes.length === 1 && r.selectors.from.classes[0] === classesOf(n)[0]),
   // Pandoc's log ("The LaTeX table"): where an entry stands, a package or a class, and a command the
@@ -1165,9 +1179,9 @@ const NAMED_IN_LINE = {
  * format's row joins its group (session 29: Quarto's).
  */
 const SAME_LINE = {
-  'a statement titled with markup': ['latex-theorem-title', 'latex-lemma-title', 'latex-definition-title', 'latex-proof-title',
-    ...QUARTO_STATEMENT_KINDS.map((k) => `quarto-${k}-title`)],
-  'a statement of a kind with no element': ['latex-theorem-unknown', 'quarto-cnj', 'quarto-exr', 'quarto-alg', 'quarto-sol', 'quarto-solution'],
+  'a statement titled with markup': ['latex-theorem-title', 'latex-lemma-title', 'latex-definition-title', 'latex-proof-title', ...QUARTO_TITLE_ROWS],
+  'a statement of a kind with no element': ['latex-theorem-unknown',
+    ...Object.values(INTERCHANGE).flatMap((t) => t.import ?? []).filter((r) => r.word).map((r) => r.id).filter((id, i, all) => all.indexOf(id) === i)],
 };
 const ALL_IMPORT_ROWS = Object.values(INTERCHANGE).flatMap((t) => t.import ?? []);
 /** The groups of SAME_LINE whose rows, of `rows`, say different things, as messages. */

@@ -1,0 +1,7 @@
+# Relative
+
+{{< include sub/_b.qmd >}}
+
+# From the top
+
+{{< include /sub/_d.qmd >}}

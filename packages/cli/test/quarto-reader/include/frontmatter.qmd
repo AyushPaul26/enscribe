@@ -1,0 +1,9 @@
+---
+title: From the main file
+---
+
+# Main
+
+{{< include _fm.qmd >}}
+
+{{< include _fm.qmd >}}
