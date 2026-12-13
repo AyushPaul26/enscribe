@@ -38,6 +38,7 @@ import { CHECKS, ROUND_TRIP_CHECKS, CLASSES as KNOWN_CLASSES, KNOWN_FAILURES } f
 import { CONFIG_OPTIONS_DOC, CONFIG_FAMILIES, CONFIG_WILDCARD_DOC, booleanValuesOf, configValueSpellings } from '@enscribejs/enscribe/interpreter/lib/config-options-doc';
 import { MATH_ENVIRONMENTS, MATH_ENVIRONMENT_TAGS, DEFAULT_MATH_ENVIRONMENT } from '@enscribejs/enscribe/core/math-environments';
 import { DEFAULT_PREFIXES } from '@enscribejs/enscribe/core/ref-prefixes';
+import { PANDOC_KINDS } from '../packages/cli/src/pandoc-import.js';
 import { writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -359,8 +360,8 @@ function jatsTarget(name) {
 // the JATS converters do not yet (#496, #513). notes/specs/interchange.md, "What running does not check".
 const PRINTS_FROM_TABLE = new Set(['pandoc']);
 const IMPORT_REGIONS = [
-  ['Front matter', ['journal', 'pre', 'title', 'meta']],
-  ['Body', ['body', 'html', 'cited']],
+  ['Front matter', ['journal', 'pre', 'title', 'meta', 'preamble']],
+  ['Body', ['body', 'plain', 'html', 'cited']],
   ['Back matter', ['back', 'floats']],
   ['Whole documents', ['whole']],
   // The table of Pandoc's tree: the defaults for a kind of node it has no row for.
@@ -381,12 +382,20 @@ function importRegions(format, table) {
   return IMPORT_REGIONS;
 }
 
+/**
+ * Whether a row of a table that reads Pandoc's tree is keyed by a node outside the reading flow: an entry
+ * of Pandoc's log, or a comment of the source (notes/specs/interchange.md, "Selectors"). It leaves no mark
+ * where it stood: its line says where.
+ */
+const outsideTheFlow = (format, r) => (format === 'pandoc' || INTERCHANGE[format]?.extends === 'pandoc')
+  && !PANDOC_KINDS.includes(r.selectors.from.name) && !['Pandoc', 'Meta', 'Block', 'Inline'].includes(r.selectors.from.name);
+
 /** How the table says an import row's loss is reported: a degrade each time, a loss where it stood or
  *  once per run (notes/specs/interchange.md, "The four dispositions"). */
-function reportedOf(r) {
+function reportedOf(r, format) {
   if (r.disposition === 'degrades') return 'each time';
   if (r.disposition !== 'none') return '';
-  if (r.report !== 'summary') return 'where it stood';
+  if (r.report !== 'summary') return outsideTheFlow(format, r) ? 'in one line for each name, with its lines' : 'where it stood';
   // The main row of the metadata names the fields it leaves out ("Import loss accounting").
   return r.selectors.from.name === 'Meta' && isMainRow(r) ? 'once per run, in one line that names the fields' : 'once per run, in one line';
 }
@@ -463,7 +472,7 @@ function buildInterchangeEmd() {
       out += `<sub-section | From ${formatLabel(format)} to Enscribe>\n\n`;
       // Before the groups: after the last group's heading it would read as part of that group.
       out += PRINTS_FROM_TABLE.has(format) || PRINTS_FROM_TABLE.has(compiled.extends)
-        ? '"Reported" is how the table says a loss is reported: the importer prints each loss in its row\'s own words, once for each node, or once in the run.\n\n'
+        ? '"Reported" is how the table says a loss is reported: the importer prints each loss in its row\'s own words, once for each node, or once in the run; what a reader leaves out of its tree, once for each name, with where it stood.\n\n'
         : '"Reported" is how the table says a loss is to be reported. The converters do not print from the table yet.\n\n';
       for (const [title, frames] of importRegions(format, t)) {
         const rows = t.import.filter((r) => frames.includes(r.frame));
@@ -471,7 +480,7 @@ function buildInterchangeEmd() {
         out += `<sub-sub-section | ${title}>\n\n`;
         out += mdTable([formatLabel(format), 'Case', 'Enscribe', 'Disposition', 'What is lost', 'Reported'],
           rows.map((r) => [sel(r.from), cell(r.variant), r.to ? sel(r.to) : '—', marked(DISPOSITION_WORDS[r.disposition], notYet(format, 'import', r, [...OUT_CHECKS, ...BACK_CHECKS])), cell(lost(t, r)),
-            reportedOf(r)])) + '\n';
+            reportedOf(r, format)])) + '\n';
       }
     }
     // A choice of the exporter's (a flag or a pin picks it, once they are built), and a choice that follows
