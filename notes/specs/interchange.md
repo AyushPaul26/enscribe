@@ -704,15 +704,19 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
   case cannot be shown to exclude another, so two variants of one kind that decide
   differently must have `from` selectors that exclude each other, whatever their ranks.
-  Classes cannot be shown to exclude each other, since a node can carry both. Two
-  deciding rows with no case whose `from` each tests one class and nothing else, a
-  different one (`Div.theorem`, `Div.lemma`), still do not tie at load: a reader that
-  gives such a block one class (Pandoc's LaTeX reader gives a theorem's block the name
-  of its environment) makes no node that meets both.
-- **A tie at run time.** A node that does carry both such classes meets two rows of one
+  Classes cannot be shown to exclude each other, since a node can carry both, nor can a
+  class and an attribute, or two attributes. Two deciding rows with no case whose `from`
+  each makes one test and nothing else (one class, or one attribute), not of the same
+  class or attribute (`Div.theorem` and `Div.lemma`; `Div.theorem` and `Div[id=refs]`),
+  still do not tie at load: a reader that gives such a block one class (Pandoc's LaTeX
+  reader gives a theorem's block the name of its environment) makes no node that meets
+  both, and a block that both a class and its id mark is the author's to correct. Two
+  tests of one attribute are judged here, as above.
+- **A tie at run time.** A node that does meet both such tests meets two rows of one
   rank that disagree. It takes neither: its kind's main row maps it, and a loss mark at
   its place and a line in the run say what happened in the document, for an author:
-  the block is marked as both of two kinds (its two classes, named), Enscribe cannot
+  the block is marked as both of two kinds (its two marks, named as written: a class
+  by its name, an id as `#id`), Enscribe cannot
   tell which it is, and it is imported as plain content. The two rows' ids follow in
   brackets, for whoever debugs; the export's line says the same of what it writes. No
   other pair of rows is left to run time,
