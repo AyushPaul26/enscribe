@@ -17120,6 +17120,39 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "meta-reference-section-title",
+          "from": "Meta[key=reference-section-title]",
+          "frame": "meta",
+          "example": "reference-section-title: Works Cited",
+          "disposition": "maps",
+          "to": "config[bibliography-heading]",
+          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "bibliography-heading",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "meta-bibliography",
           "from": "Meta[key=bibliography]",
           "frame": "meta",
@@ -18522,6 +18555,94 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs",
+          "from": "Div[id=refs]",
+          "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-moved",
+          "from": "Div[id=refs]",
+          "variant": "with a section of the document after it",
+          "example": "::: {#refs}\n:::\n\n# Afterword\n\nA closing note.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where the `refs` block stands (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-own-heading",
+          "from": "Div[id=refs]",
+          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it, or no heading before it)",
+          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },
@@ -26147,6 +26268,38 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "meta-reference-section-title",
+          "from": "Meta[key=reference-section-title]",
+          "frame": "meta",
+          "example": "reference-section-title: Works Cited",
+          "disposition": "maps",
+          "to": "config[bibliography-heading]",
+          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "bibliography-heading",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
           "id": "meta-bibliography",
           "from": "Meta[key=bibliography]",
           "frame": "meta",
@@ -27497,6 +27650,91 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "div-refs",
+          "from": "Div[id=refs]",
+          "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "div-refs-moved",
+          "from": "Div[id=refs]",
+          "variant": "with a section of the document after it",
+          "example": "::: {#refs}\n:::\n\n# Afterword\n\nA closing note.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where the `refs` block stands (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "div-refs-own-heading",
+          "from": "Div[id=refs]",
+          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it, or no heading before it)",
+          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },
@@ -35298,6 +35536,39 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "meta-reference-section-title",
+          "from": "Meta[key=reference-section-title]",
+          "frame": "meta",
+          "example": "reference-section-title: Works Cited",
+          "disposition": "maps",
+          "to": "config[bibliography-heading]",
+          "note": "The list's heading, as words (markup is not kept, and the run says so). As Quarto shows: a heading of the author's that heads the list before a `refs` block wins, and the field is not used, which the run says; a document that ends with a heading keeps it as a section, and the field heads the list.",
+          "selectors": {
+            "from": {
+              "name": "Meta",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "key",
+                  "op": "=",
+                  "value": "reference-section-title",
+                },
+              ],
+            },
+            "to": {
+              "name": "config",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "bibliography-heading",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "meta-bibliography",
           "from": "Meta[key=bibliography]",
           "frame": "meta",
@@ -36700,6 +36971,94 @@ export const INTERCHANGE = deepFreeze({
           "selectors": {
             "from": {
               "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs",
+          "from": "Div[id=refs]",
+          "example": "# References {.unnumbered}\n\n::: {#refs}\n:::",
+          "disposition": "maps",
+          "to": "bibliography",
+          "note": "Pandoc's place for the list of references, which Quarto and R Markdown inherit: Enscribe's `<bibliography />` marker, what the block holds standing before it. Where the block is the whole of a section, its heading heads the list (the step of \"The list of references\"): its words are the list's heading, its id the list's, and no section is written. A heading that is not `.unnumbered`, in a document whose sections are numbered, is numbered by Quarto; the list's heading has no number.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-moved",
+          "from": "Div[id=refs]",
+          "variant": "with a section of the document after it",
+          "example": "::: {#refs}\n:::\n\n# Afterword\n\nA closing note.",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references is placed after the document's last section, not where the `refs` block stands (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "div-refs-own-heading",
+          "from": "Div[id=refs]",
+          "variant": "not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it, or no heading before it)",
+          "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
+          "disposition": "degrades",
+          "to": "bibliography",
+          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "=",
+                  "value": "refs",
+                },
+              ],
+            },
+            "to": {
+              "name": "bibliography",
               "classes": [],
               "attrs": [],
             },
