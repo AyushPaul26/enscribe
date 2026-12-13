@@ -19,8 +19,9 @@
 //   - every JATS `.xml`. A BITS book is skipped and counted: importJats refuses a book.
 //
 // A STORED TREE IS CHECKED before the law runs:
-//   - always, that its source is the one it was made from (by hash), so a source edited
-//     without remaking its tree fails, also where there is no Pandoc; and that it was read
+//   - always, that its source is the one it was made from (by hash), and so is each file the
+//     Quarto reader pasted into it (#665), so a source or an included file edited without
+//     remaking the tree fails, also where there is no Pandoc; and that it was read
 //     with the reader `enscribe import` picks for that source, where import can tell it;
 //   - when this machine has the Pandoc version that made it, that Pandoc gives the same tree
 //     now, so a change to how the importer calls Pandoc fails;
@@ -70,6 +71,14 @@ function rootElement(xml) {
   return root;
 }
 
+/** The files pasted into a stored tree's source (#665) that are gone, or not the ones its tree was made from. */
+function changedIncludes(source, stored) {
+  return Object.entries(stored['included-sha256'] ?? {}).filter(([path, hash]) => {
+    const file = join(dirname(source), path);
+    return !existsSync(file) || sourceSha256(file) !== hash;
+  }).map(([path]) => path);
+}
+
 /** The stored-tree checks of the header. Prints one line for trees it could not compare. */
 function checkStoredTrees(trees) {
   const here = pandocVersion();
@@ -81,6 +90,7 @@ function checkStoredTrees(trees) {
     const stored = JSON.parse(text);
     if (!existsSync(source)) problems.push(`${docName(treePath)}: its source is gone (delete the tree, or put the source back)`);
     else if (sourceSha256(source) !== stored['source-sha256']) problems.push(`${docName(source)}: the source changed after its tree was made`);
+    else if (changedIncludes(source, stored).length > 0) problems.push(`${docName(source)}: a file it includes changed after its tree was made (${changedIncludes(source, stored).join(', ')})`);
     else if (isPandocSource(source) && detectFormat(source) !== stored.from) problems.push(`${docName(source)}: its tree was read with -f ${stored.from}, and import reads it with -f ${detectFormat(source)}`);
     else if ((stored['reader-sha256'] ?? null) !== readerSha256(stored.from)) problems.push(`${docName(source)}: its tree was made by another version of the reader ${stored.from}`);
     else if (stored.pandoc !== here) notCompared[stored.pandoc] = (notCompared[stored.pandoc] ?? 0) + 1;

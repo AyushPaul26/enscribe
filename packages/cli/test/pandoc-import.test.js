@@ -335,6 +335,8 @@ export function run_tests() {
   {
     const dir = join(FIXTURES, 'import-readback', 'quarto', 'acceptance-split');
     const stored = JSON.parse(readFileSync(join(dir, 'paper.qmd.pandoc.json'), 'utf8'));
+    assert.deepEqual(Object.keys(stored['included-sha256'] ?? {}), ['_methods.qmd', '_results.qmd'],
+      'its stored tree holds the hash of each file it includes, so the read-back guard sees an edit to one');
     const said = [];
     const tree = convertPandoc(stored.tree, { table: 'quarto', onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
     const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
@@ -1273,6 +1275,11 @@ export function run_tests() {
     // After the review of part 5b. A statement's classes and attributes other than name= are said.
     const classed = run([DIV('thm-a', ['column-margin'], [['key', 'v']], [P('A.')]), DIV('', ['proof', 'small'], [], [P('B.')])]);
     assert.deepEqual(classed.reports, [message('quarto', 'quarto-thm-attributes'), message('quarto', 'quarto-proof-attributes')], `a statement's classes and attributes are said: ${JSON.stringify(classed.reports)}`);
+    // A statement's own class is the one its row in the table names (reply 29-13, section 2): `proof` on a prf-
+    // block and `remark` on a rem- block are their own; `.thm` on a thm- block is no class of Quarto's, and
+    // is said (before the kinds were read from the table, the kind's prefix was taken as its own class).
+    const own = run([DIV('thm-b', ['thm'], [], [P('C.')]), DIV('prf-c', ['proof'], [], [P('D.')]), DIV('rem-d', ['remark'], [], [P('E.')])]);
+    assert.deepEqual(own.reports, [message('quarto', 'quarto-thm-attributes')], `only the class that is not the row's is said: ${JSON.stringify(own.reports)}`);
     // A heading taken in as a title keeps no id: a link to it is said.
     const titled = run([DIV('thm-line', [], [], [H(2, 'sec-lines', 'Straight lines'), P('One line.')]),
       { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [S('the lines')], ['#sec-lines', '']] }] }]);
