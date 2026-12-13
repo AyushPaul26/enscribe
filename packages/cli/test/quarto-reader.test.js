@@ -208,15 +208,38 @@ export function run_tests() {
   // Included files (notes/specs/interchange.md, "The Quarto reader", #665): each rule as measured with Quarto
   // 1.11.9, on files written here (quarto-reader/include/).
   const inc = (name, onMessage = quiet) => runPandoc(join(INPUTS, 'include', name), READER, { onMessage });
-  const said = (name) => { const out = []; const tree = inc(name, (m) => out.push(m.text)); return { tree, out }; };
-  check('included files: a line holding only the shortcode is pasted, in a code block and a cell too; in a list item or a quotation it is not', true, () => {
+  const said = (name) => { const out = []; const all = []; const tree = inc(name, (m) => { out.push(m.text); all.push(m); }); return { tree, out, all }; };
+  /** The messages a run gave that match `re`, each with how many times it was given (Pandoc's lines are merged). */
+  const givenTimes = (all, re) => all.filter((m) => re.test(m.text)).reduce((n, m) => n + m.count, 0);
+  check('included files: a line that starts with the shortcode is pasted, in a code block and a cell too; after a list marker or > it is not', true, () => {
     const { tree, out } = said('positions.qmd');
     const pasted = (t) => textOf(nodes(t, 'Para').flatMap((p) => p.c)).split('Included words.').length - 1;
     assert.equal(pasted(tree), 1, 'the line of its own is pasted as a paragraph');
     assert.ok(codeBlocks(tree).filter((b) => b.text.includes('Included words.')).length === 2, `pasted in the code block and in the cell: ${JSON.stringify(codeBlocks(tree))}`);
-    assert.equal(nodes(tree, 'Span').filter((s) => s.c[0][1].includes('shortcode')).length, 2, 'in a list item and a quotation, it stays a shortcode');
-    assert.ok(words(tree).includes('Quoted'), 'a quoted path is read');
+    assert.equal(nodes(tree, 'Span').filter((s) => s.c[0][1].includes('shortcode')).length, 2, 'after a list marker and after >, it stays a shortcode');
+    assert.ok(textOf(nodes(tree, 'Para').flatMap((p) => p.c)).includes('Quoted words.'), 'a quoted path is read');
     assert.ok(out.some((m) => m.includes('`positions.qmd`') && m.includes('`_a.qmd`') && /not kept/.test(m)), `the run names the files and says the split is not kept: ${out.join(' | ')}`);
+  });
+  check('included files: in a list item, a line of its own is pasted flush left and ends the list, as in Quarto; after a marker it is not; in a fenced block in an item it stays in the block', true, () => {
+    const { tree } = said('lists.qmd');
+    const blocks = tree.blocks.map((b) => b.t);
+    assert.deepEqual(blocks.slice(0, 4), ['Header', 'BulletList', 'Para', 'BulletList'], `the pasted text ends the list: ${blocks.join(' ')}`);
+    assert.equal(textOf(tree.blocks[2].c), 'Included words.', 'and stands between the two lists');
+    const inItem = nodes(nodes(tree, 'BulletList'), 'CodeBlock').map((b) => b.c[1]);
+    assert.ok(inItem.some((t) => t.includes('Included words.')), `pasted in the item's fenced block: ${JSON.stringify(inItem)}`);
+    const shortcodes = nodes(tree, 'Span').filter((s) => s.c[0][1].includes('shortcode')).map((s) => textOf(s.c[1]));
+    assert.equal(shortcodes.length, 2, `after a list marker, and with two spaces after {{<, the line stays a shortcode: ${JSON.stringify(shortcodes)}`);
+    assert.ok(!words(tree).join(' ').includes('main folder'), 'the line with two spaces after {{< is not pasted (Quarto stops there)');
+    assert.equal(textOf(tree.blocks.at(-1).c), 'Included words.', 'spaces before >}} are allowed');
+  });
+  check('included files: what follows the shortcode on its line is not kept, as in Quarto, and said', true, () => {
+    const { tree, out } = said('rest.qmd');
+    const text = textOf(nodes(tree, 'Para').flatMap((p) => [...p.c, { t: 'Space' }]));
+    assert.ok(text.includes('Included words.') && text.split('main folder').length - 1 === 1, `each line pastes its first file: ${text}`);
+    assert.ok(!text.includes('see') && !nodes(tree, 'Span').some((s) => s.c[0][1].includes('shortcode')), 'the rest of each line is not kept');
+    assert.ok(out.includes('include: the rest of the line after the include of `_a.qmd` is not kept: `{{< include _c.qmd >}}`'), `said for the first line: ${out.join(' | ')}`);
+    assert.ok(out.includes('include: the rest of the line after the include of `_c.qmd` is not kept: `see {{< kbd X >}}`'), `and for the second: ${out.join(' | ')}`);
+    assert.ok(text.includes('Words of d2.') && out.some((m) => m.includes('`_d2.qmd`') && !m.includes('sub/..')), `a path with .. is folded: ${out.join(' | ')}`);
   });
   check('included files: a path is read from the main file\'s folder, in an included file too, and one that starts with /', true, () => {
     const all = words(inc('paths.qmd')).join(' ');
@@ -232,32 +255,52 @@ export function run_tests() {
     const { tree, out } = said('missing.qmd');
     assert.ok(words(tree).includes('Before.') && words(tree).includes('After.'), 'the rest imports');
     assert.ok(out.some((m) => /^include: could not load `_gone\.qmd`: no such file/.test(m)), `the missing file is said: ${out.join(' | ')}`);
+    assert.ok(out.some((m) => /^include: could not load `sub`: it is a folder/.test(m)), `a folder is said as one: ${out.join(' | ')}`);
   });
   check('included files: a picture keeps its path as written', true, () => {
     assert.deepEqual(nodes(inc('picture.qmd'), 'Image').map((n) => n.c[2][0]), ['river.png'], 'the picture\'s path, read from the main file\'s folder, as Quarto reads it');
   });
   check('included files: front matter is merged, as Quarto shows, and said once naming the file', true, () => {
-    const { tree, out } = said('frontmatter.qmd');
+    const { tree, out, all } = said('frontmatter.qmd');
     assert.equal(textOf(tree.meta.title.c), 'From the part', `the part's title, as in Quarto: ${JSON.stringify(tree.meta.title)}`);
     assert.ok(tree.meta.author, 'and its author');
-    assert.equal(out.filter((m) => m.includes('`_fm.qmd`') && /merged/.test(m)).length, 1, `said once: ${out.join(' | ')}`);
+    assert.equal(givenTimes(all, /`_fm\.qmd`.*merged/), 1, `said once, the file included twice: ${JSON.stringify(all)}`);
+    const not = said('frontmatter-not.qmd');
+    assert.ok(!not.out.some((m) => /merged/.test(m)), `not said where Pandoc reads no metadata block (a rule, after a paragraph, in a code block): ${not.out.join(' | ')}`);
+    assert.ok(!not.tree.meta.title, `and none is merged: ${JSON.stringify(not.tree.meta)}`);
+  });
+  check('included files: a byte-order mark is dropped, a Windows line ending read as one, a file that is not UTF-8 said', true, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-include-bytes-'));
+    try {
+      writeFileSync(join(dir, '_win.qmd'), Buffer.from('\uFEFF# Windows part {#sec-win}\r\n\r\nWords of the part.\r\n\r\n```\r\ncode\r\n```', 'utf8'));
+      writeFileSync(join(dir, '_latin.qmd'), Buffer.from([0x43, 0x61, 0x66, 0xE9, 0x2E, 0x0A]));
+      writeFileSync(join(dir, 'main.qmd'), '# Main\n\n{{< include _win.qmd >}}\nAfter.\n\n{{< include _latin.qmd >}}\n');
+      const out = [];
+      const tree = runPandoc(join(dir, 'main.qmd'), READER, { onMessage: (m) => out.push(m.text) });
+      assert.deepEqual(nodes(tree, 'Header').map((h) => h.c[1][0]), ['main', 'sec-win'], 'the part\'s heading is read, its mark dropped');
+      assert.deepEqual(codeBlocks(tree).map((b) => b.text), ['code'], 'its lines end where they end, a code block closed');
+      assert.ok(words(tree).includes('After.') && !JSON.stringify(tree).includes('\\r'), 'no carriage return is left');
+      assert.ok(out.some((m) => /^include: could not load `_latin\.qmd`: it is not UTF-8 text/.test(m)), `a file that is not UTF-8 is said: ${out.join(' | ')}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
   check('included files: at most 64 are pasted; past the cap a line stays as typed, and the run says so once', true, () => {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-include-cap-'));
     try {
       writeFileSync(join(dir, '_one.qmd'), 'One.\n');
       writeFileSync(join(dir, 'many.qmd'), Array.from({ length: 66 }, () => '{{< include _one.qmd >}}\n').join('\n'));
-      const out = [];
-      const tree = runPandoc(join(dir, 'many.qmd'), READER, { onMessage: (m) => out.push(m.text) });
+      const all = [];
+      const tree = runPandoc(join(dir, 'many.qmd'), READER, { onMessage: (m) => all.push(m) });
       assert.equal(words(tree).filter((w) => w === 'One.').length, 64, 'sixty-four are pasted');
-      assert.equal(out.filter((m) => /64/.test(m) && /cap|more than/.test(m)).length, 1, `the cap is said once: ${out.join(' | ')}`);
+      assert.equal(givenTimes(all, /^include: more than 64 includes in one document/), 1, `the cap is said once: ${JSON.stringify(all)}`);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
   check('included files: the reader writes no file', true, () => {
     const before = readdirSync(join(INPUTS, 'include'), { recursive: true }).sort();
-    for (const name of ['positions.qmd', 'paths.qmd', 'loop.qmd', 'missing.qmd', 'picture.qmd', 'frontmatter.qmd']) inc(name);
+    for (const name of ['positions.qmd', 'lists.qmd', 'rest.qmd', 'paths.qmd', 'loop.qmd', 'missing.qmd', 'picture.qmd', 'frontmatter.qmd', 'frontmatter-not.qmd']) inc(name);
     assert.deepEqual(readdirSync(join(INPUTS, 'include'), { recursive: true }).sort(), before, 'the folder holds what it held');
   });
 

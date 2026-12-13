@@ -1,0 +1,27 @@
+# Lone line in a list item
+
+- First item
+
+  {{< include _a.qmd >}}
+
+- Second item
+
+# After a marker
+
+- {{< include _a.qmd >}}
+
+# Fenced block in a list item
+
+- Item with code
+
+  ```
+  {{< include _a.qmd >}}
+  ```
+
+After the list.
+
+# Spaces
+
+{{<  include _c.qmd >}}
+
+{{< include _a.qmd   >}}
