@@ -426,6 +426,52 @@ export function run_tests() {
     console.log('PASS: pandoc-import — the LaTeX table reads a .tex: its reader, an article\'s numbered sections, labels renamed by their target');
   }
 
+  // ── The LaTeX table's displays ("The LaTeX table"): LaTeX numbers by environment; a \label is the id;
+  //    \nonumber, \tag, several labels, rows; and multline, written as gather (Pandoc's table, Q1).
+  {
+    const M = (tex) => ({ t: 'Para', c: [{ t: 'Math', c: [{ t: 'DisplayMath' }, tex] }] });
+    const said = [];
+    const tree = convertPandoc({ meta: {}, blocks: [
+      M('\\begin{equation}\n\\label{eq:newton}\nE = mc^2\n\\end{equation}'),
+      M('t = 1'),
+      M('\\begin{equation*}\nk = 2\n\\end{equation*}'),
+      M('\\begin{pmatrix} 1 & 2 \\end{pmatrix}'),
+      M('\\begin{align}\nE &= m c u \\label{eq:energy}\\\\\nP &= x \\nonumber\n\\end{align}'),
+      M('\\begin{equation}\na = b \\nonumber\n\\end{equation}'),
+      M('\\begin{equation}\nc = d \\tag{$\\ast$}\\label{eq:tag}\n\\end{equation}'),
+      M('\\begin{gather}\ne = f \\label{eq:g1}\\\\\ng = h \\label{eq:g2}\n\\end{gather}'),
+      M('\\begin{multline}\ni = j \\\\ + k\n\\end{multline}'),
+      M('\\begin{multline*}\nl = m \\\\ + n\n\\end{multline*}'),
+      { t: 'Para', c: [{ t: 'Link', c: [['', [], []], [{ t: 'Str', c: 'row' }], ['#eq:g2', '']] }] },
+    ] }, { table: 'latex', onDropped: (m) => said.push(m) });
+    const maths = tagged(tree, 'display-math');
+    const view = (m) => [m.id ?? null, m.positional[0] ?? null, m.booleans?.numbered === false ? 'unnumbered' : 'numbered'];
+    assert.deepEqual(maths.map(view), [
+      ['eqn:newton', 'equation', 'numbered'],
+      [null, null, 'unnumbered'],
+      [null, 'equation', 'unnumbered'],
+      [null, 'pmatrix', 'unnumbered'],
+      ['eqn:energy', 'align', 'numbered'],
+      [null, 'equation', 'unnumbered'],
+      ['eqn:tag', 'equation', 'unnumbered'],
+      ['eqn:g1', 'gather', 'numbered'],
+      [null, 'gather', 'numbered'],
+      [null, 'gather', 'unnumbered'],
+    ], `each display: its label, its word, numbered as LaTeX numbers it: ${JSON.stringify(maths.map(view))}`);
+    assert.ok(maths.every((m) => !/\\label|\\begin\{multline/.test(m.content)), 'no \\label and no multline is left in the TeX');
+    const link = tree.children.find((c) => c.type === 'paragraph' && c.children[0]?.tagname === 'a').children[0];
+    assert.equal(link.kwargs.href, '#eqn:g1', 'a link to the label of another row of a display reaches the display');
+    const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id).message;
+    for (const [table, id] of [['latex', 'latex-math-tag'], ['latex', 'latex-math-labels'], ['latex', 'latex-math-rows'], ['pandoc', 'math-display-multline']]) {
+      assert.ok(said.includes(message(table, id)), `the loss of ${id} is reported: ${JSON.stringify(said)}`);
+    }
+    const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' }));
+    const numbers = [...html.matchAll(/<equation-number>([^<]*)<\/equation-number>/g)].map((m) => m[1]);
+    assert.deepEqual(numbers, ['(1)', '(2)', '(3)', '(4)'], `four numbers, as LaTeX numbers the displays (rows aside): ${JSON.stringify(numbers)}`);
+    assert.ok(!/color:#cc0000|katex-error/.test(html), 'and nothing the mathematics engine cannot read');
+    console.log('PASS: pandoc-import — LaTeX displays: numbered by environment, the label the id, \\nonumber, \\tag, several labels, rows, multline as gather');
+  }
+
   // ── A tie at run time, told to an author (interchange.md, "A tie at run time"): what happened in the
   //    document (the block is marked as both of two kinds, Enscribe cannot tell which, it is imported as
   //    plain content), and the two rows' ids in brackets, for whoever debugs.

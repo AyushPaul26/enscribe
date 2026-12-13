@@ -17741,6 +17741,43 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
+          "id": "math-display-multline",
+          "from": "Math[type=DisplayMath]",
+          "variant": "holding one `multline` environment, which the mathematics engine cannot draw",
+          "example": "$$\\begin{multline}\na = b \\\\\n+ c\n\\end{multline}$$",
+          "disposition": "degrades",
+          "to": "display-math[environment=gather]",
+          "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
+          "limit": "language",
+          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "gather",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
           "id": "link",
           "from": "Link",
           "example": "A [probe link](https://example.org \"A title\") here.",
@@ -18336,6 +18373,203 @@ export const INTERCHANGE = deepFreeze({
                   "value": "true",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-unnumbered",
+          "from": "Math[type=DisplayMath]",
+          "variant": "that LaTeX does not number (no environment, `\\[ … \\]`; a starred one, `equation*`; or one that numbers nothing by itself, `pmatrix`)",
+          "example": "\\[ a = b \\]",
+          "disposition": "maps",
+          "to": "display-math[numbered=false]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-label",
+          "from": "Math[type=DisplayMath]",
+          "variant": "whose TeX holds a `\\label{…}`",
+          "example": "\\begin{equation}\\label{eq:one}\na = b\n\\end{equation}",
+          "disposition": "maps",
+          "to": "display-math[id]",
+          "note": "The label leaves the TeX and is the display's id, renamed by its target.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-labels",
+          "from": "Math[type=DisplayMath]",
+          "variant": "whose TeX holds more than one `\\label{…}` (the rows of an aligned display)",
+          "example": "\\begin{gather}\na = b \\label{eq:a}\\\\\nc = d \\label{eq:c}\n\\end{gather}",
+          "disposition": "degrades",
+          "to": "display-math[id]",
+          "message": "A display has one label, its first; a reference to the label of one of its other rows reaches the display, and prints its number.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-nonumber",
+          "from": "Math[type=DisplayMath]",
+          "variant": "in an environment LaTeX numbers, each of whose rows carries `\\nonumber` or `\\notag`",
+          "example": "\\begin{equation}\na = b \\nonumber\n\\end{equation}",
+          "disposition": "maps",
+          "to": "display-math[numbered=false]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-tag",
+          "from": "Math[type=DisplayMath]",
+          "variant": "whose TeX holds a `\\tag{…}`",
+          "example": "\\begin{equation}\na = b \\tag{$\\ast$}\n\\end{equation}",
+          "disposition": "degrades",
+          "to": "display-math[numbered=false]",
+          "message": "A display's `\\tag` is printed in place of its number; a reference to it prints the display's label, not the tag.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "numbered",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-math-rows",
+          "from": "Math[type=DisplayMath]",
+          "variant": "in an environment LaTeX numbers row by row (`align`, `gather`), with more than one numbered row",
+          "example": "\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}",
+          "disposition": "degrades",
+          "to": "display-math",
+          "message": "LaTeX numbers each row of this display; Enscribe gives the display one number (#541).",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -25932,6 +26166,42 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "environment",
                   "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "math-display-multline",
+          "from": "Math[type=DisplayMath]",
+          "variant": "holding one `multline` environment, which the mathematics engine cannot draw",
+          "example": "$$\\begin{multline}\na = b \\\\\n+ c\n\\end{multline}$$",
+          "disposition": "degrades",
+          "to": "display-math[environment=gather]",
+          "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
+          "limit": "language",
+          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "gather",
                 },
               ],
             },
@@ -34342,6 +34612,43 @@ export const INTERCHANGE = deepFreeze({
                 {
                   "name": "environment",
                   "op": "present",
+                },
+              ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "math-display-multline",
+          "from": "Math[type=DisplayMath]",
+          "variant": "holding one `multline` environment, which the mathematics engine cannot draw",
+          "example": "$$\\begin{multline}\na = b \\\\\n+ c\n\\end{multline}$$",
+          "disposition": "degrades",
+          "to": "display-math[environment=gather]",
+          "message": "A `multline` display is written as `gather`, which the mathematics engine can draw; its rows are centred, not set from left to right.",
+          "limit": "language",
+          "note": "Ruled 2026-12-12 (#188, Q1). Enscribe writes `eqnarray` as `aligned` for the same reason.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "=",
+                  "value": "DisplayMath",
+                },
+              ],
+            },
+            "to": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "=",
+                  "value": "gather",
                 },
               ],
             },

@@ -52,3 +52,65 @@ import:
     disposition: maps
     to: config[number-sections=true]
     note: LaTeX's article class numbers its sections. A book's class is the later slice that reads a book (L8).
+
+  # ── Displays: LaTeX numbers a display by its environment ───────────────────────────────────────────
+  - id: latex-math-unnumbered
+    from: Math[type=DisplayMath]
+    variant: that LaTeX does not number (no environment, `\[ … \]`; a starred one, `equation*`; or one that numbers nothing by itself, `pmatrix`)
+    example: \[ a = b \]
+    disposition: maps
+    to: display-math[numbered=false]
+  - id: latex-math-label
+    from: Math[type=DisplayMath]
+    variant: whose TeX holds a `\label{…}`
+    example: |-
+      \begin{equation}\label{eq:one}
+      a = b
+      \end{equation}
+    disposition: maps
+    to: display-math[id]
+    note: The label leaves the TeX and is the display's id, renamed by its target.
+  - id: latex-math-labels
+    from: Math[type=DisplayMath]
+    variant: whose TeX holds more than one `\label{…}` (the rows of an aligned display)
+    example: |-
+      \begin{gather}
+      a = b \label{eq:a}\\
+      c = d \label{eq:c}
+      \end{gather}
+    disposition: degrades
+    to: display-math[id]
+    message: A display has one label, its first; a reference to the label of one of its other rows reaches the display, and prints its number.
+    limit: language
+  - id: latex-math-nonumber
+    from: Math[type=DisplayMath]
+    variant: in an environment LaTeX numbers, each of whose rows carries `\nonumber` or `\notag`
+    example: |-
+      \begin{equation}
+      a = b \nonumber
+      \end{equation}
+    disposition: maps
+    to: display-math[numbered=false]
+  - id: latex-math-tag
+    from: Math[type=DisplayMath]
+    variant: whose TeX holds a `\tag{…}`
+    example: |-
+      \begin{equation}
+      a = b \tag{$\ast$}
+      \end{equation}
+    disposition: degrades
+    to: display-math[numbered=false]
+    message: A display's `\tag` is printed in place of its number; a reference to it prints the display's label, not the tag.
+    limit: language
+  - id: latex-math-rows
+    from: Math[type=DisplayMath]
+    variant: in an environment LaTeX numbers row by row (`align`, `gather`), with more than one numbered row
+    example: |-
+      \begin{align}
+      a &= b \\
+      c &= d
+      \end{align}
+    disposition: degrades
+    to: display-math
+    message: LaTeX numbers each row of this display; Enscribe gives the display one number (#541).
+    limit: language

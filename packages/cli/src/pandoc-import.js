@@ -26,7 +26,7 @@ import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';
 import { inlineToCanonicalSource } from './serialize-canonical.js';
 import { escapeHtml } from '@enscribejs/enscribe/core/escape-html'; // #263: shared 3-entity element-text escaper
-import { starredMathEnvironment } from '@enscribejs/enscribe/core/math-environments';
+import { starredMathEnvironment, MATH_ENVIRONMENTS as ENVIRONMENT_TABLE } from '@enscribejs/enscribe/core/math-environments';
 
 // ─── pandoc invocation ──────────────────────────────────────────────────────
 
@@ -587,6 +587,34 @@ function displayEnvironment(n) {
   const base = starredMathEnvironment(env.word);
   return base ? { word: base, body: env.body } : null;
 }
+// A display's TeX as LaTeX reads it: what the display rows of the LaTeX table (and Pandoc's `multline` row) see.
+const ANY_ENV = /^\s*\\begin\{([A-Za-z]+)(\*?)\}([\s\S]*)\\end\{\1\2\}\s*$/;
+/** The environment round a display's whole TeX, whatever its name (`{ name, star, body }`), or null. */
+function outerEnvironment(tex) {
+  const m = ANY_ENV.exec(tex);
+  if (!m || m[3].includes(`\\end{${m[1]}${m[2]}}`)) return null;
+  return { name: m[1], star: m[2] === '*', body: m[3] };
+}
+/** The labels a display's TeX holds, in order. */
+const labelsIn = (tex) => [...String(tex).matchAll(/\\label\{([^}]*)\}/g)].map((m) => m[1]);
+const NONUMBER = /\\(?:nonumber|notag)\b/;
+/** A display's rows: its body, split at `\\`. */
+const texRows = (n) => (outerEnvironment(n.c[1])?.body ?? n.c[1]).split(/\\\\/).filter((r) => r.trim() !== '');
+const numberedRows = (n) => texRows(n).filter((r) => !NONUMBER.test(r)).length;
+/** A `multline` display, which the mathematics engine cannot draw (the row `math-display-multline`). */
+const isMultline = (n) => outerEnvironment(n.c[1])?.name === 'multline';
+/** Whether LaTeX numbers a display: its environment, unstarred, is one LaTeX numbers (the engine's table says which), or `multline`. */
+function latexNumbers(n) {
+  const env = outerEnvironment(n.c[1]);
+  return Boolean(env && !env.star && (ENVIRONMENT_TABLE.get(env.name)?.latexNumbers || isMultline(n)));
+}
+/** Whether LaTeX numbers each row: an environment it numbers that is handed over in another form (`align` as `aligned`). */
+function numbersRows(n) {
+  const env = outerEnvironment(n.c[1]);
+  const entry = env && !env.star ? ENVIRONMENT_TABLE.get(env.name) : null;
+  return Boolean(entry?.latexNumbers && entry.tex);
+}
+
 /** Raw HTML holding only one comment. */
 const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[\s\S])*-->\s*$/.test(value);
 const attrOf = (node) => (node.t === 'Header' ? node.c[1] : node.c[0]);
@@ -665,6 +693,10 @@ const keyAsLookedUp = (key) => key.charAt(0).toLowerCase() + key.slice(1);
  */
 let _takenIn = new WeakMap(); // a list of inlines → the indices of its words taken in
 let _labelOf = new WeakMap();
+/** Per run: the \label commands a display's TeX holds, where its row takes them in (`latex-math-label`). */
+let _texLabels = new WeakMap();
+/** Per run: a display's first label → the labels of its other rows, which reach the display (`latex-math-labels`). */
+let _otherLabels = new Map();
 /** Take in the word at `i` of `list`: by its place, not its object, since a tree may share one node in two places. */
 function takeIn(list, i) {
   if (!_takenIn.has(list)) _takenIn.set(list, new Set());
@@ -714,6 +746,14 @@ const CASES = {
   'math-display-alone': (n, at) => alone(at),
   'math-display-wrapped': (n, at) => at.wrappers > 0,
   'math-display-environment': (n) => displayEnvironment(n) !== null,
+  'math-display-multline': (n) => isMultline(n),
+  // The LaTeX table's displays ("The LaTeX table").
+  'latex-math-unnumbered': (n) => !latexNumbers(n),
+  'latex-math-label': (n) => labelsIn(n.c[1]).length >= 1,
+  'latex-math-labels': (n) => labelsIn(n.c[1]).length > 1,
+  'latex-math-nonumber': (n) => latexNumbers(n) && numberedRows(n) === 0,
+  'latex-math-tag': (n) => /\\tag\*?\{/.test(n.c[1]),
+  'latex-math-rows': (n) => numbersRows(n) && numberedRows(n) > 1,
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).length > 0,
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
@@ -1010,6 +1050,13 @@ const decidingRows = (taken) => [taken.deciding, ...(taken.also ?? [])];
  * is no node's words, and is its node's id.
  */
 const TAKES_IN = {
+  // A display's \label is taken in: its first is the display's id, and every one leaves the TeX (the builder).
+  'latex-math-label': (n) => {
+    const labels = labelsIn(n.c[1]);
+    _labelOf.set(n, labels[0]);
+    _texLabels.set(n, labels);
+    if (labels.length > 1) _otherLabels.set(labels[0], labels.slice(1));
+  },
   'math-display-label': (n, at) => {
     const label = equationLabel(n, at);
     for (let j = label.from; j <= label.to; j++) takeIn(label.list, j);
@@ -1120,8 +1167,11 @@ const BUILDERS = {
   // Display mathematics: built from its TeX, or from a raw LaTeX math environment's body, whose name
   // is the display's environment word.
   'display-math'(n, at, taken, attrs) {
-    // A display that is one environment (its rows give it the word) holds the environment's body.
-    const body = n.t === 'Math' && !attrs.environment ? n.c[1] : displayEnvironment(n).body;
+    // A display that is one environment (its rows give it the word) holds the environment's body; a
+    // \label taken in leaves it (`latex-math-label`), and the labels of its other rows reach the display.
+    let body = n.t !== 'Math' ? displayEnvironment(n).body : attrs.environment ? outerEnvironment(n.c[1]).body : n.c[1];
+    const labels = _texLabels.get(n);
+    if (labels) body = body.replace(/\\label\{[^}]*\}[ \t]*/g, '');
     const node = makeOpaqueTag('display-math', body, { contentHandler: 'math-display', ...placed('display-math', attrs) });
     // The row that takes in the paragraph may decide or add (a display's case adds to the display).
     if ([...decidingRows(taken), ...taken.adding].some((r) => TAKES_IN_PARAGRAPH.has(r.id))) node[STANDS_ALONE] = true;
@@ -1500,7 +1550,7 @@ function* tagsOf(node) {
  * mark. Two labels that would become one id are reported, and the second keeps its whole label after
  * the prefix (and a number after that, if that id is given too). `report(message)` hears that.
  */
-export function renameLabelsByTarget(root, report = () => {}) {
+export function renameLabelsByTarget(root, report = () => {}, othersOf = new Map()) {
   const renamed = new Map();
   const given = new Set();
   for (const tag of tagsOf(root)) {
@@ -1518,6 +1568,9 @@ export function renameLabelsByTarget(root, report = () => {}) {
     }
     given.add(id);
     renamed.set(tag.id, id);
+    // The labels of a display's other rows reach the display (`latex-math-labels`): `othersOf` maps a
+    // label to them.
+    for (const other of othersOf.get(tag.id) ?? []) if (!renamed.has(other)) renamed.set(other, id);
     tag.id = id;
   }
   const follow = (label) => renamed.get(label) ?? label;
@@ -1545,6 +1598,8 @@ export function convertPandoc(ast, opts = {}) {
   _labels = labels && typeof labels === 'object' ? labels : null;
   _takenIn = new WeakMap();
   _labelOf = new WeakMap();
+  _texLabels = new WeakMap();
+  _otherLabels = new Map();
   try {
     const { head, tail } = mapMeta(ast.meta);
     if (_metaFieldsRow) say(_metaFieldsRow.id, fieldsLine(_metaFieldsRow.message, _metaFields));
@@ -1564,7 +1619,7 @@ export function convertPandoc(ast, opts = {}) {
     const at = front[0]?.tagname === 'meta' ? 1 : 0;
     const root = { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
     // `labels: target`: each label renamed by the element it names, once the whole tree is mapped.
-    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => say(`labels:${m}`, m));
+    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => say(`labels:${m}`, m), _otherLabels);
     return root;
   } finally {
     _onDropped = null;
