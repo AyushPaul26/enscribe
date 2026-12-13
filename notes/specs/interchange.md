@@ -256,10 +256,76 @@ paper.emd
   comes back as the page's own. In LaTeX, biblatex prints the list at the end under the
   page's heading (`biblio-title`), and Pandoc's LaTeX reader reads no list back. A list
   after the first is one the page leaves empty, and it is written as nothing.
-- **A box and a theorem in LaTeX.** Pandoc's LaTeX writer writes a block's content and
-  its id, not its mark (`theorem`, `aside`) nor its attributes (a theorem's name, a
-  box's type): LaTeX's table says so, row by row, until its own forms are written (a
-  theorem environment, step 2b).
+- **LaTeX's own forms** (step 2b). Where LaTeX has a form for what a construct is and
+  Pandoc's tree has no node for it, LaTeX's table writes the form as raw LaTeX, which
+  Pandoc's writer writes as it stands: the row names the raw node (`RawInline[format=latex]`),
+  and how LaTeX spells the construct is the exporter's, keyed by the format and the
+  element (`FORM_OF`), as how a kind of node is built is a builder's. They are the forms LaTeX's import rows read
+  ("The LaTeX table"), so what goes out comes back. The export writes what a thing is,
+  never commands that imitate the page's look ("LaTeX mixes semantics and typesetting.
+  Enscribe does not.", Ariel, 2026-12-12).
+  - **A display** the render numbers is LaTeX's `equation`, or the environment it
+    names (`align`, `gather`, `alignat`, `eqnarray`), with its id as the `\label` at
+    the end of its last row; one the render does not number is Pandoc's `\[ … \]`, or
+    its environment starred (`align*`), and its id, if it has one, is an anchor before
+    it, as for any node whose form holds no id. An environment LaTeX numbers row by
+    row, which the page numbers once (#541), has `\nonumber` on each row but the one that
+    carries the number and the label: the last row with words (a comment is none) that
+    its author left numbered; where the author marked every row (`\notag`), the mark
+    leaves the last, since the page prints a number. LaTeX prints the page's one number,
+    and LaTeX's import reads one numbered display back ("The LaTeX table"). A word whose
+    environment is mathtools' (`dcases`, `rcases`) loads mathtools in the preamble. A word that is no display of LaTeX's (`cases`, a matrix)
+    is written inside `equation`, or inside `\[ … \]`, and comes back as display math
+    that holds it, without its word. In the table of Pandoc's tree, a display's
+    environment is handed over as the render hands it to KaTeX, in the form that
+    prints no number of its own (`align` as `aligned`: `displayMathTex`), and its row
+    says the word is not written.
+  - **A theorem, lemma, corollary, proposition, definition, example or remark** is
+    amsthm's environment of its name, its `name` the environment's title and its id its
+    `\label`; a proof is amsthm's `proof`, whose title replaces the word "Proof", so its
+    title is the head the vocabulary gives a named proof, "Proof (name)" (the render shows
+    the name on a numbered proof only, #637), which LaTeX's import reads back as the name.
+    The preamble loads amsthm where the document has one of them, a proof alone
+    included. The environments the
+    document uses are declared in its preamble (`header-includes`, which loads amsthm)
+    as the render counts them (its counters and its words, read from the engine):
+    theorem, lemma, corollary and proposition on one counter, definition, example and
+    remark each on its own, in their amsthm styles. They count through the whole
+    document: where the render resets its counters is a setting
+    (`counter-reset-scope`), and a setting is not written. One the render does not
+    number is its starred twin, its id an anchor before it. amsthm's proof has no
+    number: a proof the render numbers (`+numbered`) says so. A box (aside, frame, a
+    disclosure, a glossary) has no form in LaTeX: its content is written, with its id,
+    and its row says what is not.
+  - **A reference** to a target whose form in LaTeX carries a number of LaTeX's own,
+    the render's (a numbered display or theorem, which LaTeX's rows write; a numbered
+    figure or table with a caption, whose `\caption` and `\label` Pandoc's writer
+    writes), is the words the render prints round the number, by the render's own
+    composer (`FORMAT_TEXT`, through `referenceAroundNumber`), and LaTeX's `\ref{id}`
+    for the number, so LaTeX keeps it right. A reference to any other target (one the
+    render does not number; a section, whose numbering is a setting, which is not
+    written; a figure with no caption; a table the render could not read; a box; a
+    target the export cannot find) is its words linked to the id (`\hyperref`), which its
+    row says LaTeX does not keep up to date. A reference that
+    links nothing (`-link`) is `\ref*`, which prints the number and links nothing, or
+    its words alone. An id is written
+    as the `\label` of the form that takes one, spelled as Pandoc's LaTeX writer
+    spells the ids it writes itself: unchanged where it holds only ASCII letters,
+    digits and `_-+=:;.`, and each other character as `ux` and its code, so that a
+    `\label` and a `\ref` the export writes meet those Pandoc writes.
+  - **The citation style** is a choice of LaTeX's table, `citation-style`, which
+    follows the document's style (`<config citation-style>`, Enscribe's default
+    `chicago-author-date`): biblatex's style where TeX Live has one Pandoc's LaTeX can
+    load (`apa`, `ieee` and `vancouver`; `numeric` for `numbered`; biblatex's own
+    `authoryear` for `author-year`, `inline-author-year`, and Chicago's author-date,
+    `chicago-author-date` and its alias `chicago`, since biblatex-chicago's own style is
+    right only through its own package, which Pandoc's template, loading biblatex itself,
+    cannot load), written in the metadata (`biblio-style`), which Pandoc's template hands
+    biblatex, where the document cites. A style with none (`harvard1`,
+    `footnote`, `endnote`) is said, and biblatex's `authoryear` is written.
+  - **An SVG picture** is LaTeX's `\includesvg`, which needs Inkscape where the file is
+    compiled: its row says so, once a run.
+  - **A character the font lacks** (open: Ariel's question on fonts).
 - **What Enscribe could not read** is written as the page shows it, as the author
   typed it, and its row says so: a tag the vocabulary does not hold (its opener, what
   it holds, its closer: the page's echo), what the parser could not read in a tag
@@ -271,9 +337,7 @@ paper.emd
   `message`, for each node (`report: each`) or once in the run (`summary`), through the
   same account as the import's ("Import loss accounting"): the same message said again
   is printed once, with its count (`pandoc-export:dropped`). What Pandoc says while
-  writing reaches the seam in Pandoc's words (`pandoc-export:pandoc-warning`). A LaTeX
-  file that includes an SVG picture (LaTeX's own `\includesvg`) needs Inkscape where it
-  is compiled: the run says so once.
+  writing reaches the seam in Pandoc's words (`pandoc-export:pandoc-warning`).
 - **The metadata.** An element of `<meta>` becomes an entry of Pandoc's metadata, built
   from what it holds: an author from its `<name>` (what else it holds takes rows of its
   own, and a line of it follows the name), the keywords one item for each, split at the
@@ -285,6 +349,16 @@ paper.emd
   document's date.
 - **Where it goes.** To standard output, or to the file `-o` names; the library's
   BibTeX file and the folder of the pictures the document holds beside it.
+- **Accepted.** The acceptance run (`packages/cli/test/export-acceptance.mjs`) exports
+  each document of the corpus (the register guard's: every `.emd` under its roots) to
+  both formats and has the format's tool make it (`quarto render`, `latexmk -xelatex`),
+  one command at a time. A pair is accepted when every step exits 0 and nothing warns
+  that something is missing or unresolved (a layout warning does not count). A pair
+  that is not is in the registry beside the run (`export-acceptance.known-failures.js`),
+  judged by `judgeRegistry` as the guards' registries are: classes with owners, a list
+  that only shrinks. It runs before a merge, where Quarto and LaTeX are; CI has
+  neither. Given documents, it runs those only (the documents a merge changed), and
+  judges the registry's entries for them.
 
 ## Import loss accounting (#412 — placeholders + the complete account)
 
@@ -525,7 +599,9 @@ carries with no attribute syntax: `level` (`Header`), `type` (`Math`, `Quoted`),
 `title` (`Link`, `Image`; a title that is empty is absent). A field wins over a
 key-value attribute of the same name: `## Methods {level=5}` is seen with `level` 2.
 An entry of the document's metadata is a node named `Meta` whose attribute `key` is
-the entry's key (`Meta[key=title]`), and the document itself is a node named `Pandoc`
+the entry's key (`Meta[key=title]`), and whose value, where it is one word or one
+line, is the attribute of the entry's own name (`Meta[key=biblio-style][biblio-style=apa]`),
+as the importer reads an entry's value; the document itself is a node named `Pandoc`
 (the name of the type of the whole tree), with no attributes: a row keyed by it says
 what every document of a format sets ("The Quarto table"), and an export row names it
 for a construct that is the document (`article`). The importer exports the one function that gives
@@ -721,7 +797,18 @@ The value used comes from three places, in this order:
 2. a pin in the document's `<config>`, `<format>-<key>` (`<config jats-margin-notes=fn />`);
    the family `<format>-*` is admitted as `ref-prefix-*` is, and a key in it that no
    table declares is rejected;
-3. the table's default.
+3. for a choice that follows a setting of the document (`follows`, the setting's
+   name), the option whose `for` lists the setting's value in the document, or, where
+   the document sets none or the render does not accept the one it sets (the render
+   says so, and takes its default), the render's value;
+4. the table's default.
+
+A choice that follows a setting holds what the format makes of the author's own
+choice (LaTeX's `citation-style`: the document's citation style as biblatex's style).
+Each of its options lists the values it is for; the default is the option for the
+render's default value. A value no option is for is said once a run, in the choice's
+`message`, and the option `unmatched` names is written. The page shows such a choice
+as its options and the values each is for, each of them in use.
 
 An import writes every choice that was not the default into the `<config>` of the
 `.emd` it produces, so the file says how it was made, and a later export reverses the
@@ -1174,8 +1261,9 @@ The generator refuses to write the module, naming the file and the row, when:
 1. a top-level key or a row field is not one of those above, a value is not one of
    its listed values, a selector is not made of the six forms (a `>=` test whose value
    is not a whole number is not), a `to`, `back` or option's `writes` tests with `>=`,
-   or a choice's option
-   has anything but a `description` and a `writes`;
+   a choice has anything but a `default` and `options`, and, where it follows a setting,
+   `follows`, `message` and `unmatched`, or a choice's option has anything but a
+   `description` and a `writes`, and, in a choice that follows a setting, `for`;
 2. two rows of one list have the same `id` (the two lists are keyed from opposite
    sides, and each reader reads one of them);
 3. an export row's `from` names no vocabulary element and has no `vocabulary`, or
@@ -1188,9 +1276,10 @@ The generator refuses to write the module, naming the file and the row, when:
    have the same `variant`;
 7. a choice key is declared twice (in one file, or in a file and the file it
    extends), is named by no row, has fewer than two options, or has a default that is
-   not one of them, or the default's `writes` is another option's; or a row's
-   `choice` names an undeclared key, or `choice` and `disposition: choice` do not go
-   together;
+   not one of them, or the default's `writes` is another option's; a choice that
+   follows a setting has an option with no `for`, a value two options are for, no
+   `message`, or an `unmatched` that is not one of its options; or a row's `choice`
+   names an undeclared key, or `choice` and `disposition: choice` do not go together;
 8. a `none` row has a `to`, another row has none; `to: text` is `maps` or `choice`; a
    `degrades` or `none` row has no `message`; `report` is on a row that is not
    `none`; `limit` is on a row that is not `degrades` or `none`; or `limit: reader` is
@@ -1227,7 +1316,18 @@ is run through the exporter's first two steps, which give the tree `enscribe exp
 hands Pandoc's writer, and an export row of a table that extends Pandoc's (LaTeX's)
 through the exporter loaded with that table's rows, so it too runs with no Pandoc: the
 tree is the output, read by the view the import rows are read with (`pandocView`), and
-its round trip is that tree through the importer and `writeImported`. A
+its round trip is that tree through the importer and `writeImported`. An export row of
+LaTeX's own (a row it inherits is run in the table it comes from, "`extends`") is run
+through the file Pandoc's LaTeX writer makes of that tree, with the options `enscribe
+export` gives it, and the tree Pandoc's reader reads back from the file, with the reader
+`enscribe import` picks for a `.tex`; so is the bare frame its example stands in. Both are
+stored beside the rows (`make-pandoc-trees.mjs --rows`, keyed by the row, with the hash
+of the tree they were made from, made by the project's Pandoc), so the guard runs the
+true round trip with no Pandoc: a construct's words must reach the file, unless its row
+writes nothing of it or the word rule's list places its words elsewhere (W5, W6, W7),
+and what comes back is read by the table `enscribe import` reads a `.tex` by. A stored
+round trip made from another tree than the exporter gives now is stale, and fails the
+guard as a stored tree made from another example does. A
 table whose format has no converter in the guard fails the guard, because its rows
 would be rows nothing runs. It fails, naming the row, when:
 

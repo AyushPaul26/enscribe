@@ -17,7 +17,7 @@
 //   node packages/cli/test/make-pandoc-trees.mjs <source>... [--from <reader>]
 //       makes the tree of each source, read with --from, else with the reader `import` picks;
 //   node packages/cli/test/make-pandoc-trees.mjs --rows
-//       makes the trees of the table of Pandoc's tree (below);
+//       makes the trees of the table of Pandoc's tree, and the round trips of LaTeX's export rows (below);
 //   node packages/cli/test/make-pandoc-trees.mjs
 //       remakes every stored tree, each with the reader written in it, and the table's.
 //
@@ -30,6 +30,14 @@
 // `reader` and keyed with its name first (`quarto row <id>`, `quarto frame <name>`); the rows it
 // inherits are the table of Pandoc's tree's (notes/specs/interchange.md, "`extends`").
 //
+// THE EXPORT ROWS OF LATEX'S TABLE (#536, step 2b; notes/specs/interchange.md, "The guard"). Each
+// of LaTeX's own export rows (one it inherits is run in the table it comes from) is run through the
+// exporter (which needs no Pandoc), and the tree it gives through Pandoc's LaTeX writer, as `enscribe export --to latex`
+// writes it, and the file through Pandoc's reader, as `enscribe import` reads a `.tex`. The file and the
+// tree read back are stored in the same file, keyed `latex export <row id>`, with the hash of the tree
+// the exporter gave: the guard runs the true round trip with no Pandoc, and a record whose tree the
+// exporter no longer gives is stale.
+//
 // The guard reads the trees through the helpers exported here, so what a stored tree is, and
 // how one is made, is stated once.
 import { createHash } from 'node:crypto';
@@ -38,7 +46,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { runPandoc, detectFormat, pandocVersion, shippedReader } from '../src/pandoc-import.js';
+import { runPandoc, detectFormat, pandocVersion, shippedReader, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
+import { exportPandocTree, writerOptions } from '../src/pandoc-export.js';
 
 // The version of the Pandoc on this machine (`3.10`), or null when there is none: read by the
 // importer's one call to Pandoc (#538), and passed on to the guard.
@@ -181,8 +190,97 @@ export function readRowTrees() {
 function makeRowTrees() {
   const out = {};
   for (const table of pandocTables()) for (const { key, text, reader } of rowTreeJobs(table)) out[key] = makeTextTree(text, reader);
+  let trips = 0;
+  for (const { key, table, row, example } of exportTripJobs()) {
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-trip-'));
+    try {
+      const { tree } = exportedTree(table, framedRowExample(table, 'export', row, example), dir);
+      if (tree) { out[key] = makeExportTrip(table, tree); trips++; }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   writeFileSync(ROW_TREES_PATH, JSON.stringify(out, null, 1) + '\n');
-  console.log(`${ROW_TREES_PATH}  (${Object.keys(out).length} trees, pandoc ${pandocVersion()})`);
+  console.log(`${ROW_TREES_PATH}  (${Object.keys(out).length - trips} trees, ${trips} export round trips, pandoc ${pandocVersion()})`);
+}
+
+// ─── the export rows of LaTeX's table ─────────────────────────────────────────
+
+/** The tables whose export rows also run through the file their format's writer makes (interchange.md, "The guard"). */
+export const WRITTEN_TABLES = Object.freeze(['latex']);
+
+/** A row's example in its frame of a direction: a frame of the row's own file (an inherited row keeps the frames of the file it comes from). A function replacer, so that `$$` in an example stays. */
+export function framedRowExample(table, direction, row, example = row.example) {
+  const frames = (row.inherited ? INTERCHANGE[row.inherited] : table).frames;
+  return frames[direction][row.frame].replace('{example}', () => example);
+}
+
+/** The key of a stored export round trip: of a row's example, or of the bare frame it stands in (`example` empty). */
+export function exportTripKey(table, row, example) {
+  return example === '' ? `${table.format} export frame ${row.inherited ?? table.format} ${row.frame}` : `${table.format} export ${row.id}`;
+}
+
+/**
+ * The export round trips to store: `{ key, table, row, example }`, for each of the table's own export
+ * rows (a row it inherits is run in the table it comes from: "`extends`"), for each table in
+ * WRITTEN_TABLES, and for each bare frame those rows stand in (`example` empty), which the guard
+ * compares a row's output with.
+ */
+export function exportTripJobs() {
+  const jobs = new Map();
+  for (const name of WRITTEN_TABLES) {
+    const table = INTERCHANGE[name];
+    for (const row of (table.export ?? []).filter((r) => !r.inherited)) {
+      for (const example of [row.example, '']) {
+        const key = exportTripKey(table, row, example);
+        if (!jobs.has(key)) jobs.set(key, { key, table, row, example });
+      }
+    }
+  }
+  return [...jobs.values()];
+}
+
+/**
+ * The tree the exporter gives for a framed example, run in `dir` beside the probe's picture (`elephant.png`)
+ * and its library, as the guard runs an export row: `{ tree, library, reports, taken, error, probe }`.
+ * Needs no Pandoc.
+ */
+export function exportedTree(table, text, dir) {
+  writeFileSync(join(dir, 'elephant.png'), PROBE_PNG);
+  const probe = join(dir, 'probe.emd');
+  writeFileSync(probe, text);
+  const reports = [];
+  const taken = [];
+  try {
+    const { tree, library } = exportPandocTree(text, probe, { table: table.format, outDir: dir, onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) });
+    // The library's BibTeX file, beside the probe, as the command writes it beside its output.
+    if (library !== null) writeFileSync(join(dir, 'probe.bib'), library);
+    return { tree, library, reports, taken, error: null, probe };
+  } catch (error) {
+    return { tree: null, library: null, reports, taken, error, probe };
+  }
+}
+
+/** The hash of a tree the exporter gave: what a stored round trip was made from. */
+export const exportTreeSha256 = (tree) => textSha256(JSON.stringify(tree));
+
+/**
+ * A stored round trip of an exported tree, made now: the file Pandoc's writer makes of it, with the
+ * options `enscribe export` gives, and the tree Pandoc's reader reads back from that file, with the
+ * reader `enscribe import` picks for it. Needs Pandoc.
+ */
+export function makeExportTrip(table, tree) {
+  const writer = PANDOC_WRITERS[table.format];
+  const written = writePandoc(tree, writer.writer, { options: writerOptions(table.format, tree), onMessage: () => {} });
+  const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-read-'));
+  try {
+    const file = join(dir, `probe.${writer.extension}`);
+    writeFileSync(file, written);
+    const reader = detectFormat(file);
+    return { 'pandoc': pandocVersion(), 'tree-sha256': exportTreeSha256(tree), 'from': reader, ...readerField(reader), 'written': written, 'tree': runPandoc(file, reader, { onMessage: () => {} }) };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function main(args) {

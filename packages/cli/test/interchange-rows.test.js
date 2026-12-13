@@ -63,9 +63,9 @@ import { DEFAULT_PREFIXES } from '@enscribejs/enscribe/core/ref-prefixes';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, loadPandocTables, PANDOC_CASES, IMPORTER_CASES, casesFor, PANDOC_SIDE, fieldsLine, sayingOf, BLOCK_KINDS, PANDOC_API_VERSION } from '../src/pandoc-import.js';
-import { enscribeView, GATE_GAPS, exportPandocTree, EXPORT_ROWS, EXPORT_CASES } from '../src/pandoc-export.js';
-import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey, ROW_TREES_PATH } from './make-pandoc-trees.mjs';
+import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, loadPandocTables, PANDOC_CASES, IMPORTER_CASES, casesFor, PANDOC_SIDE, fieldsLine, sayingOf, BLOCK_KINDS, PANDOC_API_VERSION, PANDOC_WRITERS, tableFor } from '../src/pandoc-import.js';
+import { enscribeView, GATE_GAPS, exportPandocTree, EXPORT_ROWS, EXPORT_CASES, EXPORT_TABLES, loadExportTables } from '../src/pandoc-export.js';
+import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, readerSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey, ROW_TREES_PATH, WRITTEN_TABLES, framedRowExample, exportTripJobs, exportTripKey, exportedTree, exportTreeSha256, makeExportTrip } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
 import { HANDLED_META, HANDLED_BACK, DROPPED_METADATA } from '../src/jats-import/index.js';
@@ -82,6 +82,7 @@ const WORD_RULE_REASONS = {
   W5: 'its words are markup the output carries encoded (an SVG drawing, written as a data URI, or as a file of its own)',
   W6: 'its target is where a list is placed; the entries\' words are in another element (the library of a bibliography)',
   W7: 'its words are written in a file of their own beside the output (a library\'s entries, in the BibTeX file the metadata names)',
+  W8: 'its target is the opening and the closing line of an environment of the format\'s own, written raw round its content (amsthm\'s theorems in LaTeX): its words stand between them',
 };
 const WORD_RULE_LIST = {
   'jats export a-bare': { to: 'W1', back: 'W1' },
@@ -181,6 +182,34 @@ const WORD_RULE_LIST = {
   'latex export bibliography': { to: 'W1' },
   'latex export bibliography-id': { to: 'W1' },
   'latex export glossary': { to: 'W2' },
+  // LaTeX's own rows for an SVG picture (#536, step 2b): as Pandoc's drawing and figure rows.
+  'latex export svg': { to: 'W5' },
+  'latex export svg-bare': { to: 'W5', back: 'W5' },
+  'latex export fig-svg': { to: 'W2' },
+  'latex export cite': { to: 'W1', back: 'W1' },
+  // LaTeX's references (#536, step 2b): the words the render prints, round `\\ref` or linked.
+  'latex export ref': { to: 'W1', back: 'W1' },
+  'latex export ref-words': { to: 'W1', back: 'W1' },
+  'latex export ref-type': { to: 'W1', back: 'W1' },
+  'latex export ref-unlinked': { to: 'W1', back: 'W1' },
+  // LaTeX's theorems and proofs (#536, step 2b): amsthm's environments round their content.
+  'latex export theorem': { to: 'W8' },
+  'latex export lemma': { to: 'W8' },
+  'latex export corollary': { to: 'W8' },
+  'latex export proposition': { to: 'W8' },
+  'latex export definition': { to: 'W8' },
+  'latex export example': { to: 'W8' },
+  'latex export remark': { to: 'W8' },
+  'latex export theorem-name': { to: 'W8' },
+  'latex export lemma-name': { to: 'W8' },
+  'latex export corollary-name': { to: 'W8' },
+  'latex export proposition-name': { to: 'W8' },
+  'latex export definition-name': { to: 'W8' },
+  'latex export example-name': { to: 'W8' },
+  'latex export remark-name': { to: 'W8' },
+  'latex export proof': { to: 'W8' },
+  'latex export proof-name': { to: 'W8' },
+  'latex export proof-numbered': { to: 'W8' },
   'pandoc export cite-narrative-group': { to: 'W1', back: 'W1' },
   // Code a dataset holds: the construct's words are the dataset's.
   'pandoc export code-src': { to: 'W1', back: 'W1' },
@@ -191,6 +220,8 @@ const WORD_RULE_LIST = {
   'pandoc import raw-block-appendix-latex': { to: 'W1' },
   'pandoc import image-alone': { to: 'W1' },
 };
+/** The reasons of the list that say a construct's words are written somewhere other than its target. */
+const WORDS_ELSEWHERE = new Set(['W5', 'W6', 'W7']);
 const WORD_RULE_SEEN = new Set();
 const WORD_RULE_HELD = new Set();
 const WORD_LIST_PROBLEMS = [];
@@ -367,6 +398,12 @@ const FALSE_ROWS = [
     change: withRow({ example: '<subtitle | A Second Line>', frame: 'meta' }) },
   { label: 'X4', format: 'pandoc', direction: 'export', id: 'b', check: 'round trip', what: 'a round trip said to degrade, where the construct comes back whole and the page is the same',
     change: withRow({ 'round-trip': 'degrades' }) },
+  // LaTeX's own rows run through the file Pandoc's LaTeX writer makes: LaTeX takes no HTML.
+  { label: 'X5', format: 'latex', direction: 'export', id: 'table-html', check: 'to', what: 'a table written in HTML said to degrade to its words in LaTeX',
+    change: withRow({ disposition: 'degrades', to: 'text', message: 'x', back: 'text', 'round-trip': 'degrades' }) },
+  // A choice that follows a setting: the option for the render's default value is the default.
+  { label: 'X6', format: 'latex', direction: 'export', id: 'cite', check: 'choice', what: 'the citation-style default changed to `apa`',
+    change: (table, row) => [{ ...table, choices: { ...table.choices, 'citation-style': { ...table.choices['citation-style'], default: 'apa' } } }, row] },
 ];
 
 const PNG = PROBE_PNG;
@@ -612,8 +649,7 @@ function applyWordRule(key, check, instances, evaluate, broken) {
 /** The row's example in its frame: a frame of the row's own file (an inherited row keeps the
  *  frames of the file it comes from). A function replacer, so that `$$` in an example stays. */
 function framed(table, direction, row, example = row.example) {
-  const frames = (row.inherited ? INTERCHANGE[row.inherited] : table).frames;
-  return frames[direction][row.frame].replace('{example}', () => example);
+  return framedRowExample(table, direction, row, example);
 }
 
 /** `to` (or `back`) holds against the bare frame: more often than there, or at all when the bare
@@ -1057,27 +1093,29 @@ function pandocTreeProblems(tree) {
  * tree through the importer and writeImported, as `import --emd` writes it.
  */
 function pandocExportRun(table, row, example, dir) {
-  writeFileSync(join(dir, 'elephant.png'), PNG);
-  const probe = join(dir, 'probe.emd');
-  writeFileSync(probe, framed(table, 'export', row, example));
-  const reports = [];
-  const taken = [];
-  let tree = null;
-  let error = null;
-  try {
-    let library;
-    ({ tree, library } = exportPandocTree(readFileSync(probe, 'utf8'), probe, { table: table.format, outDir: dir, onDropped: (m) => reports.push(m), onTaken: (node, t) => taken.push({ node, t }) }));
-    // The library's BibTeX file, beside the probe, as the command writes it beside its output.
-    if (library !== null) writeFileSync(join(dir, 'probe.bib'), library);
-  } catch (e) { error = e; }
+  const { tree, error, reports, taken, probe } = exportedTree(table, framed(table, 'export', row, example), dir);
+  // What comes back: for a table whose rows also run through its format's file (LaTeX's own rows), the
+  // tree Pandoc's reader read from the file Pandoc's writer made of this tree, stored, read by the
+  // table `enscribe import` reads that file by; else this tree, read by the row's table. A stored round
+  // trip missing or made from another tree is a problem of the stored trees (checkPandocTrees).
+  let read = tree;
+  let readBy = table.format;
+  let written = null;
+  if (tree && WRITTEN_TABLES.includes(table.format) && !row.inherited) {
+    const rec = rowTrees()[exportTripKey(table, row, example)];
+    const fresh = rec && rec['tree-sha256'] === exportTreeSha256(tree);
+    read = fresh ? rec.tree : null;
+    written = fresh ? rec.written : null;
+    readBy = tableFor(`probe.${PANDOC_WRITERS[table.format].extension}`);
+  }
   let back = null;
-  if (tree) {
-    const imported = convertPandoc(structuredClone(tree), { table: table.format, onDropped: () => {} });
+  if (read) {
+    const imported = convertPandoc(structuredClone(read), { table: readBy, onDropped: () => {} });
     const backPath = join(dir, 'back.emd');
     writeFileSync(backPath, writeImported(imported, new VFile({ path: join(dir, 'back.md') }), null));
     back = source(backPath);
   }
-  return { src: source(probe), tree, error, reports, taken, back };
+  return { src: source(probe), tree, error, reports, taken, back, written };
 }
 
 function checkPandocExportRow(table, row, dir, bare) {
@@ -1116,6 +1154,13 @@ function checkPandocExportRow(table, row, dir, bare) {
   // valid
   for (const p of pandocTreeProblems(run.tree)) broken.valid.push(`the tree is not Pandoc's: ${p}`);
 
+  // The file the format's writer made (LaTeX's own rows): the construct's words reach it, unless its row
+  // writes nothing of it, or the word rule's list says its words are written elsewhere (W5, W6, W7).
+  if (run.written !== null && row.disposition !== 'none' && !WORDS_ELSEWHERE.has(WORD_RULE_LIST[`${table.format} export ${row.id}`]?.to)) {
+    const inFile = new Set(wordsIn(run.written.toLowerCase()));
+    const missing = wordsIn(words).filter((w) => !inFile.has(w));
+    if (missing.length) broken.to.push(`its words do not reach the file Pandoc's writer makes (${[...new Set(missing)].slice(0, 4).join(', ')})`);
+  }
   // to
   const els = pandocElements(run.tree);
   const treeWords = norm(pandocText(Object.values(run.tree.meta ?? {})) + ' ' + pandocText(run.tree.blocks));
@@ -1136,6 +1181,9 @@ function checkPandocExportRow(table, row, dir, bare) {
     const once = row.selectors.to.name === 'Pandoc';
     if (!enough(count(els), frame.tree ? count(pandocElements(frame.tree)) : 0, inFrame || once)) broken.to.push(`${row.to} is not in the tree`);
   }
+  // choice: the default's `writes` is in the tree, and no other option's.
+  const bareEls = frame.tree ? pandocElements(frame.tree) : [];
+  checkChoice(table, row, (sel) => els.filter((e) => meetsSelector(sel, e.view)).length, (sel) => bareEls.filter((e) => meetsSelector(sel, e.view)).length, inFrame, broken);
   const key = `${table.format} export ${row.id}`;
   const instances = exportInstances(src, fromSel);
   if (row.disposition !== 'none' && row.to !== 'text') {
@@ -1149,7 +1197,7 @@ function checkPandocExportRow(table, row, dir, bare) {
   const takenMessages = new Set(run.taken.flatMap(({ t }) => [t.deciding, ...t.adding].map((r) => r?.message).filter(Boolean)));
   const stray = own.filter((r) => !messages.has(r));
   if (stray.length) broken.report.push(`the run reports what is no row's message: ${JSON.stringify(stray.slice(0, 2)).slice(0, 140)}`);
-  if (row.disposition === 'maps') {
+  if (row.disposition === 'maps' || row.disposition === 'choice') {
     const unsaid = own.filter((r) => !takenMessages.has(r));
     if (unsaid.length) broken.report.push(`a maps row, and the run reports ${JSON.stringify(unsaid.slice(0, 2)).slice(0, 140)}`);
   } else {
@@ -1182,6 +1230,28 @@ function checkPandocTrees(tables) {
     if (JSON.stringify(makeTextTree(job.text, job.reader).tree) !== JSON.stringify(rec.tree)) problems.push(`${job.key}: Pandoc ${here} gives another tree now`);
   }
   const keys = new Set(jobs.map((j) => j.key));
+  // The stored round trips of the export rows of a table whose rows also run through its format's file:
+  // each made from the tree the exporter gives now, and, where this machine has the Pandoc that made it,
+  // the file and the tree read back that Pandoc gives now.
+  const tripWork = mkdtempSync(join(tmpdir(), 'enscribe-export-trips-'));
+  try {
+    for (const job of exportTripJobs()) {
+      const dir = join(tripWork, job.key.replace(/\W+/g, '-'));
+      mkdirSync(dir, { recursive: true });
+      const { tree } = exportedTree(job.table, framed(job.table, 'export', job.row, job.example), dir);
+      const rec = trees[job.key];
+      if (!tree) { if (rec) problems.push(`${job.key}: a stored round trip, and the exporter refuses the example`); continue; }
+      keys.add(job.key);
+      if (!rec) { problems.push(`${job.key} has no stored round trip through the file Pandoc's writer makes`); continue; }
+      if (rec['tree-sha256'] !== exportTreeSha256(tree)) { problems.push(`${job.key}: the exporter gives another tree than the one its stored round trip was made from`); continue; }
+      if ((rec['reader-sha256'] ?? null) !== readerSha256(rec.from)) { problems.push(`${job.key}: its file was read back by another version of the reader ${rec.from}`); continue; }
+      if (rec.pandoc !== here) { notCompared[rec.pandoc] = (notCompared[rec.pandoc] ?? 0) + 1; continue; }
+      const now = makeExportTrip(job.table, tree);
+      if (now.written !== rec.written || JSON.stringify(now.tree) !== JSON.stringify(rec.tree)) problems.push(`${job.key}: Pandoc ${here} writes another file, or reads another tree back, now`);
+    }
+  } finally {
+    rmSync(tripWork, { recursive: true, force: true });
+  }
   for (const key of Object.keys(trees)) if (!keys.has(key)) problems.push(`${key}: a stored tree for no row or frame of a table`);
   for (const [version, n] of Object.entries(notCompared)) {
     console.log(`interchange rows: ${n} stored trees of the table of Pandoc's tree were made with Pandoc ${version}; this machine has ${here ? `Pandoc ${here}` : 'no Pandoc'}: not compared with a fresh run`);
@@ -1471,13 +1541,15 @@ export function orderProblems(lists) {
 }
 
 function checkOrder() {
-  const exportHow = { cases: EXPORT_CASES, view: enscribeView, from: ENSCRIBE_SIDE, to: PANDOC_SIDE, table: "the table of Pandoc's tree", converter: 'the exporter' };
+  // Every table that writes Pandoc's tree, its rows loaded backwards, each with the cases of its own rows.
+  const backwards = loadExportTables(Object.fromEntries(Object.entries(INTERCHANGE)
+    .map(([name, t]) => [name, { ...t, export: t.export && [...t.export].reverse() }])), EXPORT_CASES);
   const lists = [
     ...Object.entries(loadPandocTables(INTERCHANGE, IMPORTER_CASES)).map(([name, loaded]) => {
       const rows = INTERCHANGE[name].import;
       return [`${name} import`, loaded, loadPandocRows([...rows].reverse(), casesFor(rows)), rows];
     }),
-    ['pandoc export', EXPORT_ROWS, loadRows([...INTERCHANGE.pandoc.export].reverse(), exportHow), INTERCHANGE.pandoc.export],
+    ...Object.entries(EXPORT_TABLES).map(([name, loaded]) => [`${name} export`, loaded, backwards[name], INTERCHANGE[name].export]),
   ];
   const { problems, counts } = orderProblems(lists);
   assert.deepEqual(problems, [], `interchange rows: which rows a node takes depends on the order of the rows: ${problems.slice(0, 3).join('; ')}`);

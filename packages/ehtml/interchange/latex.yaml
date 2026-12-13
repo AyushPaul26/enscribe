@@ -24,6 +24,23 @@ frames:
 
       {example}
 
+choices:
+  # The document's citation style (`<config citation-style>`), as biblatex's style where TeX Live has one
+  # (reply 28-7): Pandoc's template hands biblatex the metadata's `biblio-style`.
+  citation-style:
+    follows: citation-style
+    default: authoryear
+    unmatched: authoryear
+    message: "The document's citation style has no style of biblatex's in TeX Live: biblatex's author-year style is written."
+    options:
+      apa: { description: "biblatex-apa's style (`apa`)", for: [apa], writes: "Meta[key=biblio-style][biblio-style=apa]" }
+      ieee: { description: "biblatex-ieee's style (`ieee`)", for: [ieee], writes: "Meta[key=biblio-style][biblio-style=ieee]" }
+      vancouver: { description: "biblatex-vancouver's style (`vancouver`)", for: [vancouver], writes: "Meta[key=biblio-style][biblio-style=vancouver]" }
+      # biblatex-chicago's `chicago-authordate` is right only when loaded through its own package; Pandoc's
+      # template loads biblatex itself, where it defines no \autocite and prints no year (measured, TeX Live 2023).
+      authoryear: { description: "biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load", for: [chicago-author-date, chicago, author-year, inline-author-year], writes: "Meta[key=biblio-style][biblio-style=authoryear]" }
+      numeric: { description: "biblatex's own numeric style (`numeric`)", for: [numbered], writes: "Meta[key=biblio-style][biblio-style=numeric]" }
+
 export:
   # ── Comments (#644) ──────────────────────────────────────────────────────────────────────────────
   - id: comment
@@ -63,6 +80,28 @@ export:
     message: "A table written in HTML is not written: LaTeX takes no HTML."
     limit: format
     round-trip: none
+
+  # ── A citation: biblatex's, in the style the choice `citation-style` names ──────────────────────
+  - id: cite
+    from: cite
+    example: |-
+      Supported by data <cite @goodall2024>.
+
+      <data>
+      <library format=bibtex>
+      @article{goodall2024,
+        author = {Goodall, Jane},
+        title = {Chimpanzees},
+        journal = {Primates},
+        year = {2024}
+      }
+      </library>
+      </data>
+    disposition: choice
+    choice: citation-style
+    to: Cite
+    back: cite
+    round-trip: maps
 
   # ── The list of references: biblatex's (`--biblatex`) ────────────────────────────────────────────
   - id: bibliography
@@ -199,146 +238,133 @@ export:
     limit: format
     back: text
     round-trip: degrades
+  # ── Theorems and proofs: amsthm's environments, declared in the preamble as the render counts them ──
   - id: theorem
     from: theorem
     example: |-
-      <theorem | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.theorem
-    message: "Pandoc's tree has no theorem, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
-    limit: format
-    back: text
-    round-trip: degrades
+      <theorem #thm:parity | The sum of two even integers is even.>
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: theorem
+    round-trip: maps
+    note: "amsthm's `theorem` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`theorem*`) where the render does not number it, its id then an anchor before it."
   - id: theorem-name
     from: theorem[name]
     example: |-
       <theorem name="Parity" | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.theorem[name]
-    message: "A theorem's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
-    limit: format
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: theorem[name]
+    round-trip: maps
+    note: "Its name is the environment's title (`\\begin{theorem}[Parity]`)."
   - id: lemma
     from: lemma
     example: |-
-      <lemma | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.lemma
-    message: "Pandoc's tree has no lemma, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
-    limit: format
-    back: text
-    round-trip: degrades
+      <lemma #lem:half | The sum of two even integers is even.>
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: lemma
+    round-trip: maps
+    note: "amsthm's `lemma` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`lemma*`) where the render does not number it, its id then an anchor before it."
   - id: lemma-name
     from: lemma[name]
     example: |-
       <lemma name="Parity" | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.lemma[name]
-    message: "A lemma's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
-    limit: format
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: lemma[name]
+    round-trip: maps
+    note: "Its name is the environment's title (`\\begin{lemma}[Parity]`)."
   - id: corollary
     from: corollary
     example: |-
-      <corollary | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.corollary
-    message: "Pandoc's tree has no corollary, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
-    limit: format
-    back: text
-    round-trip: degrades
+      <corollary #cor:even | The sum of two even integers is even.>
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: corollary
+    round-trip: maps
+    note: "amsthm's `corollary` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`corollary*`) where the render does not number it, its id then an anchor before it."
   - id: corollary-name
     from: corollary[name]
     example: |-
       <corollary name="Parity" | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.corollary[name]
-    message: "A corollary's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
-    limit: format
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: corollary[name]
+    round-trip: maps
+    note: "Its name is the environment's title (`\\begin{corollary}[Parity]`)."
   - id: proposition
     from: proposition
     example: |-
-      <proposition | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.proposition
-    message: "Pandoc's tree has no proposition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
-    limit: format
-    back: text
-    round-trip: degrades
+      <proposition #prop:even | The sum of two even integers is even.>
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: proposition
+    round-trip: maps
+    note: "amsthm's `proposition` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`proposition*`) where the render does not number it, its id then an anchor before it."
   - id: proposition-name
     from: proposition[name]
     example: |-
       <proposition name="Parity" | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.proposition[name]
-    message: "A proposition's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
-    limit: format
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: proposition[name]
+    round-trip: maps
+    note: "Its name is the environment's title (`\\begin{proposition}[Parity]`)."
   - id: definition
     from: definition
     example: |-
-      <definition | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.definition
-    message: "Pandoc's tree has no definition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
-    limit: format
-    back: text
-    round-trip: degrades
+      <definition #def:even | The sum of two even integers is even.>
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: definition
+    round-trip: maps
+    note: "amsthm's `definition` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`definition*`) where the render does not number it, its id then an anchor before it."
   - id: definition-name
     from: definition[name]
     example: |-
       <definition name="Parity" | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.definition[name]
-    message: "A definition's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
-    limit: format
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: definition[name]
+    round-trip: maps
+    note: "Its name is the environment's title (`\\begin{definition}[Parity]`)."
   - id: example
     from: example
     example: |-
-      <example | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.example
-    message: "Pandoc's tree has no example, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
-    limit: format
-    back: text
-    round-trip: degrades
+      <example #exm:even | The sum of two even integers is even.>
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: example
+    round-trip: maps
+    note: "amsthm's `example` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`example*`) where the render does not number it, its id then an anchor before it."
   - id: example-name
     from: example[name]
     example: |-
       <example name="Parity" | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.example[name]
-    message: "An example's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
-    limit: format
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: example[name]
+    round-trip: maps
+    note: "Its name is the environment's title (`\\begin{example}[Parity]`)."
   - id: remark
     from: remark
     example: |-
       <remark | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.remark
-    message: "Pandoc's tree has no remark, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written."
-    limit: format
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: remark
+    round-trip: maps
+    note: "amsthm's `remark` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`remark*`) where the render does not number it, its id then an anchor before it."
   - id: remark-name
     from: remark[name]
     example: |-
       <remark name="Parity" | The sum of two even integers is even.>
-    disposition: degrades
-    to: Div.remark[name]
-    message: "A remark's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
-    limit: format
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: remark[name]
+    round-trip: maps
+    note: "Its name is the environment's title (`\\begin{remark}[Parity]`)."
   - id: proof
     from: proof
     example: |-
@@ -347,23 +373,169 @@ export:
       <proof>
       Let a and b be even. Then a + b is even.
       </proof>
-    disposition: degrades
-    to: Div.proof
-    message: "Pandoc's tree has no proof, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label is not written."
-    limit: format
-    back: text
-    round-trip: degrades
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: proof
+    round-trip: maps
+    note: "amsthm's `proof` environment round its content."
   - id: proof-name
     from: proof[name]
     example: |-
       <proof name="of parity">
       Let a and b be even.
       </proof>
+    disposition: maps
+    to: RawBlock[format=latex]
+    back: proof[name]
+    round-trip: maps
+    note: "Its title is the head the render composes, `\\begin{proof}[Proof (of parity)]`: amsthm's proof prints its title in place of the word."
+  - id: proof-numbered
+    from: proof
+    variant: "numbered by the render"
+    example: |-
+      <proof +numbered>
+      Let a and b be even.
+      </proof>
     disposition: degrades
-    to: Div.proof[name]
-    message: "A proof's name is not written: Pandoc's LaTeX writer writes no attribute of a block."
+    to: RawBlock[format=latex]
+    message: "A proof's number is not written: amsthm's proof has none."
     limit: format
-    back: text
+    back: proof
     round-trip: degrades
+
+  # ── References: LaTeX's \ref where LaTeX numbers the target as the page does ──────────────────────
+  - id: ref
+    from: ref
+    example: |-
+      <$$ #eqn:sum | a + b = c $$>
+
+      As <ref @eqn:sum> shows.
+    disposition: maps
+    to: RawInline[format=latex]
+    back: ref
+    round-trip: maps
+    note: "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<ref format=number>`, which prints the same."
+  - id: ref-words
+    from: ref
+    variant: "to a target LaTeX does not number as the render does (one the render does not number, a section, a figure with no caption, a box)"
+    example: |-
+      <section #sec:intro | Introduction>
+
+      Text.
+
+      <section | Next>
+
+      As said in <ref @sec:intro>.
+    disposition: degrades
+    to: RawInline[format=latex]
+    message: "A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\\hyperref`) unless it links nothing: LaTeX does not keep them up to date."
+    limit: format
+    back: a
+    round-trip: degrades
+  - id: ref-type
+    from: ref[type]
+    example: |-
+      <$$ #eqn:sum | a + b = c $$>
+
+      As <ref type=see @eqn:sum> shows.
+    disposition: degrades
+    to: RawInline[format=latex]
+    message: "The `type` of a reference is not written."
+    limit: format
+    back: ref
+    round-trip: degrades
+  - id: ref-unlinked
+    from: ref[link=false]
+    example: |-
+      <$$ #eqn:sum | a + b = c $$>
+
+      As <ref @eqn:sum -link> shows.
+    disposition: maps
+    to: RawInline[format=latex]
+    back: ref
+    round-trip: degrades
+    note: "`\\ref*`, which prints the number and links nothing, where LaTeX numbers the target as the render does; its words alone otherwise. It comes back linked."
+
+  # ── A display: LaTeX's equation, or its environment, numbered as the page numbers it ─────────────
+  - id: display-math-numbered
+    from: display-math
+    variant: "numbered by the render"
+    example: |-
+      Alpha.
+
+      <$$ #eq:sum | \sum_{i=1}^{n} x_i = X $$>
+
+      Bravo.
+    disposition: maps
+    to: RawInline[format=latex]
+    back: display-math
+    round-trip: maps
+    note: "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541)."
+  - id: display-math-environment
+    from: display-math[environment]
+    example: |-
+      <$$ align -numbered |
+      x^2 + y^2 &= z^2 \\
+      a + b &= c
+      $$>
+    disposition: maps
+    to: RawInline[format=latex]
+    back: display-math
+    round-trip: maps
+    note: "The environment starred (`align*`), where the render does not number the display; its id, if it has one, is an anchor before it."
+  - id: display-math-inner
+    from: display-math[environment]
+    variant: "whose word is no display of LaTeX's (cases, a matrix)"
+    example: |-
+      <$$ cases #eq:sign |
+      1 & x > 0 \\
+      0 & x \le 0
+      $$>
+    disposition: maps
+    to: RawInline[format=latex]
+    back: display-math
+    round-trip: degrades
+    note: "Written inside `equation`, or inside `\\[ … \\]` where the render does not number it: LaTeX has no display of that name (`dcases` and `rcases` load mathtools). It comes back as display math that holds the environment, without its word. A word Enscribe does not hold, which the render says it does not accept, is written as the body alone."
+
+  # ── An SVG picture: LaTeX's own \includesvg, which needs Inkscape where the file is compiled ──────
+  - id: svg
+    from: svg
+    example: |-
+      <svg #fig:circle viewBox="0 0 100 100" caption="A simple circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Figure
+    message: "An SVG picture is written as LaTeX's `\\includesvg`, which needs Inkscape where the .tex is compiled."
+    limit: format
+    back: fig
+    round-trip: degrades
+    note: "A figure whose picture is the drawing, an SVG file Pandoc writes beside the output. It comes back as a figure placing that file."
+  - id: svg-bare
+    from: svg
+    variant: "not framed by the render (no caption, no title, no number)"
+    example: |-
+      <svg -numbered viewBox="0 0 100 100" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Image
+    message: "An SVG picture is written as LaTeX's `\\includesvg`, which needs Inkscape where the .tex is compiled."
+    limit: format
+    back: fig
+    round-trip: degrades
+    note: "The drawing alone, an SVG file Pandoc writes beside the output. It comes back as an unnumbered figure placing that file."
+  - id: fig-svg
+    from: fig
+    variant: "whose picture is an SVG file"
+    example: |-
+      <fig src=drawing.svg | A drawing.>
+    disposition: degrades
+    to: Figure
+    message: "An SVG picture is written as LaTeX's `\\includesvg`, which needs Inkscape where the .tex is compiled."
+    limit: format
+    back: fig
+    round-trip: maps
+    note: "It comes back as a figure placing the same file."
 
 import: []

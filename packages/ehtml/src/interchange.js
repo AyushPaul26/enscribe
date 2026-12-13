@@ -9897,7 +9897,144 @@ export const INTERCHANGE = deepFreeze({
           "body": "<meta type=article>\n<title | Probe>\n</meta>\n\n{example}\n",
         },
       },
-      "choices": {},
+      "choices": {
+        "citation-style": {
+          "follows": "citation-style",
+          "default": "authoryear",
+          "unmatched": "authoryear",
+          "message": "The document's citation style has no style of biblatex's in TeX Live: biblatex's author-year style is written.",
+          "options": {
+            "apa": {
+              "description": "biblatex-apa's style (`apa`)",
+              "for": [
+                "apa",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=apa]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "apa",
+                    },
+                  ],
+                },
+              },
+            },
+            "ieee": {
+              "description": "biblatex-ieee's style (`ieee`)",
+              "for": [
+                "ieee",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=ieee]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "ieee",
+                    },
+                  ],
+                },
+              },
+            },
+            "vancouver": {
+              "description": "biblatex-vancouver's style (`vancouver`)",
+              "for": [
+                "vancouver",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=vancouver]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "vancouver",
+                    },
+                  ],
+                },
+              },
+            },
+            "authoryear": {
+              "description": "biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load",
+              "for": [
+                "chicago-author-date",
+                "chicago",
+                "author-year",
+                "inline-author-year",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=authoryear]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "authoryear",
+                    },
+                  ],
+                },
+              },
+            },
+            "numeric": {
+              "description": "biblatex's own numeric style (`numeric`)",
+              "for": [
+                "numbered",
+              ],
+              "writes": "Meta[key=biblio-style][biblio-style=numeric]",
+              "selectors": {
+                "writes": {
+                  "name": "Meta",
+                  "classes": [],
+                  "attrs": [
+                    {
+                      "name": "key",
+                      "op": "=",
+                      "value": "biblio-style",
+                    },
+                    {
+                      "name": "biblio-style",
+                      "op": "=",
+                      "value": "numeric",
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
       "export": [
         {
           "id": "a",
@@ -13982,85 +14119,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "display-math-numbered",
-          "from": "display-math",
-          "variant": "numbered by the render",
-          "example": "Alpha.\n\n<$$ \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
-          "disposition": "degrades",
-          "to": "Math[type=DisplayMath]",
-          "message": "An equation's number is not written: Pandoc's tree has no numbered equation.",
-          "limit": "format",
-          "back": "display-math",
-          "round-trip": "maps",
-          "note": "The import numbers the equation again, as the render does: the round trip gives the same document.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "display-math",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Math",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "=",
-                  "value": "DisplayMath",
-                },
-              ],
-            },
-            "back": {
-              "name": "display-math",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "display-math-environment",
-          "from": "display-math[environment]",
-          "example": "<$$ align |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
-          "disposition": "degrades",
-          "to": "Math[type=DisplayMath]",
-          "message": "An equation's environment is not written: Pandoc's display math holds one equation, without its environment.",
-          "limit": "format",
-          "back": "display-math",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "display-math",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "environment",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Math",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "=",
-                  "value": "DisplayMath",
-                },
-              ],
-            },
-            "back": {
-              "name": "display-math",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "math",
           "from": "math",
           "example": "Alpha.\n\n<math -numbered>\na = b\n</math>\n\nBravo.",
@@ -14095,111 +14153,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "ref",
-          "from": "ref",
-          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro>.",
-          "disposition": "degrades",
-          "to": "Link[target]",
-          "message": "A cross-reference is written as a link holding the words Enscribe prints for it; the format does not keep it up to date.",
-          "limit": "format",
-          "back": "a",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Link",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "target",
-                  "op": "present",
-                },
-              ],
-            },
-            "back": {
-              "name": "a",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "ref-type",
-          "from": "ref[type]",
-          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref type=see @sec:intro>.",
-          "disposition": "degrades",
-          "to": "Link[target]",
-          "message": "The `type` of a reference is not written.",
-          "limit": "format",
-          "back": "a",
-          "round-trip": "degrades",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "type",
-                  "op": "present",
-                },
-              ],
-            },
-            "to": {
-              "name": "Link",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "target",
-                  "op": "present",
-                },
-              ],
-            },
-            "back": {
-              "name": "a",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "ref-unlinked",
-          "from": "ref[link=false]",
-          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro -link>.",
-          "disposition": "maps",
-          "to": "Span",
-          "back": "text",
-          "round-trip": "degrades",
-          "note": "Its words, with no link, as the page shows them.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "ref",
-              "classes": [],
-              "attrs": [
-                {
-                  "name": "link",
-                  "op": "=",
-                  "value": "false",
-                },
-              ],
-            },
-            "to": {
-              "name": "Span",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "ref-unresolved",
           "from": "ref",
           "variant": "to an id that does not exist",
@@ -14224,34 +14177,6 @@ export const INTERCHANGE = deepFreeze({
             },
             "back": {
               "name": "i",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "cite",
-          "from": "cite",
-          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
-          "disposition": "maps",
-          "to": "Cite",
-          "back": "cite",
-          "round-trip": "maps",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Cite",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "cite",
               "classes": [],
               "attrs": [],
             },
@@ -14885,65 +14810,6 @@ export const INTERCHANGE = deepFreeze({
           "inherited": "pandoc",
         },
         {
-          "id": "svg",
-          "from": "svg",
-          "example": "<svg #fig:circle viewBox=\"0 0 100 100\" caption=\"A simple circle\" |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>",
-          "disposition": "maps",
-          "to": "Figure",
-          "back": "fig",
-          "round-trip": "degrades",
-          "note": "A figure whose picture is the drawing, an SVG file Pandoc writes beside the output. It comes back as a figure placing that file.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "svg",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Figure",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "fig",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
-          "id": "svg-bare",
-          "from": "svg",
-          "variant": "not framed by the render (no caption, no title, no number)",
-          "example": "<svg -numbered viewBox=\"0 0 100 100\" |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>",
-          "disposition": "maps",
-          "to": "Image",
-          "back": "fig",
-          "round-trip": "degrades",
-          "note": "The drawing alone, an SVG file Pandoc writes beside the output. It comes back as an unnumbered figure placing that file.",
-          "frame": "body",
-          "selectors": {
-            "from": {
-              "name": "svg",
-              "classes": [],
-              "attrs": [],
-            },
-            "to": {
-              "name": "Image",
-              "classes": [],
-              "attrs": [],
-            },
-            "back": {
-              "name": "fig",
-              "classes": [],
-              "attrs": [],
-            },
-          },
-          "inherited": "pandoc",
-        },
-        {
           "id": "svg-unnumbered",
           "from": "svg",
           "variant": "not numbered by the render, with a caption",
@@ -15512,6 +15378,34 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "cite",
+          "from": "cite",
+          "example": "Supported by data <cite @goodall2024>.\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
+          "disposition": "choice",
+          "choice": "citation-style",
+          "to": "Cite",
+          "back": "cite",
+          "round-trip": "maps",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "cite",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "bibliography",
           "from": "bibliography",
           "example": "Supported by data <cite @goodall2024>.\n\n<bibliography />\n\n<data>\n<library format=bibtex>\n@article{goodall2024,\n  author = {Goodall, Jane},\n  title = {Chimpanzees},\n  journal = {Primates},\n  year = {2024}\n}\n</library>\n</data>",
@@ -15792,13 +15686,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "theorem",
           "from": "theorem",
-          "example": "<theorem | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.theorem",
-          "message": "Pandoc's tree has no theorem, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<theorem #thm:parity | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "theorem",
+          "round-trip": "maps",
+          "note": "amsthm's `theorem` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`theorem*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15807,10 +15700,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "theorem",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "theorem",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -15819,12 +15721,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "theorem-name",
           "from": "theorem[name]",
           "example": "<theorem name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.theorem[name]",
-          "message": "A theorem's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "theorem[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{theorem}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15838,10 +15739,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "theorem",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "theorem",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -15854,13 +15764,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "lemma",
           "from": "lemma",
-          "example": "<lemma | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.lemma",
-          "message": "Pandoc's tree has no lemma, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<lemma #lem:half | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "lemma",
+          "round-trip": "maps",
+          "note": "amsthm's `lemma` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`lemma*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15869,10 +15778,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "lemma",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "lemma",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -15881,12 +15799,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "lemma-name",
           "from": "lemma[name]",
           "example": "<lemma name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.lemma[name]",
-          "message": "A lemma's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "lemma[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{lemma}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15900,10 +15817,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "lemma",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "lemma",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -15916,13 +15842,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "corollary",
           "from": "corollary",
-          "example": "<corollary | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.corollary",
-          "message": "Pandoc's tree has no corollary, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<corollary #cor:even | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "corollary",
+          "round-trip": "maps",
+          "note": "amsthm's `corollary` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`corollary*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15931,10 +15856,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "corollary",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "corollary",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -15943,12 +15877,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "corollary-name",
           "from": "corollary[name]",
           "example": "<corollary name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.corollary[name]",
-          "message": "A corollary's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "corollary[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{corollary}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15962,10 +15895,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "corollary",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "corollary",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -15978,13 +15920,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "proposition",
           "from": "proposition",
-          "example": "<proposition | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.proposition",
-          "message": "Pandoc's tree has no proposition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<proposition #prop:even | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "proposition",
+          "round-trip": "maps",
+          "note": "amsthm's `proposition` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`proposition*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15993,10 +15934,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "proposition",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "proposition",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -16005,12 +15955,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "proposition-name",
           "from": "proposition[name]",
           "example": "<proposition name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.proposition[name]",
-          "message": "A proposition's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "proposition[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{proposition}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16024,10 +15973,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "proposition",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "proposition",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -16040,13 +15998,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "definition",
           "from": "definition",
-          "example": "<definition | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.definition",
-          "message": "Pandoc's tree has no definition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<definition #def:even | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "definition",
+          "round-trip": "maps",
+          "note": "amsthm's `definition` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`definition*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16055,10 +16012,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "definition",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "definition",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -16067,12 +16033,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "definition-name",
           "from": "definition[name]",
           "example": "<definition name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.definition[name]",
-          "message": "A definition's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "definition[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{definition}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16086,10 +16051,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "definition",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "definition",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -16102,13 +16076,12 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "example",
           "from": "example",
-          "example": "<example | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.example",
-          "message": "Pandoc's tree has no example, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "example": "<example #exm:even | The sum of two even integers is even.>",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "example",
+          "round-trip": "maps",
+          "note": "amsthm's `example` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`example*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16117,10 +16090,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "example",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "example",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -16129,12 +16111,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "example-name",
           "from": "example[name]",
           "example": "<example name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.example[name]",
-          "message": "An example's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "example[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{example}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16148,10 +16129,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "example",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "example",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -16165,12 +16155,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "remark",
           "from": "remark",
           "example": "<remark | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.remark",
-          "message": "Pandoc's tree has no remark, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "remark",
+          "round-trip": "maps",
+          "note": "amsthm's `remark` environment round its content, its id the `\\label`, declared in the preamble on the counter the render numbers it on; its starred twin (`remark*`) where the render does not number it, its id then an anchor before it.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16179,10 +16168,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "remark",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "remark",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -16191,12 +16189,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "remark-name",
           "from": "remark[name]",
           "example": "<remark name=\"Parity\" | The sum of two even integers is even.>",
-          "disposition": "degrades",
-          "to": "Div.remark[name]",
-          "message": "A remark's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "remark[name]",
+          "round-trip": "maps",
+          "note": "Its name is the environment's title (`\\begin{remark}[Parity]`).",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16210,10 +16207,19 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "remark",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "remark",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
@@ -16227,12 +16233,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "proof",
           "from": "proof",
           "example": "<theorem | The sum of two even integers is even.>\n\n<proof>\nLet a and b be even. Then a + b is even.\n</proof>",
-          "disposition": "degrades",
-          "to": "Div.proof",
-          "message": "Pandoc's tree has no proof, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label is not written.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "proof",
+          "round-trip": "maps",
+          "note": "amsthm's `proof` environment round its content.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16241,10 +16246,19 @@ export const INTERCHANGE = deepFreeze({
               "attrs": [],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "proof",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "proof",
+              "classes": [],
               "attrs": [],
             },
           },
@@ -16253,12 +16267,11 @@ export const INTERCHANGE = deepFreeze({
           "id": "proof-name",
           "from": "proof[name]",
           "example": "<proof name=\"of parity\">\nLet a and b be even.\n</proof>",
-          "disposition": "degrades",
-          "to": "Div.proof[name]",
-          "message": "A proof's name is not written: Pandoc's LaTeX writer writes no attribute of a block.",
-          "limit": "format",
-          "back": "text",
-          "round-trip": "degrades",
+          "disposition": "maps",
+          "to": "RawBlock[format=latex]",
+          "back": "proof[name]",
+          "round-trip": "maps",
+          "note": "Its title is the head the render composes, `\\begin{proof}[Proof (of parity)]`: amsthm's proof prints its title in place of the word.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -16272,16 +16285,417 @@ export const INTERCHANGE = deepFreeze({
               ],
             },
             "to": {
-              "name": "Div",
-              "classes": [
-                "proof",
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
               ],
+            },
+            "back": {
+              "name": "proof",
+              "classes": [],
               "attrs": [
                 {
                   "name": "name",
                   "op": "present",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "proof-numbered",
+          "from": "proof",
+          "variant": "numbered by the render",
+          "example": "<proof +numbered>\nLet a and b be even.\n</proof>",
+          "disposition": "degrades",
+          "to": "RawBlock[format=latex]",
+          "message": "A proof's number is not written: amsthm's proof has none.",
+          "limit": "format",
+          "back": "proof",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawBlock",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref",
+          "from": "ref",
+          "example": "<$$ #eqn:sum | a + b = c $$>\n\nAs <ref @eqn:sum> shows.",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "ref",
+          "round-trip": "maps",
+          "note": "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<ref format=number>`, which prints the same.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-words",
+          "from": "ref",
+          "variant": "to a target LaTeX does not number as the render does (one the render does not number, a section, a figure with no caption, a box)",
+          "example": "<section #sec:intro | Introduction>\n\nText.\n\n<section | Next>\n\nAs said in <ref @sec:intro>.",
+          "disposition": "degrades",
+          "to": "RawInline[format=latex]",
+          "message": "A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\\hyperref`) unless it links nothing: LaTeX does not keep them up to date.",
+          "limit": "format",
+          "back": "a",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "a",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-type",
+          "from": "ref[type]",
+          "example": "<$$ #eqn:sum | a + b = c $$>\n\nAs <ref type=see @eqn:sum> shows.",
+          "disposition": "degrades",
+          "to": "RawInline[format=latex]",
+          "message": "The `type` of a reference is not written.",
+          "limit": "format",
+          "back": "ref",
+          "round-trip": "degrades",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "type",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "ref-unlinked",
+          "from": "ref[link=false]",
+          "example": "<$$ #eqn:sum | a + b = c $$>\n\nAs <ref @eqn:sum -link> shows.",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "ref",
+          "round-trip": "degrades",
+          "note": "`\\ref*`, which prints the number and links nothing, where LaTeX numbers the target as the render does; its words alone otherwise. It comes back linked.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "link",
+                  "op": "=",
+                  "value": "false",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-numbered",
+          "from": "display-math",
+          "variant": "numbered by the render",
+          "example": "Alpha.\n\n<$$ #eq:sum | \\sum_{i=1}^{n} x_i = X $$>\n\nBravo.",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-environment",
+          "from": "display-math[environment]",
+          "example": "<$$ align -numbered |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "display-math",
+          "round-trip": "maps",
+          "note": "The environment starred (`align*`), where the render does not number the display; its id, if it has one, is an anchor before it.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "display-math-inner",
+          "from": "display-math[environment]",
+          "variant": "whose word is no display of LaTeX's (cases, a matrix)",
+          "example": "<$$ cases #eq:sign |\n1 & x > 0 \\\\\n0 & x \\le 0\n$$>",
+          "disposition": "maps",
+          "to": "RawInline[format=latex]",
+          "back": "display-math",
+          "round-trip": "degrades",
+          "note": "Written inside `equation`, or inside `\\[ … \\]` where the render does not number it: LaTeX has no display of that name (`dcases` and `rcases` load mathtools). It comes back as display math that holds the environment, without its word. A word Enscribe does not hold, which the render says it does not accept, is written as the body alone.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "environment",
+                  "op": "present",
+                },
+              ],
+            },
+            "to": {
+              "name": "RawInline",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "format",
+                  "op": "=",
+                  "value": "latex",
+                },
+              ],
+            },
+            "back": {
+              "name": "display-math",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "svg",
+          "from": "svg",
+          "example": "<svg #fig:circle viewBox=\"0 0 100 100\" caption=\"A simple circle\" |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>",
+          "disposition": "degrades",
+          "to": "Figure",
+          "message": "An SVG picture is written as LaTeX's `\\includesvg`, which needs Inkscape where the .tex is compiled.",
+          "limit": "format",
+          "back": "fig",
+          "round-trip": "degrades",
+          "note": "A figure whose picture is the drawing, an SVG file Pandoc writes beside the output. It comes back as a figure placing that file.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "svg",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "svg-bare",
+          "from": "svg",
+          "variant": "not framed by the render (no caption, no title, no number)",
+          "example": "<svg -numbered viewBox=\"0 0 100 100\" |\n  <circle cx=\"50\" cy=\"50\" r=\"40\" />\n>",
+          "disposition": "degrades",
+          "to": "Image",
+          "message": "An SVG picture is written as LaTeX's `\\includesvg`, which needs Inkscape where the .tex is compiled.",
+          "limit": "format",
+          "back": "fig",
+          "round-trip": "degrades",
+          "note": "The drawing alone, an SVG file Pandoc writes beside the output. It comes back as an unnumbered figure placing that file.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "svg",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Image",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "fig-svg",
+          "from": "fig",
+          "variant": "whose picture is an SVG file",
+          "example": "<fig src=drawing.svg | A drawing.>",
+          "disposition": "degrades",
+          "to": "Figure",
+          "message": "An SVG picture is written as LaTeX's `\\includesvg`, which needs Inkscape where the .tex is compiled.",
+          "limit": "format",
+          "back": "fig",
+          "round-trip": "maps",
+          "note": "It comes back as a figure placing the same file.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "Figure",
+              "classes": [],
+              "attrs": [],
+            },
+            "back": {
+              "name": "fig",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -23865,7 +24279,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<$$ align |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
           "disposition": "degrades",
           "to": "Math[type=DisplayMath]",
-          "message": "An equation's environment is not written: Pandoc's display math holds one equation, without its environment.",
+          "message": "A display's environment is not written: Pandoc's display math has none, so the display holds the form that prints no number of its own (`align` as `aligned`).",
+          "note": "It comes back as display math that holds that form.",
           "limit": "format",
           "back": "display-math",
           "round-trip": "degrades",
@@ -32951,7 +33366,8 @@ export const INTERCHANGE = deepFreeze({
           "example": "<$$ align |\nx^2 + y^2 &= z^2 \\\\\na + b &= c\n$$>",
           "disposition": "degrades",
           "to": "Math[type=DisplayMath]",
-          "message": "An equation's environment is not written: Pandoc's display math holds one equation, without its environment.",
+          "message": "A display's environment is not written: Pandoc's display math has none, so the display holds the form that prints no number of its own (`align` as `aligned`).",
+          "note": "It comes back as display math that holds that form.",
           "limit": "format",
           "back": "display-math",
           "round-trip": "degrades",

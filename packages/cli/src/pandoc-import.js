@@ -48,9 +48,9 @@ const EXT_TO_FORMAT = {
  */
 export const PANDOC_WRITERS = Object.freeze({
   quarto: Object.freeze({ writer: 'markdown', options: Object.freeze(['-s']), extension: 'qmd' }),
-  // A document that cites: biblatex's citations, which Pandoc's LaTeX reader reads back, in its
-  // author-year style, the form of Enscribe's default style (interchange.md, "The formats").
-  latex: Object.freeze({ writer: 'latex', options: Object.freeze(['-s']), extension: 'tex', citations: Object.freeze(['--biblatex', '--metadata=biblio-style:authoryear']) }),
+  // A document that cites: biblatex's citations, which Pandoc's LaTeX reader reads back. Their style is
+  // the metadata's `biblio-style`, which LaTeX's table writes (its choice `citation-style`).
+  latex: Object.freeze({ writer: 'latex', options: Object.freeze(['-s']), extension: 'tex', citations: Object.freeze(['--biblatex']) }),
 });
 
 /**
@@ -517,7 +517,14 @@ export function pandocView(node) {
   };
   const c = node?.c;
   switch (node?.t) {
-    case 'Meta': attrs.set('key', node.key); break;
+    case 'Meta': {
+      // An entry's value, where it is a word or a line, is the attribute of its own name, as the
+      // importer reads it (attributesFor): `Meta[key=biblio-style][biblio-style=apa]`.
+      attrs.set('key', node.key);
+      const value = metaScalar(node.value);
+      if (value !== null && value !== '' && node.key !== 'key') attrs.set(node.key, value);
+      break;
+    }
     case 'Header': attr(c[1]); attrs.set('level', String(c[0])); break;
     case 'CodeBlock': case 'Code': case 'Div': case 'Span': case 'Table': case 'Figure': attr(c[0]); break;
     case 'Link': case 'Image':

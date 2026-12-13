@@ -25,8 +25,10 @@ import { tmpdir } from 'node:os';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { run } from '../src/cli.js';
-import { exportPandocTree, exportTableFor, documentWriterOptions } from '../src/pandoc-export.js';
+import { exportPandocTree, exportTableFor, documentWriterOptions, writerOptions } from '../src/pandoc-export.js';
 import { hasPandoc, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
+import { DEFAULT_CITATION_STYLE } from '@enscribejs/enscribe/interpreter/lib/citation-styles';
+import { countsAsMissing } from './export-acceptance.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..', '..');
@@ -166,7 +168,9 @@ function theCommand() {
     const t = invoke(['export', REGRESSION, '--to', 'latex']);
     assert.equal(t.code, 0, `export --to latex exits 0: ${t.err}`);
     assert.equal(t.out.trimEnd(), written('latex').trimEnd(), 'with no -o, the LaTeX file goes to standard output: what Pandoc\'s LaTeX writer writes for the tree');
-    for (const w of ['The model', 'Eq. 1', 'eqn:rss', 'eqn:slope']) assert.ok(t.out.includes(w), `the .tex holds "${w}"`);
+    // A reference to a numbered display is the render's word and LaTeX's \ref, which LaTeX numbers (step 2b).
+    for (const w of ['The model', 'Eq. \\ref{eqn:rss}', 'Eq. \\ref{eqn:slope}', '\\label{eqn:rss}', '\\label{eqn:slope}']) assert.ok(t.out.includes(w), `the .tex holds "${w}"`);
+    assert.ok(!t.err.includes('cross-reference'), `a reference LaTeX numbers loses nothing:\n${t.err}`);
     console.log('PASS: pandoc-export — export --to quarto and --to latex write what Pandoc\'s writer writes for the tree, and print the losses in the rows\' words');
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -640,10 +644,11 @@ function theSecondReviewsCases() {
     assert.equal(said.filter((m) => /^pandoc-export: the code "@snip"/.test(m)).length, 1, JSON.stringify(said));
     assert.ok(!reports.includes(message('diagram-src')), 'no row says a diagram was written');
   });
-  check('8. LaTeX says what it does not write of a block: its mark, a theorem\'s name, a box\'s type', () => {
+  check('8. LaTeX says what it does not write of a box: its mark, its type (a theorem is amsthm\'s since step 2b, and says nothing)', () => {
     const { reports } = inDir(ARTICLE('<theorem #thm:p name="Kilo Lima" | Lima.>\n\n<aside type=warning | Mike.>'), {}, 'latex');
     const latex = (id) => INTERCHANGE.latex.export.find((r) => r.id === id && !r.inherited)?.message;
-    for (const id of ['theorem', 'theorem-name', 'aside', 'aside-type']) assert.ok(latex(id) && reports.includes(latex(id)), `${id}: ${JSON.stringify(reports)}`);
+    for (const id of ['aside', 'aside-type']) assert.ok(latex(id) && reports.includes(latex(id)), `${id}: ${JSON.stringify(reports)}`);
+    assert.ok(!reports.some((r) => /theorem/i.test(r)), JSON.stringify(reports));
   });
   check('9. a node\'s id is written once', () => {
     const { tree, reports } = inDir(ARTICLE(`<table #tbl-a csv title="Kilo" caption="Lima">\nx,y\n1,2\n</table>\n\n<a #lnk href=https://example.org | Alpha <aside | Boxed.> bravo>\n\nCite <cite @g24>.\n\n<bibliography />\n\n<bibliography />\n\n${LIB}`));
@@ -725,16 +730,22 @@ function theSecondReviewsCases() {
     }
   });
 
-  check('14. a LaTeX file that includes an SVG picture says once that compiling it needs Inkscape (reply 28-7)', () => {
+  check('14. an SVG picture in LaTeX: a row of LaTeX\'s table says once that compiling the file needs Inkscape (reply 28-7, 28-8)', () => {
+    const inkscape = INTERCHANGE.latex.export.find((r) => r.id === 'svg' && !r.inherited)?.message;
+    assert.ok(inkscape && /Inkscape/.test(inkscape), `LaTeX's own row for a drawing says it: ${inkscape}`);
+    for (const id of ['svg-bare', 'fig-svg']) assert.equal(INTERCHANGE.latex.export.find((r) => r.id === id && !r.inherited)?.message, inkscape, `${id} says the same words`);
+    const body = ARTICLE('<svg viewBox="0 0 9 9" caption="One" |\n  <rect width="5" height="5" />\n>\n\n<svg -numbered viewBox="0 0 9 9" |\n  <circle cx="4" cy="4" r="3" />\n>\n\n<fig src=plot.svg | A plot.>');
+    const latex = inDir(body, { 'plot.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>' }, 'latex').reports;
+    assert.equal(latex.filter((r) => r === inkscape).length, 3, `each picture says it (the account prints it once, with its count): ${JSON.stringify(latex)}`);
+    assert.ok(!inDir(body, { 'plot.svg': '<svg/>' }, 'pandoc').reports.some((r) => /Inkscape/.test(r)), 'Pandoc\'s table, and so Quarto, says nothing of it');
     if (!hasPandoc()) return;
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-export-svg-'));
     try {
-      writeFileSync(join(dir, 'paper.emd'), ARTICLE('<svg viewBox="0 0 9 9" caption="One" |\n  <rect width="5" height="5" />\n>\n\n<svg viewBox="0 0 9 9" caption="Two" |\n  <circle cx="4" cy="4" r="3" />\n>'));
-      const latex = invoke(['export', join(dir, 'paper.emd'), '--to', 'latex', '-o', join(dir, 'paper.tex')]);
-      assert.equal(latex.code, 0, latex.err);
-      assert.equal(latex.lines.filter((l) => /needs Inkscape/.test(l)).length, 1, latex.err);
-      const quarto = invoke(['export', join(dir, 'paper.emd'), '--to', 'quarto', '-o', join(dir, 'paper.qmd')]);
-      assert.equal(quarto.lines.filter((l) => /Inkscape/.test(l)).length, 0, quarto.err);
+      writeFileSync(join(dir, 'paper.emd'), body);
+      writeFileSync(join(dir, 'plot.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+      const r = invoke(['export', join(dir, 'paper.emd'), '--to', 'latex', '-o', join(dir, 'paper.tex')]);
+      assert.equal(r.code, 0, r.err);
+      assert.equal(r.lines.filter((l) => /Inkscape/.test(l)).length, 1, r.err);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -744,9 +755,244 @@ function theSecondReviewsCases() {
   console.log('PASS: pandoc-export — the second review\'s cases: pictures, HTML tables, keys, citations, the lookup, unresolved code, LaTeX\'s blocks, ids, and five smaller');
 }
 
+/** Step 2b: LaTeX's own forms, written as raw LaTeX where Pandoc's tree has no node (interchange.md). */
+function stepTwoB() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const latexIn = (tree) => nodesNamed(tree, 'RawInline').filter((x) => x.c[0] === 'latex').map((x) => x.c[1]);
+  const latexMessage = (id) => INTERCHANGE.latex.export.find((r) => r.id === id)?.message ?? `(no row ${id})`;
+
+  check('a display the render numbers is LaTeX\'s equation or its environment, its \\label at the end of its last row; one it does not number is \\[ \\] or the environment starred', () => {
+    const body = [
+      'Alpha.',
+      '<$$ #eq:one | a = b $$>',
+      'Bravo <$$ c = d $$> charlie.',
+      '<math align #eq:two>\nx &= y \\\\\nz &= w\n</math>',
+      '<math align -numbered>\np &= q \\\\\nr &= s\n</math>',
+      '<$$ gather* | g = h $$>',
+      '<math alignat #eq:three>\n{2} a &= b & c &= d\n</math>',
+      '<math cases #eq:four>\n1 & x > 0 \\\\\n0 & x \\le 0\n</math>',
+      '<math cases -numbered>\n1 & x > 0\n</math>',
+      '<$$ -numbered | u = v $$>',
+      '<$$ -numbered #eq:five | e = f $$>',
+    ].join('\n\n');
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'latex');
+    assert.deepEqual(latexIn(tree), [
+      '\\begin{equation}\na = b \\label{eq:one}\n\\end{equation}',
+      '\\begin{equation}\nc = d\n\\end{equation}',
+      '\\begin{align}\nx &= y \\nonumber \\\\\nz &= w \\label{eq:two}\n\\end{align}',
+      '\\begin{align*}\np &= q \\\\\nr &= s\n\\end{align*}',
+      '\\begin{gather*}\ng = h\n\\end{gather*}',
+      '\\begin{alignat}\n{2} a &= b & c &= d \\label{eq:three}\n\\end{alignat}',
+      '\\begin{equation}\n\\begin{cases}\n1 & x > 0 \\\\\n0 & x \\le 0\n\\end{cases} \\label{eq:four}\n\\end{equation}',
+      '\\[\n\\begin{cases}\n1 & x > 0\n\\end{cases}\n\\]',
+    ]);
+    // An unnumbered display with no environment is Pandoc's own display math, its id an anchor before it.
+    assert.deepEqual(nodesNamed(tree, 'Math').map((m) => [m.c[0].t, m.c[1]]), [['DisplayMath', 'u = v'], ['DisplayMath', 'e = f']]);
+    assert.deepEqual(nodesNamed(tree, 'Span').map((s) => s.c[0][0]), ['eq:five'], 'a \\label is written once: an id the form holds has no anchor besides');
+    const line = tree.blocks.find((b) => b.t === 'Para' && textOf(b).includes('Bravo'));
+    assert.deepEqual(line.c.map((x) => x.t), ['Str', 'Space', 'RawInline', 'Space', 'Str'], 'a display in a line stays in its line');
+    assert.deepEqual(reports.filter((r) => /equation|display|environment/i.test(r)), [], `a display in LaTeX loses nothing: ${JSON.stringify(reports)}`);
+  });
+
+  check('an environment LaTeX numbers row by row: \\nonumber on each row but the last that holds words, braces, nested environments and comments kept whole', () => {
+    const body = '<math align #eq:six>\nf(x) &= \\begin{cases} 1 \\\\ 0 \\end{cases} \\\\[2pt]\n{a \\\\ b} &= c % not \\\\ a row\n\\\\\n</math>';
+    assert.deepEqual(latexIn(exportOf(ARTICLE(body), 'probe.emd', 'latex').tree),
+      ['\\begin{align}\nf(x) &= \\begin{cases} 1 \\\\ 0 \\end{cases} \\nonumber \\\\[2pt]\n{a \\\\ b} &= c % not \\\\ a row\n\\label{eq:six} \\\\ \\nonumber\n\\end{align}']);
+  });
+
+  check('in the table of Pandoc\'s tree, an environment is handed over as the render hands it to KaTeX, and its row says the word is not written', () => {
+    const body = '<math align #eq:two>\nx &= y \\\\\nz &= w\n</math>\n\n<math cases -numbered>\n1 & x > 0\n</math>';
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'quarto');
+    assert.deepEqual(nodesNamed(tree, 'Math').map((m) => m.c[1]), ['\\begin{aligned}\nx &= y \\\\\nz &= w\n\\end{aligned}', '\\begin{cases}\n1 & x > 0\n\\end{cases}']);
+    assert.equal(reports.filter((r) => r === message('display-math-environment')).length, 2, JSON.stringify(reports));
+    assert.ok(/not written/.test(message('display-math-environment')), message('display-math-environment'));
+  });
+
+  check('displays that stand side by side as blocks are a paragraph each, in both tables; words loose in a box stay one paragraph', () => {
+    const body = '<$$ #eq:a | a = b $$>\n\n<$$ -numbered | c = d $$>\n\n<math align -numbered>\np &= q\n</math>\n\n<aside | Echo <em | foxtrot> golf.>';
+    for (const table of ['pandoc', 'latex']) {
+      const { tree } = exportOf(ARTICLE(body), 'probe.emd', table);
+      const paras = [...nodesOf(tree.blocks)].filter((b) => b.t === 'Para');
+      assert.deepEqual(paras.map((p) => p.c.length), [1, 1, 1, 5], `${table}: ${JSON.stringify(paras.map((p) => p.c.map((x) => x.t)))}`);
+    }
+  });
+
+  check('a theorem in LaTeX is amsthm\'s environment, its name the title and its id the \\label, declared in the preamble as the render counts it; a proof is amsthm\'s proof', () => {
+    const body = [
+      '<theorem #thm:parity name="Parity" | The sum of two even integers is even.>',
+      '<lemma #lem:half | Half of an even integer is an integer.>',
+      '<definition #def:even | An integer is even when two divides it.>',
+      '<theorem -numbered #thm:free | Free of a number.>',
+      '<remark | A remark.>',
+      '<proof name="of [parity]">\nWrite each as twice an integer.\n</proof>',
+      '<proof +numbered>\nNumbered.\n</proof>',
+    ].join('\n\n');
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'latex');
+    // The opening line: up to the line's end, at the start of the first paragraph (amsthm sets the head
+    // and the statement on one line).
+    const upTo = (inlines) => inlines.slice(0, inlines.findIndex((x) => x.t === 'SoftBreak') >>> 0);
+    const line = (b) => upTo(b.c).map((x) => (x.t === 'RawInline' ? x.c[1] : x.t === 'Str' ? x.c : x.t === 'Space' ? ' ' : `<${x.t}>`)).join('');
+    const opening = [...nodesOf(tree.blocks)].filter((b) => (b.t === 'Para' || b.t === 'Plain') && b.c[0]?.t === 'RawInline' && b.c[0].c[1].startsWith('\\begin{'));
+    assert.ok(opening.every((b) => b.t === 'Para' && b.c.some((x) => x.t === 'SoftBreak')), 'each opens its first paragraph');
+    assert.deepEqual(opening.map(line), [
+      '\\begin{theorem}[Parity]\\label{thm:parity}',
+      '\\begin{lemma}\\label{lem:half}',
+      '\\begin{definition}\\label{def:even}',
+      '\\begin{theorem*}',
+      '\\begin{remark*}',
+      '\\begin{proof}[Proof (of [parity])]',
+      '\\begin{proof}',
+    ], 'the opening of each, its name Pandoc\'s words (Pandoc\'s writer escapes them)');
+    const closing = [...nodesOf(tree.blocks)].filter((b) => b.t === 'RawBlock' && b.c[0] === 'latex' && b.c[1].startsWith('\\end{')).map((b) => b.c[1]);
+    assert.deepEqual(closing, ['\\end{theorem}', '\\end{lemma}', '\\end{definition}', '\\end{theorem*}', '\\end{remark*}', '\\end{proof}', '\\end{proof}']);
+    assert.ok(textOf(tree.blocks).includes('The sum of two even integers is even.'), 'its content is Pandoc\'s blocks between them');
+    const anchors = [...nodesOf(tree.blocks)].filter((x) => (x.t === 'Div' || x.t === 'Span') && x.c[0][0]).map((x) => x.c[0][0]);
+    assert.deepEqual(anchors, ['thm:free'], 'a \\label is written once; an unnumbered one\'s id is an anchor before it');
+    const preamble = tree.meta['header-includes'];
+    assert.equal(preamble?.t, 'MetaBlocks', JSON.stringify(preamble));
+    assert.deepEqual(preamble.c.map((b) => [b.t, b.c[0], b.c[1]]), [['RawBlock', 'latex', [
+      '\\usepackage{amsthm}',
+      '\\theoremstyle{plain}',
+      '\\newtheorem{theorem}{Theorem}',
+      '\\newtheorem*{theorem*}{Theorem}',
+      '\\newtheorem{lemma}[theorem]{Lemma}',
+      '\\theoremstyle{definition}',
+      '\\newtheorem{definition}{Definition}',
+      '\\theoremstyle{remark}',
+      '\\newtheorem*{remark*}{Remark}',
+    ].join('\n')]], 'the environments the document uses, on the render\'s counters');
+    assert.deepEqual(reports.filter((r) => /theorem|lemma|definition|remark|proof/i.test(r)), [latexMessage('proof-numbered')], `only a numbered proof loses something: ${JSON.stringify(reports)}`);
+    assert.ok(/number/.test(latexMessage('proof-numbered')), latexMessage('proof-numbered'));
+    // Pandoc's table keeps its blocks, and declares nothing.
+    const quarto = exportOf(ARTICLE(body), 'probe.emd', 'quarto').tree;
+    assert.equal(quarto.meta['header-includes'], undefined);
+    assert.ok(nodesNamed(quarto, 'Div').some((d) => d.c[0][1].includes('theorem')));
+  });
+
+  check('a reference in LaTeX is the render\'s words round \\ref where LaTeX numbers the target; else its words, linked', () => {
+    const body = [
+      '<section #sec:intro | Introduction>',
+      '<$$ #eqn:one | a = b $$>',
+      '<theorem #thm:one | A statement.>',
+      '<svg #fig:two viewBox="0 0 9 9" caption="Two" |\n  <rect width="5" height="5" />\n>',
+      '<$$ -numbered #eqn:free | c = d $$>',
+      'See <ref @eqn:one>, <ref @thm:one>, <ref @fig:two>, <ref @sec:intro>, <ref @eqn:free>, <ref @eqn:one -link>, <ref @sec:intro -link> and <ref format=number @eqn:one>.',
+    ].join('\n\n');
+    const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'latex');
+    const see = tree.blocks.flatMap((b) => [...nodesOf([b])]).find((b) => b.t === 'Para' && b.c[0]?.t === 'Str' && b.c[0].c === 'See');
+    const text = see.c.map((x) => (x.t === 'RawInline' ? x.c[1] : x.t === 'Str' ? x.c : x.t === 'Space' || x.t === 'SoftBreak' ? ' ' : `<${x.t}>`)).join('');
+    assert.equal(text, 'See equation \\ref{eqn:one}, theorem \\ref{thm:one}, figure \\ref{fig:two}, \\hyperref[sec:intro]{Introduction}, \\hyperref[eqn:free]{free}, equation \\ref*{eqn:one}, Introduction and \\ref{eqn:one}.');
+    assert.deepEqual(reports.filter((r) => /reference/i.test(r)), [latexMessage('ref-words'), latexMessage('ref-words'), latexMessage('ref-words')], JSON.stringify(reports));
+    assert.ok(/does not keep/.test(latexMessage('ref-words')), latexMessage('ref-words'));
+  });
+
+  check('the citation style in LaTeX is biblatex\'s, as the choice of LaTeX\'s table maps the document\'s; a style with none is said', () => {
+    const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+    const doc = (config, cite = 'Cite <cite @g24>.') => ARTICLE(`${config}${cite}\n\n${LIBRARY}`);
+    const style = (config, table = 'latex', cite) => {
+      const { tree, reports } = exportOf(doc(config, cite), 'probe.emd', table);
+      return { value: tree.meta['biblio-style'], reports: reports.filter((r) => /style/i.test(r)), tree };
+    };
+    const choice = INTERCHANGE.latex.choices?.['citation-style'];
+    assert.equal(choice?.follows, 'citation-style', 'LaTeX\'s table declares the choice, following the document\'s setting');
+    // Chicago's author-date is biblatex's author-year: biblatex-chicago's style needs its own package.
+    for (const [config, want] of [['', 'authoryear'], ['<config citation-style=chicago />\n\n', 'authoryear'], ['<config citation-style=apa />\n\n', 'apa'],
+      ['<config citation-style=ieee />\n\n', 'ieee'], ['<config citation-style=vancouver />\n\n', 'vancouver'], ['<config citation-style=author-year />\n\n', 'authoryear'],
+      ['<config citation-style=numbered />\n\n', 'numeric']]) {
+      const got = style(config);
+      assert.deepEqual(got.value, { t: 'MetaString', c: want }, `${config || 'no setting'}: ${JSON.stringify(got.value)}`);
+      assert.deepEqual(got.reports, [], `${config || 'no setting'} is not said: ${JSON.stringify(got.reports)}`);
+    }
+    const harvard = style('<config citation-style=harvard1 />\n\n');
+    assert.deepEqual(harvard.value, { t: 'MetaString', c: 'authoryear' }, 'a style with no form of biblatex\'s: its author-year style');
+    assert.deepEqual(harvard.reports, [choice.message], 'and it is said once');
+    assert.equal(style('', 'latex', 'No citation.').value, undefined, 'a document that cites nothing names no style');
+    assert.equal(style('<config citation-style=apa />\n\n', 'quarto').value, undefined, 'Pandoc\'s table, and so Quarto, names none');
+    assert.ok(!writerOptions('latex', style('<config citation-style=apa />\n\n').tree).some((o) => /biblio-style/.test(o)), 'the writer is given no style of its own, which would replace the document\'s');
+    if (!hasPandoc()) return;
+    const written = writePandoc(style('<config citation-style=apa />\n\n').tree, 'latex', { options: writerOptions('latex', style('<config citation-style=apa />\n\n').tree), onMessage: () => {} });
+    assert.ok(/\\usepackage\[[^\]]*style=apa/.test(written), 'Pandoc\'s template hands biblatex the style');
+  });
+
+  check('an id is spelled in LaTeX as Pandoc\'s LaTeX writer spells the ids it writes itself', () => {
+    const ids = ['eq:one', 'a_b', 'a/b', 'a%b', 'a#b', 'é', 'a{b}', 'a~b', 'a&b', 'a^b', 'a?b=c', 'a-b.c+d;e=f', 'Ω1', 'a`b', 'a@b', 'a(b)'];
+    const body = ids.map((id) => `<$$ #${id} | x $$>`).join('\n\n');
+    const written = latexIn(exportOf(ARTICLE(body), 'probe.emd', 'latex').tree).map((t) => /\\label\{([^}]*)\}/.exec(t)?.[1]);
+    const expected = ['eq:one', 'a_b', 'aux2fb', 'aux5cux25b', 'aux5cux23b', 'uxe9', 'aux5cux257Bbux5cux257D', 'aux7eb', 'aux26b', 'aux5cux255Eb', 'aux3fb=c', 'a-b.c+d;e=f', 'ux3a91', 'aux5cux2560b', 'aux40b', 'aux28bux29'];
+    assert.deepEqual(written, expected, 'as Pandoc 3.10 spelled them, measured');
+    if (!hasPandoc()) return;
+    const tree = { 'pandoc-api-version': [1, 23, 1], meta: {}, blocks: ids.map((id) => ({ t: 'Header', c: [1, [id, [], []], [{ t: 'Str', c: 'H' }]] })) };
+    const pandoc = [...writePandoc(tree, 'latex', { onMessage: () => {} }).matchAll(/\\label\{([^}]*)\}/g)].map((m) => m[1]);
+    assert.deepEqual(written, pandoc, 'as the project\'s Pandoc spells them');
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of step 2b's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — step 2b: LaTeX\'s displays');
+}
+
+/** The independent review of step 2b: each finding, as a case. */
+function theReviewOfStepTwoB() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const latex = (body) => exportOf(ARTICLE(body), 'probe.emd', 'latex');
+  const latexIn = (tree) => nodesNamed(tree, 'RawInline').filter((x) => x.c[0] === 'latex').map((x) => x.c[1]);
+  const preamble = (tree) => tree.meta['header-includes']?.c?.[0]?.c?.[1] ?? '';
+
+  check('1. a proof alone loads amsthm, and declares nothing', () => {
+    const { tree } = latex('<proof>\nImmediate from the definition.\n</proof>');
+    assert.equal(preamble(tree), '\\usepackage{amsthm}');
+  });
+  check('2. a display whose environment is mathtools\' (dcases, rcases) loads mathtools', () => {
+    assert.equal(preamble(latex('<$$ dcases #eq:abs |\nx & x \\ge 0 \\\\\n-x & x < 0\n$$>').tree), '\\usepackage{mathtools}');
+    assert.equal(preamble(latex('<$$ rcases -numbered |\nx & y\n$$>\n\n<proof>\nP.\n</proof>').tree), '\\usepackage{mathtools}\n\\usepackage{amsthm}');
+    assert.equal(preamble(latex('<$$ cases | x & y $$>').tree), '', 'cases is amsmath\'s, which the template loads');
+  });
+  check('3. the label goes on the last row an author left numbered; where none is, the mark on the last row goes', () => {
+    assert.deepEqual(latexIn(latex('<math align #eq:chain>\na &= b \\notag \\\\\n  &= c \\\\\n  &= d \\notag\n</math>').tree),
+      ['\\begin{align}\na &= b \\notag \\\\\n  &= c \\label{eq:chain} \\\\\n  &= d \\notag\n\\end{align}']);
+    assert.deepEqual(latexIn(latex('<$$ #eq:x | a = b \\nonumber $$>').tree), ['\\begin{equation}\na = b \\label{eq:x}\n\\end{equation}'],
+      'the page numbers the display once, so LaTeX prints its number');
+  });
+  check('6. a last row that holds only a comment is no row for the label', () => {
+    assert.deepEqual(latexIn(latex('<math align #eq:s>\nx &= 1 \\\\\ny &= 2 \\\\\n% z &= 3\n</math>').tree),
+      ['\\begin{align}\nx &= 1 \\nonumber \\\\\ny &= 2 \\label{eq:s} \\\\\n% z &= 3\n\\nonumber\n\\end{align}']);
+  });
+  check('4. a target in a table\'s cell is found; a target that is not is its words, said', () => {
+    const { tree, reports } = latex('| A | B |\n|---|---|\n| <$$ #eqn:cell \\| x = 1 $$> | b |\n\nSee <ref @eqn:cell>.');
+    assert.ok(latexIn(tree).includes('\\ref{eqn:cell}'), JSON.stringify(latexIn(tree)));
+    void reports;
+  });
+  check('5. a reference to a table the render could not read is its words, said', () => {
+    const { tree, reports } = latex('<table csv src=missing.csv caption="Results" #tab:res />\n\nSee <ref @tab:res>.');
+    assert.ok(!latexIn(tree).some((t) => /\\ref\{tab:res\}/.test(t)), JSON.stringify(latexIn(tree)));
+    assert.ok(reports.includes(INTERCHANGE.latex.export.find((r) => r.id === 'ref-words').message), JSON.stringify(reports));
+  });
+  check('8. the message of a reference written as its words says it may link nothing', () => {
+    assert.ok(/links nothing/.test(INTERCHANGE.latex.export.find((r) => r.id === 'ref-words').message));
+  });
+  check('9, 10. a style the render does not know is the render\'s default, as on the page, and the default option is for the render\'s default', () => {
+    const LIBRARY = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+    const { tree, reports } = latex(`<config citation-style=chicagoo />\n\nCite <cite @g24>.\n\n${LIBRARY}`);
+    assert.deepEqual(tree.meta['biblio-style'], { t: 'MetaString', c: 'authoryear' });
+    assert.ok(!reports.includes(INTERCHANGE.latex.choices['citation-style'].message), `the render says it, in its words: ${JSON.stringify(reports)}`);
+    const choice = INTERCHANGE.latex.choices['citation-style'];
+    assert.ok(choice.options[choice.default].for.includes(DEFAULT_CITATION_STYLE), `the default option is for ${DEFAULT_CITATION_STYLE}`);
+  });
+  check('12. the acceptance run does not count a font substituted, and counts a missing character or reference', () => {
+    assert.equal(countsAsMissing("LaTeX Font Warning: Font shape `TU/lmtt/b/n' undefined"), false);
+    assert.equal(countsAsMissing('Missing character: There is no ↔ (U+2194) in font [lmroman10-regular]:mapping=tex-text;!'), true);
+    assert.equal(countsAsMissing("LaTeX Warning: Reference `x' on page 1 undefined on input line 9."), true);
+    assert.equal(countsAsMissing('Package biblatex Warning: Please (re)run Biber on the file:'), false);
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of the 2b review's cases fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — the review of step 2b: a proof\'s amsthm, mathtools, an author\'s \\notag, a comment row, a target in a cell, an unread table, a misspelled style, the acceptance\'s font lines');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);

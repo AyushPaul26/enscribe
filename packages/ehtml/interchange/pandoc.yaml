@@ -2734,7 +2734,8 @@ export:
       $$>
     disposition: degrades
     to: Math[type=DisplayMath]
-    message: "An equation's environment is not written: Pandoc's display math holds one equation, without its environment."
+    message: "A display's environment is not written: Pandoc's display math has none, so the display holds the form that prints no number of its own (`align` as `aligned`)."
+    note: "It comes back as display math that holds that form."
     limit: format
     back: display-math
     round-trip: degrades

@@ -629,7 +629,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `inline-math` |  | `Math[type=InlineMath]` | maps |  | `inline-math` (maps) |
 | `display-math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
 | `display-math` | numbered by the render | `Math[type=DisplayMath]` | degrades | An equation's number is not written: Pandoc's tree has no numbered equation. (a limit of Pandoc's tree) | `display-math` (maps) |
-| `display-math[environment]` |  | `Math[type=DisplayMath]` | degrades; **not working yet (#536)** | An equation's environment is not written: Pandoc's display math holds one equation, without its environment. (a limit of Pandoc's tree) | `display-math` (degrades) |
+| `display-math[environment]` |  | `Math[type=DisplayMath]` | degrades | A display's environment is not written: Pandoc's display math has none, so the display holds the form that prints no number of its own (`align` as `aligned`). (a limit of Pandoc's tree) | `display-math` (degrades) |
 | `math` |  | `Math[type=DisplayMath]` | maps |  | `display-math` (degrades) |
 
 <sub-sub-section | Stores>
@@ -889,9 +889,14 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
+| `cite` |  | `Cite` | maps with a choice |  | `cite` (maps); **not working yet (#188)** |
 | `bibliography` |  | `Meta[key=biblio-title]` | maps |  | nothing (does not translate) |
-| `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps) |
+| `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps); **not working yet (#188)** |
 | `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | nothing (does not translate) |
+| `ref` |  | `RawInline[format=latex]` | maps |  | `ref` (maps); **not working yet (#188)** |
+| `ref` | to a target LaTeX does not number as the render does (one the render does not number, a section, a figure with no caption, a box) | `RawInline[format=latex]` | degrades | A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\hyperref`) unless it links nothing: LaTeX does not keep them up to date. (a limit of LaTeX) | `a` (degrades) |
+| `ref[type]` |  | `RawInline[format=latex]` | degrades | The `type` of a reference is not written. (a limit of LaTeX) | `ref` (degrades); **not working yet (#188)** |
+| `ref[link=false]` |  | `RawInline[format=latex]` | maps |  | `ref` (degrades); **not working yet (#188)** |
 
 <sub-sub-section | Exhibit>
 
@@ -900,28 +905,40 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 | `table` | written in HTML (no format word) that is no grid of rows | — | does not translate | A table written in HTML is not written: LaTeX takes no HTML. (a limit of LaTeX) | nothing (does not translate) |
 | `frame` |  | `Div.frame` | degrades | Pandoc's tree has no frame, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written. (a limit of LaTeX) | its words only (degrades) |
 | `frame[type]` |  | `Div.frame[type]` | degrades | A frame's type is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `svg` |  | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades) |
+| `svg` | not framed by the render (no caption, no title, no number) | `Image` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades); **not working yet (#188, #654, #661)** |
+| `fig` | whose picture is an SVG file | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (maps); **not working yet (#188, #654, #661)** |
 
 <sub-sub-section | Formal statements>
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `glossary` |  | `Div.glossary` | degrades | Pandoc's tree has no glossary, and Pandoc's LaTeX writer writes no block's mark: it is written as its terms and their definitions, a description list. (a limit of LaTeX) | `dl` (degrades) |
-| `theorem` |  | `Div.theorem` | degrades | Pandoc's tree has no theorem, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `theorem[name]` |  | `Div.theorem[name]` | degrades | A theorem's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `lemma` |  | `Div.lemma` | degrades | Pandoc's tree has no lemma, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `lemma[name]` |  | `Div.lemma[name]` | degrades | A lemma's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `corollary` |  | `Div.corollary` | degrades | Pandoc's tree has no corollary, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `corollary[name]` |  | `Div.corollary[name]` | degrades | A corollary's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `proposition` |  | `Div.proposition` | degrades | Pandoc's tree has no proposition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `proposition[name]` |  | `Div.proposition[name]` | degrades | A proposition's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `definition` |  | `Div.definition` | degrades | Pandoc's tree has no definition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `definition[name]` |  | `Div.definition[name]` | degrades | A definition's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `example` |  | `Div.example` | degrades | Pandoc's tree has no example, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `example[name]` |  | `Div.example[name]` | degrades | An example's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `remark` |  | `Div.remark` | degrades | Pandoc's tree has no remark, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
-| `remark[name]` |  | `Div.remark[name]` | degrades | A remark's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
-| `proof` |  | `Div.proof` | degrades | Pandoc's tree has no proof, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label is not written. (a limit of LaTeX) | its words only (degrades) |
-| `proof[name]` |  | `Div.proof[name]` | degrades | A proof's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `theorem` |  | `RawBlock[format=latex]` | maps |  | `theorem` (maps); **not working yet (#188)** |
+| `theorem[name]` |  | `RawBlock[format=latex]` | maps |  | `theorem[name]` (maps); **not working yet (#188)** |
+| `lemma` |  | `RawBlock[format=latex]` | maps |  | `lemma` (maps); **not working yet (#188)** |
+| `lemma[name]` |  | `RawBlock[format=latex]` | maps |  | `lemma[name]` (maps); **not working yet (#188)** |
+| `corollary` |  | `RawBlock[format=latex]` | maps |  | `corollary` (maps); **not working yet (#188)** |
+| `corollary[name]` |  | `RawBlock[format=latex]` | maps |  | `corollary[name]` (maps); **not working yet (#188)** |
+| `proposition` |  | `RawBlock[format=latex]` | maps |  | `proposition` (maps); **not working yet (#188)** |
+| `proposition[name]` |  | `RawBlock[format=latex]` | maps |  | `proposition[name]` (maps); **not working yet (#188)** |
+| `definition` |  | `RawBlock[format=latex]` | maps |  | `definition` (maps); **not working yet (#188)** |
+| `definition[name]` |  | `RawBlock[format=latex]` | maps |  | `definition[name]` (maps); **not working yet (#188)** |
+| `example` |  | `RawBlock[format=latex]` | maps |  | `example` (maps); **not working yet (#188)** |
+| `example[name]` |  | `RawBlock[format=latex]` | maps |  | `example[name]` (maps); **not working yet (#188)** |
+| `remark` |  | `RawBlock[format=latex]` | maps |  | `remark` (maps); **not working yet (#188)** |
+| `remark[name]` |  | `RawBlock[format=latex]` | maps |  | `remark[name]` (maps); **not working yet (#188)** |
+| `proof` |  | `RawBlock[format=latex]` | maps |  | `proof` (maps); **not working yet (#188)** |
+| `proof[name]` |  | `RawBlock[format=latex]` | maps |  | `proof[name]` (maps); **not working yet (#188)** |
+| `proof` | numbered by the render | `RawBlock[format=latex]` | degrades | A proof's number is not written: amsthm's proof has none. (a limit of LaTeX) | `proof` (degrades); **not working yet (#188)** |
+
+<sub-sub-section | Notation>
+
+| Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `display-math` | numbered by the render | `RawInline[format=latex]` | maps |  | `display-math` (maps); **not working yet (#188)** |
+| `display-math[environment]` |  | `RawInline[format=latex]` | maps |  | `display-math` (maps); **not working yet (#188)** |
+| `display-math[environment]` | whose word is no display of LaTeX's (cases, a matrix) | `RawInline[format=latex]` | maps |  | `display-math` (degrades) |
 
 <sub-sub-section | Constructs with no vocabulary file>
 
@@ -929,6 +946,19 @@ LaTeX is read through Pandoc's tree (every format Pandoc reads and writes): ever
 |---|---|---|---|---|---|
 | `comment` | no vocabulary file: not an element: an HTML comment, kept in the source and hidden on render | `RawBlock[format=latex]` | maps |  | nothing (does not translate) |
 | `comment` | inside a line; no vocabulary file: not an element: an HTML comment, kept in the source and hidden on render | `RawInline[format=latex]` | maps |  | nothing (does not translate) |
+
+<sub-section | Choices>
+
+The choice `citation-style` (for `cite`) follows the document's `citation-style`: the document's value picks what Enscribe writes. Where the document sets none, the render's default value picks it.
+
+| The document's `citation-style` | What Enscribe writes |
+|---|---|
+| `apa` | biblatex-apa's style (`apa`) |
+| `ieee` | biblatex-ieee's style (`ieee`) |
+| `vancouver` | biblatex-vancouver's style (`vancouver`) |
+| `chicago-author-date`, `chicago`, `author-year`, `inline-author-year` (the default) | biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load |
+| `numbered` | biblatex's own numeric style (`numeric`) |
+| any other | biblatex's own author-year style (`authoryear`), the form of Chicago's author-date style too: biblatex-chicago's own style is right only through its own package, which Pandoc's template cannot load, and the run says: The document's citation style has no style of biblatex's in TeX Live: biblatex's author-year style is written. |
 
 <section | Quarto>
 
