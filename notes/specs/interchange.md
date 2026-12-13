@@ -1251,7 +1251,7 @@ are kept.
   picture `kingfisher.png` is not there." A picture given as an address (a scheme, as
   `https:` or `data:`) is not looked for. The look needs the source's folder, so it is
   made where the import is given one (`enscribe import`), and not on a tree alone, as
-  the guards run a row's example. Writing the pictures out is an issue of its own.
+  the guards run a row's example. Writing the pictures out is an issue of its own (#677).
 
 ### The Quarto table
 
