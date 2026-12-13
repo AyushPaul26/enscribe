@@ -30,6 +30,10 @@
 //   write         the same call turned round (#536): writePandoc refuses an unbounded limit (needs
 //                 no Pandoc), returns the writer's text, runs in the folder it is given, hands out
 //                 Pandoc's warnings, and a tree Pandoc refuses is one line naming the output.
+//   log           the call asks for Pandoc's log and returns it beside the tree; it gives the reading
+//                 table's macro file before the input, from a folder of its own that it removes; a
+//                 warning that is an entry of a type the table has rows for is not handed out, and
+//                 the row says it (a stand-in Pandoc, which needs no Pandoc; and log/doc.tex, read).
 //
 // Each case drives `enscribe import` in process (run(), as cli.test.js does). The inputs are under
 // test/pandoc-call/, not test/fixtures/: the import guard asks every importable file under
@@ -45,6 +49,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { run } from '../src/cli.js';
 import * as pandocImport from '../src/pandoc-import.js';
+import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const INPUTS = join(__dirname, 'pandoc-call');
@@ -330,15 +335,29 @@ export function run_tests() {
     }
   });
 
+  // Read by Pandoc's own table (`--from latex`): the LaTeX table reads Pandoc's log, and says a missing
+  // file in its own words (the case after the next).
   check('Pandoc\'s warning is in the run\'s report and its summary', true, () => {
     const input = join(INPUTS, 'warning', 'main.tex');
-    const r = invoke(['import', input, '--emd']);
+    const r = invoke(['import', input, '--emd', '--from', 'latex']);
     assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
     assert.ok(r.out.includes('Before the part.') && r.out.includes('After the part.'), 'the rest of the document is written');
     assert.ok(!r.err.includes('[WARNING]'), `Pandoc's raw stderr does not reach the terminal:\n${r.err}`);
     assert.equal(r.err.split('Could not load include file missing-part.tex').length - 1, 1, `the warning is reported once:\n${r.err}`);
     assert.match(r.err, /pandoc-warning\s+pandoc-import/, `under its rule id, as the reporter prints it:\n${r.err}`);
     assert.match(r.err, /1 × pandoc-import:pandoc-warning/, `and counted in the summary:\n${r.err}`);
+  });
+
+  // The LaTeX table takes Pandoc's entry for a missing file from its log: one line in its own words,
+  // with the line that reads the file in, and Pandoc's own words are not said too.
+  check('a missing file in a LaTeX file is said once, in the LaTeX table\'s words', true, () => {
+    const input = join(INPUTS, 'warning', 'main.tex');
+    const r = invoke(['import', input, '--emd']);
+    assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
+    const message = INTERCHANGE.latex.import.find((x) => x.id === 'latex-file-missing').message.replace(/\.$/, '');
+    assert.ok(r.err.includes(`${message}: \`missing-part.tex\` (line 5).`), `the row's line, with the file and its line:\n${r.err}`);
+    assert.ok(!r.err.includes('Could not load include file'), `and not Pandoc's words too:\n${r.err}`);
+    assert.match(r.err, /1 × pandoc-import:dropped/, `counted as the import's own account:\n${r.err}`);
   });
 
   check('a warning Pandoc gave before it stopped is reported, then the one line', true, () => {
@@ -388,7 +407,7 @@ export function run_tests() {
 
   check('a run that finished lists every different warning', true, () => {
     const input = join(INPUTS, 'many-missing.tex');
-    const r = invoke(['import', input, '--emd']);
+    const r = invoke(['import', input, '--emd', '--from', 'latex']);
     assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
     assert.equal(r.lines.filter((l) => /Could not load include file missing-part-\d\d\.tex/.test(l)).length, 25, `all 25 listed:\n${r.err}`);
     assert.ok(!/more different warning/.test(r.err), `none left out:\n${r.err}`);
@@ -475,6 +494,62 @@ export function run_tests() {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  // Pandoc's log ("The call to Pandoc"), with a stand-in that writes one: what the call asks for, what it
+  // gives first, what it returns, and which warnings it hands out. Needs a POSIX shell, and no Pandoc.
+  if (process.platform === 'win32') skipped++;
+  else check('the call asks for Pandoc\'s log, gives the macro file first, and hands out no warning a row says (a stand-in Pandoc)', false, () => {
+    const input = join(INPUTS, 'log', 'doc.tex');
+    const dir = mkdtempSync(join(tmpdir(), 'enscribe-log-stand-in-'));
+    const record = join(dir, 'record.txt');
+    const saved = { path: process.env.PATH, record: process.env.ENSCRIBE_STAND_IN_RECORD };
+    process.env.PATH = `${join(INPUTS, 'stand-in', 'logs')}${delimiter}${saved.path}`;
+    process.env.ENSCRIBE_STAND_IN_RECORD = record;
+    const read = (table) => {
+      const said = [];
+      const tree = pandocImport.runPandoc(input, table === 'latex' ? INTERCHANGE.latex.reader : 'latex', { table, onMessage: (m) => said.push(m.text) });
+      const lines = readFileSync(record, 'utf8').split('\n');
+      const at = lines.indexOf('-- the first file --');
+      const args = lines.slice(0, at);
+      return { tree, said, args, files: args.slice(args.indexOf('--') + 1), first: lines.slice(at + 1).join('\n').trim() };
+    };
+    try {
+      const before = readdirSync(dirname(input)).sort();
+      const latex = read('latex');
+      assert.deepEqual(latex.tree.log.map((e) => e.type), ['MacroAlreadyDefined', 'SkippedContent', 'CouldNotFetchResource'], `the log, beside the tree: ${JSON.stringify(latex.tree.log)}`);
+      const logArg = latex.args.find((a) => a.startsWith('--log='));
+      assert.ok(logArg && isAbsolute(logArg.slice('--log='.length)), `the call asks for the log, into a file of its own: ${latex.args.join(' ')}`);
+      assert.equal(latex.files.length, 2, `two files after --, the macro file then the input: ${latex.args.join(' ')}`);
+      assert.equal(latex.files[1], 'doc.tex', 'the input, by its name, in its folder');
+      assert.ok(isAbsolute(latex.files[0]) && dirname(latex.files[0]) !== dirname(input), `the macro file, outside the input's folder: ${latex.files[0]}`);
+      const lines = INTERCHANGE.latex.import.filter((x) => x.macro).map((x) => x.macro);
+      assert.ok(lines.length > 0 && latex.first === lines.join('\n'), `the macro file is the table's lines, in the order of its rows:\n${latex.first}`);
+      assert.ok(!existsSync(latex.files[0]) && !existsSync(logArg.slice('--log='.length)), 'the macro file and the log are removed when Pandoc ends');
+      assert.deepEqual(readdirSync(dirname(input)).sort(), before, 'and nothing is written in the input\'s folder');
+      assert.deepEqual(latex.said, ['Could not fetch resource elephant.png'], `a warning a row of the table takes is not handed out; the other is: ${JSON.stringify(latex.said)}`);
+      // Read by Pandoc's own table: no macro file, and every warning handed out; the log is read all the same.
+      const own = read('pandoc');
+      assert.deepEqual(own.files, ['doc.tex'], `no macro file for a table that has none: ${own.args.join(' ')}`);
+      assert.equal(own.said.length, 2, `every warning handed out: ${JSON.stringify(own.said)}`);
+      assert.equal(own.tree.log.length, 3, 'and the log returned');
+    } finally {
+      process.env.PATH = saved.path;
+      if (saved.record === undefined) delete process.env.ENSCRIBE_STAND_IN_RECORD; else process.env.ENSCRIBE_STAND_IN_RECORD = saved.record;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // The same input, read by Pandoc: the LaTeX table says what its log holds, in its rows' words.
+  check('what Pandoc\'s LaTeX reader leaves out is said in the LaTeX table\'s words, once (log/doc.tex)', true, () => {
+    const input = join(INPUTS, 'log', 'doc.tex');
+    const r = invoke(['import', input, '--emd']);
+    assert.equal(r.code, 0, `exits 0; stderr:\n${r.err}`);
+    assert.match(r.out, /Words set close together\./, `the words are written:\n${r.out}`);
+    const msg = (id) => INTERCHANGE.latex.import.find((x) => x.id === id).message.replace(/\.$/, '');
+    assert.ok(r.err.includes(`${msg('latex-macro-ours')}: \`\\appendix\` (line 2).`), `the author's definition the macro file's wins over, with its line:\n${r.err}`);
+    assert.ok(r.err.includes(`${msg('latex-skipped')}: \`\\vspace\` (line 4).`), `the command left out, with its line:\n${r.err}`);
+    assert.ok(!r.err.includes('already defined'), `and not in Pandoc's words too:\n${r.err}`);
   });
 
   check('a warning of several lines stays one message, on a run that failed as on one that finished', true, () => {

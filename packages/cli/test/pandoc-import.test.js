@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems, sayingOf } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -330,20 +330,29 @@ export function run_tests() {
   //    law). Imported by the LaTeX table and rendered: every number is the one LaTeX's PDF prints (sections
   //    1, 2, 2.1, 3; equations (1) to (3), the unnumbered ones none; Definition 1, Theorem 1, Lemma 2;
   //    Figure 1; Table 1), every reference resolves but the one the paper makes to a label that exists
-  //    nowhere (LaTeX prints "??" there), and what is lost is exactly this list.
+  //    nowhere (LaTeX prints "??" there), and what is lost is exactly this list: what the rows of the tree
+  //    see, and what Pandoc's log holds (slice L3), read with the paper's own text, as the command reads it.
   {
     const dir = join(FIXTURES, 'import-readback', 'latex', 'acceptance');
     const stored = JSON.parse(readFileSync(join(dir, 'paper.tex.pandoc.json'), 'utf8'));
     assert.equal(stored.from, detectFormat('paper.tex'), 'the acceptance paper is read with the reader for a .tex');
     const said = [];
-    const tree = convertPandoc(stored.tree, { table: 'latex', onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+    const source = { name: 'paper.tex', text: readFileSync(join(dir, 'paper.tex'), 'utf8') };
+    const tree = convertPandoc(stored.tree, { table: 'latex', source, onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
     const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
     const html = String(file);
     const message = (table, id) => INTERCHANGE[table].import.find((r) => r.id === id).message;
+    const line = (id) => message('latex', id).replace(/\.$/, '');
     const LOST = [
       message('pandoc', 'figure-image-attributes'), // the figure's placement, [h]: how LaTeX set it, not what it is
       message('pandoc', 'table-alignment'), // the columns' alignment, lr: the same
       message('pandoc', 'bullet-list-loose'), // the space between the items Pandoc reads
+      // Pandoc's log (slice L3): the packages, counted; and three commands of the body it skips, each how
+      // LaTeX was told to set the page (the title block, centring, the citation style: L4 reads that one).
+      `${line('latex-package')}: \`amsmath.sty\`, \`amsthm.sty\`, \`graphicx.sty\`, \`natbib.sty\`, \`hyperref.sty\`, \`cleveref.sty\` (6 in all).`,
+      `${line('latex-skipped')}: \`\\maketitle\` (line 11).`,
+      `${line('latex-skipped')}: \`\\centering\` (2 times, lines 56, 61).`,
+      `${line('latex-skipped')}: \`\\bibliographystyle\` (line 82).`,
     ];
     assert.deepEqual([...said].sort(), [...LOST].sort(), `the run reports exactly these losses: ${JSON.stringify(said)}`);
     assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g), ['??ref: sec:nowhere??'], 'one mark on the page: the paper\'s own reference to a label that exists nowhere');
@@ -357,7 +366,7 @@ export function run_tests() {
       'Under (1), the excess temperature', 'By lemma 2 and Theorem 1, see also Equation (3).', 'as equation 1 and equation 3 predict']) {
       assert.ok(text.includes(words), `the page reads "${words}", as the PDF does (cleveref's "eqs. (1) and (3)" aside)`);
     }
-    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved but the one to nothing (marked), three losses reported');
+    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved but the one to nothing (marked), its losses reported: three of the tree, four of Pandoc\'s log');
   }
 
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
@@ -704,6 +713,112 @@ export function run_tests() {
     assert.equal(smith.kwargs.name, 'Theorem of Smith (1990) on sums', 'a title holding parentheses is read whole');
     assert.ok(/Sums are finite/.test(wordsIn(smith)) && !/on sums\)/.test(wordsIn(smith)), `and the statement is the statement: ${wordsIn(smith)}`);
     console.log('PASS: pandoc-import — LaTeX theorems and proofs: the label the id, the title the name, the printed head taken in; an unknown environment named; a block of two kinds told');
+  }
+
+  // ── What the LaTeX reader leaves out ("The LaTeX table", #647, #652): each entry of Pandoc's log, beside
+  //    the tree, by a row of the LaTeX table; where it stands read from the main file (the line of
+  //    \begin{document}, the lines that read files in); the comments of the main file's body counted. An
+  //    entry of a type no row takes is not read. Every entry and comment is a node the rows take (onTaken).
+  {
+    const text = [
+      '\\documentclass{article}', // 1
+      '\\usepackage{tikz}', // 2
+      '\\usepackage{mystyle}', // 3
+      '\\geometry{margin=1in} % the page: a comment of the preamble, not counted', // 4
+      '\\input{mydefs}', // 5
+      '\\newcommand{\\appendix}{Mine}', // 6
+      '\\newcommand{\\twice}{a}', // 7
+      '\\newcommand{\\twice}{b}', // 8
+      '\\begin{document}', // 9
+      'Text. % a comment at a line\'s end', // 10
+      '% a comment on its own line', // 11
+      'Half: 50\\% and \\verb|%| and \\url{https://example.org/a%20b} and \\href{https://example.org/c%20d}{e}.', // 12
+      '\\begin{verbatim}', // 13
+      'a % inside verbatim', // 14
+      '\\end{verbatim}', // 15
+      '\\vspace{2em}\\noindent Set close. \\vspace{1em}', // 16
+      '\\input{part}', // 17
+      '\\input{missing}', // 18
+      '\\begin{tikzpicture}', // 19
+      '\\draw (0,0);', // 20
+      '\\end{tikzpicture}', // 21
+      '\\end{document}', // 22
+    ].join('\n');
+    const e = (type, fields) => ({ type, verbosity: 'INFO', ...fields });
+    const log = [
+      e('CouldNotLoadIncludeFile', { path: 'tikz.sty', source: 'doc.tex', line: 2 }),
+      e('SkippedContent', { contents: '\\setlength{\\parskip}{1em}', source: 'mystyle.sty', line: 2 }),
+      e('SkippedContent', { contents: '\\geometry{margin=1in}', source: 'doc.tex', line: 4 }),
+      e('SkippedContent', { contents: '\\setlength{\\parindent}{0pt}', source: 'mydefs.tex', line: 2 }),
+      e('MacroAlreadyDefined', { name: '\\appendix', source: 'doc.tex', line: 6, verbosity: 'WARNING' }),
+      e('MacroAlreadyDefined', { name: '\\twice', source: 'doc.tex', line: 8, verbosity: 'WARNING' }),
+      e('SkippedContent', { contents: '\\vspace{2em}', source: 'doc.tex', line: 16 }),
+      e('SkippedContent', { contents: '\\noindent ', source: 'doc.tex', line: 16 }),
+      e('SkippedContent', { contents: '\\vspace{1em}', source: 'doc.tex', line: 16 }),
+      e('SkippedContent', { contents: '\\vspace{3em}', source: 'part.tex', line: 1 }),
+      e('CouldNotLoadIncludeFile', { path: 'missing.tex', source: 'doc.tex', line: 18, verbosity: 'WARNING' }),
+      e('SkippedContent', { contents: '\\begin{tikzpicture}\n\\draw (0,0);\n\\end{tikzpicture}', source: 'doc.tex', line: 19 }),
+      e('UnusualEntry', { contents: 'x', source: 'doc.tex', line: 12 }), // a type no row takes: not read
+    ];
+    const said = [];
+    const taken = [];
+    convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [S('Text.')] }], log }, { table: 'latex', source: { name: 'doc.tex', text },
+      onDropped: (m) => said.push(m), onTaken: (node, t) => { if (!['Pandoc', 'Para'].includes(node.t)) taken.push(`${node.t} ${t.deciding.id}`); } });
+    const msg = (id) => INTERCHANGE.latex.import.find((r) => r.id === id).message.replace(/\.$/, '');
+    const expected = [
+      `${msg('latex-package')}: \`tikz.sty\`.`,
+      `${msg('latex-skipped-preamble')}: \`\\setlength\`, \`\\geometry\` (3 in all).`,
+      `${msg('latex-macro-ours')}: \`\\appendix\` (line 6).`,
+      `${msg('latex-macro-twice')}: \`\\twice\` (line 8).`,
+      `${msg('latex-skipped')}: \`\\vspace\` (3 times, line 16; part.tex, line 1).`,
+      `${msg('latex-skipped')}: \`\\noindent\` (line 16).`,
+      `${msg('latex-file-missing')}: \`missing.tex\` (line 18).`,
+      `${msg('latex-skipped')}: \`\\begin{tikzpicture}\` (line 19).`,
+      `${msg('latex-comment')} (2 times, lines 10, 11).`,
+    ];
+    assert.deepEqual([...said].sort(), [...expected].sort(), `one line for each command, file or row, with where it stood:\n${said.join('\n')}`);
+    for (const line of said) {
+      const row = INTERCHANGE.latex.import.find((r) => r.message === sayingOf(line));
+      assert.ok(row, `the guard reads each line as its row's message: ${line}`);
+    }
+    assert.equal(taken.length, 14, `every entry a row takes, and each comment, is a node the rows take: ${JSON.stringify(taken)}`);
+    assert.ok(taken.includes('SkippedContent latex-skipped-preamble') && taken.includes('Comment latex-comment') && !taken.some((x) => x.startsWith('UnusualEntry')),
+      `the entries are taken by their rows; a type no row takes is not read: ${JSON.stringify(taken)}`);
+
+    // A line names at most ten lines, or ten names, then how many more.
+    const many = [];
+    const skipped = Array.from({ length: 12 }, (_, i) => e('SkippedContent', { contents: '\\vspace{1em}', source: 'doc.tex', line: 10 + i }));
+    const packages = Array.from({ length: 12 }, (_, i) => e('CouldNotLoadIncludeFile', { path: `p${i + 1}.sty`, source: 'doc.tex', line: 2 }));
+    convertPandoc({ meta: {}, blocks: [], log: [...packages, ...skipped] }, { table: 'latex', source: { name: 'doc.tex', text: `\\documentclass{article}\n${'\n'.repeat(5)}\\begin{document}\n` },
+      onDropped: (m) => many.push(m) });
+    assert.ok(many.includes(`${msg('latex-skipped')}: \`\\vspace\` (12 times, lines 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 2 more).`), `ten lines, then how many more:\n${many.join('\n')}`);
+    assert.ok(many.includes(`${msg('latex-package')}: ${Array.from({ length: 10 }, (_, i) => `\`p${i + 1}.sty\``).join(', ')} and 2 more (12 in all).`), `ten names, then how many more:\n${many.join('\n')}`);
+
+    // No log, no source: nothing more is said (a tree given by hand).
+    const none = [];
+    convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [S('Text.')] }] }, { table: 'latex', onDropped: (m) => none.push(m) });
+    assert.deepEqual(none, [], `a tree with no log says nothing of one: ${JSON.stringify(none)}`);
+    console.log('PASS: pandoc-import — LaTeX: what Pandoc\'s reader leaves out, from its log, one line for each command or file with its lines; the preamble\'s settings and the packages counted; comments counted');
+  }
+
+  // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each
+  //    first-level heading after it is an appendix, renamed by its own prefix (`labels: target`). The mark
+  //    on a line of its own is a paragraph of its own, which is not made; at a paragraph's end it leaves
+  //    the paragraph's words.
+  {
+    const mark = { t: 'Span', c: [['enscribe:appendix', [], [['label', 'enscribe:appendix']]], []] };
+    const H = (level, id, words) => ({ t: 'Header', c: [level, A(id), [S(words)]] });
+    const emdOf = (blocks) => {
+      const said = [];
+      const tree = convertPandoc({ meta: {}, blocks }, { table: 'latex', onDropped: (m) => said.push(m) });
+      return { said, emd: writeImported(structuredClone(tree), new VFile({ path: 'appendix.emd' }), null).replace(/^<config [^\n]*\n\n/, '') };
+    };
+    const alone = emdOf([H(1, 'sec:main', 'Main'), { t: 'Para', c: [S('Text.')] }, { t: 'Para', c: [mark] }, H(1, 'sec:extra', 'Extra'), { t: 'Para', c: [S('More.')] }]);
+    assert.equal(alone.emd, '<section #sec:main | Main>\n\nText.\n\n<book-part #app:extra type=appendix | Extra>\n\nMore.\n', `the heading after the mark is an appendix; the mark stands nowhere:\n${alone.emd}`);
+    assert.deepEqual(alone.said, [], 'and nothing is said');
+    const atEnd = emdOf([{ t: 'Para', c: [S('Ends'), SP, S('here.'), { t: 'SoftBreak' }, mark] }, H(1, 'sec:extra', 'Extra'), { t: 'Para', c: [S('More.')] }]);
+    assert.equal(atEnd.emd, 'Ends here.\n\n<book-part #app:extra type=appendix | Extra>\n\nMore.\n', `at a paragraph's end, the paragraph keeps its words:\n${atEnd.emd}`);
+    console.log('PASS: pandoc-import — LaTeX: \\appendix by the macro file\'s mark; the headings after it are appendices');
   }
 
   // ── `link-attributes` does not count the two attributes Pandoc gives a cross-reference of its own

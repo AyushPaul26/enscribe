@@ -16,7 +16,8 @@
 // cross-references; LaTeX's \label and \ref, its numbering by environment, its theorems and proofs.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
@@ -373,7 +374,33 @@ function readerFromCaller(fromFormat, folder) {
 }
 
 /**
- * Read `inputPath` with Pandoc's reader `fromFormat`, and return Pandoc's tree (its JSON AST).
+ * The macro file of a table ("The macro file", notes/specs/interchange.md): its rows' `macro` lines, in
+ * the order of its rows, one to a line; '' for a table with none. The compiler holds each line to its
+ * row (check 14).
+ */
+export function macroFileText(table) {
+  const lines = (INTERCHANGE[table]?.import ?? []).filter((r) => r.macro !== undefined).map((r) => r.macro);
+  return lines.length ? `${lines.join('\n')}\n` : '';
+}
+
+/** The kinds of node a table has rows for: an entry of Pandoc's log of one of these types is read by its row. */
+const rowKindsOf = (table) => new Set((INTERCHANGE[table]?.import ?? []).map((r) => r.selectors.from.name));
+
+/** Pandoc's log, as `--log` wrote it: its entries, or none where it wrote no file. */
+function readLog(file) {
+  if (!existsSync(file)) return [];
+  const entries = JSON.parse(readFileSync(file, 'utf8'));
+  return Array.isArray(entries) ? entries : [];
+}
+
+/**
+ * Read `inputPath` with Pandoc's reader `fromFormat`, and return Pandoc's tree (its JSON AST), with
+ * Pandoc's log beside its blocks, as its `log` ("Pandoc's log", notes/specs/interchange.md).
+ *
+ * `table` is the table that reads the file: its macro file is given to Pandoc before the input, from a
+ * folder of its own, which the log is written to too and which is removed when Pandoc ends; and a
+ * message that is an entry of the log of a type the table has rows for is not handed out, since its row
+ * says it.
  *
  * Pandoc runs in the input's folder, as LaTeX does, so `\input`, `\include` and a local `.sty`
  * resolve as the author's LaTeX resolves them; the file is named after `--`, so a name that starts
@@ -385,16 +412,35 @@ function readerFromCaller(fromFormat, folder) {
  * Throws PandocMissingError when there is no Pandoc (known from this run's own failure to start), and
  * PandocError when Pandoc stopped (`ending: 'stopped'`) or reached a limit (`ending: 'limit'`).
  */
-export function runPandoc(inputPath, fromFormat, { limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
+export function runPandoc(inputPath, fromFormat, { table = null, limits = PANDOC_LIMITS, onMessage = messagesToConsole } = {}) {
   requirePandocMinimum(limits, 'import');
   const folder = dirname(resolve(inputPath));
-  const run = startPandoc(['-f', readerFromCaller(fromFormat, folder), '-t', 'json', '--', basename(inputPath)], { cwd: folder, limits });
-  if (run.error?.code === 'ENOENT') throw new PandocMissingError();
-  const end = endingOf(run);
-  const { messages, error } = readStderr(run.stderr, end);
-  for (const message of messages) onMessage(message);
-  if (end) throw new PandocError(readFailure(inputPath, end, reasonOf(run, error), limits), end);
-  return JSON.parse(run.stdout);
+  const own = mkdtempSync(join(tmpdir(), 'enscribe-pandoc-'));
+  try {
+    const logFile = join(own, 'log.json');
+    const files = [basename(inputPath)];
+    const macros = macroFileText(table);
+    if (macros) {
+      const macroFile = join(own, 'enscribe-macros.tex');
+      writeFileSync(macroFile, macros);
+      files.unshift(macroFile);
+    }
+    const run = startPandoc(['-f', readerFromCaller(fromFormat, folder), '-t', 'json', `--log=${logFile}`, '--', ...files], { cwd: folder, limits });
+    if (run.error?.code === 'ENOENT') throw new PandocMissingError();
+    const end = endingOf(run);
+    // A run that did not finish imported nothing: no log is read, and every message is handed out.
+    const log = end ? [] : readLog(logFile);
+    const read = rowKindsOf(table);
+    const saidByRows = new Set(log.filter((e) => read.has(e.type)).map((e) => e.pretty));
+    const { messages, error } = readStderr(run.stderr, end);
+    for (const message of messages) if (!saidByRows.has(message.text)) onMessage(message);
+    if (end) throw new PandocError(readFailure(inputPath, end, reasonOf(run, error), limits), end);
+    const tree = JSON.parse(run.stdout);
+    tree.log = log;
+    return tree;
+  } finally {
+    rmSync(own, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -828,6 +874,11 @@ const CASES = {
   ...Object.fromEntries(['theorem', 'lemma', 'definition', 'proof'].map((kind) => [`latex-${kind}-title`, (n) => titleHasMarkup(latexStatementParts(n, kind).title)])),
   'latex-theorem-unknown': (n) => theoremShaped(n) && !_rows.rowsOf('Div')?.some((r) => r.variant === undefined
     && r.selectors.from.attrs.length === 0 && r.selectors.from.classes.length === 1 && r.selectors.from.classes[0] === classesOf(n)[0]),
+  // Pandoc's log ("The LaTeX table"): where an entry stands, a package or a class, and a command the
+  // reading table's macro file defines (condition 4 of "The macro file").
+  'latex-skipped-preamble': (n) => n.stands === 'preamble',
+  'latex-package': (n) => /\.(?:sty|cls)$/i.test(n.entry?.path ?? ''),
+  'latex-macro-ours': (n) => macroCommandsOf(_table).has(n.entry?.name),
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).some(([k]) => !CROSS_REFERENCE_KVS.includes(k)),
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
@@ -997,8 +1048,13 @@ export function fieldsLine(message, keys) {
 }
 /** The message a report says: a fields line says its row's message; any other report is its message. */
 export function sayingOf(report) {
-  const m = /^([\s\S]*): `[^`]+`(?:, `[^`]+`)*\.$/.exec(report);
-  return m ? `${m[1]}.` : report;
+  // A fields line, or a line of what a reader leaves out naming what it is (outsideLine): names, then
+  // how many more, then where or how many in all.
+  const m = /^([\s\S]*): `[^`]+`(?:, `[^`]+`)*(?: and \d[\d,]* more)?(?: \([^()]*\))?\.$/.exec(report);
+  if (m) return `${m[1]}.`;
+  // A line of what a reader leaves out with no name (a comment): where it stood.
+  const w = /^([\s\S]*?) \((?:\d[\d,]* times, )?(?:[^()]*, )?lines? \d[^()]*\)\.$/.exec(report);
+  return w ? `${w[1]}.` : report;
 }
 /** The main row of the metadata, which takes every entry with no row of its own. */
 const isMetaDefault = (row) => row.selectors.from.name === 'Meta' && isMainRow(row);
@@ -1202,7 +1258,7 @@ for (const id of Object.keys(TAKES_IN)) {
  * first-level headings among them are appendices (header-appendix builds each). Only a node that takes
  * one of these rows starts the appendices.
  */
-const APPENDIX_COMMAND = new Set(['raw-block-appendix-tex', 'raw-block-appendix-latex']);
+const APPENDIX_COMMAND = new Set(['raw-block-appendix-tex', 'raw-block-appendix-latex', 'latex-appendix']);
 for (const id of APPENDIX_COMMAND) {
   if (!Object.values(INTERCHANGE).some((t) => (t.import ?? []).some((r) => r.id === id))) throw new Error(`the importer writes nowhere a row named ${id}, and no table has it`);
 }
@@ -1260,6 +1316,13 @@ const BUILDERS = {
     const inlines = inlinesOf(n);
     const inner = { container: at.container, wrappers: 0, paragraph: n.t === 'Para' || n.t === 'Plain' ? standingInlines(inlines, at) : null };
     const children = mapInlines(inlines, inner);
+    // A node that stands nowhere (the mark `\appendix` leaves, "The LaTeX table") at the paragraph's end
+    // takes the break before it: the paragraph does not end in a space. Pandoc ends no paragraph in one.
+    const last = children[children.length - 1];
+    if (last?.type === 'text' && /\s$/.test(last.value)) {
+      last.value = last.value.replace(/\s+$/, '');
+      if (last.value === '') children.pop();
+    }
     const shown = children.filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
     if (shown.length > 0 && shown.every((c) => c[STANDS_ALONE])) return Object.assign(shown.map(({ [STANDS_ALONE]: _, ...c }) => c), { [TAKEN_IN]: true });
     if (shown.length === 0) return null;
@@ -1888,6 +1951,154 @@ export function renameLabelsByTarget(root, report = () => {}, othersOf = new Map
   }
 }
 
+// ─── What a reader leaves out: Pandoc's log, and the source's comments ("The LaTeX table") ──────────────
+
+/** The commands a table's macro file defines ("The macro file"): check 14 holds each line to this form. */
+function macroCommandsOf(table) {
+  return new Set((INTERCHANGE[table]?.import ?? []).map((r) => /^\\(?:re)?newcommand\{(\\[A-Za-z@]+)\}/.exec(r.macro ?? '')?.[1]).filter(Boolean));
+}
+
+const VERBATIM = /\\begin\{(verbatim\*?|Verbatim|lstlisting|minted)\}/;
+/** Where a comment begins in a line of LaTeX: the first `%` after an even number of backslashes, or -1. */
+function commentAt(code) {
+  for (let i = 0; i < code.length; i++) {
+    if (code[i] !== '%') continue;
+    let slashes = 0;
+    for (let j = i - 1; j >= 0 && code[j] === '\\'; j--) slashes++;
+    if (slashes % 2 === 0) return i;
+  }
+  return -1;
+}
+/** A file a LaTeX file reads in, as Pandoc names it: with `.tex` when it has no extension. */
+const readInName = (name) => (/\.[A-Za-z0-9]+$/.test(name) ? name : `${name}.tex`);
+
+/**
+ * What the importer reads of a LaTeX main file ("The LaTeX table"): the line of `\begin{document}`
+ * (null when there is none), each file it reads in (`\input`, `\include`) with its line, and the lines
+ * of its body's comments. A comment is a `%` to the end of its line, but not `\%`, nor a `%` in a
+ * verbatim environment, in `\verb`, or in the address of `\url` or `\href`. Nothing else is read.
+ */
+export function latexSourceFacts(text) {
+  let begin = null;
+  let verbatim = null;
+  const inputs = new Map();
+  const comments = [];
+  String(text ?? '').split(/\r?\n/).forEach((raw, i) => {
+    const n = i + 1;
+    if (verbatim) {
+      if (raw.includes(`\\end{${verbatim}}`)) verbatim = null;
+      return;
+    }
+    let code = raw.replace(/\\verb\*?([^A-Za-z\s])(?:(?!\1).)*\1/g, '').replace(/\\(?:url|href)\{[^{}]*\}/g, '');
+    const at = commentAt(code);
+    if (at >= 0) code = code.slice(0, at);
+    if (begin === null && /\\begin\{document\}/.test(code)) begin = n;
+    if (at >= 0 && begin !== null) comments.push(n);
+    for (const m of code.matchAll(/\\(?:input|include)(?:\s*\{([^{}]*)\}|\s+([^\s{}%\\]+))/g)) inputs.set(readInName((m[1] ?? m[2]).trim()), n);
+    const env = VERBATIM.exec(code);
+    if (env && !code.includes(`\\end{${env[1]}}`)) verbatim = env[1];
+  });
+  return { begin, inputs, comments };
+}
+
+/**
+ * Where an entry of Pandoc's log stands, 'preamble' or 'body' ("The LaTeX table"): an entry of the main
+ * file by its line against `\begin{document}`'s; a package's or a class's in the preamble; another file's
+ * where the main file reads it in; a file the main file does not name, in the body. With no source read
+ * (a tree given by hand), in the body.
+ */
+function standsIn(entry, facts, main) {
+  const file = entry.source ?? main;
+  if (file === main) return facts?.begin != null && entry.line < facts.begin ? 'preamble' : 'body';
+  if (/\.(?:sty|cls)$/i.test(file ?? '')) return 'preamble';
+  const at = facts?.inputs.get(file);
+  return at !== undefined && facts.begin != null && at < facts.begin ? 'preamble' : 'body';
+}
+
+/** What a line names an entry by: a command (an environment by its `\begin{…}`), a file or a name; null for a comment. */
+function subjectOf(entry) {
+  const subject = entry.contents ?? entry.path ?? entry.name ?? null;
+  if (typeof subject !== 'string') return null;
+  const command = /^\\(?:begin\{[^{}]*\}|[A-Za-z@]+\*?|.)/.exec(subject);
+  return command ? command[0] : subject.trim();
+}
+
+/** A line names at most this many lines, or names, then how many more ("The LaTeX table"). */
+const LISTED = 10;
+/** Where entries stood: the main file's lines first, then each other file's, named; at most LISTED lines. */
+function whereOf(entries, main) {
+  const byFile = new Map();
+  for (const e of entries) {
+    if (typeof e.line !== 'number') continue;
+    const file = e.source ?? main;
+    if (!byFile.has(file)) byFile.set(file, new Set());
+    byFile.get(file).add(e.line);
+  }
+  const files = [...byFile.keys()].sort((a, b) => (a === main ? -1 : b === main ? 1 : 0));
+  let left = LISTED;
+  let more = 0;
+  const parts = [];
+  for (const file of files) {
+    const lines = [...byFile.get(file)].sort((a, b) => a - b);
+    const shown = lines.slice(0, Math.max(left, 0));
+    more += lines.length - shown.length;
+    left -= shown.length;
+    if (shown.length) parts.push(`${file === main ? '' : `${file}, `}${shown.length > 1 ? 'lines' : 'line'} ${shown.join(', ')}`);
+  }
+  return `${parts.join('; ')}${more ? ` and ${more} more` : ''}`;
+}
+/**
+ * The line of a group of what a reader leaves out (notes/specs/interchange.md, "Import loss accounting"):
+ * a summary row's names, at most LISTED, and how many in all; any other row's one name, how many times and
+ * where; with no name, how many times and where.
+ */
+function outsideLine({ row, names, entries }, main) {
+  const message = row.message.replace(/\.$/, '');
+  const count = entries.length;
+  const times = count > 1 ? `${count.toLocaleString('en-US')} times` : '';
+  const where = whereOf(entries, main);
+  const paren = [times, where].filter(Boolean).join(', ');
+  if (names.length === 0) return `${message}${paren ? ` (${paren})` : ''}.`;
+  if (row.report === 'summary') {
+    const shown = names.slice(0, LISTED).map((x) => `\`${x}\``).join(', ');
+    const more = names.length > LISTED ? ` and ${names.length - LISTED} more` : '';
+    return `${message}: ${shown}${more}${count > 1 ? ` (${count.toLocaleString('en-US')} in all)` : ''}.`;
+  }
+  return `${message}: \`${names[0]}\`${paren ? ` (${paren})` : ''}.`;
+}
+
+/**
+ * Pandoc's log and the source's comments, mapped after the reading flow ("Selectors"): each entry a node
+ * named by its type, each comment a node named `Comment`, taken by the rows of the reading table; an
+ * entry of a type no row takes is not read. One line for each row and name, or for each summary row.
+ */
+function mapOutside(log, source) {
+  const main = source?.name ?? null;
+  let facts;
+  const factsOf = () => (facts === undefined ? (facts = source?.text != null ? latexSourceFacts(source.text) : null) : facts);
+  const nodes = [];
+  for (const entry of Array.isArray(log) ? log : []) {
+    if (!entry || typeof entry.type !== 'string' || !_rows.rowsOf(entry.type)) continue;
+    nodes.push({ t: entry.type, entry, stands: standsIn(entry, factsOf(), main) });
+  }
+  if (_rows.rowsOf('Comment') && factsOf()) for (const line of facts.comments) nodes.push({ t: 'Comment', entry: { source: main, line }, stands: 'body' });
+  const groups = new Map();
+  for (const n of nodes) {
+    const taken = _rows.take(n, FLOW);
+    if (!taken?.deciding) continue;
+    _onTaken?.(n, taken);
+    const row = taken.deciding;
+    if (row.disposition === 'maps') continue;
+    const name = subjectOf(n.entry);
+    const key = row.report === 'summary' ? row.id : `${row.id}\u0000${name}`;
+    if (!groups.has(key)) groups.set(key, { row, names: [], entries: [] });
+    const group = groups.get(key);
+    group.entries.push(n.entry);
+    if (name !== null && !group.names.includes(name)) group.names.push(name);
+  }
+  for (const [key, group] of groups) say(`outside:${key}`, outsideLine(group, main));
+}
+
 export function convertPandoc(ast, opts = {}) {
   _dropped.clear();
   _summarized = new Set();
@@ -1929,6 +2140,9 @@ export function convertPandoc(ast, opts = {}) {
     const root = { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
     // `labels: target`: each label renamed by the element it names, once the whole tree is mapped.
     if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => say(`labels:${m}`, m), _otherLabels);
+    // What the reader left out: Pandoc's log beside the tree, and the source's comments (`source`: the
+    // main file's name, as Pandoc names it in its log, and its text).
+    mapOutside(ast.log, opts.source);
     return root;
   } finally {
     _onDropped = null;
