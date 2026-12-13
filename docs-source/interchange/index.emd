@@ -847,7 +847,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 <section | Quarto>
 
-Quarto is read through Pandoc's tree (every format Pandoc reads): every row of that table applies, and the rows below are Quarto's own. Pandoc reads it with the reader `markdown-smart`.
+Quarto is read through Pandoc's tree (every format Pandoc reads and writes): every row of that table applies, and the rows below are Quarto's own. Pandoc reads it with the reader `markdown-smart`.
 
 A label's prefix is renamed, on ids, on the targets of references and on links to an id: Quarto's on the left, Enscribe's on the right.
 
