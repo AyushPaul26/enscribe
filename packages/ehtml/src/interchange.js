@@ -18031,7 +18031,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\appendix\n\n# Notation\n\nAppendix text.",
           "disposition": "maps",
           "to": "book-part[type=appendix]",
-          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested`.",
+          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested` and the rows of the headings under an appendix.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -18055,6 +18055,124 @@ export const INTERCHANGE = deepFreeze({
                   "value": "appendix",
                 },
               ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-2",
+          "from": "Header[level=2]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "section",
+          "note": "One level up, as Enscribe's export writes an appendix's sections (`##` under the appendix's `#`), so that a round trip keeps the level. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "to": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-3",
+          "from": "Header[level=3]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-4",
+          "from": "Header[level=4]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "4",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-deep",
+          "from": "Header[level>=5]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\n##### Omega\n\nAppendix text.",
+          "disposition": "degrades",
+          "to": "sub-sub-section",
+          "message": "A heading below the third level of an appendix is imported as a third-level section.",
+          "limit": "language",
+          "note": "Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": ">=",
+                  "value": "5",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",
@@ -27905,7 +28023,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\appendix\n\n# Notation\n\nAppendix text.",
           "disposition": "maps",
           "to": "book-part[type=appendix]",
-          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested`.",
+          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested` and the rows of the headings under an appendix.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -27929,6 +28047,120 @@ export const INTERCHANGE = deepFreeze({
                   "value": "appendix",
                 },
               ],
+            },
+          },
+        },
+        {
+          "id": "header-appendix-2",
+          "from": "Header[level=2]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "section",
+          "note": "One level up, as Enscribe's export writes an appendix's sections (`##` under the appendix's `#`), so that a round trip keeps the level. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "to": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-appendix-3",
+          "from": "Header[level=3]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-appendix-4",
+          "from": "Header[level=4]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "4",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
+          "id": "header-appendix-deep",
+          "from": "Header[level>=5]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\n##### Omega\n\nAppendix text.",
+          "disposition": "degrades",
+          "to": "sub-sub-section",
+          "message": "A heading below the third level of an appendix is imported as a third-level section.",
+          "limit": "language",
+          "note": "Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": ">=",
+                  "value": "5",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
@@ -37305,7 +37537,7 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\appendix\n\n# Notation\n\nAppendix text.",
           "disposition": "maps",
           "to": "book-part[type=appendix]",
-          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested`.",
+          "note": "An `<appendix>`, with the heading's id; what follows it, its sub-sections included, is the appendix's, up to the next first-level heading. Decided together with `header-nested` and the rows of the headings under an appendix.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -37329,6 +37561,124 @@ export const INTERCHANGE = deepFreeze({
                   "value": "appendix",
                 },
               ],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-2",
+          "from": "Header[level=2]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "section",
+          "note": "One level up, as Enscribe's export writes an appendix's sections (`##` under the appendix's `#`), so that a round trip keeps the level. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "2",
+                },
+              ],
+            },
+            "to": {
+              "name": "section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-3",
+          "from": "Header[level=3]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "3",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-4",
+          "from": "Header[level=4]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\nAppendix text.",
+          "disposition": "maps",
+          "to": "sub-sub-section",
+          "note": "One level up. Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": "=",
+                  "value": "4",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+          "inherited": "pandoc",
+        },
+        {
+          "id": "header-appendix-deep",
+          "from": "Header[level>=5]",
+          "variant": "under an appendix (after `\\appendix`, once a first-level heading has begun one)",
+          "example": "\\appendix\n\n# Notation\n\n## Symbols\n\n### Greek\n\n#### Upper case\n\n##### Omega\n\nAppendix text.",
+          "disposition": "degrades",
+          "to": "sub-sub-section",
+          "message": "A heading below the third level of an appendix is imported as a third-level section.",
+          "limit": "language",
+          "note": "Decided together with `header-nested`.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Header",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "level",
+                  "op": ">=",
+                  "value": "5",
+                },
+              ],
+            },
+            "to": {
+              "name": "sub-sub-section",
+              "classes": [],
+              "attrs": [],
             },
           },
           "inherited": "pandoc",

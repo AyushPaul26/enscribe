@@ -594,7 +594,7 @@ export function loadPandocRows(rows, cases, name = "the table of Pandoc's tree")
 // inline wrappers hold it, the inlines of the paragraph it stands in (none in a table's cell, where
 // nothing stands alone: "What a table's cells take"), the list it stands in, beside it (for an inline,
 // its inlines: a label written after it; for a block, its blocks: the heading before a list of
-// references), and whether the walk of the blocks has passed `\appendix` (mapBlocks).
+// references), whether the walk of the blocks has passed `\appendix`, and whether it has passed a block that became an appendix (`inAppendix`) (mapBlocks).
 
 /** A LaTeX math environment the vocabulary's `display-math` names (a starred one too), and its body. */
 const MATH_ENVIRONMENTS = new Set((VOCABULARY['display-math'].enscribe_attributes.positional ?? [])
@@ -781,6 +781,7 @@ const keyAsLookedUp = (key) => key.charAt(0).toLowerCase() + key.slice(1);
  */
 let _takenIn = new WeakMap(); // a list of inlines → the indices of its words taken in
 let _fieldMarkup = false; // per run: whether `reference-section-title` held formatting (takeInListHeading says it where the field heads the list)
+let _inAppendix = false; // per run: whether a block the walk passed became an appendix (mapBlocks)
 let _afterAppendix = false; // per run: whether a block the walk has passed took a row of `\appendix` (mapBlocks, APPENDIX_COMMAND)
 let _labelOf = new WeakMap();
 /** Per run: the \label commands a display's TeX holds, where its row takes them in (`latex-math-label`). */
@@ -844,7 +845,15 @@ const CASES = {
   'definition-list-loose': (n) => n.c.some(([, defs]) => looseItems(defs)),
   // A heading inside a quotation is a paragraph, after `\appendix` too: an appendix is made only from a
   // heading in the flow of the document. (header-appendix's own `from` names the first level.)
-  'header-nested header-appendix': (n, at) => (nestedHeading(n, at) ? 'header-nested' : at.afterAppendix === true ? 'header-appendix' : null),
+  // Under an appendix (at.inAppendix), the headings below its own are read one level up, as Enscribe's export
+  // writes them (`##` a section of the appendix).
+  'header-nested header-appendix header-appendix-2 header-appendix-3 header-appendix-4 header-appendix-deep': (n, at) => {
+    if (nestedHeading(n, at)) return 'header-nested';
+    if (at.afterAppendix !== true) return null;
+    if (n.c[0] === 1) return 'header-appendix';
+    if (at.inAppendix !== true) return null;
+    return n.c[0] === 2 ? 'header-appendix-2' : n.c[0] === 3 ? 'header-appendix-3' : n.c[0] === 4 ? 'header-appendix-4' : 'header-appendix-deep';
+  },
   'header-attributes': (n) => classesOf(n).some((c) => c !== 'unnumbered' && c !== 'unlisted') || kvs(n).length > 0,
   // The list of references (div-refs): where it does not stand as the whole of a section of its own, before
   // the document's end or its appendices.
@@ -1847,9 +1856,11 @@ function mapInlines(inlines, at = FLOW) {
 function mapBlocks(blocks, at = FLOW) {
   const out = [];
   for (const b of blocks ?? []) {
-    const here = { ...at, siblings: blocks, outermost: at === DOCUMENT, ...(_afterAppendix ? { afterAppendix: true } : {}) };
+    const here = { ...at, siblings: blocks, outermost: at === DOCUMENT, ...(_afterAppendix ? { afterAppendix: true } : {}), ...(_inAppendix ? { inAppendix: true } : {}) };
     const r = byRows(b, here, BLOCKS);
     if (r) out.push(...(Array.isArray(r) ? r : [r]));
+    // Under an appendix: once a block the walk passed became one, read from what was built.
+    if ([r].flat().some((x) => x?.tagname === 'book-part' && x.kwargs?.type === 'appendix')) _inAppendix = true;
   }
   return out;
 }
@@ -2034,6 +2045,7 @@ export function convertPandoc(ast, opts = {}) {
   _labels = labels && typeof labels === 'object' ? labels : null;
   _takenIn = new WeakMap();
   _afterAppendix = false;
+  _inAppendix = false;
   _fieldMarkup = false;
   _labelOf = new WeakMap();
   _texLabels = new WeakMap();
