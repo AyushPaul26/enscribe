@@ -643,7 +643,7 @@ keyed.
 | `disposition` | both | `maps`, `choice`, `degrades`, `none` | always |
 | `to` | both | a selector on the other side, or `text` (only its words are kept) | unless `none` |
 | `choice` | both | a key of `choices` | exactly when `disposition` is `choice` |
-| `message` | both | one sentence: what is lost, in the words a user will read | when `degrades` or `none` |
+| `message` | both | one sentence: what is lost, in the words a user will read, naming no issue (an issue the loss belongs to goes in the `note`) | when `degrades` or `none` |
 | `report` | both | `each` or `summary` (once per run, in one line) | no; `each`; only with `none` |
 | `macro` | import | one line Pandoc reads before the document, which marks a construct Pandoc's reader skips ("The macro file") | no; only in a file with a `reader` |
 | `limit` | both | whose limit the loss is: `format` (the other format has no form for it), `reader` (the outside reader or writer, Pandoc, does not hand it over; `note` names the upstream issue when one is known), `language` (Enscribe has no form for it) | no; only with `degrades` or `none` |
@@ -1722,8 +1722,8 @@ entry of Pandoc's log (below).
   then hands its argument on to `\addbibresource`, so Pandoc reads its libraries as it
   reads `\bibliography`'s (measured: `{a,b.bib}` gives `a.bib` and `b.bib`). Each mark's
   row builds `<bibliography />` where the mark stands, and the rules of "The list of
-  references" apply unchanged: a paragraph that holds only marks is the list's place, as
-  a `refs` block is, judged by the blocks beside it; the heading before it heads it where
+  references" apply unchanged: the mark is the list's place, as a `refs` block is, judged
+  by the blocks beside it ("A mark ends its paragraph", below); the heading before it heads it where
   it is the whole of a section of its own; a list placed elsewhere than where it stands
   says so; a second list is shown again, as a second `refs` block is. A list's own heading is Enscribe's, as
   `\printbibliography` prints its own, so no line says it. The options are not read: the
@@ -1732,6 +1732,13 @@ entry of Pandoc's log (below).
   package (`\usepackage[style=…]{biblatex}`), which Pandoc's tree and log both drop, and
   the importer reads no option of a package (ruled 2026-12-13). The export's `cite` row
   says so; the line that names `biblatex.sty` already says the package is not read.
+- **A mark ends its paragraph** (ruled 2026-12-13). Every mark of the macro file stands for
+  a place among the blocks (`\appendix`'s, the list's), as LaTeX starts what the command
+  begins as a block wherever it stands, with a blank line before it or not. So a mark ends
+  the paragraph it stands in: the words before it are a paragraph, the mark stands there
+  as a block of its own, and words after it are another paragraph. One rule for every
+  mark: a list written on the line after a paragraph keeps its place, and no line is said
+  where it stands where the author wrote it.
 - **Appendices (#659).** `\appendix` is one line of the macro file ("The macro file"). It
   sets the reserved label `enscribe:appendix`. The row keyed by that span
   (`latex-appendix`) writes nothing where it stands. Each first-level heading after it
@@ -1766,7 +1773,8 @@ The generator refuses to write the module, naming the file and the row, when:
    `message`, or an `unmatched` that is not one of its options; or a row's `choice`
    names an undeclared key, or `choice` and `disposition: choice` do not go together;
 8. a `none` row has a `to`, another row has none; `to: text` is `maps` or `choice`; a
-   `degrades` or `none` row has no `message`; `report` is on a row that is not
+   `degrades` or `none` row has no `message`; a `message` names an issue (`#521`: an
+   author reading the run does not know one); `report` is on a row that is not
    `none`; `limit` is on a row that is not `degrades` or `none`; or `limit: reader` is
    in a file with no outside reader;
 9. on an export row: `round-trip` is missing where the format has an import list, or
