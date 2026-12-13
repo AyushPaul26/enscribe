@@ -225,11 +225,21 @@ paper.emd
   Inline code is one line, as the page reflows it (the render says so of code that
   holds lines): its line breaks are spaces, as CommonMark reads a code span.
 - **An appendix** of an article (`<appendix>`, `book-part[type=appendix]` in the
-  canonical tree) is a first-level heading, with its id, and before the first of them
-  LaTeX's `\appendix`, once, as raw LaTeX (step 2c). It is the form LaTeX's own
-  appendices take, and the line the import reads (`raw-block-appendix-latex`,
-  `header-appendix`), so in Quarto too it is written as that raw line, which Quarto
-  hands to LaTeX and leaves out of HTML. A book's appendices are a book's (step 2c).
+  canonical tree) is a first-level heading, with its id and classes, and before the
+  first of them LaTeX's `\appendix`, once, as raw LaTeX (step 2c). It is the form
+  LaTeX's own appendices take, and the line the import reads (`raw-block-appendix-latex`,
+  or `raw-block-appendix-tex` where Pandoc's Markdown writer puts it on a line of its
+  own; `header-appendix`), so in Quarto too it is written as that raw line, which
+  Quarto hands to LaTeX and leaves out of HTML. What the page puts in an appendix is
+  written in it: everything after it, up to the next appendix, so a section after an
+  appendix is a heading one level down (a `<section>` second-level, as the page numbers
+  it A.1), which LaTeX letters, and the import reads, as the appendix's. An appendix
+  the page does not number (`-numbered`) is an unnumbered heading, one it does not list
+  (`-listed`) an unlisted one; its numbering style and the place of its notes are said.
+  An appendix inside another construct, and a title, a subtitle or an author written
+  for an appendix, stop the export in one line: `\appendix` stands only in the flow of
+  the document, and an appendix's own metadata has no form yet. A book's appendices are
+  a book's (step 2c).
 - **A table** becomes Pandoc's table: its id, its caption, its header row and its
   rows, the cells as the render reads them (a cell the author opted into markup keeps
   it; a table written as HTML rows is read as the render reads its grid, spans and
