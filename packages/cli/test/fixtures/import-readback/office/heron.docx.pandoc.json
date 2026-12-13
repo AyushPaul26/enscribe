@@ -1,0 +1,196 @@
+{
+ "pandoc": "3.10",
+ "from": "docx",
+ "source-sha256": "6fa077b7b8bfe80f3778e929cd48d15c5bd6c47abdcb498ba2796fbf6a6cf12c",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1,
+   2
+  ],
+  "meta": {
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Heron"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "heron"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "by"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "weir:"
+     }
+    ]
+   },
+   {
+    "t": "Figure",
+    "c": [
+     [
+      "",
+      [],
+      []
+     ],
+     [
+      null,
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "grey"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "heron"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "standing."
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      {
+       "t": "Plain",
+       "c": [
+        {
+         "t": "Image",
+         "c": [
+          [
+           "",
+           [],
+           [
+            [
+             "width",
+             "0.1111111111111111in"
+            ],
+            [
+             "height",
+             "8.333333333333333e-2in"
+            ]
+           ]
+          ],
+          [
+           {
+            "t": "Str",
+            "c": "A"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "grey"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "heron"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "standing."
+           }
+          ],
+          [
+           "media/rId9.png",
+           ""
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "After"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "picture."
+     }
+    ]
+   }
+  ],
+  "log": []
+ }
+}

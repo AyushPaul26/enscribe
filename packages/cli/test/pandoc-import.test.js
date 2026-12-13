@@ -1499,4 +1499,54 @@ export function run_tests() {
     }
     console.log('PASS: pandoc-import — paths an import writes (beside the source, another folder; absolute, address, link; a missing bibliography written as named)');
   }
+
+  // A picture that is not there (#639; interchange.md, "Paths an import writes"): looked for from the source's
+  // folder, one line for each picture; one a .docx, .odt or .epub holds inside it, which the import does not
+  // write out, as not brought over. The three files are my own: Pandoc 3.10 wrote six lines of Markdown with
+  // one picture, a PNG of 8 by 6 pixels, to each (`pandoc src.md -o heron.docx`, and so for .odt and .epub);
+  // the PNG is not beside them.
+  {
+    const pictureLines = (said) => said.filter((m) => m.startsWith('The picture `'));
+    const dir = join(FIXTURES, 'import-readback', 'office');
+    for (const [file, picture] of [['heron.docx', 'media/rId9.png'], ['heron.odt', 'Pictures/0.png'], ['heron.epub', 'media/file0.png']]) {
+      const stored = JSON.parse(readFileSync(join(dir, `${file}.pandoc.json`), 'utf8'));
+      const said = [];
+      convertPandoc(structuredClone(stored.tree), { table: tableFor(file), source: { name: file, text: '' }, onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+      assert.deepEqual(pictureLines(said), [`The picture \`${picture}\` is inside \`${file}\` and was not brought over; the page names a file that is not there.`],
+        `${file}: one line, naming the picture and the file: ${JSON.stringify(said)}`);
+      const unlooked = [];
+      convertPandoc(structuredClone(stored.tree), { table: tableFor(file), source: { name: file, text: '' }, onDropped: (m) => unlooked.push(m) });
+      assert.deepEqual(pictureLines(unlooked), [], `${file}: given no folder, the import looks for nothing`);
+    }
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-import-pictures-'));
+    try {
+      mkdirSync(join(root, 'doc', 'figs'), { recursive: true });
+      writeFileSync(join(root, 'doc', 'figs', 'here.png'), '');
+      writeFileSync(join(root, 'doc', 'with space.png'), '');
+      const img = (src) => ({ t: 'Image', c: [A(), [S('A picture.')], [src, '']] });
+      const ast = { meta: {}, blocks: [
+        { t: 'Para', c: [img('figs/here.png')] },
+        { t: 'Para', c: [img('kingfisher.png')] },
+        { t: 'Para', c: [S('In'), SP, img('figs/gone.png'), SP, S('text.')] },
+        { t: 'Para', c: [img('https://example.org/b.png')] },
+        { t: 'Para', c: [img('data:image/png;base64,iVBORw0KGgo=')] },
+        { t: 'Para', c: [img('with%20space.png')] },
+        { t: 'Para', c: [S('Again'), SP, img('kingfisher.png')] },
+        { t: 'Para', c: [img('/nowhere/at/all.png')] },
+      ] };
+      const source = join(root, 'doc');
+      const lines = ['The picture `kingfisher.png` is not there.', 'The picture `figs/gone.png` is not there.', 'The picture `/nowhere/at/all.png` is not there.'];
+      for (const target of [source, join(root, 'out')]) {
+        const said = [];
+        convertPandoc(structuredClone(ast), { source: { name: 'notes.md', text: '' }, onDropped: (m) => said.push(m), paths: { source, target } });
+        assert.deepEqual(pictureLines(said), lines, `a figure's and a running text's picture, each once, looked for from the source's folder; one there, an address and a path that names a file not looked for twice: ${JSON.stringify(said)}`);
+      }
+      const inWord = [];
+      convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [img('/nowhere/at/all.png')] }] }, { source: { name: 'paper.docx', text: '' }, onDropped: (m) => inWord.push(m), paths: { source, target: source } });
+      assert.deepEqual(pictureLines(inWord), ['The picture `/nowhere/at/all.png` is not there.'], 'a picture a Word file names by an absolute path is not one it holds inside');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    console.log('PASS: pandoc-import — a picture that is not there is said, one line each; one inside a .docx, .odt or .epub as not brought over (#639)');
+  }
 }
