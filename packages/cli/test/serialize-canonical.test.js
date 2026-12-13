@@ -425,6 +425,8 @@ function contentHoldingRawHtmlTakesTheLongForm() {
     'Kilo <i>lima <b>mike <!-- november --> oscar</b> papa</i> quebec.\n',
     '## Methods <!-- draft --> and data\n\nBody.\n',
     '<aside>\nSome <!-- d --> words.\n</aside>\n',
+    // A line break in it: the long form opened in a sentence reaches its closer in its paragraph (#596).
+    'Lima *mike\nnovember <!-- oscar --> papa* quebec.\n',
   ];
   for (const source of sources) for (const target of TARGETS) sourceHolds(source, target);
   const text = (value) => ({ type: 'text', value });

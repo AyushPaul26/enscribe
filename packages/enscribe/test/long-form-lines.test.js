@@ -119,9 +119,34 @@ check('a bold opened alone on its line and never closed is flagged where it open
     '<p>Words.</p><p><tag-error>??tag: b — long-form tag has no closing tag??</tag-error> Bold opened and never closed.</p><p>Next paragraph.</p>', 'the page');
 });
 
-// ─── In a line: unchanged ──────────────────────────────────────────────────────────────────────
+// ─── In a line: a line break inside a paragraph means nothing (reply 35-2) ──────────────────────
 
-check('in a line, an opener with words after it and no closer on its line is a tag with no content, as before', () => {
+check('a bold opened in a line closes on the next line of its paragraph', () => {
+  equal(body(L('before <b>some bold words', 'that wrap to the next line</b> and after.')),
+    '<p>before <b>some bold words that wrap to the next line</b> and after.</p>', 'the page');
+});
+check('in a quotation, an italic opened in a line closes on its next line', () => {
+  equal(body(L('> A quoted <i>paragraph whose italic', '> wraps</i> and ends.')),
+    '<blockquote><p>A quoted <i>paragraph whose italic wraps</i> and ends.</p></blockquote>', 'the page');
+});
+check('in a list item, a bold opened in a line closes on its next line', () => {
+  equal(body(L('- A list item <b>whose bold', '  wraps</b> and ends.')),
+    '<ul><li>A list item <b>whose bold wraps</b> and ends.</li></ul>', 'the page');
+});
+check('a wrapped long form pairs as the same words on one line do (the first closer of its name)', () => {
+  const wrapped = body(L('See <a https://x.org> and <a https://y.org>the other', 'link</a>.'));
+  equal(wrapped, body(L('See <a https://x.org> and <a https://y.org>the other link</a>.')), 'the same page');
+});
+check('a tag left without its closer in a line does not hold its paragraph: a note after it keeps both its paragraphs', () => {
+  const src = L('See <a https://x.org>', 'and a note<note | one', '', 'two> end.');
+  equal(body(src), `<p>See <a href="https://x.org">https://x.org</a> and a note${NOTE_MARK} end.</p>`, 'the page');
+  const notes = region(src, 'note-list');
+  ok(notes.includes('<p>one</p>') && notes.includes('<p>two</p>'), `the note holds both paragraphs: ${notes}`);
+});
+check('in a line, a closer after a blank line is not reached (#669)', () => {
+  equal(body(L('A <b>words', '', 'more</b> end.')), '<p>A <b></b>words</p><p>more</b> end.</p>', 'the page');
+});
+check('in a line, an opener with no closer in its paragraph is a tag with no content, as before', () => {
   equal(body(L('Before <b>some text and the rest.')), '<p>Before <b></b>some text and the rest.</p>', 'the page');
 });
 
