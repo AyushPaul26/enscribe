@@ -19103,8 +19103,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "::: {#refs}\n:::\n\n# Afterword\n\nA closing note.",
           "disposition": "degrades",
           "to": "bibliography",
-          "message": "The list of references is placed after the document's last section, not where the `refs` block stands (#521).",
+          "message": "The list of references is placed after the document's last section, not where the `refs` block stands.",
           "limit": "language",
+          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -19133,8 +19134,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
           "disposition": "degrades",
           "to": "bibliography",
-          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).",
+          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.",
           "limit": "language",
+          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -20422,8 +20424,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}",
           "disposition": "degrades",
           "to": "display-math",
-          "message": "LaTeX numbers each row of this display; Enscribe gives the display one number (#541).",
+          "message": "LaTeX numbers each row of this display; Enscribe gives the display one number.",
           "limit": "language",
+          "note": "The loss is tracked as #541.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -20587,8 +20590,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "\\Cref{sec:m} says so. \\section{M}\\label{sec:m}",
           "disposition": "degrades",
           "to": "ref",
-          "message": "The capital of `\\Cref` is not kept; the reference prints Enscribe's word in small letters (#558).",
+          "message": "The capital of `\\Cref` is not kept; the reference prints Enscribe's word in small letters.",
           "limit": "language",
+          "note": "The loss is tracked as #558.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -21700,13 +21704,14 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "latex-printbibliography-moved",
           "from": "Span[id=enscribe:printbibliography]",
-          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or beside words in its paragraph",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or standing in no paragraph (a heading's title)",
           "frame": "plain",
           "example": "\\printbibliography\n\n\\section{After}\nText.",
           "disposition": "degrades",
           "to": "bibliography",
-          "message": "The list of references is placed after the document's last section, not where it stands in the file (#521).",
+          "message": "The list of references is placed after the document's last section, not where it stands in the file.",
           "limit": "language",
+          "note": "The loss is tracked as #521.",
           "selectors": {
             "from": {
               "name": "Span",
@@ -21757,13 +21762,14 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "latex-bibliography-moved",
           "from": "Span[id=enscribe:bibliography]",
-          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or beside words in its paragraph",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or standing in no paragraph (a heading's title)",
           "frame": "plain",
           "example": "\\bibliography{probe}\n\n\\section{After}\nText.",
           "disposition": "degrades",
           "to": "bibliography",
-          "message": "The list of references is placed after the document's last section, not where it stands in the file (#521).",
+          "message": "The list of references is placed after the document's last section, not where it stands in the file.",
           "limit": "language",
+          "note": "The loss is tracked as #521.",
           "selectors": {
             "from": {
               "name": "Span",
@@ -30291,8 +30297,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "::: {#refs}\n:::\n\n# Afterword\n\nA closing note.",
           "disposition": "degrades",
           "to": "bibliography",
-          "message": "The list of references is placed after the document's last section, not where the `refs` block stands (#521).",
+          "message": "The list of references is placed after the document's last section, not where the `refs` block stands.",
           "limit": "language",
+          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -30320,8 +30327,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
           "disposition": "degrades",
           "to": "bibliography",
-          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).",
+          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.",
           "limit": "language",
+          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -40686,8 +40694,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "::: {#refs}\n:::\n\n# Afterword\n\nA closing note.",
           "disposition": "degrades",
           "to": "bibliography",
-          "message": "The list of references is placed after the document's last section, not where the `refs` block stands (#521).",
+          "message": "The list of references is placed after the document's last section, not where the `refs` block stands.",
           "limit": "language",
+          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -40716,8 +40725,9 @@ export const INTERCHANGE = deepFreeze({
           "example": "# References {.unnumbered}\n\nThe works below are cited.\n\n::: {#refs}\n:::",
           "disposition": "degrades",
           "to": "bibliography",
-          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521).",
+          "message": "The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds.",
           "limit": "language",
+          "note": "The loss is tracked as #521.",
           "frame": "body",
           "selectors": {
             "from": {
