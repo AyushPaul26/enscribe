@@ -267,7 +267,7 @@ export async function run_tests() {
         assert.ok(named !== -1 && named < err.indexOf('no source form'), `${name}: channel 1 names the file, ahead of its messages: ${err}`);
         assert.ok(err.includes('no source form for a "list" node'), `${name}: channel 1 names the node type: ${err}`);
         // The node's own position. (A node in a tag's content counts it from the content's start, not
-        // the file's: here 1:2, where the file has the list at 3:12. Found while building autolinks.)
+        // the file's: here 1:2, where the file has the list at 3:12; #524.)
         assert.ok(/\d+:\d+-\d+:\d+ warning no source form for a "list" node/.test(err), `${name}: channel 1 carries the node's own position: ${err}`);
         assert.ok(err.includes('diagnostics summary — 1 message in 1 file') && err.includes('1 × serializer:no-source-form'),
           `${name}: channel 2 counts the one message under its rule: ${err}`);
