@@ -32,7 +32,7 @@ import { buildStaticWebsite } from './static-website.js';
 import { enscribeToJats, jatsRefusal } from './jats-export/index.js';
 import { importJats } from './jats-import/index.js';
 import { serializeCanonical } from './serialize-canonical.js';
-import { detectFormat, tableFor, runPandoc, convertPandoc, pandocSaid, writePandoc, PANDOC_WRITERS, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
+import { detectFormat, tableFor, runPandoc, convertPandoc, pandocSaid, writePandoc, requirePandocMinimum, PANDOC_WRITERS, PANDOC_LIMITS, LIMIT_FORMS } from './pandoc-import.js';
 import { exportPandocTree, ExportRefusal } from './pandoc-export.js';
 
 const require = createRequire(import.meta.url);
@@ -703,6 +703,13 @@ function doExport(opts, diag) {
   if (!writer) throw new CliError(`export cannot write ${opts.to} yet: --to takes ${Object.keys(PANDOC_WRITERS).join(' or ')}`);
   const source = readInput(opts.input);
   const limits = { seconds: opts.pandocTime ?? PANDOC_LIMITS.seconds, memory: opts.pandocMemory ?? PANDOC_LIMITS.memory };
+  // The Pandoc it needs, before the document is mapped: an older one stops the run with its one line, and
+  // nothing is mapped or reported (interchange.md, "The Pandoc it needs").
+  try {
+    requirePandocMinimum(limits, 'export');
+  } catch (e) {
+    throw new CliError(e.message);
+  }
   return withQuiet(opts.quiet, () => {
     const losses = lossAccount('pandoc-export');
     let made;

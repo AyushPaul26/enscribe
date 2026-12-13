@@ -267,9 +267,12 @@ const _minimumChecked = new Map();
 /**
  * Before a read or a write: the Pandoc on PATH is the project's minimum or newer. Its version is read
  * through the one place, once for a PATH. Throws PandocMissingError when there is none, and
- * PandocVersionError when it is older.
+ * PandocVersionError when it is older. A command that does work before it calls Pandoc (the export maps
+ * the document first) calls it first itself, so the run stops before anything is done.
+ *
+ * @param {'import' | 'export'} what
  */
-function requirePandocMinimum(limits, what) {
+export function requirePandocMinimum(limits = PANDOC_LIMITS, what = 'import') {
   const key = process.env.PATH ?? '';
   if (_minimumChecked.has(key)) return;
   const found = pandocVersion(limits);

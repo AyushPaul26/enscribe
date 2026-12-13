@@ -416,10 +416,11 @@ export function run_tests() {
     const dir = mkdtempSync(join(tmpdir(), 'enscribe-old-pandoc-'));
     try {
       const emd = join(dir, 'a.emd');
-      writeFileSync(emd, 'Alpha bravo.\n');
+      // A document whose export loses something: the line comes before anything is mapped or reported.
+      writeFileSync(emd, 'Alpha <kbd | Ctrl> bravo <abbr title="as soon as possible" | ASAP>.\n');
       const write = withStandIn('old', ['export', emd, '--to', 'latex']);
       assert.equal(write.code, 1, `an export exits 1:\n${write.err}`);
-      assert.ok(write.lines.includes(line), `and says the same line:\n${write.err}`);
+      assert.deepEqual(write.lines, [line], `and says the same one line, and nothing before it:\n${write.err}`);
       assert.equal(write.out, '', 'and writes nothing');
     } finally {
       rmSync(dir, { recursive: true, force: true });
