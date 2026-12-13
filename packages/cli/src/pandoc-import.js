@@ -20,7 +20,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, extname, basename, resolve, isAbsolute, relative } from 'node:path';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE, loadRows, ENSCRIBE_SIDE } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, loadRows, ENSCRIBE_SIDE, isMainRow } from '@enscribejs/ehtml/interchange';
 import { SECTION_TAGNAMES } from '@enscribejs/enscribe/interpreter/lib/section-kinds';
 import { getStructuredSpec } from '@enscribejs/enscribe/core/structured-elements';
 import { LOCATOR_TERMS } from '@enscribejs/enscribe/interpreter/lib/cite-items';

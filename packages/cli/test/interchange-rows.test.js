@@ -56,14 +56,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SaxesParser } from 'saxes';
 import { VOCABULARY } from '@enscribejs/ehtml';
-import { INTERCHANGE, meetsSelector, excludeEachOther, isMainRow } from '@enscribejs/ehtml/interchange';
+import { INTERCHANGE, meetsSelector, excludeEachOther, isMainRow, rowDecides } from '@enscribejs/ehtml/interchange';
 import { DEFAULT_PREFIXES } from '@enscribejs/enscribe/core/ref-prefixes';
 // meetsSelector: the one statement of what each form of a selector tests; the importer tests with it too.
 import { liftToCanonicalMdast } from '@enscribejs/enscribe';
 import { VFile } from 'vfile';
 import { run, writeImported } from '../src/cli.js';
-import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, loadPandocTables, PANDOC_CASES, IMPORTER_CASES, rowDecides, fieldsLine, sayingOf, BLOCK_KINDS, PANDOC_API_VERSION } from '../src/pandoc-import.js';
-import { enscribeView, GATE_GAPS, exportPandocTree } from '../src/pandoc-export.js';
+import { convertPandoc, pandocView, pandocNodes, pandocVersion, PANDOC_KINDS, loadPandocRows, loadPandocTables, PANDOC_CASES, IMPORTER_CASES, fieldsLine, sayingOf, BLOCK_KINDS, PANDOC_API_VERSION } from '../src/pandoc-import.js';
+import { enscribeView, GATE_GAPS, exportPandocTree, EXPORT_ROWS } from '../src/pandoc-export.js';
 import { readRowTrees, rowTreeJobs, readerOfFrame, framedPandocExample, makeTextTree, textSha256, storedTrees, TREE_SUFFIX, PROBE_PNG, writeRowProbeFiles, pandocTables, rowTreeKey } from './make-pandoc-trees.mjs';
 import { THREW, judgeRegistry } from './round-trip-law.js';
 import { validateFile } from './xmllint.js';
@@ -1235,29 +1235,35 @@ function checkCombination() {
 function checkOrder() {
   const rank = (r) => (r.variant !== undefined ? 1000 : 0) + r.selectors.from.classes.length + r.selectors.from.attrs.length;
   const ids = ({ deciding, also, adding }) => JSON.stringify([[deciding, ...(also ?? [])].filter(Boolean).map((r) => r.id).sort(), adding.map((r) => r.id).sort()]);
-  let pairs = 0;
-  for (const [name, loaded] of Object.entries(loadPandocTables(INTERCHANGE, IMPORTER_CASES))) {
-    const rows = INTERCHANGE[name].import;
-    const kinds = new Map();
-    for (const r of rows) kinds.set(r.selectors.from.name, [...(kinds.get(r.selectors.from.name) ?? []), r]);
-    for (const [kind, list] of kinds) {
-      const main = list.find(isMainRow);
+  // Every loaded list of rows: each table's import rows, as the importer loads them, and the export rows of
+  // the table of Pandoc's tree, as the exporter loads them.
+  const lists = [
+    ...Object.entries(loadPandocTables(INTERCHANGE, IMPORTER_CASES)).map(([name, loaded]) => [`${name} import`, loaded, INTERCHANGE[name].import]),
+    ['pandoc export', EXPORT_ROWS, INTERCHANGE.pandoc.export],
+  ];
+  const counts = [];
+  for (const [label, loaded, rows] of lists) {
+    let pairs = 0;
+    const kinds = new Set(rows.map((r) => loaded.rowsOf(r.selectors.from.name)));
+    for (const list of kinds) {
       for (let i = 0; i < list.length; i++) {
         for (let j = i + 1; j < list.length; j++) {
           const [a, b] = [list[i], list[j]];
           pairs++;
           assert.equal(ids(loaded.choose([a, b])), ids(loaded.choose([b, a])),
-            `interchange rows: ${name}: a node that meets ${a.id} and ${b.id} takes other rows when they are listed the other way`);
-          if (rowDecides(a, main) && rowDecides(b, main) && rank(a) === rank(b) && !excludeEachOther(a.selectors.from, b.selectors.from)) {
+            `interchange rows: ${label}: a node that meets ${a.id} and ${b.id} takes other rows when they are listed the other way`);
+          if (loaded.decides(a) && loaded.decides(b) && rank(a) === rank(b) && !excludeEachOther(a.selectors.from, b.selectors.from)
+            && !(isMainRow(a) && isMainRow(b))) {
             const taken = loaded.choose([a, b]);
             assert.deepEqual([taken.deciding, ...taken.also].map((r) => r.id).sort(), [a.id, b.id].sort(),
-              `interchange rows: ${name} ${kind}: ${a.id} and ${b.id} are of one rank and can be met together, so a node that meets both takes both`);
+              `interchange rows: ${label}: ${a.id} and ${b.id} are of one rank and can be met together, so a node that meets both takes both`);
           }
         }
       }
     }
+    counts.push(`${pairs} in ${label}`);
   }
-  console.log(`PASS: which rows a node takes never depends on their order (${pairs} pairs of rows of one kind, in every table the importer loads)`);
+  console.log(`PASS: which rows a node takes never depends on their order (pairs of rows of one kind: ${counts.join(', ')})`);
 }
 
 export function run_tests() {
