@@ -83,6 +83,15 @@ function makeBibliographyNode(headingHtml, bibBodyHtml, cslEntries, chapterScope
   });
 }
 
+/**
+ * An authored <bibliography> marker replaced, in its place, by the rendered list: the one place the list
+ * takes its marker's id, so that a link or a reference to the list reaches it (#187, part 5b).
+ */
+function replaceMarker(list, index, node) {
+  const id = list[index]?.id;
+  list.splice(index, 1, id ? { ...node, id } : node);
+}
+
 // ─── Bibliography HTML generation ────────────────────────────────────────────
 
 /**
@@ -265,11 +274,11 @@ export function enscribeBibliography() {
       // authorPlaced, empty chapterPlaced) still renders nothing — the placeholder is only where the
       // author explicitly asked for a bibliography. (1-for-1 splice-replace; the arrays don't shift.)
       if (authorPlaced) {
-        authorPlaced.backNode.content.splice(authorPlaced.index, 1, makeBibliographyNode(headingHtml, EMPTY_BIB_BODY, []));
+        replaceMarker(authorPlaced.backNode.content, authorPlaced.index, makeBibliographyNode(headingHtml, EMPTY_BIB_BODY, []));
         file?.message?.('bibliography: an authored <bibliography> resolved no citations — rendering an empty-References placeholder');
       }
       for (const { parent, index } of chapterPlaced) {
-        parent.splice(index, 1, makeBibliographyNode(headingHtml, EMPTY_BIB_BODY, [], true));
+        replaceMarker(parent, index, makeBibliographyNode(headingHtml, EMPTY_BIB_BODY, [], true));
         file?.message?.('bibliography: a chapter <bibliography> resolved no citations — rendering an empty-References placeholder');
       }
       return;
@@ -288,13 +297,13 @@ export function enscribeBibliography() {
       if (chapterKeys.length === 0) {
         // #413 L7: an authored chapter <bibliography> whose chapter cites nothing — empty-References
         // placeholder + warn (both channels), mirroring the document-wide empty case above.
-        parent.splice(index, 1, makeBibliographyNode(headingHtml, EMPTY_BIB_BODY, [], true));
+        replaceMarker(parent, index, makeBibliographyNode(headingHtml, EMPTY_BIB_BODY, [], true));
         file?.message?.('bibliography: a chapter <bibliography> resolved no citations — rendering an empty-References placeholder');
         continue;
       }
       const chapterBody = formatBibliography(cite, style, chapterKeys);
       const chapterEntries = chapterKeys.map(key => cslById.get(key)).filter(Boolean);
-      parent.splice(index, 1, makeBibliographyNode(headingHtml, chapterBody, chapterEntries, true));
+      replaceMarker(parent, index, makeBibliographyNode(headingHtml, chapterBody, chapterEntries, true));
     }
 
     // Document-wide bibliography — lists everything in citation order (Phase 5 slice 5d:
@@ -306,7 +315,7 @@ export function enscribeBibliography() {
     if (authorPlaced) {
       // An explicit back-matter <bibliography> → the document-wide bib, in place. It
       // coexists with any per-chapter bibs (book-level lists everything).
-      authorPlaced.backNode.content.splice(authorPlaced.index, 1, bibNode);
+      replaceMarker(authorPlaced.backNode.content, authorPlaced.index, bibNode);
     } else if (chapterPlaced.length === 0) {
       // Default (no <bibliography> markers at all): auto-place one document-wide bib at
       // back-matter (after notes, which used unshift). When the author opted into

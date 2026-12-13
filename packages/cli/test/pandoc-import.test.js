@@ -1139,10 +1139,11 @@ export function run_tests() {
       const tieTree = convertPandoc({ meta: {}, blocks: [{ t: 'Div', c: [['refs', ['theorem'], []], [P('A statement.')]] }] }, { table: 'latex', onDropped: (m) => tieSaid.push(m) });
       assert.equal(tagged(tieTree, 'lost').length, 1, `a theorem labelled refs leaves one mark: ${JSON.stringify(tieSaid)}`);
       assert.ok(tieSaid.some((m) => m.includes('`theorem`') && m.includes('`#refs`')), `and a line naming both as written: ${JSON.stringify(tieSaid)}`);
-      // A link or a reference to the list's id finds no target, and the run says so (the list carries no id).
+      // A link to the list's heading reaches the list, which carries the heading's id on the page (part 5b).
       const linked = run([H(1, 'introduction', 'Introduction'), { t: 'Para', c: [S('See'), SP, { t: 'Link', c: [['', [], []], [S('the list')], ['#references', '']] }, S('.')] }, CITE,
         H(1, 'references', 'References', ['unnumbered']), REFS()]);
-      assert.ok(linked.reports.some((m) => m.includes('#references') && /no target/.test(m)), `a link to the list's heading is said: ${JSON.stringify(linked.reports)}`);
+      assert.ok(linked.html.includes('<bibliography id="references">') && linked.html.includes('href="#references"'), 'a link to the list\'s heading reaches the list');
+      assert.deepEqual(linked.reports, [], `and nothing is said: ${JSON.stringify(linked.reports)}`);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

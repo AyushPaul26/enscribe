@@ -1309,7 +1309,6 @@ const IS_LIST_HEADING = Symbol('this last heading heads the list');
 const LIST_HEADING_MARKUP = 'The heading of the list of references keeps its words; its markup is not kept.';
 const LIST_HEADING_FIELD = 'The front matter\'s `reference-section-title` is not used: the heading written before the list of references heads it.';
 const LIST_SECOND = 'A second `refs` block holds no list of its own: the page shows the list once, and the heading before the block stays a section.';
-const listNoId = (ids) => `A link or a reference to the list of references (${ids.map((id) => `\`#${id}\``).join(', ')}) finds no target: the list carries no id on the page.`;
 
 const BUILDERS = {
   // Pandoc's `refs` block (div-refs): what it holds, then the marker where the list stands.
@@ -1959,10 +1958,6 @@ function takeInListHeading(root) {
     taken = true;
   }
   if (!taken && field && _fieldMarkup) say('list-heading-markup', LIST_HEADING_MARKUP);
-  // The page gives the list no id: a link or a reference to one of its ids finds no target.
-  const ids = new Set([...tagsOf(root)].filter((t) => t.tagname === 'bibliography' && t.id).map((t) => t.id));
-  const pointed = [...ids].filter((id) => [...tagsOf(root)].some((t) => (t.tagname === 'ref' && (t.atRefs ?? []).includes(id)) || (t.tagname === 'a' && t.kwargs?.href === `#${id}`)));
-  if (pointed.length) say('list-no-id', listNoId(pointed));
 }
 
 /** Every Enscribe tag in a tree, in document order. */

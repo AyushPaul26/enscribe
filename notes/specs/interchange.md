@@ -1074,9 +1074,9 @@ are kept.
     than words, or a block inside another block), whose heading stays a section, while
     the list has a heading of its own. They add to `div-refs`, which decides, so a block
     can take both.
-  - **The list carries no id on the page** (the render gives it none). A link or a
-    reference to an id the list takes (its heading's, or `refs`) finds no target, and
-    the run says so, once.
+  - **The list carries its id on the page**: the render gives the rendered list the id of
+    the marker it replaces, so a link or a reference to an id the list takes (its
+    heading's, or `refs`) reaches it.
   - **A heading that is not `.unnumbered`**, in a document whose sections are numbered,
     is numbered by Quarto; the list's heading has no number. The row's note says so.
 - **What a figure takes in.** A figure is built from its first image, which gives it its

@@ -11,6 +11,7 @@
 import assert from 'node:assert/strict';
 import Cite from 'citation-js';
 import { enscribeBibliography } from '../../src/interpreter/plugins/bibliography.js';
+import { bibliographyHandler } from '../../src/interpreter/handlers/cite.js';
 import { makeTag } from '../../src/core/tag.js';
 import { isEnscribeTag } from '../../src/interpreter/lib/ast-helpers.js';
 
@@ -141,6 +142,25 @@ export function run() {
     // Original makeTag object should be gone.
     assert.notEqual(back.content[0], explicitBibTag, 'original placeholder node replaced');
     console.log('PASS: bibliography: author-placed <bibliography> replaced');
+  }
+
+  // --- The rendered list takes its marker's id (#187, part 5b): a link or a reference to it reaches it ---
+  {
+    const file = makeFile(new Cite(TEST_BIBTEX), ['Smith2020']);
+    const tree = makeArticleTree({ backChildren: [makeTag('bibliography', [], { id: 'references' })] });
+    enscribeBibliography()(tree, file);
+    const list = getArticleBack(tree).content[0];
+    assert.equal(list.id, 'references', 'the rendered list takes the id of the marker it replaces');
+    assert.equal(bibliographyHandler(null, list).properties.id, 'references', 'and the page writes it');
+    // An authored marker with no citations: the placeholder takes its id too.
+    const empty = makeArticleTree({ backChildren: [makeTag('bibliography', [], { id: 'references' })] });
+    enscribeBibliography()(empty, makeFile(new Cite(TEST_BIBTEX), []));
+    assert.equal(getArticleBack(empty).content[0].id, 'references', 'the empty-References placeholder takes the marker\'s id');
+    // A list with no marker, or a marker with no id, has none.
+    const auto = makeArticleTree({ backChildren: [] });
+    enscribeBibliography()(auto, makeFile(new Cite(TEST_BIBTEX), ['Smith2020']));
+    assert.deepEqual(bibliographyHandler(null, getArticleBack(auto).content[0]).properties, {}, 'a list placed by the page has no id');
+    console.log('PASS: bibliography: the rendered list takes its marker\'s id, and the page writes it');
   }
 
   // --- Author-placed preserved at same index (not moved to end) ---
