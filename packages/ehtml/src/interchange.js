@@ -18743,6 +18743,268 @@ export const INTERCHANGE = deepFreeze({
             },
           },
         },
+        {
+          "id": "latex-theorem",
+          "from": "Div.theorem",
+          "example": "\\begin{theorem}[Main]\\label{thm:m}\n$a = a$.\n\\end{theorem}",
+          "disposition": "maps",
+          "to": "theorem[id][name]",
+          "note": "What Pandoc printed at its head (name, number, title) and the italics of amsthm's plain style are taken in.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-lemma",
+          "from": "Div.lemma",
+          "example": "\\begin{lemma}[Key]\\label{lem:k}\n$a = a$.\n\\end{lemma}",
+          "disposition": "maps",
+          "to": "lemma[id][name]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-definition",
+          "from": "Div.definition",
+          "example": "\\begin{definition}[Excess]\\label{def:x}\nA word.\n\\end{definition}",
+          "disposition": "maps",
+          "to": "definition[id][name]",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "id",
+                  "op": "present",
+                },
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-theorem-title",
+          "from": "Div.theorem",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\begin{theorem}[Bound on $x$]\\label{thm:b}\n$a = a$.\n\\end{theorem}",
+          "disposition": "degrades",
+          "to": "theorem[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "theorem",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "theorem",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-lemma-title",
+          "from": "Div.lemma",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\begin{lemma}[Bound on $x$]\\label{lem:b}\n$a = a$.\n\\end{lemma}",
+          "disposition": "degrades",
+          "to": "lemma[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "lemma",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "lemma",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-definition-title",
+          "from": "Div.definition",
+          "variant": "whose title holds markup (mathematics, a reference)",
+          "example": "\\begin{definition}[The set $X$]\\label{def:b}\nA word.\n\\end{definition}",
+          "disposition": "degrades",
+          "to": "definition[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it.",
+          "limit": "language",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "definition",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "definition",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proof",
+          "from": "Div.proof",
+          "example": "\\begin{proof}[Of the claim]\nTrivial.\n\\end{proof}",
+          "disposition": "maps",
+          "to": "proof[name]",
+          "note": "Pandoc's \"Proof.\" and its closing box are taken in.",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-proof-title",
+          "from": "Div.proof",
+          "variant": "whose title holds markup (`\\begin{proof}[Proof of \\cref{x}]`)",
+          "example": "\\begin{theorem}\\label{thm:t} $a = a$. \\end{theorem}\n\\begin{proof}[Proof of \\cref{thm:t}]\nTrivial.\n\\end{proof}",
+          "disposition": "degrades",
+          "to": "proof[name]",
+          "message": "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it.",
+          "limit": "language",
+          "note": "One line for every format and every kind of statement (the importer holds the rows of this line to one message).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [
+                "proof",
+              ],
+              "attrs": [],
+            },
+            "to": {
+              "name": "proof",
+              "classes": [],
+              "attrs": [
+                {
+                  "name": "name",
+                  "op": "present",
+                },
+              ],
+            },
+          },
+        },
+        {
+          "id": "latex-theorem-unknown",
+          "from": "Div",
+          "variant": "a theorem-like environment of a name no row knows (Pandoc prints a name and a number in bold at its head)",
+          "example": "\\newtheorem{conjecture}{Conjecture}\n\\begin{conjecture}\\label{conj:a}\nHard.\n\\end{conjecture}",
+          "disposition": "degrades",
+          "to": "text",
+          "message": "A theorem-like environment that the LaTeX import has no kind for is kept as plain content, with its printed name and number; its label is not kept, so a reference to it shows as missing.",
+          "limit": "language",
+          "note": "The line names the environment, once for each one (#655 asks how an author could define such a kind).",
+          "frame": "body",
+          "selectors": {
+            "from": {
+              "name": "Div",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
       ],
     },
     "pandoc": {

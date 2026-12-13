@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -498,6 +498,57 @@ export function run_tests() {
     assert.ok(text.includes('Section 1, (1), section 1, section 1, section 1 and equation 1, Section ??ref: sec:nowhere??.'),
       `the page reads as LaTeX prints it, the missing label marked: ${text.slice(text.indexOf('Section 1,'), text.indexOf('Section 1,') + 120)}`);
     console.log('PASS: pandoc-import — LaTeX references: \\ref, \\eqref, \\autoref, \\cref, \\cref{a,b}, \\Cref reported, a label that names nothing marked');
+  }
+
+  // ── The LaTeX table's theorems and proofs ("The LaTeX table"), as Pandoc's LaTeX reader prints them.
+  {
+    const str = (w) => ({ t: 'Str', c: w });
+    const sp = { t: 'Space' };
+    const words = (...ws) => ws.flatMap((w, i) => (i ? [sp, str(w)] : [str(w)]));
+    const div = (id, classes, blocks) => ({ t: 'Div', c: [[id, classes, []], blocks] });
+    const head = (name, n) => ({ t: 'Strong', c: [str(name), sp, str(String(n))] });
+    const xref = (type, label, w) => ({ t: 'Link', c: [['', [], [['reference-type', type], ['reference', label]]], [str(w)], [`#${label}`, '']] });
+    const said = [];
+    const tree = convertPandoc({ meta: {}, blocks: [
+      div('thm:half', ['theorem'], [{ t: 'Para', c: [head('Theorem', 1), sp, str('(Half-life).'), sp, sp, { t: 'Emph', c: words('It', 'halves.') }] }]),
+      div('lem:mono', ['lemma'], [{ t: 'Para', c: [head('Lemma', 2), str('.'), sp, sp, { t: 'Emph', c: words('It', 'never', 'crosses.') }] }]),
+      div('def:excess', ['definition'], [{ t: 'Para', c: [head('Definition', 1), str('.'), sp, sp, ...words('The', 'excess.')] }]),
+      div('', ['proof'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Proof.')] }, sp, ...words('Substitute', 'it.'), str(' ◻')] }]),
+      div('', ['proof'], [{ t: 'Para', c: [{ t: 'Emph', c: [str('Proof'), sp, str('of'), sp, xref('ref+label', 'thm:half', '1'), str('.')] }, sp, ...words('Trivial.'), str(' ◻')] }]),
+      div('conj:a', ['conjecture'], [{ t: 'Para', c: [head('Conjecture', 1), str('.'), sp, { t: 'Emph', c: words('Hard.') }] }]),
+      div('conj:b', ['conjecture'], [{ t: 'Para', c: [head('Conjecture', 2), str('.'), sp, { t: 'Emph', c: words('Harder.') }] }]),
+      div('both', ['theorem', 'lemma'], [{ t: 'Para', c: words('Two', 'kinds.') }]),
+      { t: 'Para', c: [xref('ref', 'thm:half', '1'), sp, xref('ref', 'conj:a', '1')] },
+    ] }, { table: 'latex', onDropped: (m) => said.push(m) });
+    const [thm, lem, def, proof, titled] = tree.children.filter((c) => c.tagname !== 'config');
+    assert.deepEqual([thm.tagname, thm.id, thm.kwargs.name], ['theorem', 'thm:half', 'Half-life'], 'a theorem: its label its id, its title its name');
+    assert.deepEqual([lem.tagname, lem.id, def.tagname, def.id], ['lemma', 'lem:mono', 'definition', 'def:excess'], 'a lemma and a definition');
+    const wordsIn = (node) => JSON.stringify(node.content).match(/"value":"([^"]*)"/g)?.join(' ') ?? '';
+    assert.ok(!/Theorem|Half-life\)/.test(wordsIn(thm)) && !tagged(thm, 'i').length, `what Pandoc printed at its head, and the italics of its style, are taken in: ${wordsIn(thm)}`);
+    assert.ok(!/Definition/.test(wordsIn(def)) && /excess/.test(wordsIn(def)), 'a definition keeps its words, not its printed head');
+    assert.ok(proof.tagname === 'proof' && !/Proof|◻/.test(wordsIn(proof)) && /Substitute/.test(wordsIn(proof)), `a proof: its printed head and its box are taken in: ${wordsIn(proof)}`);
+    assert.deepEqual([titled.tagname, titled.kwargs.name], ['proof', 'of 1'], 'a proof titled with a reference keeps its title\'s words');
+    const message = (id) => INTERCHANGE.latex.import.find((r) => r.id === id).message;
+    assert.ok(said.includes(message('latex-proof-title')), `and says so: ${JSON.stringify(said)}`);
+    // One builder for every format: a title becomes `name` by its words, and markup in it is said in one line
+    // for every kind (and, when another format joins, for every format).
+    assert.ok(['latex-theorem-title', 'latex-lemma-title', 'latex-definition-title'].every((id) => message(id) === message('latex-proof-title')), 'the title rows say one line');
+    const rowsNow = INTERCHANGE.latex.import;
+    assert.deepEqual(sameLineProblems(rowsNow), [], 'the rows of one line say one thing');
+    const falseRows = rowsNow.map((r) => (r.id === 'latex-lemma-title' ? { ...r, message: 'A lemma\'s title is lost.' } : r));
+    assert.equal(sameLineProblems(falseRows).length, 1, 'and the importer refuses a table where one of them says another');
+    const unknown = said.filter((m) => m.startsWith(message('latex-theorem-unknown').replace(/\.$/, '')));
+    assert.deepEqual(unknown, [`${message('latex-theorem-unknown').replace(/\.$/, '')}: \`conjecture\`.`, `${message('latex-theorem-unknown').replace(/\.$/, '')}: \`conjecture\`.`],
+      `an environment of a name no row knows: its line names it, once for each (the run counts them): ${JSON.stringify(said)}`);
+    assert.ok(!tree.children.some((c) => c.id === 'conj:a'), 'its label is not kept');
+    const tie = said.find((m) => m.includes('is marked as both'));
+    assert.equal(tie, 'A block is marked as both `theorem` and `lemma`, and Enscribe cannot tell which it is; it is imported as plain content. [rows latex-theorem, latex-lemma]',
+      'a block of two kinds: the author\'s line, the rows in brackets');
+    assert.ok(tagged(tree, 'lost').some((m) => JSON.stringify(m).includes('is marked as both')), 'and a loss mark where it stood');
+    const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: '.' })).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    assert.ok(/Theorem 1 \(Half-life\)\./.test(html) && /Lemma 2\./.test(html) && /Definition 1\./.test(html), 'they number as LaTeX numbers them (a lemma shares the theorems\' counter)');
+    assert.ok(/1 \?\?ref: conj:a\?\?/.test(html), `a reference to the conjecture shows as missing, as its line said: ${html.slice(-200)}`);
+    console.log('PASS: pandoc-import — LaTeX theorems and proofs: the label the id, the title the name, the printed head taken in; an unknown environment named; a block of two kinds told');
   }
 
   // ── `link-attributes` does not count the two attributes Pandoc gives a cross-reference of its own

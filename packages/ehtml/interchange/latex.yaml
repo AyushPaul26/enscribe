@@ -154,3 +154,101 @@ import:
     to: ref
     message: The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters (#558).
     limit: language
+
+  # ── Theorems and proofs (amsthm), as Pandoc's LaTeX reader prints them ─────────────────────────────
+  # A row for each environment name the acceptance input or a corpus document uses (ruled 2026-12-12:
+  # further names join when a document uses them). Pandoc gives the environment as a block whose class
+  # is its name and whose id is its label, and prints its name, number and title at its head.
+  - id: latex-theorem
+    from: Div.theorem
+    example: |-
+      \begin{theorem}[Main]\label{thm:m}
+      $a = a$.
+      \end{theorem}
+    disposition: maps
+    to: theorem[id][name]
+    note: What Pandoc printed at its head (name, number, title) and the italics of amsthm's plain style are taken in.
+  - id: latex-lemma
+    from: Div.lemma
+    example: |-
+      \begin{lemma}[Key]\label{lem:k}
+      $a = a$.
+      \end{lemma}
+    disposition: maps
+    to: lemma[id][name]
+  - id: latex-definition
+    from: Div.definition
+    example: |-
+      \begin{definition}[Excess]\label{def:x}
+      A word.
+      \end{definition}
+    disposition: maps
+    to: definition[id][name]
+  - id: latex-theorem-title
+    from: Div.theorem
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \begin{theorem}[Bound on $x$]\label{thm:b}
+      $a = a$.
+      \end{theorem}
+    disposition: degrades
+    to: theorem[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it."
+    limit: language
+  - id: latex-lemma-title
+    from: Div.lemma
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \begin{lemma}[Bound on $x$]\label{lem:b}
+      $a = a$.
+      \end{lemma}
+    disposition: degrades
+    to: lemma[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it."
+    limit: language
+  - id: latex-definition-title
+    from: Div.definition
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \begin{definition}[The set $X$]\label{def:b}
+      A word.
+      \end{definition}
+    disposition: degrades
+    to: definition[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it."
+    limit: language
+  - id: latex-proof
+    from: Div.proof
+    example: |-
+      \begin{proof}[Of the claim]
+      Trivial.
+      \end{proof}
+    disposition: maps
+    to: proof[name]
+    note: Pandoc's "Proof." and its closing box are taken in.
+  - id: latex-proof-title
+    from: Div.proof
+    variant: whose title holds markup (`\begin{proof}[Proof of \cref{x}]`)
+    example: |-
+      \begin{theorem}\label{thm:t} $a = a$. \end{theorem}
+      \begin{proof}[Proof of \cref{thm:t}]
+      Trivial.
+      \end{proof}
+    disposition: degrades
+    to: proof[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept, and a reference in it prints the number Pandoc gave it."
+    limit: language
+    note: One line for every format and every kind of statement (the importer holds the rows of this line to one message).
+  - id: latex-theorem-unknown
+    from: Div
+    variant: a theorem-like environment of a name no row knows (Pandoc prints a name and a number in bold at its head)
+    example: |-
+      \newtheorem{conjecture}{Conjecture}
+      \begin{conjecture}\label{conj:a}
+      Hard.
+      \end{conjecture}
+    disposition: degrades
+    to: text
+    message: A theorem-like environment that the LaTeX import has no kind for is kept as plain content, with its printed name and number; its label is not kept, so a reference to it shows as missing.
+    limit: language
+    note: The line names the environment, once for each one (#655 asks how an author could define such a kind).

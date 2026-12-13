@@ -1056,6 +1056,1136 @@
    ]
   }
  },
+ "latex row latex-theorem": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "269c5082cc0a1c082ff43b0239f6a43c039152931dc924ca34935e6226365391",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "thm:m",
+       [
+        "theorem"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Strong",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Theorem"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "1"
+           }
+          ]
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "(Main)."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Emph",
+          "c": [
+           {
+            "t": "Math",
+            "c": [
+             {
+              "t": "InlineMath"
+             },
+             "a = a"
+            ]
+           },
+           {
+            "t": "Str",
+            "c": "."
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-lemma": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "d389f1e02550de0b7bd7e970d2228aafce32c43e18ced586c92f2780cd79eb8f",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "lem:k",
+       [
+        "lemma"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Strong",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Lemma"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "1"
+           }
+          ]
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "(Key)."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Emph",
+          "c": [
+           {
+            "t": "Math",
+            "c": [
+             {
+              "t": "InlineMath"
+             },
+             "a = a"
+            ]
+           },
+           {
+            "t": "Str",
+            "c": "."
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-definition": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "6c99bdb1b0ce96b80e3cbe32926dd0190049d684ba036c64bf8eecb76e4a788e",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "def:x",
+       [
+        "definition"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Strong",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Definition"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "1"
+           }
+          ]
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "(Excess)."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "word."
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-theorem-title": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "7b6935717b512659476339208402c15622f0f210411f20143396024451e0d797",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "thm:b",
+       [
+        "theorem"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Strong",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Theorem"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "1"
+           }
+          ]
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "(Bound"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "on"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Math",
+          "c": [
+           {
+            "t": "InlineMath"
+           },
+           "x"
+          ]
+         },
+         {
+          "t": "Str",
+          "c": ")."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Emph",
+          "c": [
+           {
+            "t": "Math",
+            "c": [
+             {
+              "t": "InlineMath"
+             },
+             "a = a"
+            ]
+           },
+           {
+            "t": "Str",
+            "c": "."
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-lemma-title": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "7f35954bb24fcb9ece02d59b22c90cf791a1f4ceed44b26806638d926772d408",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "lem:b",
+       [
+        "lemma"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Strong",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Lemma"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "1"
+           }
+          ]
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "(Bound"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "on"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Math",
+          "c": [
+           {
+            "t": "InlineMath"
+           },
+           "x"
+          ]
+         },
+         {
+          "t": "Str",
+          "c": ")."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Emph",
+          "c": [
+           {
+            "t": "Math",
+            "c": [
+             {
+              "t": "InlineMath"
+             },
+             "a = a"
+            ]
+           },
+           {
+            "t": "Str",
+            "c": "."
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-definition-title": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "b442cd09b445e671179892b5ac9c125a41495a538cfdb305820341958ac17fe7",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "def:b",
+       [
+        "definition"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Strong",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Definition"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "1"
+           }
+          ]
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "(The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "set"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Math",
+          "c": [
+           {
+            "t": "InlineMath"
+           },
+           "X"
+          ]
+         },
+         {
+          "t": "Str",
+          "c": ")."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "A"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "word."
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-proof": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "0c0f52112978c451119a9f08074170daf240cba37dae39c475750b8f8cc05ffe",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "",
+       [
+        "proof"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Emph",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Of"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "the"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "claim."
+           }
+          ]
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Trivial."
+         },
+         {
+          "t": "Str",
+          "c": " ◻"
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-proof-title": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "ade83aba230d0adfbfd51ccb0dd6bafe91c00583643964701008e6d4e66370fe",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "thm:t",
+       [
+        "theorem"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Strong",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Theorem"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "1"
+           }
+          ]
+         },
+         {
+          "t": "Str",
+          "c": "."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Emph",
+          "c": [
+           {
+            "t": "Math",
+            "c": [
+             {
+              "t": "InlineMath"
+             },
+             "a = a"
+            ]
+           },
+           {
+            "t": "Str",
+            "c": "."
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "",
+       [
+        "proof"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Emph",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Proof"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "of"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Link",
+            "c": [
+             [
+              "",
+              [],
+              [
+               [
+                "reference-type",
+                "ref+label"
+               ],
+               [
+                "reference",
+                "thm:t"
+               ]
+              ]
+             ],
+             [
+              {
+               "t": "Str",
+               "c": "1"
+              }
+             ],
+             [
+              "#thm:t",
+              ""
+             ]
+            ]
+           },
+           {
+            "t": "Str",
+            "c": "."
+           }
+          ]
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Trivial."
+         },
+         {
+          "t": "Str",
+          "c": " ◻"
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "latex row latex-theorem-unknown": {
+  "pandoc": "3.10",
+  "from": "latex-auto_identifiers",
+  "source-sha256": "f7f3b38b046a2ca775f309fb3358a538b73c859339f4bcbde7ca12a02cc1ddc2",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "conj:a",
+       [
+        "conjecture"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Strong",
+          "c": [
+           {
+            "t": "Str",
+            "c": "Conjecture"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "1"
+           }
+          ]
+         },
+         {
+          "t": "Str",
+          "c": "."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Hard."
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "frame body": {
   "pandoc": "3.10",
   "from": "markdown",

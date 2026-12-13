@@ -643,6 +643,11 @@ const plainWords = (inlines) => (inlines ?? []).every((x) => x.t === 'Str' || x.
 
 /** The classes Pandoc gives an autolink of its own (`<https://…>`, `<name@host>`). */
 const AUTOLINK_CLASSES = ['uri', 'email'];
+/**
+ * A block as Pandoc's LaTeX reader gives a theorem-like environment: one class (the environment's name),
+ * and a first paragraph that opens with the name and number Pandoc printed, in bold.
+ */
+const theoremShaped = (n) => classesOf(n).length === 1 && (blocksOf(n)[0]?.t === 'Para' || blocksOf(n)[0]?.t === 'Plain') && blocksOf(n)[0].c[0]?.t === 'Strong';
 /** The key-value attributes Pandoc gives a cross-reference of its own (its kind, and the label it names). */
 const CROSS_REFERENCE_KVS = ['reference-type', 'reference'];
 
@@ -757,6 +762,10 @@ const CASES = {
   'latex-math-tag': (n) => /\\tag\*?\{/.test(n.c[1]),
   'latex-math-rows': (n) => numbersRows(n) && numberedRows(n) > 1,
   'latex-ref-list': (n) => (kvs(n).find(([k]) => k === 'reference')?.[1] ?? '').includes(','),
+  // A statement titled with markup: one test for every kind, read on the title the format's parts find.
+  ...Object.fromEntries(['theorem', 'lemma', 'definition', 'proof'].map((kind) => [`latex-${kind}-title`, (n) => titleHasMarkup(latexStatementParts(n, kind).title)])),
+  'latex-theorem-unknown': (n) => theoremShaped(n) && !_rows.rowsOf('Div')?.some((r) => r.variant === undefined
+    && r.selectors.from.attrs.length === 0 && r.selectors.from.classes.length === 1 && r.selectors.from.classes[0] === classesOf(n)[0]),
   'link-attributes': (n) => classesOf(n).some((c) => !AUTOLINK_CLASSES.includes(c)) || kvs(n).some(([k]) => !CROSS_REFERENCE_KVS.includes(k)),
   'link-image': (n) => holdsImage(n.c[1]),
   'raw-inline-comment': (n) => onlyComment(n.c[0], n.c[1]),
@@ -842,6 +851,7 @@ let _onDropped = null; // per-run (#412); convertPandoc is synchronous and non-r
 let _onTaken = null; // per run: (node, { deciding, adding }) for each node the rows map (the guard reads it)
 let _paths = null; // per run: { source, target }, the folders of "Paths an import writes"
 let _rows = PANDOC_ROWS; // per run: the table the input is read by (convertPandoc's `table`)
+let _table = 'pandoc'; // per run: that table's name
 
 /**
  * The loss mark, `<lost what=… | words>` (packages/ehtml/elements/lost.md; #187 item 15): a tag of the
@@ -950,7 +960,43 @@ function reportRow(row, n) {
     if (_summarized.has(row.id)) return;
     _summarized.add(row.id);
   }
-  say(row.id, row.message);
+  // A row whose line names what its node is (the environment a LaTeX theorem-like block of no known kind
+  // is) says its message with that name, as a fields line does; the run counts the same line once.
+  const name = NAMED_IN_LINE[row.id]?.(n);
+  say(name ? `${row.id}:${name}` : row.id, name ? statementOfNoKindLine(name) : row.message);
+}
+/** The rows whose line names what their node is, by row id: what the name is. */
+const NAMED_IN_LINE = {
+  'latex-theorem-unknown': (n) => classesOf(n)[0] ?? null,
+};
+
+/**
+ * Rows of different tables that say one line ("…for every format, with the same line"): the importer refuses
+ * to load when two of a group say different things, so the words are one, wherever they are read. A
+ * format's row joins its group (session 29: Quarto's).
+ */
+const SAME_LINE = {
+  'a statement titled with markup': ['latex-theorem-title', 'latex-lemma-title', 'latex-definition-title', 'latex-proof-title'],
+  'a statement of a kind with no element': ['latex-theorem-unknown'],
+};
+const ALL_IMPORT_ROWS = Object.values(INTERCHANGE).flatMap((t) => t.import ?? []);
+/** The groups of SAME_LINE whose rows, of `rows`, say different things, as messages. */
+export function sameLineProblems(rows) {
+  return Object.entries(SAME_LINE).flatMap(([what, ids]) => {
+    const said = new Set(rows.filter((r) => ids.includes(r.id)).map((r) => r.message));
+    return said.size > 1 ? [`the rows of one line (${what}) say different things: ${[...said].join(' | ')}`] : [];
+  });
+}
+const lineProblems = sameLineProblems(ALL_IMPORT_ROWS);
+if (lineProblems.length) throw new Error(`the importer: ${lineProblems.join('; ')}`);
+
+/**
+ * The line for a statement of a kind Enscribe has no element for, called with the kind's word
+ * (`conjecture`): the words of its rows (SAME_LINE), then the word.
+ */
+export function statementOfNoKindLine(word) {
+  const row = ALL_IMPORT_ROWS.find((r) => SAME_LINE['a statement of a kind with no element'].includes(r.id));
+  return fieldsLine(row.message, [word]);
 }
 
 /** The inlines a node holds, by Pandoc's schema; a line block's lines join with a space. */
@@ -1314,6 +1360,88 @@ const BUILDERS = {
 };
 
 /**
+ * A statement's parts as Pandoc's LaTeX reader gives an environment ("The LaTeX table"): its title (inlines,
+ * or null) and its blocks. Pandoc opens the first paragraph with the name and number it printed, in bold,
+ * then the title in parentheses and a point; a proof with "Proof." (or "Proof of …") in italics, and a box
+ * at its end; and wraps each paragraph of a statement in amsthm's plain style in italics. All of that is
+ * taken in here: what is left is the title and the blocks. Finding the title is each format's own
+ * (STATEMENT_PARTS); building the element is shared (buildStatement).
+ */
+export function latexStatementParts(n, element) {
+  const blocks = structuredClone(blocksOf(n));
+  const first = blocks[0];
+  let title = null;
+  if (first && (first.t === 'Para' || first.t === 'Plain')) {
+    const xs = first.c;
+    let i = 0;
+    if (element === 'proof' && xs[0]?.t === 'Emph') {
+      // "Proof." or "Proof of …": the words after "Proof", without the closing point.
+      const inner = [...xs[0].c];
+      if (inner[0]?.t === 'Str' && /^Proof\b/.test(inner[0].c)) {
+        inner[0] = { t: 'Str', c: inner[0].c.replace(/^Proof\b/, '') };
+        if (!inner[0].c) inner.shift();
+      }
+      while (inner[0]?.t === 'Space') inner.shift();
+      const last = inner[inner.length - 1];
+      if (last?.t === 'Str' && /\.$/.test(last.c)) {
+        inner[inner.length - 1] = { t: 'Str', c: last.c.replace(/\.$/, '') };
+        if (!inner[inner.length - 1].c) inner.pop();
+      }
+      title = inner.length ? inner : null;
+      i = 1;
+    } else if (xs[0]?.t === 'Strong') {
+      i = 1;
+      let j = i;
+      while (xs[j]?.t === 'Space') j++;
+      if (xs[j]?.t === 'Str' && xs[j].c.startsWith('(')) {
+        let k = j;
+        while (k < xs.length && !(xs[k].t === 'Str' && /\)\.?$/.test(xs[k].c))) k++;
+        const inner = xs.slice(j, k + 1).map((x) => ({ ...x }));
+        inner[0] = { t: 'Str', c: inner[0].c.replace(/^\(/, '') };
+        inner[inner.length - 1] = { ...inner[inner.length - 1], c: inner[inner.length - 1].c.replace(/\)\.?$/, '') };
+        title = inner.filter((x) => !(x.t === 'Str' && x.c === ''));
+        i = k + 1;
+        if (xs[i]?.t === 'Str' && xs[i].c === '.') i++;
+      } else if (xs[j]?.t === 'Str' && xs[j].c === '.') i = j + 1;
+    }
+    while (xs[i]?.t === 'Space' || xs[i]?.t === 'SoftBreak') i++;
+    first.c = xs.slice(i);
+  }
+  if (element === 'proof') {
+    const last = blocks[blocks.length - 1];
+    const end = last?.c?.[last.c.length - 1];
+    if (end?.t === 'Str' && /◻$/.test(end.c)) {
+      end.c = end.c.replace(/[\s ]*◻$/, '');
+      if (!end.c) last.c.pop();
+    }
+  }
+  for (const b of blocks) {
+    if (b.t !== 'Para' && b.t !== 'Plain') continue;
+    const shown = b.c.filter((x) => x.t !== 'Space' && x.t !== 'SoftBreak');
+    if (shown.length === 1 && shown[0].t === 'Emph') b.c = shown[0].c;
+  }
+  return { title, blocks: blocks.filter((b) => !((b.t === 'Para' || b.t === 'Plain') && b.c.length === 0)) };
+}
+
+/** How each format gives a statement's parts, by the name of the table that reads the file. */
+const STATEMENT_PARTS = { latex: latexStatementParts };
+
+/** Whether a statement's title holds markup (a reference, mathematics), which its `name` does not keep. */
+export const titleHasMarkup = (title) => Boolean(title?.length) && !plainWords(title);
+
+/**
+ * A theorem-like element or a proof, one builder for every format: from its kind (`element`), its
+ * attributes (its id), its title (inlines, or null) and its blocks, which take rows of their own. Its title
+ * is its `name`, by its words, the same way for every format: markup in it is not kept, and each format's
+ * `…-title` row says so, in one line (SAME_LINE).
+ */
+export function buildStatement(element, attrs, title, blocks) {
+  const name = title ? line(wordsOf(title)) : '';
+  const children = mapBlocks(blocks, { ...FLOW, container: 'theorem' });
+  return { ...makeTag(element, children, placed(element, { ...attrs, ...(name ? { name } : {}) })), form: 'long' };
+}
+
+/**
  * A reference of LaTeX's, from a link Pandoc marks as one ("The LaTeX table"): one `<ref>` for each label
  * the link names (`reference`; `\cref{a,b}` names several), joined by commas and a last "and", as cleveref
  * joins them; its `format` is its row's. Its target is the label as LaTeX wrote it, renamed by its target
@@ -1369,6 +1497,14 @@ function replaceInlines(x, inlines) {
     case 'Link': case 'Image': return [x.c[0], inlines, x.c[2]];
     default: return inlines; // Emph, Strong, Underline, Strikeout, Superscript, Subscript, SmallCaps
   }
+}
+
+// The theorem-like elements and the proof, as the LaTeX table's rows name them.
+for (const name of ['theorem', 'lemma', 'corollary', 'proposition', 'definition', 'example', 'remark', 'proof']) {
+  BUILDERS[name] = (n, at, taken, attrs) => {
+    const parts = STATEMENT_PARTS[_table]?.(n, name) ?? { title: null, blocks: blocksOf(n) };
+    return buildStatement(name, attrs, parts.title, parts.blocks);
+  };
 }
 
 /** The section-like elements: built from a heading's title, its inlines held as the parser's short form holds them. */
@@ -1614,6 +1750,7 @@ export function convertPandoc(ast, opts = {}) {
   _onTaken = opts.onTaken ?? null;
   _paths = opts.paths ?? null;
   _rows = PANDOC_TABLES[opts.table ?? 'pandoc'];
+  _table = opts.table ?? 'pandoc';
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   // A map of prefixes renames as it reads; `labels: target` renames once the tree is mapped (renameLabelsByTarget).
   const labels = INTERCHANGE[opts.table ?? 'pandoc'].labels;
