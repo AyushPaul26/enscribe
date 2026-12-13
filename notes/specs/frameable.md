@@ -104,7 +104,19 @@ captioned `Words.`, and `<fig | <table …>…</table> A line.>` has a caption
 holding the table and the line. To make a table a figure's body and a line
 its caption, give the caption apart: `<fig caption="A line." | <table …>…</table>>`.
 A member whose body is opaque (a drawing, a data table, a diagram, a
-minipage) takes its caption only from `caption=`.
+minipage) takes its caption only from `caption=`: what it holds is kept as
+written, or read as a document of its own. A `<caption>` written at the
+start of such a body is therefore not its caption, and it is never silent
+(#668). The gate's frameable step, where every frameable's caption is
+settled (`liftFrameableKwargs`), flags it on both channels, as a Markdown
+table flags content beside its rows: a warning on the stream
+(`frameable:caption-inside`), and a mark where the caption shows, which the
+shared caption step (`extractFrameableChildren`) places after any caption
+given as `caption=`. Both say to write the caption in the caption attribute.
+The body is kept as written. A table written in HTML (no format word) is not
+such a member: there `<caption>` is HTML's own. A Markdown table has its own
+flag. Whether every element with a caption should take a `<caption>` written
+inside it is #676.
 
 ## Members
 
