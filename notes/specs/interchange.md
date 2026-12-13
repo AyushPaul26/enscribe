@@ -245,8 +245,8 @@ paper.emd
   to a document that cites and places none is left to the format's tool, which adds it
   at the end under the heading the metadata names (`reference-section-title`), so it
   comes back as the page's own. In LaTeX, biblatex prints the list at the end under the
-  page's heading (`biblio-title`), and Pandoc's LaTeX reader reads no list back. A
-  second list is left out and said: Pandoc's tree holds one.
+  page's heading (`biblio-title`), and Pandoc's LaTeX reader reads no list back. A list
+  after the first is one the page leaves empty, and it is written as nothing.
 - **A box and a theorem in LaTeX.** Pandoc's LaTeX writer writes a block's content and
   its id, not its mark (`theorem`, `aside`) nor its attributes (a theorem's name, a
   box's type): LaTeX's table says so, row by row, until its own forms are written (a
