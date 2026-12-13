@@ -147,11 +147,11 @@ figure's body and the line its caption, give the caption apart
 (`caption=` or a &lt;caption&gt; child).*
 
 <code #code:sh-fig-5>
-<fig #fig:sites src=sites.png caption="The study area." | Survey sites are marked in red.>
+<fig #fig:herd src=elephant.jpg caption="An adult African elephant." | Photographed in Tanzania in the dry season.>
 </code>
 
 <minipage #mp:sh-fig-5>
-<fig #fig:sites src=sites.png caption="The study area." | Survey sites are marked in red.>
+<fig #fig:herd src=elephant.jpg caption="An adult African elephant." | Photographed in Tanzania in the dry season.>
 </minipage>
 
 *A caption given apart (`caption=`, or a &lt;caption&gt; child): the pipe

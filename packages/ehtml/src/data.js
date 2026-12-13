@@ -3416,8 +3416,8 @@ const _fig = Object.freeze({
         "notes": "A figure without src and with no caption given apart: everything it\nholds is its caption, the table included. To make the table the\nfigure's body and the line its caption, give the caption apart\n(`caption=` or a <caption> child).\n",
       },
       {
-        "source": "<fig #fig:sites src=sites.png caption=\"The study area.\" | Survey sites are marked in red.>",
-        "ehtml": "<figure id=\"fig:sites\"><img alt=\"The study area.\" src=\"sites.png\"><p>Survey sites are marked in red.</p><figcaption><figure-label>Figure 1.</figure-label><p>The study area.</p></figcaption></figure>",
+        "source": "<fig #fig:herd src=elephant.jpg caption=\"An adult African elephant.\" | Photographed in Tanzania in the dry season.>",
+        "ehtml": "<figure id=\"fig:herd\"><img alt=\"An adult African elephant.\" src=\"elephant.jpg\"><p>Photographed in Tanzania in the dry season.</p><figcaption><figure-label>Figure 1.</figure-label><p>An adult African elephant.</p></figcaption></figure>",
         "notes": "A caption given apart (`caption=`, or a <caption> child): the pipe\ncontent is the figure's body, placed after the <img> and before the\nfigcaption (#653). With no caption given apart, the same words would\nbe the caption.\n",
       },
     ],
