@@ -31,6 +31,10 @@ reader: latex-auto_identifiers
 # first colon (`eq:newton` on a display is `eqn:newton`).
 labels: target
 
+# Pandoc's LaTeX reader gives a starred environment's block the environment's name as its class
+# (`remark*`): such a class is seen without its `*`, with the attribute `starred` ("Selectors").
+starred: true
+
 frames:
   export:
     body: |
@@ -66,6 +70,15 @@ frames:
       {example}
 
       Charlie delta.
+      \end{document}
+    # A preamble that first turns section numbering off, as Pandoc's template writes it: a numbering line
+    # after it is seen to turn it on.
+    unnumbered: |
+      \documentclass{article}
+      \setcounter{secnumdepth}{-\maxdimen}
+      {example}
+      \begin{document}
+      Alpha bravo.
       \end{document}
     # The example in the preamble, for the rows of what the preamble holds.
     preamble: |
@@ -202,6 +215,7 @@ export:
     to: Cite
     back: cite
     round-trip: maps
+    note: "The citation comes back. Its style does not: the export writes it only as an option of biblatex (`\\usepackage[style=…]{biblatex}`), which Pandoc's reader drops, and the import reads no package's options (ruled 2026-12-13)."
 
   # ── The list of references: biblatex's (`--biblatex`) ────────────────────────────────────────────
   - id: bibliography
@@ -223,8 +237,9 @@ export:
       </data>
     disposition: maps
     to: Meta[key=biblio-title]
-    round-trip: none
-    note: "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. Pandoc's LaTeX reader reads no `\\printbibliography`: the list does not come back, and the page adds one at the end."
+    back: bibliography
+    round-trip: maps
+    note: "biblatex prints the list at the end of the document (`\\printbibliography`), under the heading the page gives it. It comes back as the list where `\\printbibliography` stands (the macro file's mark, \"The LaTeX table\"); its `title=` option, the heading the page gave it, is named in the run as not read, and the list has Enscribe's heading."
   - id: bibliography-auto
     from: bibliography
     variant: "added by the page at the end of a document that cites and places no list"
@@ -245,7 +260,7 @@ export:
     to: Meta[key=biblio-title]
     back: bibliography
     round-trip: maps
-    note: "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. Pandoc's LaTeX reader reads no `\\printbibliography`, and the page adds its own list again."
+    note: "biblatex prints the list at the end of the document, where the page adds it, under the page's heading. It comes back as the list where `\\printbibliography` stands (the macro file's mark); its `title=` option is named in the run as not read."
   - id: bibliography-id
     from: bibliography[id]
     example: |-
@@ -267,7 +282,8 @@ export:
     to: Meta[key=biblio-title]
     message: "The id of a list of references is not written: biblatex's list has none."
     limit: format
-    round-trip: none
+    back: bibliography
+    round-trip: degrades
 
   # ── Blocks: Pandoc's LaTeX writer writes a block's content and its id, not its mark nor its attributes ──
   - id: glossary
@@ -432,7 +448,7 @@ export:
   - id: example
     from: example
     example: |-
-      <example #exm:even | The sum of two even integers is even.>
+      <example #ex:even | The sum of two even integers is even.>
     disposition: maps
     to: RawBlock[format=latex]
     back: example
@@ -513,8 +529,8 @@ export:
     disposition: maps
     to: RawInline[format=latex]
     back: ref
-    round-trip: maps
-    note: "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<ref format=number>`, which prints the same."
+    round-trip: degrades
+    note: "Where LaTeX numbers the target as the render does (a numbered display or theorem, a numbered figure or table with a caption): the words the render prints round the number, and LaTeX's `\\ref` for the number, so LaTeX keeps it right. It comes back as the word, as text, and `<ref format=number>`: the page reads the same, but the link holds only the number. The import does not take the word back into the reference (ruled 2026-12-13)."
   - id: ref-words
     from: ref
     variant: "to a target LaTeX does not number as the render does (one the render does not number, a section, a figure with no caption, a box)"
@@ -563,14 +579,14 @@ export:
     example: |-
       Alpha.
 
-      <$$ #eq:sum | \sum_{i=1}^{n} x_i = X $$>
+      <$$ #eqn:sum | \sum_{i=1}^{n} x_i = X $$>
 
       Bravo.
     disposition: maps
     to: RawInline[format=latex]
     back: display-math
     round-trip: maps
-    note: "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541)."
+    note: "LaTeX's `equation`, or the environment the display names, with its id as the `\\label` at the end of its last row. An environment LaTeX numbers row by row has `\\nonumber` on each row but the last, so that LaTeX prints the page's one number (#541); they come back in the display's text, and the page is the same. An id with another prefix than the display's own (`#eq:sum`) is written as it stands and comes back renamed by its target (`eqn:sum`, `labels: target`)."
   - id: display-math-environment
     from: display-math[environment]
     example: |-
@@ -587,7 +603,7 @@ export:
     from: display-math[environment]
     variant: "whose word is no display of LaTeX's (cases, a matrix)"
     example: |-
-      <$$ cases #eq:sign |
+      <$$ cases #eqn:sign |
       1 & x > 0 \\
       0 & x \le 0
       $$>
@@ -812,6 +828,190 @@ import:
     to: definition[name]
     message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
     limit: language
+  - id: latex-corollary
+    from: Div.corollary
+    example: |-
+      \newtheorem{corollary}[theorem]{Corollary}
+      \begin{corollary}[Even]\label{cor:e}
+      $a = a$.
+      \end{corollary}
+    disposition: maps
+    to: corollary[id][name]
+    note: The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.
+  - id: latex-proposition
+    from: Div.proposition
+    example: |-
+      \newtheorem{proposition}[theorem]{Proposition}
+      \begin{proposition}[Even]\label{prop:e}
+      $a = a$.
+      \end{proposition}
+    disposition: maps
+    to: proposition[id][name]
+    note: The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.
+  - id: latex-example
+    from: Div.example
+    example: |-
+      \theoremstyle{definition}
+      \newtheorem{example}{Example}
+      \begin{example}[Even]\label{exm:e}
+      A word.
+      \end{example}
+    disposition: maps
+    to: example[id][name]
+    note: The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.
+  - id: latex-remark
+    from: Div.remark
+    example: |-
+      \theoremstyle{remark}
+      \newtheorem{remark}{Remark}
+      \begin{remark}[Even]\label{rem:e}
+      A word.
+      \end{remark}
+    disposition: maps
+    to: remark[id][name]
+    note: The vocabulary's own element, which the export writes, read back (ruled 2026-12-13). Its environment is declared in the example, as a document declares it.
+  - id: latex-corollary-title
+    from: Div.corollary
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \newtheorem{corollary}[theorem]{Corollary}
+      \begin{corollary}[Bound on $x$]\label{cor:eb}
+      $a = a$.
+      \end{corollary}
+    disposition: degrades
+    to: corollary[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: latex-proposition-title
+    from: Div.proposition
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \newtheorem{proposition}[theorem]{Proposition}
+      \begin{proposition}[Bound on $x$]\label{prop:eb}
+      $a = a$.
+      \end{proposition}
+    disposition: degrades
+    to: proposition[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: latex-example-title
+    from: Div.example
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \theoremstyle{definition}
+      \newtheorem{example}{Example}
+      \begin{example}[Bound on $x$]\label{exm:eb}
+      A word.
+      \end{example}
+    disposition: degrades
+    to: example[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: latex-remark-title
+    from: Div.remark
+    variant: whose title holds markup (mathematics, a reference)
+    example: |-
+      \theoremstyle{remark}
+      \newtheorem{remark}{Remark}
+      \begin{remark}[Bound on $x$]\label{rem:eb}
+      A word.
+      \end{remark}
+    disposition: degrades
+    to: remark[name]
+    message: "A statement's title keeps only its words: its markup (mathematics, a reference) is not kept."
+    limit: language
+  - id: latex-theorem-starred
+    from: Div.theorem
+    variant: starred, which LaTeX does not number (`\begin{theorem*}`)
+    example: |-
+      \newtheorem*{theorem*}{Theorem}
+      \begin{theorem*}
+      A word.
+      \end{theorem*}
+    disposition: maps
+    to: theorem[numbered=false]
+    note: LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.
+  - id: latex-lemma-starred
+    from: Div.lemma
+    variant: starred, which LaTeX does not number (`\begin{lemma*}`)
+    example: |-
+      \newtheorem*{lemma*}{Lemma}
+      \begin{lemma*}
+      A word.
+      \end{lemma*}
+    disposition: maps
+    to: lemma[numbered=false]
+    note: LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.
+  - id: latex-corollary-starred
+    from: Div.corollary
+    variant: starred, which LaTeX does not number (`\begin{corollary*}`)
+    example: |-
+      \newtheorem*{corollary*}{Corollary}
+      \begin{corollary*}
+      A word.
+      \end{corollary*}
+    disposition: maps
+    to: corollary[numbered=false]
+    note: LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.
+  - id: latex-proposition-starred
+    from: Div.proposition
+    variant: starred, which LaTeX does not number (`\begin{proposition*}`)
+    example: |-
+      \newtheorem*{proposition*}{Proposition}
+      \begin{proposition*}
+      A word.
+      \end{proposition*}
+    disposition: maps
+    to: proposition[numbered=false]
+    note: LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.
+  - id: latex-definition-starred
+    from: Div.definition
+    variant: starred, which LaTeX does not number (`\begin{definition*}`)
+    example: |-
+      \theoremstyle{definition}
+      \newtheorem*{definition*}{Definition}
+      \begin{definition*}
+      A word.
+      \end{definition*}
+    disposition: maps
+    to: definition[numbered=false]
+    note: LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.
+  - id: latex-example-starred
+    from: Div.example
+    variant: starred, which LaTeX does not number (`\begin{example*}`)
+    example: |-
+      \theoremstyle{definition}
+      \newtheorem*{example*}{Example}
+      \begin{example*}
+      A word.
+      \end{example*}
+    disposition: maps
+    to: example[numbered=false]
+    note: LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.
+  - id: latex-remark-numbered
+    from: Div.remark
+    variant: not starred, which LaTeX numbers (Enscribe's remark is unnumbered unless told)
+    example: |-
+      \theoremstyle{remark}
+      \newtheorem{remark}{Remark}
+      \begin{remark}\label{rem:n}
+      A word.
+      \end{remark}
+    disposition: maps
+    to: remark[numbered=true]
+    note: LaTeX numbers an environment of a name with no star, and Pandoc prints its number (ruled 2026-12-11, numbering comes from Pandoc). Pandoc gives `\newtheorem*{remark}` the same tree (measured), so an author's unnumbered remark under that name comes back numbered. Decided together with the starred rows.
+  - id: latex-remark-starred
+    from: Div.remark
+    variant: starred, which LaTeX does not number (`\begin{remark*}`)
+    example: |-
+      \theoremstyle{remark}
+      \newtheorem*{remark*}{Remark}
+      \begin{remark*}
+      A word.
+      \end{remark*}
+    disposition: maps
+    to: remark[numbered=false]
+    note: LaTeX numbers no starred environment; the export writes one for a statement the page does not number. Pandoc prints a number at its head all the same, which is taken in with the head.
   - id: latex-proof
     from: Div.proof
     example: |-
@@ -879,6 +1079,20 @@ import:
     report: summary
     limit: language
     note: One line in the run, naming the commands, counted. What a thing is is carried; how LaTeX was told to set it is not. Where an entry stands is read from the main file ("The LaTeX table").
+  - id: latex-secnumdepth-off
+    from: SkippedContent[contents=\setcounter{secnumdepth}{-\maxdimen}]
+    frame: preamble
+    example: \setcounter{secnumdepth}{-\maxdimen}
+    disposition: maps
+    to: config[number-sections=false]
+    note: Pandoc's LaTeX template writes this line for a document that numbers no sections, and the export writes it so (#536). It is read, and nothing is said; it wins over the article's own numbering (`latex-document`).
+  - id: latex-secnumdepth-on
+    from: SkippedContent[contents=\setcounter{secnumdepth}{5}]
+    frame: unnumbered
+    example: \setcounter{secnumdepth}{5}
+    disposition: maps
+    to: config[number-sections=true]
+    note: Pandoc's LaTeX template writes this line for a document that numbers its sections. It is read, and nothing is said. An author's own `\setcounter{secnumdepth}{…}` of another depth is a setting of the preamble, counted.
   - id: latex-file-missing
     from: CouldNotLoadIncludeFile
     frame: plain
@@ -914,6 +1128,110 @@ import:
     disposition: none
     message: The document's own definition of a command Enscribe reads itself is not used.
     note: The macro file is read first, and Pandoc keeps the first definition ("The macro file", condition 4). An author's `\renewcommand` wins over the macro file's, and is read as the author defined it.
+
+  - id: latex-maketitle
+    from: SkippedContent[command=\maketitle]
+    frame: plain
+    example: |-
+      \title{A Probe}
+      \maketitle
+    disposition: maps
+    to: title
+    note: Typesetting whose meaning Enscribe carries (ruled 2026-12-13). The page prints the document's title, authors and date at its head, from `<meta>`; nothing is said.
+  - id: latex-tableofcontents
+    from: SkippedContent[command=\tableofcontents]
+    frame: plain
+    example: \tableofcontents
+    disposition: maps
+    to: config[toc=true]
+    note: "The author asked for a table of contents; the document's `<config>` sets `toc`, as Quarto's `toc: true` does on import, and the page shows one. Nothing is said."
+
+  - id: latex-pandocbounded
+    from: MacroAlreadyDefined[command=\pandocbounded]
+    frame: plain
+    example: |-
+      \makeatletter
+      \newsavebox\pandoc@box
+      \newcommand*\pandocbounded[1]{\sbox\pandoc@box{#1}\Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}\Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}\ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi\ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}\else\usebox{\pandoc@box}\fi}
+      \makeatother
+
+      \pandocbounded{\includegraphics[keepaspectratio]{probe.png}}
+    disposition: maps
+    to: fig
+    macro: \newcommand{\pandocbounded}[1]{#1}
+    note: "A command of Pandoc's template (\"The macro file\", its one exception; ruled 2026-12-13, #661): Pandoc's LaTeX writer defines `\\pandocbounded` in every complete document's preamble and wraps a picture with no size in it, and Pandoc's reader, measured with Pandoc 3.10, loses the picture by expanding that definition, though it reads the command itself where no definition is given (Pandoc's test 11140). The line reads it as its argument, so the picture is read; the entry for the document's definition is taken, and nothing is said: it bounded a picture to the page, which Enscribe does not keep. The upstream report is on the list of #654. When Pandoc's reader reads the command in a complete document, the line and this row are deleted."
+
+  # ── The list of references, where its mark stands (ruled 2026-12-13) ──────────────────────────────────
+  - id: latex-printbibliography
+    from: Span[id=enscribe:printbibliography]
+    frame: plain
+    example: |-
+      \printbibliography
+
+      \appendix
+
+      \section{Notation}
+      Text.
+    disposition: maps
+    to: bibliography
+    macro: \newcommand{\printbibliography}[1][]{{}\hypertarget{enscribe:printbibliography}{#1}}
+    note: "The mark `\\printbibliography` leaves, by the macro file's line beside this row; it carries the command's options as text. The rules of \"The list of references\" apply unchanged: a paragraph that holds only marks is the list's place, as a `refs` block is."
+  - id: latex-printbibliography-options
+    from: Span[id=enscribe:printbibliography]
+    variant: with options (`[title=…]`, `[heading=none]`)
+    frame: plain
+    example: |-
+      \printbibliography[title={Works cited}]
+
+      \appendix
+
+      \section{Notation}
+      Text.
+    disposition: degrades
+    to: bibliography
+    message: The options given to the list of references are not read.
+    limit: language
+    note: The line names the options as the mark carries them. Options are not parsed.
+  - id: latex-printbibliography-moved
+    from: Span[id=enscribe:printbibliography]
+    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph
+    frame: plain
+    example: |-
+      \printbibliography
+
+      \section{After}
+      Text.
+    disposition: degrades
+    to: bibliography
+    message: The list of references is placed after the document's last section, not where it stands in the file (#521).
+    limit: language
+  - id: latex-bibliography
+    from: Span[id=enscribe:bibliography]
+    frame: plain
+    example: |-
+      \bibliography{probe}
+
+      \appendix
+
+      \section{Notation}
+      Text.
+    disposition: maps
+    to: bibliography
+    macro: \renewcommand{\bibliography}[1]{{}\label{enscribe:bibliography}\addbibresource{#1}}
+    note: "The mark `\\bibliography{…}` leaves, by the macro file's line beside this row; the line then hands its argument to `\\addbibresource`, which Pandoc reads into the document's libraries as it reads `\\bibliography`'s (measured: `{a,b.bib}` gives `a.bib` and `b.bib`). The rules of \"The list of references\" apply unchanged."
+  - id: latex-bibliography-moved
+    from: Span[id=enscribe:bibliography]
+    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph
+    frame: plain
+    example: |-
+      \bibliography{probe}
+
+      \section{After}
+      Text.
+    disposition: degrades
+    to: bibliography
+    message: The list of references is placed after the document's last section, not where it stands in the file (#521).
+    limit: language
 
   # ── Comments (#652): counted in the main file's body ─────────────────────────────────────────────────
   - id: latex-comment
