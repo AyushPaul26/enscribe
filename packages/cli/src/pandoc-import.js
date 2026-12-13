@@ -699,7 +699,7 @@ const keyAsLookedUp = (key) => key.charAt(0).toLowerCase() + key.slice(1);
  * which stand nowhere and are no node's words, and the label each node reads, which is its id.
  */
 let _takenIn = new WeakMap(); // a list of inlines → the indices of its words taken in
-let _afterAppendix = false; // per run: whether the walk of the blocks has passed `\appendix` (mapBlocks)
+let _afterAppendix = false; // per run: whether a block the walk has passed took a row of `\appendix` (mapBlocks, APPENDIX_COMMAND)
 let _labelOf = new WeakMap();
 /** Take in the word at `i` of `list`: by its place, not its object, since a tree may share one node in two places. */
 function takeIn(list, i) {
@@ -823,7 +823,8 @@ export function loadPandocTables(interchange, cases) {
   // case and decider that names a row of its own, and the loader holds a decider to all of its rows.
   for (const key of Object.keys(cases)) {
     if (!names.some((n) => namedRows(key).some((id) => cased(interchange[n].import ?? []).has(id)))) {
-      throw new Error(`the importer has a case named ${key}, and no table that reads Pandoc's tree has a row with a case of that id`);
+      const what = namedRows(key).length > 1 ? 'a decider' : 'a case';
+      throw new Error(`the importer has ${what} named ${key}, and no table that reads Pandoc's tree has a row with a case of ${what === 'a case' ? 'that id' : 'those ids'}`);
     }
   }
   return Object.fromEntries(names.map((n) => {
@@ -1081,12 +1082,13 @@ for (const id of Object.keys(TAKES_IN)) {
 }
 
 /**
- * The rows whose node stands nowhere: what the row decides is built by the nodes after it. `\appendix`
- * makes the first-level headings after it appendices (header-appendix builds each); the command itself
- * is written nowhere ("The table of Pandoc's tree", notes/specs/interchange.md).
+ * The rows of `\appendix` ("The table of Pandoc's tree", notes/specs/interchange.md): the command is
+ * written nowhere, and the blocks the walk reaches after it are after `\appendix` (mapBlocks), so the
+ * first-level headings among them are appendices (header-appendix builds each). Only a node that takes
+ * one of these rows starts the appendices.
  */
-const STANDS_NOWHERE = new Set(['raw-block-appendix-tex', 'raw-block-appendix-latex']);
-for (const id of STANDS_NOWHERE) {
+const APPENDIX_COMMAND = new Set(['raw-block-appendix-tex', 'raw-block-appendix-latex']);
+for (const id of APPENDIX_COMMAND) {
   if (!Object.values(INTERCHANGE).some((t) => (t.import ?? []).some((r) => r.id === id))) throw new Error(`the importer writes nowhere a row named ${id}, and no table has it`);
 }
 
@@ -1462,10 +1464,13 @@ function undecidedMark(n, taken, family) {
 }
 
 function buildByRows(n, at, taken, family) {
-  if (taken.tie) return [tieMark(n, taken, family), ...[buildByRows(n, at, { deciding: taken.deciding, also: [], adding: taken.adding }, family)].flat().filter(Boolean)];
+  if (taken.tie) return [tieMark(n, taken, family), ...[buildByRows(n, at, { deciding: taken.deciding, also: [], adding: taken.adding, undecided: taken.undecided }, family)].flat().filter(Boolean)];
   if (taken.undecided) return [undecidedMark(n, taken, family), ...[buildByRows(n, at, { ...taken, undecided: undefined }, family)].flat().filter(Boolean)];
   for (const row of [...decidingRows(taken), ...taken.adding]) reportRow(row, n);
-  if (decidingRows(taken).some((r) => STANDS_NOWHERE.has(r.id))) return null;
+  if (decidingRows(taken).some((r) => APPENDIX_COMMAND.has(r.id))) {
+    _afterAppendix = true;
+    return null;
+  }
   const row = taken.deciding;
   if (row.disposition === 'none') {
     // A node a `none` row takes leaves a marker; a line break, which holds nothing, its space; an
@@ -1502,9 +1507,9 @@ function mapInlines(inlines, at = FLOW) {
 
 /**
  * Pandoc blocks to Enscribe blocks: the one walk of the document's blocks, in its order. Where a node
- * stands is its `at`; the walk adds `afterAppendix` to it once it has walked `\appendix` (a switch in
- * the order of the document, as in LaTeX: a command inside a fenced block counts for every block after
- * it), and the cases read it there.
+ * stands is its `at`; the walk adds `afterAppendix` to it once a block it walked took a row of
+ * `\appendix` (APPENDIX_COMMAND: a switch in the order of the document, as in LaTeX, so a command inside
+ * a fenced block counts for every block after it), and the cases read it there.
  */
 function mapBlocks(blocks, at = FLOW) {
   const out = [];
@@ -1512,7 +1517,6 @@ function mapBlocks(blocks, at = FLOW) {
     const here = _afterAppendix && at.afterAppendix !== true ? { ...at, afterAppendix: true } : at;
     const r = byRows(b, here, BLOCKS);
     if (r) out.push(...(Array.isArray(r) ? r : [r]));
-    if (appendixCommand(b, here)) _afterAppendix = true;
   }
   return out;
 }
