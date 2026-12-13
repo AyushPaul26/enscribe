@@ -1,0 +1,21 @@
+---
+title: R Markdown Cells
+---
+
+```{r setup, include=FALSE}
+library(stats)
+```
+
+Words between.
+
+```{r cars, echo=FALSE, fig.cap="Speed and distance"}
+plot(cars)
+```
+
+```{r, eval=FALSE}
+summary(cars)
+
+# A comment after a blank line
+```
+
+The mean is `r mean(cars$speed)` miles per hour.

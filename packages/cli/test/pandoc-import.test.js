@@ -55,7 +55,7 @@ export function run_tests() {
     assert.equal(detectFormat('paper.tex'), 'latex-auto_identifiers');
     // A .qmd is read by the Quarto table, with its reader (notes/specs/interchange.md, "Which table
     // reads a file"; ruled on #187, 2026-12-10: quotes and dashes as typed).
-    assert.equal(detectFormat('slides.qmd'), 'markdown-smart');
+    assert.equal(detectFormat('slides.qmd'), 'quarto.lua-smart');
     assert.equal(detectFormat('slides.qmd'), INTERCHANGE.quarto.reader, 'the reader is the Quarto table\'s own');
     assert.equal(tableFor('slides.qmd'), 'quarto');
     assert.equal(tableFor('notes.md'), 'pandoc', 'a plain Markdown file is read by the table of Pandoc\'s tree');
@@ -80,6 +80,103 @@ export function run_tests() {
     assert.equal(tagged(tree, 'section').length, 1, 'the Quarto table takes the rows it inherits');
     assert.throws(() => convertPandoc({ meta: {}, blocks: [] }, { table: 'nowhere' }), /nowhere/, 'a table no file declares is refused');
     console.log('PASS: pandoc-import — every table that reads Pandoc\'s tree is loaded, with its cases');
+  }
+
+  // ── what a row's `to` says is written (notes/specs/interchange.md, "Selectors"): a class it names is
+  //    set on the element. Run on a table changed in memory (the loaded tables may be given as `tables`),
+  //    since no row of a committed table names a class in its `to` yet.
+  {
+    const altered = structuredClone(INTERCHANGE);
+    const row = altered.pandoc.import.find((r) => r.id === 'code-language');
+    row.to = 'code.probe[language]';
+    row.selectors.to.classes = ['probe'];
+    const tables = loadPandocTables(altered, IMPORTER_CASES);
+    const code = { t: 'Code', c: [['', ['python'], []], 'x = 1'] };
+    const [tag] = tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [code] }] }, { tables }), 'code');
+    assert.deepEqual(tag?.classes, ['probe'], 'a class a row\'s `to` names is set on the element it makes');
+    assert.equal(tag?.positional?.[0] ?? tag?.kwargs?.language, 'python', 'and the row\'s other tests still give their values');
+    const [plain] = tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [code] }] }), 'code');
+    assert.deepEqual(plain?.classes, [], 'the committed table names no class, and sets none');
+    console.log('PASS: pandoc-import — a class a row\'s `to` names is set on the element');
+  }
+
+  // ── a presence test in a row's `to` takes the value from the node (interchange.md, "Selectors"): an
+  //    attribute the mapper reads no other way is the node's own key-value attribute of that name, on a
+  //    kind of node that carries attributes. Run on a table changed in memory, as above.
+  {
+    const altered = structuredClone(INTERCHANGE);
+    const code = altered.pandoc.import.find((r) => r.id === 'code-language');
+    code.to = 'code[language][probe-key]';
+    code.selectors.to.attrs.push({ name: 'probe-key', op: 'present' });
+    const emph = altered.pandoc.import.find((r) => r.id === 'emph');
+    emph.to = 'i[probe-key]';
+    emph.selectors.to.attrs.push({ name: 'probe-key', op: 'present' });
+    const tables = loadPandocTables(altered, IMPORTER_CASES);
+    const run = (inline) => convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [inline] }] }, { tables, onDropped: () => {} });
+    const [given] = tagged(run({ t: 'Code', c: [['', ['python'], [['probe-key', 'v']]], 'x = 1'] }), 'code');
+    assert.equal(given?.kwargs?.['probe-key'], 'v', 'a presence test takes the node\'s own attribute of that name');
+    const [absent] = tagged(run({ t: 'Code', c: [['', ['python'], []], 'x = 1'] }), 'code');
+    assert.equal(absent?.kwargs?.['probe-key'], undefined, 'a node without the attribute gives none');
+    const [i] = tagged(run({ t: 'Emph', c: [S('word')] }), 'i');
+    assert.ok(i && i.kwargs?.['probe-key'] === undefined, 'a kind of node that carries no attributes gives none, and is mapped');
+    console.log('PASS: pandoc-import — a presence test in a row\'s `to` takes the node\'s own attribute');
+  }
+
+  // ── a code block keeps its classes: its first class is its language, and `<code-block>` has classes
+  //    (packages/ehtml/elements/code-block.md), so the others are kept on the tag. A block with only a
+  //    language, and no id, is the Markdown fence it was.
+  {
+    const block = (classes, id = '') => convertPandoc({ meta: {}, blocks: [{ t: 'CodeBlock', c: [[id, classes, []], 'x = 1'] }] });
+    const [tag] = tagged(block(['python', 'numberLines', 'probe']), 'code-block');
+    assert.equal(tag?.positional?.[0], 'python', 'the first class is the language');
+    assert.deepEqual(tag?.classes, ['numberLines', 'probe'], 'the other classes are kept');
+    const fence = block(['python']).children[0];
+    assert.equal(fence.type, 'code', 'a code block with only a language is a Markdown fence');
+    assert.equal(fence.lang, 'python');
+    const [withId] = tagged(block(['python'], 'listing-one'), 'code-block');
+    assert.ok(withId?.id === 'listing-one' && withId.classes.length === 0, 'an id still makes the tag, with no class');
+    console.log('PASS: pandoc-import — a code block keeps its classes');
+  }
+
+  // ── the row code-block-attributes: a code block's key-value attributes are not kept, except one a
+  //    row it meets keeps (the Quarto table's `cell` keeps `options`), and the row says so, once, in
+  //    its words. Its classes are kept (above). An attribute from another format whose name an Enscribe
+  //    attribute has (`src`, which reads a stored dataset) is not that attribute (the review, finding 5).
+  {
+    const row = INTERCHANGE.pandoc.import.find((r) => r.id === 'code-block-attributes');
+    const reports = [];
+    const tree = convertPandoc({ meta: {}, blocks: [{ t: 'CodeBlock', c: [['', ['python', 'numberLines'], [['key', 'value'], ['src', '@snippet']]], 'x = 1'] }] },
+      { onDropped: (m) => reports.push(String(m)) });
+    const [tag] = tagged(tree, 'code-block');
+    assert.deepEqual(tag?.kwargs, {}, 'no key-value attribute is kept, `src` included');
+    assert.deepEqual(tag?.classes, ['numberLines'], 'its classes are kept');
+    assert.deepEqual(reports, [row.message], 'the loss is reported once, in the row\'s words');
+    const quiet = [];
+    convertPandoc({ meta: {}, blocks: [{ t: 'CodeBlock', c: [['', ['python', 'numberLines'], []], 'x = 1'] }] }, { onDropped: (m) => quiet.push(String(m)) });
+    assert.deepEqual(quiet, [], 'a code block with classes and no attribute reports nothing');
+    console.log('PASS: pandoc-import — a code block keeps its classes, and no key-value attribute a row does not keep, and says so');
+  }
+
+  // ── `options`: a code cell's label and options, as its header wrote them, kept on `<code-block>`
+  //    (code-block.md) by the Quarto table's `cell`, so that an export can write the cell back. The gate
+  //    keeps it; the page does not show it; the run says only that the cell was not run. Read by the
+  //    table of Pandoc's tree, which has no `cell`, it is not kept, and that is reported.
+  {
+    const cell = INTERCHANGE.quarto.import.find((r) => r.id === 'cell');
+    const lost = INTERCHANGE.pandoc.import.find((r) => r.id === 'code-block-attributes');
+    const ast = { meta: {}, blocks: [{ t: 'CodeBlock', c: [['', ['r', 'cell'], [['options', 'setup, echo=FALSE']]], 'x <- 1'] }] };
+    const reports = [];
+    const [tag] = tagged(convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: (m) => reports.push(String(m)) }), 'code-block');
+    assert.equal(tag?.kwargs?.options, 'setup, echo=FALSE', 'the header\'s options are kept on the tag');
+    assert.deepEqual(reports, [cell.message], 'the run says only that the cell was not run');
+    const file = renderArticleTreeFile(convertPandoc(structuredClone(ast), { table: 'quarto', onDropped: () => {} }));
+    assert.deepEqual(file.messages.map((m) => m.ruleId).filter((r) => /unknown|dropped/.test(String(r))), [], 'the gate keeps them');
+    assert.ok(!String(file).includes('echo=FALSE') && String(file).includes('class="language-r cell"'), 'the page shows the code, not the options');
+    const elsewhere = [];
+    const [plain] = tagged(convertPandoc(structuredClone(ast), { onDropped: (m) => elsewhere.push(String(m)) }), 'code-block');
+    assert.ok(plain && plain.kwargs.options === undefined, 'the table of Pandoc\'s tree does not keep them');
+    assert.deepEqual(elsewhere, [lost.message], 'and says so');
+    console.log('PASS: pandoc-import — a code cell\'s `options` are kept by the Quarto table, not shown, and lost and reported elsewhere');
   }
 
   // ── Quarto's labels and references (notes/specs/interchange.md, "`labels`", "The Quarto table") ──

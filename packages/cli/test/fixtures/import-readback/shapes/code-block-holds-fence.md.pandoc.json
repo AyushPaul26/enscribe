@@ -1,0 +1,84 @@
+{
+ "pandoc": "3.10",
+ "from": "markdown",
+ "source-sha256": "04873e65cc251e41734230594b88f0152ee669f20716cd955d119f668d492c6e",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1,
+   2
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Words"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "before."
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "markdown"
+      ],
+      []
+     ],
+     "A fence inside:\n\n```python\nprint(1)\n```"
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Words"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "after."
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "last"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "paragraph."
+     }
+    ]
+   }
+  ]
+ }
+}

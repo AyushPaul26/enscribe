@@ -159,9 +159,15 @@ Enscribe runs pandoc on the input, in the input's folder (so `\input` and
 (`--pandoc-time <seconds>`, default 120; `--pandoc-memory <size>`, default `2g`),
 because some inputs make pandoc read without end. It converts pandoc's AST to
 Enscribe — sections, inline formatting, math, figures, tables (CSV for simple,
-raw HTML for spanning), lists, and footnotes. **Requires Pandoc 3.10 or later on `PATH`**;
+raw HTML for spanning), lists, and footnotes. A `.qmd` or `.Rmd` file is read as
+Quarto reads it: Pandoc's Markdown reader, after a pre-pass for code cells and
+shortcodes. Each code cell (` ```{r} `, ` ```{python} `, ` ```{r setup, echo=FALSE} `)
+becomes a listing of its code, its `#|` lines included, with its header's options
+kept for export; nothing runs, and the run says so once. Inline expressions
+(`` `r mean(x)` ``) and shortcodes (`{{< meta title >}}`) are kept as typed, and
+reported. **Requires Pandoc 3.10 or later on `PATH`**;
 if it's missing or older you get one line and a pointer to <https://pandoc.org/installing.html>. The
-format is detected from the extension (`.tex .qmd .md .docx .rst .adoc .org …`),
+format is detected from the extension (`.tex .qmd .Rmd .md .docx .rst .adoc .org …`),
 overridable with `--from`. A `.qmd` or `.Rmd` is read with Quarto's own conventions,
 from the Quarto table: `@fig-x` and its kin become cross-references, Quarto's labels
 become Enscribe's (`fig-river` is `fig:river`), an equation's `{#eq-x}` label is its
