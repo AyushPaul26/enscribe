@@ -118,6 +118,8 @@ export function compileInterchange(files, vocabulary) {
     if (base) table.extends = base;
     // A file's own, never inherited ("reader", "labels"; check 13 keeps them to a file that extends).
     if (typeof src?.reader === 'string') table.reader = src.reader;
+    // Its reader names a starred environment's block with a `*` ("Selectors").
+    if (src?.starred === true) table.starred = true;
     // What the export writes as typed and the format's tools decide, said once on the page ("`export-note`").
     if (typeof src?.['export-note'] === 'string') table['export-note'] = src['export-note'];
     if (isObject(src?.labels)) table.labels = { ...src.labels };
@@ -162,7 +164,7 @@ function compileChoices(choices) {
 
 /** A Pandoc reader as `-f` takes it: a name (a word, or a path to a custom reader), then extensions. */
 const READER_FORM = /^[A-Za-z0-9_./-]+(?:[+-][A-Za-z0-9_]+)*$/;
-const FILE_KEYS = new Set(['format', 'name', 'extends', 'reader', 'labels', 'frames', 'choices', 'export-note', 'export', 'import']);
+const FILE_KEYS = new Set(['format', 'name', 'extends', 'reader', 'labels', 'starred', 'frames', 'choices', 'export-note', 'export', 'import']);
 const ROW_FIELDS = {
   export: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'back', 'round-trip', 'vocabulary']),
   import: new Set(['id', 'from', 'variant', 'example', 'frame', 'disposition', 'to', 'choice', 'message', 'report', 'limit', 'note', 'word', 'macro']),
@@ -171,8 +173,9 @@ const ROW_FIELDS = {
  * A line of the macro file ("The macro file", interchange.md): the definition of one command whose body
  * sets one reserved label. The command's name, and the body, are read from it.
  */
-const MACRO_HEAD = /^\\(?:re)?newcommand\{\\([A-Za-z@]+)\}(?:\[[1-9]\])?\{/;
-const RESERVED_LABEL = /\\label\{(enscribe:[^{}]+)\}/g;
+const MACRO_HEAD = /^\\(?:re)?newcommand\{\\([A-Za-z@]+)\}(?:\[([1-9])\](?:\[[^\]%]*\])?)?\{/;
+// A reserved mark: a label, or an anchor that carries text (`\hypertarget{enscribe:…}{…}`).
+const RESERVED_MARK = /\\(?:label|hypertarget)\{(enscribe:[^{}]+)\}/g;
 /** Where the group opened at `open` closes: the index of its `}`, or -1 when its braces do not balance. */
 function groupEnd(text, open) {
   let depth = 0;
@@ -184,9 +187,11 @@ function groupEnd(text, open) {
   return -1;
 }
 /**
- * The command a macro line defines and the reserved label its body sets, or why it is not one: one line,
- * with no space round it and no `%`, defining one command whose body is one balanced group, with nothing
- * after it, that sets one label beginning `enscribe:`.
+ * The command a macro line defines and what kind of line it is, or why it is not one ("The macro file"):
+ * one line, with no space round it and no `%`, defining one command (its arguments, and a default for the
+ * first) whose body is one balanced group, with nothing after it, that either sets one reserved mark
+ * (`{ kind: 'mark', label }`), or, with one argument, is `#1` alone (`{ kind: 'template' }`: a command
+ * of Pandoc's template, read as its argument).
  */
 export function macroLineOf(line) {
   if (typeof line !== 'string' || /[\r\n]/.test(line)) return { problem: 'is not one line' };
@@ -197,9 +202,12 @@ export function macroLineOf(line) {
   const close = groupEnd(line, m[0].length - 1);
   if (close === -1) return { problem: 'has a body whose braces do not balance' };
   if (close !== line.length - 1) return { problem: 'has something after its body (one line defines one command)' };
-  const labels = [...line.slice(m[0].length, close).matchAll(RESERVED_LABEL)].map((x) => x[1]);
-  if (labels.length !== 1) return { problem: `sets ${labels.length} labels beginning "enscribe:", not one` };
-  return { command: `\\${m[1]}`, label: labels[0] };
+  const body = line.slice(m[0].length, close);
+  const command = `\\${m[1]}`;
+  if (body === '#1' && m[2] === '1') return { command, kind: 'template' };
+  const marks = [...body.matchAll(RESERVED_MARK)].map((x) => x[1]);
+  if (marks.length !== 1) return { problem: `sets ${marks.length} marks beginning "enscribe:", not one` };
+  return { command, kind: 'mark', label: marks[0] };
 }
 const REQUIRED = ['id', 'from', 'example', 'disposition'];
 const VALUES = {
@@ -298,9 +306,10 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
   // one, so that it reads in both directions ("labels"): no empty prefix, no two Enscribe prefixes
   // the same, no prefix that begins with another of its side, and each Enscribe prefix a label's
   // form, ending with ":". (A map's keys are different by construction.)
-  for (const key of ['reader', 'labels']) {
+  for (const key of ['reader', 'labels', 'starred']) {
     if (src[key] !== undefined && typeof src.extends !== 'string') err(13, `"${key}" is in a file that extends no other`);
   }
+  if (src.starred !== undefined && src.starred !== true) err(13, `"starred" is \`true\` or absent, not ${JSON.stringify(src.starred)}`);
   if (src.reader !== undefined && (typeof src.reader !== 'string' || !READER_FORM.test(src.reader))) {
     err(13, `"reader" must be a reader as Pandoc's -f takes it (a name, then +ext or -ext), not ${JSON.stringify(src.reader)}`);
   }
@@ -335,12 +344,17 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
     if (src.reader === undefined) { err(14, '"macro" is in a file with no "reader": no Pandoc reader reads it before the document', name); continue; }
     const line = macroLineOf(r.macro);
     if (line.problem) { err(14, `"macro" ${line.problem}`, name); continue; }
-    let id = null;
-    try {
-      const sel = parseSelector(r.from);
-      if (sel.name === 'Span') id = sel.attrs.find((a) => a.name === 'id' && a.op === '=')?.value ?? null;
-    } catch { /* check 1 says it */ }
-    if (id !== line.label) err(14, `"macro" sets the label ${line.label}, and the row's "from" is not the span of that id (Span[id=${line.label}])`, name);
+    let sel = null;
+    try { sel = parseSelector(r.from); } catch { /* check 1 says it */ }
+    const test = (attr) => sel?.attrs.find((a) => a.name === attr && a.op === '=')?.value ?? null;
+    if (line.kind === 'mark') {
+      if (sel?.name !== 'Span' || test('id') !== line.label) err(14, `"macro" sets the mark ${line.label}, and the row's "from" is not the span of that id (Span[id=${line.label}])`, name);
+    } else {
+      // A command of Pandoc's template, read as its argument: its row is keyed by the log's entry for that
+      // command, and names the Pandoc version it was measured with and the upstream report.
+      if (sel?.name !== 'MacroAlreadyDefined' || test('command') !== line.command) err(14, `"macro" reads ${line.command} as its argument, and the row's "from" is not that command's entry (MacroAlreadyDefined[command=${line.command}])`, name);
+      if (!/\bPandoc \d+\.\d+/.test(r.note ?? '') || !/#654\b/.test(r.note ?? '')) err(14, `"macro" reads ${line.command} as its argument, and the row's "note" does not name the Pandoc version it was measured with and the upstream report (#654)`, name);
+    }
     if (defined.has(line.command)) err(14, `"macro" defines ${line.command}, which the row ${defined.get(line.command)} defines too`, name);
     else defined.set(line.command, name);
   }

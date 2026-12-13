@@ -80,6 +80,7 @@ function valid() {
         { id: 'raw', from: 'RawBlock', example: '<x/>', disposition: 'none', message: 'Raw markup is not read.', limit: 'reader' },
         { id: 'div', from: 'Div', example: '::: {.x}\ny\n:::', disposition: 'degrades', to: 'text', message: 'The block is unwrapped; its words are kept.' },
         { id: 'span', from: 'Span', example: '[y]{.x}', disposition: 'degrades', to: 'text', message: 'The span is unwrapped; its words are kept.' },
+        { id: 'twice', from: 'MacroAlreadyDefined', example: 'x', disposition: 'none', message: 'A command defined twice keeps its first definition.' },
       ],
     },
     ext: {
@@ -270,6 +271,34 @@ provoke('a `macro` with space round it', 14, (f) => { extRow(f, 'appendix').macr
   const { errors } = compile(files);
   check('a `macro` whose body begins with an empty group is accepted', errors.length === 0, errors.map((e) => e.message).join(' | '));
 }
+// Reply 32-12: a mark that carries text, a default for the first argument, and a command of Pandoc's template.
+{
+  const files = valid();
+  files.ext.import.push({ id: 'list', from: 'Span[id=enscribe:list]', example: '\\printbibliography', disposition: 'maps', to: 'section',
+    macro: '\\newcommand{\\printbibliography}[1][]{{}\\hypertarget{enscribe:list}{#1}}' });
+  files.ext.import.push({ id: 'bounded', from: 'MacroAlreadyDefined[command=\\pandocbounded]', example: 'x', disposition: 'maps', to: 'section',
+    macro: '\\newcommand{\\pandocbounded}[1]{#1}', note: 'Measured with Pandoc 3.10; the upstream report is on the list of #654.' });
+  const { errors } = compile(files);
+  check('check 14 accepts a mark that carries text, a default for the first argument, and a command of Pandoc\'s template in its own row', errors.length === 0, errors.map((e) => e.message).join(' | '));
+}
+const withBounded = (f, row) => f.ext.import.push({ id: 'bounded', from: 'MacroAlreadyDefined[command=\\pandocbounded]', example: 'x', disposition: 'maps', to: 'section',
+  macro: '\\newcommand{\\pandocbounded}[1]{#1}', note: 'Measured with Pandoc 3.10; the upstream report is on the list of #654.', ...row });
+provoke('a line that reads a command as its argument, in a row not keyed by that command\'s entry', 14, (f) => withBounded(f, { from: 'Span[id=enscribe:bounded]' }), { file: 'ext', row: 'bounded' });
+provoke('a line that reads a command as its argument, its row keyed by another command', 14, (f) => withBounded(f, { from: 'MacroAlreadyDefined[command=\\other]' }), { file: 'ext', row: 'bounded' });
+provoke('a line that reads a command as its argument, its row naming no Pandoc version', 14, (f) => withBounded(f, { note: 'The upstream report is on the list of #654.' }), { file: 'ext', row: 'bounded' });
+provoke('a line that reads a command as its argument, its row naming no upstream report', 14, (f) => withBounded(f, { note: 'Measured with Pandoc 3.10.' }), { file: 'ext', row: 'bounded' });
+provoke('a line whose body is more than its argument and sets no mark', 14, (f) => withBounded(f, { macro: '\\newcommand{\\pandocbounded}[1]{\\fbox{#1}}' }), { file: 'ext', row: 'bounded' });
+
+// `starred` (reply 32-12): a file's own, only in a file that extends another, and only `true`.
+provoke('`starred` in a file that extends no other', 13, (f) => { f.base.starred = true; }, { file: 'base' });
+provoke('`starred` that is not `true`', 13, (f) => { f.ext.starred = 'yes'; }, { file: 'ext' });
+{
+  const files = valid();
+  files.ext.starred = true;
+  const { tables, errors } = compile(files);
+  check('`starred: true` is accepted, and the compiled table carries it, not the table it extends', errors.length === 0 && tables.ext.starred === true && tables.base.starred === undefined, errors.map((e) => e.message).join(' | '));
+}
+
 {
   const { tables, errors } = compile(valid());
   check('a row\'s `macro` reaches the compiled table', errors.length === 0 && tables.ext.import.find((r) => r.id === 'appendix')?.macro === '\\renewcommand{\\appendix}{\\label{enscribe:appendix}}',
