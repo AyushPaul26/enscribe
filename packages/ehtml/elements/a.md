@@ -109,6 +109,10 @@ The first argument is the URL; the pipe content is the link text. Bare markdown 
 
 **An address typed in text is a link.** A web address (`https://…`, `www.…`) or an email address standing in a sentence is an `<a>` that shows the address as typed; a backslash before its `:`, its `.` after `www` or its `@` keeps it as words (`notes/specs/idioms.md`, "An address in text is a link"). A link's words hold no link: an address typed inside an `<a>`'s words is words, so `<a https://example.com | https://example.com>` is one link.
 
+**A link with no words shows its address.** `<a https://example.com>` (also `<a https://example.com />` and `<a href=https://example.com />`) shows `https://example.com`; an email link shows the address without `mailto:`, as a typed address does (`<a mailto:jg@gombe.example>` shows `jg@gombe.example`). A link to a page of a website, `<a {slug}>`, shows that page's title instead (`notes/specs/spec-internal-links.md`). The words are made when the page is rendered: the document keeps the link as written, and `lift` writes `<a href=https://example.com>`.
+
+**An address's own characters are shown as typed.** The words of a link that shows its own address (the address, or the address without its `mailto:`, or a `www.` address without the `http://` the link adds) are left exactly as typed by the page's typography: `https://example.com/a--b` keeps its two hyphens, as the link's target does (`notes/specs/lift-lower-round-trip.md`, "Verbatim-exempt").
+
 **Explicit form.**
 
 ```

@@ -59,7 +59,7 @@ cue to pin it with `<meta slug=…>`.
 
 ## Authoring form
 - `<a {slug} | {label}>` — a link to the page with that slug; the pipe is the visible text.
-- `<a {slug}>` — no pipe; the visible text defaults to the target page's title.
+- `<a {slug}>` — no pipe; the visible text defaults to the target page's title. (Any other link with no words shows its address: `packages/ehtml/elements/a.md`.)
 - External links keep the explicit-href form `<a href="https://…" | label>`, unchanged.
 
 ## Output URLs — path-style, from nav position
