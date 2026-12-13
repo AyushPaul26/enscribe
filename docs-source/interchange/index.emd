@@ -555,7 +555,8 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `ref[link=false]` |  | `Span` | maps |  | its words only (degrades) |
 | `ref` | to an id that does not exist | `Emph` | degrades | A cross-reference to an id that does not exist is written as the mark the page shows, in italics. (a limit of Pandoc's tree) | `i` (degrades) |
 | `cite` |  | `Cite` | maps |  | `cite` (maps) |
-| `cite[style=narrative]` |  | `Cite[mode=AuthorInText]` | maps |  | `cite` (maps) |
+| `cite[style=narrative]` |  | `Cite` | maps |  | `cite` (degrades) |
+| `cite[style=narrative]` | of one work, which the render writes narrative | `Cite[mode=AuthorInText]` | maps |  | `cite` (maps) |
 | `cite[style=suppress-author]` |  | `Cite[mode=SuppressAuthor]` | maps |  | `cite` (maps) |
 | `bibliography` |  | `Div[id=refs]` | maps |  | `section` (degrades) |
 | `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=reference-section-title]` | maps |  | `bibliography` (maps) |
@@ -580,7 +581,7 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `table` |  | `Table` | maps |  | `table` (maps) |
 | `table` | not numbered by the render | `Table` | degrades | A table the render does not number is written as Pandoc's table, which the format's tool numbers where it has a caption: it has no captioned table without a number. (a limit of Pandoc's tree) | `table` (degrades) |
 | `table` | numbered by the render, with no caption | `Table` | degrades | A table with no caption is written with none, and the format's tool numbers only a table with a caption: its number is not written. (a limit of Pandoc's tree) | `table` (maps) |
-| `table` | written in HTML (no format word) | `RawBlock[format=html]` | maps |  | nothing (does not translate) |
+| `table` | written in HTML (no format word) that is no grid of rows | `RawBlock[format=html]` | maps |  | nothing (does not translate) |
 | `svg` |  | `Figure` | maps |  | `fig` (degrades) |
 | `svg` | not framed by the render (no caption, no title, no number) | `Image` | maps |  | `fig` (degrades) |
 | `svg` | not numbered by the render, with a caption | `Figure` | degrades | A drawing the render does not number is written as Pandoc's figure, which the format's tool may number: it has no figure without a number. (a limit of Pandoc's tree) | `fig` (degrades) |
@@ -870,19 +871,51 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 
 <sub-section | From Enscribe to LaTeX>
 
+<sub-sub-section | Aside>
+
+| Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `details` |  | `Div.details` | degrades | Pandoc's tree has no disclosure, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, always shown. (a limit of LaTeX) | its words only (degrades) |
+| `aside` |  | `Div.aside` | degrades | Pandoc's tree has no aside, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written. (a limit of LaTeX) | its words only (degrades) |
+| `aside[type]` |  | `Div.aside[type]` | degrades | An aside's type is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+
 <sub-sub-section | Quotation & sourcing>
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `bibliography` |  | `Meta[key=biblio-title]` | maps |  | nothing (does not translate) |
 | `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps) |
-| `bibliography` | with more of the document after it | `Meta[key=biblio-title]` | degrades | The list of references is printed by biblatex at the end of the document, after what follows it in Enscribe. (a limit of LaTeX) | nothing (does not translate) |
+| `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | nothing (does not translate) |
 
 <sub-sub-section | Exhibit>
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `table` | written in HTML (no format word) | — | does not translate | A table written in HTML is not written: LaTeX takes no HTML. (a limit of LaTeX) | nothing (does not translate) |
+| `table` | written in HTML (no format word) that is no grid of rows | — | does not translate | A table written in HTML is not written: LaTeX takes no HTML. (a limit of LaTeX) | nothing (does not translate) |
+| `frame` |  | `Div.frame` | degrades | Pandoc's tree has no frame, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written. (a limit of LaTeX) | its words only (degrades) |
+| `frame[type]` |  | `Div.frame[type]` | degrades | A frame's type is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+
+<sub-sub-section | Formal statements>
+
+| Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `glossary` |  | `Div.glossary` | degrades | Pandoc's tree has no glossary, and Pandoc's LaTeX writer writes no block's mark: it is written as its terms and their definitions, a description list. (a limit of LaTeX) | `dl` (degrades) |
+| `theorem` |  | `Div.theorem` | degrades | Pandoc's tree has no theorem, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
+| `theorem[name]` |  | `Div.theorem[name]` | degrades | A theorem's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `lemma` |  | `Div.lemma` | degrades | Pandoc's tree has no lemma, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
+| `lemma[name]` |  | `Div.lemma[name]` | degrades | A lemma's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `corollary` |  | `Div.corollary` | degrades | Pandoc's tree has no corollary, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
+| `corollary[name]` |  | `Div.corollary[name]` | degrades | A corollary's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `proposition` |  | `Div.proposition` | degrades | Pandoc's tree has no proposition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
+| `proposition[name]` |  | `Div.proposition[name]` | degrades | A proposition's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `definition` |  | `Div.definition` | degrades | Pandoc's tree has no definition, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
+| `definition[name]` |  | `Div.definition[name]` | degrades | A definition's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `example` |  | `Div.example` | degrades | Pandoc's tree has no example, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
+| `example[name]` |  | `Div.example[name]` | degrades | An example's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `remark` |  | `Div.remark` | degrades | Pandoc's tree has no remark, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label and its number are not written. (a limit of LaTeX) | its words only (degrades) |
+| `remark[name]` |  | `Div.remark[name]` | degrades | A remark's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
+| `proof` |  | `Div.proof` | degrades | Pandoc's tree has no proof, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its label is not written. (a limit of LaTeX) | its words only (degrades) |
+| `proof[name]` |  | `Div.proof[name]` | degrades | A proof's name is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
 
 <sub-sub-section | Constructs with no vocabulary file>
 
