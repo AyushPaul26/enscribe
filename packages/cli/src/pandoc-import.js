@@ -2202,6 +2202,10 @@ function pastLiteral(text, i) {
  * verbatim environment it leaves open. `verbatim` is the one the lines before left open. Literal: a
  * verbatim environment's text, and the argument of `\verb`, `\lstinline`, `\mintinline`, `\url`, and
  * `\href`'s address. `\%` is not a comment; `\\%` is.
+ *
+ * As large as it may get (ruled 2026-12-13, reply 32-10): add no further command or environment to it.
+ * Counting comments and positions exactly needs a reader of LaTeX; a miscount found is a comment on #671,
+ * not a patch here. LIFESPAN: until a LaTeX reader that keeps comments and positions replaces it (#671).
  */
 function readLatexLine(raw, verbatim) {
   let code = '';

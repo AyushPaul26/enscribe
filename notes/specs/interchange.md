@@ -1507,7 +1507,11 @@ entry of Pandoc's log (below).
   says one line, counted, with their lines, when
   there are some. A comment is not kept, since keeping it would mean rewriting the
   source before Pandoc reads it. The preamble's comments are not counted: the preamble
-  is not carried, and its settings are said above.
+  is not carried, and its settings are said above. Reading the file line by line, with
+  those literal forms known by name, is as far as the count goes (ruled 2026-12-13): no
+  further command or environment joins the list, since counting exactly needs a reader
+  of LaTeX, which Enscribe does not have. A miscount found is recorded on #671, not
+  patched; the same holds for where an entry stands.
 - **Appendices (#659).** `\appendix` is the macro file's one line ("The macro file"). It
   sets the reserved label `enscribe:appendix`. The row keyed by that span
   (`latex-appendix`) writes nothing where it stands. Each first-level heading after it
