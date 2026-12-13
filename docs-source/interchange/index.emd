@@ -767,6 +767,8 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Meta[key=keywords]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `keywords` | degrades | A keyword given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=lang]` |  | `lang` | maps |  |  |
 | `Meta[key=lang]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `lang` | degrades | A language given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
+| `Meta[key=reference-section-title]` |  | `config[bibliography-heading]` | maps |  |  |
+| `Meta[key=reference-section-title]` | given as several paragraphs, as a block that is not a paragraph, or as a map of fields | `config[bibliography-heading]` | degrades | A heading for the list of references given as several paragraphs, other blocks or a map of fields is imported as one line of its words. (a limit of Enscribe) | each time |
 | `Meta[key=bibliography]` |  | `library[src]` | maps |  |  |
 | `Meta[key=csl]` |  | — | does not translate | A citation style given as a CSL file is not imported; Enscribe's `citation-style` takes a style's name. (a limit of Enscribe) | once per run, in one line |
 | `Meta[key=nocite]` |  | — | does not translate | `nocite` is not imported: Enscribe has no way to list a work that is not cited. (a limit of Enscribe) | once per run, in one line |
@@ -823,6 +825,10 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Figure` | holding more than one image | `fig` | degrades | Only the first image of a figure is kept; Enscribe has no figure of several panels. (a limit of Enscribe) | each time |
 | `Figure` | holding a block other than its images, or no image | `fig` | degrades | A figure's blocks other than its image are imported as they stand, after it; its caption and its image, if it has one, are kept. (a limit of Enscribe) | each time |
 | `Div` |  | its words only | degrades | A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands. (a limit of Enscribe) | each time |
+| `Div[id=refs]` |  | `bibliography` | maps |  |  |
+| `Div[id=refs]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or inside another block | `bibliography` | degrades | The list of references is placed after the document's last section, not where the `refs` block stands (#521). (a limit of Enscribe) | each time |
+| `Div[id=refs]` | not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block) | `bibliography` | degrades | The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521). (a limit of Enscribe) | each time |
+| `Div[id=refs]` | with classes or attributes | `bibliography` | degrades | The `refs` block's classes and attributes are not kept. (a limit of Enscribe) | each time |
 | `Emph` |  | `i` | maps |  |  |
 | `Strong` |  | `b` | maps |  |  |
 | `Underline` |  | `u` | maps |  |  |

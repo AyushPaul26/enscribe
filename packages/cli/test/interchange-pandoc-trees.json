@@ -5033,6 +5033,111 @@
    "log": []
   }
  },
+ "row meta-reference-section-title": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "d3d7128bd9db4a492939680ebe756d300141d8008b43c92cb3b6e083feaa5bbf",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "reference-section-title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Works"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "Cited"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row meta-reference-section-title-blocks": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "cd00e2a3f6fd941c76cc1475b81425597e74eedaa91d1fa817a1ffc8745fdf04",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "reference-section-title": {
+     "t": "MetaBlocks",
+     "c": [
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Works"
+        }
+       ]
+      },
+      {
+       "t": "Para",
+       "c": [
+        {
+         "t": "Str",
+         "c": "Cited"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    }
+   ]
+  }
+ },
  "row meta-bibliography": {
   "pandoc": "3.10",
   "from": "markdown",
@@ -10828,6 +10933,359 @@
     }
    ],
    "log": []
+  }
+ },
+ "row div-refs": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "4c7c72d09e079a6d435b0f654cb5c1a247d8f80727eb69dd2237d90226ca165a",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "references",
+       [
+        "unnumbered"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "References"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "refs",
+       [],
+       []
+      ],
+      []
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row div-refs-moved": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "bd1fec7d95ae7d709a6f2ef1a9f14cdaff80a5db159d90c39866c09db431fb83",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "refs",
+       [],
+       []
+      ],
+      []
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "afterword",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Afterword"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "A"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "closing"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "note."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row div-refs-own-heading": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "73fbff13e84691f051d82aeff49d15158c40f31229d91629784730a0f2b0399d",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "references",
+       [
+        "unnumbered"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "References"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "works"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "below"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "are"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "cited."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "refs",
+       [],
+       []
+      ],
+      []
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "row div-refs-attributes": {
+  "pandoc": "3.10",
+  "from": "markdown",
+  "source-sha256": "b2a783e7c41042743dcae7c4df2ba681a982b59a0e942bda4effeaa179a2bad8",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {},
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "bravo."
+      }
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "refs",
+       [
+        "small"
+       ],
+       []
+      ],
+      []
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Charlie"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "delta."
+      }
+     ]
+    }
+   ]
   }
  },
  "row emph": {

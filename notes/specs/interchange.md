@@ -715,15 +715,19 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
   case cannot be shown to exclude another, so two variants of one kind that decide
   differently must have `from` selectors that exclude each other, whatever their ranks.
-  Classes cannot be shown to exclude each other, since a node can carry both. Two
-  deciding rows with no case whose `from` each tests one class and nothing else, a
-  different one (`Div.theorem`, `Div.lemma`), still do not tie at load: a reader that
-  gives such a block one class (Pandoc's LaTeX reader gives a theorem's block the name
-  of its environment) makes no node that meets both.
-- **A tie at run time.** A node that does carry both such classes meets two rows of one
+  Classes cannot be shown to exclude each other, since a node can carry both, nor can a
+  class and an attribute, or two attributes. Two deciding rows with no case whose `from`
+  each makes one test and nothing else (one class, or one attribute), not of the same
+  class or attribute (`Div.theorem` and `Div.lemma`; `Div.theorem` and `Div[id=refs]`),
+  still do not tie at load: a reader that gives such a block one class (Pandoc's LaTeX
+  reader gives a theorem's block the name of its environment) makes no node that meets
+  both, and a block that both a class and its id mark is the author's to correct. Two
+  tests of one attribute are judged here, as above.
+- **A tie at run time.** A node that does meet both such tests meets two rows of one
   rank that disagree. It takes neither: its kind's main row maps it, and a loss mark at
   its place and a line in the run say what happened in the document, for an author:
-  the block is marked as both of two kinds (its two classes, named), Enscribe cannot
+  the block is marked as both of two kinds (its two marks, named as written: a class
+  by its name, an id as `#id`), Enscribe cannot
   tell which it is, and it is imported as plain content. The two rows' ids follow in
   brackets, for whoever debugs; the export's line says the same of what it writes. No
   other pair of rows is left to run time,
@@ -1072,6 +1076,55 @@ are kept.
   `header-nested`'s paragraph even after `\appendix`, since an appendix is made only from
   a heading in the flow of the document. For the same reason, a `\appendix` inside such a
   container is not the command but raw content (`raw-block`) (#187, ruled 2026-12-12).
+- **The list of references.** Pandoc places the list in the block whose id is `refs`
+  (`::: {#refs}`), a convention of Pandoc's own that Quarto and R Markdown inherit.
+  `div-refs` maps the block to Enscribe's marker, `<bibliography />`, where it stands; what
+  the block holds (a note of the author's) stands before the marker, and its classes and
+  attributes are not kept (`div-refs-attributes`). Enscribe's list brings its own heading
+  (`bibliography-heading`, "References" by default), and a marker in the body is placed
+  after the last section (#521). So where the author wrote the list's heading, the import
+  carries it to the list. Once the whole document is mapped, where `labels: target` runs,
+  one step takes in **the heading of the section that holds only the list**: the block is
+  one of the document's own blocks (not inside a fenced block, a quotation, a list or a
+  note), it holds nothing, the heading stands right before it, its title is words (with
+  or without emphasis, strong, small capitals and the like; not a note, a citation, a
+  link, mathematics, code or raw content), and after the block comes a heading of its
+  level or above, `\appendix`, or the end. That is read from the structure, never from
+  the heading's words. The heading's words, read as the front matter's are, become the
+  list's heading (`bibliography-heading`, in the document's `<config>`), its id the
+  list's id, and no section is written for it. A heading with formatting keeps its words,
+  and the run says once that its markup is not kept. The same step takes in **the last
+  heading of a document that cites a work** (a citation of a work, not of a label, or
+  `nocite`) **and names a bibliography**, with nothing under it and a title of words,
+  where the document has no `refs` block and no `reference-section-title`: Pandoc puts
+  the list under it. Whether a block heads the list is read once, while the blocks are
+  walked, from the blocks beside it (the walk gives a block the blocks beside it,
+  `at.siblings`, as it gives an inline its inlines, and says whether they are the
+  document's own, `at.outermost`): by the cases of the rows below, and by `div-refs`'s
+  builder, which marks the marker whose heading the step takes in. A second `refs`
+  block's heading stays a section, and the run says the list is shown once.
+  - **The front matter's `reference-section-title`** heads the list too
+    (`meta-reference-section-title`, to `bibliography-heading`; given as several
+    paragraphs, other blocks or a map, `meta-reference-section-title-blocks` says so).
+    As Quarto shows (measured with Quarto 1.11.9): a heading the step takes in before a
+    `refs` block wins, the field is not used, and the run says so; a document that ends
+    with a heading and has the field keeps that heading as a section, and the field
+    heads the list.
+  - **What the step does not cover is reported**, by rows of `div-refs` with cases, each
+    saying what the author will see (#521): `div-refs-moved`, a block after which comes
+    anything but the end, or `\appendix` and what follows it (and, after `\appendix`,
+    anything at all), or a block inside another block, whose list is placed elsewhere
+    than where the block stands; and `div-refs-own-heading`, a block that is not the
+    whole of a section of its own (a block of the author's between it and the heading
+    before it, in it or after it, no heading before it, a heading whose title is more
+    than words, or a block inside another block), whose heading stays a section, while
+    the list has a heading of its own. They add to `div-refs`, which decides, so a block
+    can take both.
+  - **The list carries no id on the page** (the render gives it none). A link or a
+    reference to an id the list takes (its heading's, or `refs`) finds no target, and
+    the run says so, once.
+  - **A heading that is not `.unnumbered`**, in a document whose sections are numbered,
+    is numbered by Quarto; the list's heading has no number. The row's note says so.
 - **What a figure takes in.** A figure is built from its first image, which gives it its
   `src`, its `width` and its description (as `alt`) and takes no row, and from its
   caption, which is the figure's
@@ -1101,7 +1154,8 @@ are kept.
   rows give (the document's row, `Pandoc`, and an entry whose row decides `<config>`)
   is written in one `<config>`, right after `<meta>` (first, when there is no `<meta>`),
   holding them all; an entry's setting wins over the document's for the same key. No
-  `<bibliography>` is written: the pipeline places the list of references itself.
+  `<bibliography />` is written only where the document places the list ("The list of
+  references"); a document that places none gets the list the pipeline places at the end.
   `<meta>` is written only when it holds something, as `<meta type=article>`. An entry
   whose element holds a line gives it its inlines, or a string's text; a list gives one
   `<author>` for each item, and one `<keywords>` holding the items, separated by
