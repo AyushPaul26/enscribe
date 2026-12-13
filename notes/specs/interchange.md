@@ -1025,6 +1025,41 @@ are kept.
   `header-nested`'s paragraph even after `\appendix`, since an appendix is made only from
   a heading in the flow of the document. For the same reason, a `\appendix` inside such a
   container is not the command but raw content (`raw-block`) (#187, ruled 2026-12-12).
+- **The list of references.** Pandoc places the list in the block whose id is `refs`
+  (`::: {#refs}`), a convention of Pandoc's own that Quarto and R Markdown inherit.
+  `div-refs` maps the block to Enscribe's marker, `<bibliography />`, where it stands; what
+  the block holds (a note of the author's) stands before the marker. Enscribe's list
+  brings its own heading (`bibliography-heading`, "References" by default), and a marker
+  in the body is placed after the last section (#521). So where the author wrote the
+  list's heading, the import carries it to the list. Once the whole document is mapped,
+  where `labels: target` runs, one step takes in **the heading of the section that holds
+  only the list**: the block holds nothing, the heading stands right before it, and
+  after it comes a heading of its level or above, `\appendix`, or the end. That is read
+  from the structure, never from the heading's words. The heading's words become the
+  list's heading (`bibliography-heading`, in the document's `<config>`), its id the
+  list's id, and no section is written for it. A heading with markup keeps its words,
+  and the run says once that its markup is not kept. The same step takes in **the last
+  heading of a document that names a bibliography**, with nothing under it, where the
+  document has no `refs` block and no `reference-section-title`: Pandoc puts the list
+  under it. Whether a block heads only the list is read once, from the blocks beside it
+  (the walk gives a block the blocks beside it, `at.siblings`, as it gives an inline its
+  inlines), by the cases of the rows below and by `div-refs`'s builder, which marks the
+  marker whose heading the step takes in.
+  - **The front matter's `reference-section-title`** heads the list too
+    (`meta-reference-section-title`, to `bibliography-heading`). As Quarto shows
+    (measured with Quarto 1.11.9): a heading the step takes in before a `refs` block
+    wins, the field is not used, and the run says so; a document that ends with a
+    heading and has the field keeps that heading as a section, and the field heads the
+    list.
+  - **What the step does not cover is reported**, by two rows of `div-refs` with cases,
+    each saying what the author will see (#521): `div-refs-moved`, a section of the
+    document after the block, which the list is placed after; and `div-refs-own-heading`,
+    a block that is not the whole of a section of its own (a block of the author's
+    between it and the heading before it, in it or after it, or no heading before it),
+    whose heading stays a section, while the list has a heading of its own. Both add to
+    `div-refs`, which decides, so a block can take both.
+  - **A heading that is not `.unnumbered`**, in a document whose sections are numbered,
+    is numbered by Quarto; the list's heading has no number. The row's note says so.
 - **What a figure takes in.** A figure is built from its first image, which gives it its
   `src`, its `width` and its description (as `alt`) and takes no row, and from its
   caption, which is the figure's
@@ -1054,7 +1089,8 @@ are kept.
   rows give (the document's row, `Pandoc`, and an entry whose row decides `<config>`)
   is written in one `<config>`, right after `<meta>` (first, when there is no `<meta>`),
   holding them all; an entry's setting wins over the document's for the same key. No
-  `<bibliography>` is written: the pipeline places the list of references itself.
+  `<bibliography />` is written only where the document places the list ("The list of
+  references"); a document that places none gets the list the pipeline places at the end.
   `<meta>` is written only when it holds something, as `<meta type=article>`. An entry
   whose element holds a line gives it its inlines, or a string's text; a list gives one
   `<author>` for each item, and one `<keywords>` holding the items, separated by
