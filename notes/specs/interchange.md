@@ -62,7 +62,7 @@ states them in a table of its own, which names this one with `extends: pandoc`.
 
 **Which table reads a file.** A file of a format with a table of its own is read by
 that table, with the reader the table names (`reader`, "A file"): a `.qmd` and an
-`.Rmd` by the Quarto table. Any other file is read by the table of Pandoc's tree, with
+`.Rmd` by the Quarto table, a `.tex` and a `.latex` by the LaTeX table. Any other file is read by the table of Pandoc's tree, with
 the reader its extension names (`EXT_TO_FORMAT`, beside the call to Pandoc). A reader
 given by hand (`--from`) is read by the table of Pandoc's tree: the author has chosen
 how the file is read.
@@ -203,7 +203,8 @@ drop is never console-only:
   line holding only the mark, so a paragraph, as for any tag that sits in a line.
   The author sees it on opening the file and deletes it once the loss is dealt
   with. It stands for raw content written for another format (a raw block or a
-  raw inline), a node of a kind no row names (a block or an inline), and, from
+  raw inline), a node of a kind no row names (a block or an inline), a node that meets
+  two rows the rule cannot tell apart ("A tie at run time"), and, from
   the JATS importer, an
   unresolvable or circular footnote body, an empty `table-wrap`, an unknown JATS
   block. Degrades that keep the content
@@ -452,16 +453,22 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
 - **Rank.** A row with a `variant` ranks above every row without one. Between two rows
   that both have a variant, or both have none, the one whose `from` tests more classes
   and attributes (each `.class` and each `[…]` counts one) ranks higher.
-- **Adding and deciding.** A row *adds* when its `to` names the element its kind's
-  main row names, with every test of a value (`[attr=value]`, `.class`) of the main
-  row's `to`, and perhaps more (`section[numbered=false]` against `section`). A
-  presence test (`code[language]`, `fig[width]`) is not compared: it says that the
-  value is the node's, where the node has one. Every other row *decides*: it names
-  another element, or another value, or `text`, or nothing (a `none` row). The main
-  row decides.
-- **The node takes** the deciding row of highest rank it meets, and every adding row
-  it meets. A deciding row it meets but that is outranked is not taken: neither its
-  element nor its report applies. So a main row is taken only when no more specific
+- **Adding and deciding.** A row *adds* when its `to` names the element its *base*
+  names, with every test of a value (`[attr=value]`, `.class`) of the base's `to`, and
+  perhaps more (`section[numbered=false]` against `section`). A row's base is its
+  kind's main row, except that a row with a case whose own `from` has a row with no
+  case, and that row decides, has that row as its base: `math-display-alone` (a display
+  alone in its paragraph) is compared with `math-display` (`Math[type=DisplayMath]`, a
+  display), not with `Math`'s main row (inline mathematics), so a display's other rows
+  (its environment, its label, its numbering) add to it and combine. A presence test
+  (`code[language]`, `fig[width]`) is not compared: it says that the value is the
+  node's, where the node has one. Every other row *decides*: it names another element,
+  or another value, or `text`, or nothing (a `none` row). The main row decides.
+- **The node takes** every deciding row of the highest rank it meets, and every adding
+  row it meets. Deciding rows of one rank that a node can meet together agree (the
+  table is refused otherwise, below), so they make one element, and each one's report
+  applies (#645). A deciding row it meets but that is outranked is not taken: neither
+  its element nor its report applies. So a main row is taken only when no more specific
   deciding row is met, as "The main row" says; and the `Block`, `Inline` and `Meta`
   defaults of Pandoc's tree only for a node no row of its own takes.
 - **The element** is the one the deciding row it takes decides. Each adding row it
@@ -487,8 +494,15 @@ holds no case that names no row. From the rows a node meets, it *takes* some:
   an `=` test at or above its number (`Header[level=5]`), nor another `>=` test. A
   case cannot be shown to exclude another, so two variants of one kind that decide
   differently must have `from` selectors that exclude each other, whatever their ranks.
-  Classes never exclude each other: a node can carry both. So which row a node takes
-  never depends on the order of the rows.
+  Classes cannot be shown to exclude each other, since a node can carry both. Two
+  deciding rows with no case whose `from` each tests one class and nothing else, a
+  different one (`Div.theorem`, `Div.lemma`), still do not tie at load: a reader that
+  gives such a block one class (Pandoc's LaTeX reader gives a theorem's block the name
+  of its environment) makes no node that meets both.
+- **A tie at run time.** A node that does carry both such classes meets two rows of one
+  rank that disagree. It takes neither: its kind's main row maps it, a loss mark stands
+  at its place, and the run names both rows. No other pair of rows is left to run time,
+  so which row a node takes never depends on the order of the rows.
 - **What a row takes in.** The element a row decides is built from some of what its
   node holds, and holds the rest as its children. What it is built from takes no row of
   its own, and what it loses there is the row's: a figure's image, a table's cells and
@@ -517,6 +531,12 @@ and ranks higher), `header-unnumbered` (it adds `numbered=false`) and
 degrades). It takes the last three. The heading becomes a `<sub-section>` with
 `numbered=false`, and the lost attribute is reported once; `header`, outranked, is
 neither applied nor reported.
+
+**Not part of the rule.** A proposal on #187 would let two cases that decide
+differently stand when one piece of the converter's code decides between them (a raw
+TeX block holding `\appendix`, beside one holding an equation environment). The base
+above does not make it unnecessary: the base lets a case add to the element its own
+`from` decides, and that proposal is for cases that decide different elements.
 
 ### Choices
 
@@ -568,7 +588,7 @@ once. The rules:
 - `limit: reader` is allowed only in a file that extends another or is extended:
   a format with a direct converter (JATS) has no outside reader;
 - `reader` and `labels` are a file's own: only a file that extends another has them,
-  and neither is inherited.
+  and neither is inherited. `labels` is a map ("`labels`") or the word `target`.
 
 The converter loads the extending file's rows with those it inherits, and decides the
 cases of both: a case is named by a row of a table it loads, and every row with a
@@ -627,6 +647,22 @@ prefix of the same side; and each of Enscribe's prefixes ends with `:`, the form
 Enscribe label (check 13). The guard holds each of Enscribe's prefixes to the
 prefixes a `<ref>` knows (`ref.md`), since the compiler does not read the engine.
 
+**`labels: target`.** A format whose labels say nothing of their kind (LaTeX's
+`\label{newton}`, `\label{eq:newton}`, `\label{thm1}`) names no map, but the word
+`target`: each label is renamed by the element it names. Its new id is that element's
+prefix (`id_prefix` in the element's entry, the one statement of which prefix an
+element's id takes, `packages/ehtml/SPEC.md`), a colon, and the label after its own
+first colon, or the whole label when it has none: `eq:newton` on a display is
+`eqn:newton`, `thm1` on a theorem is `thm:thm1`, `fig:river` on a figure stays
+`fig:river`. Every reference to the label and every link to it (`#eq:newton`) follow.
+The renaming is made once the whole document is mapped, since a reference may stand
+before its target. A label that names no element of the document (an `\item`'s, or a
+label written nowhere) is left as it stands, so a reference to it is Enscribe's
+missing-target mark. Two labels that would become one id are reported, and the second
+keeps its whole label after the prefix (`eqn:eqn:one` beside `eqn:one`). It is not one
+to one, and need not be: writing the format, Enscribe's ids are written as labels as
+they stand, and read back as themselves.
+
 ### The table of Pandoc's tree
 
 `pandoc.yaml` has an import list and an export list, as the JATS table has. Its
@@ -647,6 +683,16 @@ are kept.
   node of that family whose kind has no row of its own: such a kind appears only when
   Pandoc is newer than the table. An entry of the metadata with no row of its own falls
   to the main `Meta` row.
+- **A display that is one whole environment.** A display whose TeX is one environment
+  Enscribe has a word for (`core/math-environments.js`, #543) is that display with the
+  word, and the environment's body is its content: `$$\begin{align} … \end{align}$$` in
+  Markdown, and an `equation` or `align` as Pandoc's LaTeX reader keeps it inside the
+  mathematics, become `<math align | … >`. The mathematics engine is then given the form
+  that prints no number of its own, so the display has one number, Enscribe's; a
+  starred word is the display unnumbered, as the gate reads it. A raw TeX block or inline
+  holding one such environment is read the same way (the rows `raw-*-math-*`). `multline`,
+  which the mathematics engine cannot draw, is written as `gather`, and that is reported
+  (ruled 2026-12-12, #188).
 - **Pandoc's text has no row.** `Str`, `Space` and `SoftBreak` are the words, as
   character data is in XML; the importer makes them text, one node for each run of
   text, as the parser does. They are named, with that reason, on a list in the guard,
@@ -791,6 +837,42 @@ are read by it.
   the document's `<config>`. A key with no row of its own is reported as the table of
   Pandoc's tree reports one.
 
+### The LaTeX table
+
+`latex.yaml` extends the table of Pandoc's tree and reads with `latex-auto_identifiers`
+(`reader`): in LaTeX, quotation marks and dashes are markup, so Pandoc's smart reading is
+kept, and a heading has an id only where the author wrote a `\label` (a LaTeX author
+cannot link to any other). Its labels are renamed by their target (`labels: target`). It
+holds LaTeX's conventions as Pandoc's LaTeX reader hands them over (Pandoc 3.10), and
+they are the forms the LaTeX export writes: an equation environment with its `\label`,
+`\ref` after the word Enscribe prints, LaTeX's own theorem environments, ids unchanged.
+
+- **The document.** An article numbers its sections: the row keyed by the document,
+  `Pandoc`, sets `number-sections` in the document's `<config>`.
+- **Displays.** LaTeX numbers a display by its environment. A display with no
+  environment (`\[ … \]`, `$$ … $$`) has no number. A `\label` in the TeX is the
+  display's id, and leaves the TeX. Every row ending in `\nonumber` or `\notag` makes it
+  unnumbered. These map. A `\tag` is printed by the display, which has no number of
+  Enscribe's, and a reference to it prints its label; several labels give one id, the
+  first, and a reference to another reaches the display; an environment LaTeX numbers
+  row by row (`align`, `gather`), with more than one numbered row, has one number
+  (#541). These degrade.
+- **References.** Pandoc gives each reference link its command (`reference-type`) and
+  its label (`reference`). `\ref` (and `\vref`) is `<ref format=number>`, after the
+  word the author typed; `\eqref` is the same in parentheses, as it prints; `\autoref`
+  and `\cref` are `<ref>`, which prints Enscribe's word; `\cref{a,b}` is one `<ref>`
+  for each label, "and" before the last, as cleveref joins them. These map. `\Cref`'s
+  capital is not kept (#558): it degrades. `link-attributes` does not count Pandoc's two
+  reference attributes as lost.
+- **Theorems and proofs.** Pandoc gives a theorem environment as a block whose class is
+  the environment's name and whose id is its label, and prints its name, number and
+  title at its head. A row for each name (amsthm's `theorem`, `lemma`, `corollary`,
+  `proposition`, `definition`, `example`, `remark`, and the short names authors use,
+  `thm`, `lem`, …) makes the element: the label its id, the title its `name`; what
+  Pandoc printed is taken in. `proof` is `<proof>`. An environment of a name no row
+  knows keeps its printed text, as any block Pandoc's table does not keep, and the
+  report names the environment, so a reference to it is explained.
+
 ### The checks, when the tables are compiled
 
 The generator refuses to write the module, naming the file and the row, when:
@@ -829,8 +911,8 @@ The generator refuses to write the module, naming the file and the row, when:
     other than once;
 12. `extends` names a file that does not exist, or one that itself extends another;
 13. `reader` or `labels` is in a file that extends no other; `reader` is not a word
-    Pandoc's `-f` could take (a name, then `+` or `-` extensions); `labels` is not a map
-    of strings, has an empty prefix, gives two of the format's prefixes or two of
+    Pandoc's `-f` could take (a name, then `+` or `-` extensions); `labels` is neither
+    the word `target` nor a map of strings, or, as a map, has an empty prefix, gives two of the format's prefixes or two of
     Enscribe's the same value, has a prefix that begins with another prefix of the same
     side, or has an Enscribe prefix that does not end with `:`.
 
@@ -904,6 +986,11 @@ a table with a tie, a row with a case it has no case for, or a case that names n
 ("How rows combine on one node"), each shown it by a table changed to something false.
 And the spec's worked example of how rows combine, run through the importer, must take
 the rows the spec says it takes, become the element it says, and report what it says.
+For every table loaded, its import rows and its export rows, every pair of rows of one
+kind that a node can meet together either agrees and is taken together, or is told
+apart by the rule (selectors that exclude each other, a base, a higher rank, one class
+each), or is refused at loading as a tie: the guard loads each list in two orders and
+finds the same rows taken for every pair, so no pair is left to the order of the rows.
 
 **The word rule.** A construct's words are the runs of letters and digits in its
 text, case ignored. Its own words are those every occurrence of which, in the framed
@@ -1076,7 +1163,9 @@ typographic control. **Export** projects enscribe's structured model to LaTeX
 through Pandoc's tree and Pandoc's LaTeX writer ("Export through Pandoc's tree"),
 LaTeX's own conventions being rows of the LaTeX table, and loses HTML-display features with no
 LaTeX equivalent (interactive previews, scroll-spy, theme styling). The contract
-states the subset; the loss is inherent, not a defect.
+states the subset; the loss is inherent, not a defect. Its terms are the LaTeX table
+("The LaTeX table") and the table of Pandoc's tree it extends, published on the page
+"What translates".
 
 ### DOCX — content in, styling lost (pandoc)
 
@@ -1132,9 +1221,20 @@ It ends as a read does: no Pandoc, Pandoc stopped (`enscribe: Pandoc could not w
 | How it ends | What the caller gets |
 |---|---|
 | done | the tree |
-| no Pandoc | the "pandoc is required" error, known from the read's own failure to start: no `--version` run comes first |
+| no Pandoc | the "pandoc is required" error, known from the version read's failure to start |
+| an older Pandoc | an error naming the Pandoc found and the one needed (below) |
 | Pandoc stopped | an error (`ending: 'stopped'`) with Pandoc's own reason |
 | a limit | an error (`ending: 'limit'`, `limit: 'time'` or `'memory'`) naming the limit |
+
+**The Pandoc it needs.** The project needs Pandoc 3.10 or later, one minimum for every
+format, import and export, stated once beside the one place that starts Pandoc
+(`PANDOC_MINIMUM`): Pandoc 3.10 hands over what the tables read (a LaTeX display's
+environment, from 3.8; a table's label on the table, from 3.10). Before its first read
+or write in a run, the call reads Pandoc's version through the one place, once; an
+older Pandoc stops the run before it reads or writes anything, with one line, the same
+for every format: `enscribe: Pandoc 3.6.3 was found; Enscribe needs Pandoc 3.10 or
+later. Install it from https://pandoc.org/installing.html`. The stored trees' maker
+goes through the same call, so it makes no tree with an older Pandoc.
 
 **The limits.** Some inputs make Pandoc read without end: in LaTeX, a macro that
 names itself after `\@ifnextchar` makes Pandoc's macro expansion grow until memory
