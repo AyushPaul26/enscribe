@@ -219,6 +219,8 @@ paper.emd
 - **Code a dataset holds** (`<code-block src="@id">`, `<diagram src="@id">`) is the code
   the render reads, from the render's own run. The render reads no file a path names
   (by design: it says so and shows a mark), and the export writes nothing for it.
+  Inline code is one line, as the page reflows it (the render says so of code that
+  holds lines): its line breaks are spaces, as CommonMark reads a code span.
 - **A table** becomes Pandoc's table: its id, its caption, its header row and its
   rows, the cells as the render reads them (a cell the author opted into markup keeps
   it; a table written as HTML rows is read as the render reads its grid, spans and
