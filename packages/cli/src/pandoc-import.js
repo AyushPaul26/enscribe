@@ -1518,7 +1518,7 @@ const IS_LIST_HEADING = Symbol('this last heading heads the list');
 const LIST_HEADING_MARKUP = 'The heading of the list of references keeps its words; its markup is not kept.';
 const LIST_HEADING_FIELD = 'The front matter\'s `reference-section-title` is not used: the heading written before the list of references heads it.';
 const LIST_SECOND = 'A second place for the list of references shows the list again, without the heading before it: that heading stays a section.';
-const noTarget = (what, ids) => `${what} (${ids.map((id) => `\`#${id}\``).join(', ')}) is not kept, so a link or a reference to it finds no target.`;
+const noTarget = (what, ids) => `${what} (${ids.map((id) => `\`#${_labels ? renameLabel(id) : id}\``).join(', ')}) is not kept, so a link or a reference to it finds no target.`;
 /** The ids of `ids` that a link or a reference in the tree points at. */
 const pointedAt = (root, ids) => ids.filter((id) => [...tagsOf(root)].some((t) => (t.tagname === 'ref' && (t.atRefs ?? []).includes(id)) || (t.tagname === 'a' && t.kwargs?.href === `#${id}`)));
 
@@ -2664,8 +2664,11 @@ export function convertPandoc(ast, opts = {}) {
     const root = { type: 'root', children: [...front.slice(0, at), ...config, ...front.slice(at), ...body, ...tail.filter((el) => !isConfig(el))] };
     // The list of references: its heading taken in, once the whole tree is mapped ("The list of references").
     takeInListHeading(root);
-    // `labels: target`: each label renamed by the element it names, once the whole tree is mapped.
-    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels === 'target') renameLabelsByTarget(root, (m) => say(`labels:${m}`, m), _otherLabels);
+    // The table's labels: each label renamed, by its map or by the element it names, once the whole tree is mapped.
+    if (INTERCHANGE[opts.table ?? 'pandoc']?.labels) {
+      renameLabels(root, INTERCHANGE[opts.table ?? 'pandoc'].labels, (m) => say(`labels:${m}`, m), _otherLabels, [..._cellLines.values()]);
+      for (const { tag, text: written } of _writtenTables) tag.content = written();
+    }
     return root;
   } finally {
     _onDropped = null;
