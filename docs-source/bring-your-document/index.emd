@@ -6,7 +6,7 @@
 
 <config toc toc-location=right />
 
-This page takes a document you already have, written in Quarto, R Markdown or LaTeX, and turns it into an Enscribe page that you can open in a browser and edit. It uses three small documents, one in each format. Every command below was run on them, and each listing under a command is what that command printed or wrote.
+This page takes a document you already have, written in Quarto, R Markdown or LaTeX, and turns it into an Enscribe page that you can open in a browser and edit. Use your own document. The examples are three small documents, one in each format: every command below was run on them, and each listing under a command is what that command printed or wrote.
 
 Two things to know before you start:
 
@@ -21,7 +21,7 @@ Enscribe reads other formats through Pandoc, version 3.10 or later. Check the on
 pandoc --version
 ```
 
-If it is missing or older, install it as <a href="https://pandoc.org/installing.html" | pandoc.org/installing.html> says. Quarto and RStudio each carry a Pandoc inside them, which Enscribe does not use, so install Pandoc itself even if you have those. With an older Pandoc, an import stops with one line:
+If it is missing or older, install it as <a href="https://pandoc.org/installing.html" | pandoc.org/installing.html> says. Quarto and RStudio each carry a Pandoc inside them, which Enscribe does not use, so install Pandoc itself even if you have those. With no Pandoc, an import stops with a line saying Pandoc is required; with an older one, with this line:
 
 ```
 enscribe: Pandoc 3.6.3 was found; Enscribe needs Pandoc 3.10 or later. Install it from https://pandoc.org/installing.html
@@ -29,7 +29,7 @@ enscribe: Pandoc 3.6.3 was found; Enscribe needs Pandoc 3.10 or later. Install i
 
 # Install Enscribe
 
-The `enscribe` command needs Node.js 18 or later. Install it, then check that it answers with its version:
+Enscribe's command, `enscribe`, needs Node.js 18 or later. Install Enscribe, then check that the command answers with its version:
 
 ```
 npm install -g @enscribejs/cli
@@ -38,7 +38,7 @@ enscribe --version
 
 # Import your document
 
-Go to the folder that holds your document, with its pictures and its bibliography beside it. The examples use a Quarto file, `cups.qmd`, with a bibliography, `refs.bib`, and a picture, `cooling.png`:
+Go to the folder that holds your document, with its pictures and its bibliography beside it. If one of them is not there, the import still writes the page, and says which file is missing. The examples use a Quarto file, `cups.qmd`, with a bibliography, `refs.bib`, and a picture, `cooling.png`, beside it:
 
 <code-block #code:byod-qmd>
 ---
@@ -78,11 +78,11 @@ To see it as a page, import it to HTML, and open `cups.html` in your browser:
 enscribe import cups.qmd -o cups.html
 ```
 
-The page has the citations and the list of references, the equation with its number, and the references to the equation and the figure. The run prints one line, about the code cell:
+The page has the citations and the list of references, the equation with its number, and the references to the equation and the figure. What the run prints says one thing, about the code cell:
 
 <code-block #code:byod-qmd-said>
 cups.qmd
-  warning pandoc-import: A code cell is kept as a listing of its code and not run, so what it would print is not on the page. dropped pandoc-import
+ warning pandoc-import: A code cell is kept as a listing of its code and not run, so what it would print is not on the page. dropped pandoc-import
 
 ⚠ 1 warning
 enscribe: diagnostics summary — 1 message in 1 file
@@ -137,7 +137,7 @@ The `<config>` line numbers what Quarto numbers (what carries a label) and gives
 
 <## R Markdown ##>
 
-An R Markdown file, `.Rmd`, is read with Quarto's conventions: a reference is written `@fig-curve`, and an equation's label `{#eq-cooling}`. The cross-references of bookdown are not read yet. Written in bookdown's way, the same document has these lines:
+An R Markdown file, `.Rmd`, is read with Quarto's conventions: a reference is written `@fig-curve`, and an equation's label `{#eq-cooling}`. The cross-references of bookdown are not read yet. The R Markdown example is written with them; in it a chunk draws the figure, and the text holds an inline expression. These are its equation and the sentence that refers to it and to the figure:
 
 <code-block #code:byod-rmd>
 T(t) = T_{\text{room}} + (T_0 - T_{\text{room}})\, e^{-k t}
@@ -146,7 +146,7 @@ where $k$ depends on the cup. Equation \@ref(eq:cooling) has one free
 constant, and Figure \@ref(fig:curve) shows the curve it gives.
 </code-block>
 
-They come in as text, the label inside the equation:
+In what the import writes, they are text, the label inside the equation:
 
 <code-block #code:byod-rmd-emd>
 T(t) = T_{\text{room}} + (T_0 - T_{\text{room}})\, e^{-k t}
@@ -154,13 +154,13 @@ T(t) = T_{\text{room}} + (T_0 - T_{\text{room}})\, e^{-k t}
 where <$k$> depends on the cup. Equation @ref(eq:cooling) has one free constant, and Figure @ref(fig:curve) shows the curve it gives.
 </code-block>
 
-and the run does not say so. Its lines are about the code cells (here a chunk draws the figure, so the figure comes in as that chunk's code), the `output` field, and an inline expression:
+The run does not say so. Its lines are about the two chunks (the one that draws the figure comes in as its code, so the figure is not on the page), the `output` field, and the inline expression:
 
 <code-block #code:byod-rmd-said>
 cups.Rmd
-  warning pandoc-import: A code cell is kept as a listing of its code and not run, so what it would print is not on the page. (2 times) dropped pandoc-import
-  warning pandoc-import: A metadata field with no row of its own is not imported: `output`. dropped pandoc-import
-  warning pandoc-import: An inline expression is kept as code, as typed, and not run, so its value is not on the page. dropped pandoc-import
+ warning pandoc-import: A code cell is kept as a listing of its code and not run, so what it would print is not on the page. (2 times) dropped pandoc-import
+ warning pandoc-import: A metadata field with no row of its own is not imported: `output`. dropped pandoc-import
+ warning pandoc-import: An inline expression is kept as code, as typed, and not run, so its value is not on the page. dropped pandoc-import
 
 ⚠ 3 warnings
 enscribe: diagnostics summary — 3 messages in 1 file
@@ -170,13 +170,56 @@ enscribe: diagnostics summary — 3 messages in 1 file
 
 <## LaTeX ##>
 
-A `.tex` file is read with LaTeX's conventions: `\label`, `\ref` and `\eqref`, `\cite` from the bibliography `\bibliography` names, a figure with its caption. The same document in LaTeX imports with the equation numbered, Equation (1), Figure 1 and both citations, and the run prints:
+A `.tex` file is read with LaTeX's conventions: `\label`, `\ref` and `\eqref`, `\cite` from the bibliography `\bibliography` names, a figure with its caption. The LaTeX example, `cups.tex`:
+
+<code-block #code:byod-tex>
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+
+\title{How Fast a Cup of Tea Cools}
+\author{Rae Ostrander}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+A small cup loses heat to the room at a rate set by how much hotter
+it is than the air \cite{okafor2019}. The temperature then falls as
+\begin{equation}
+  T(t) = T_{\text{room}} + (T_0 - T_{\text{room}})\, e^{-k t}
+  \label{eq:cooling}
+\end{equation}
+where $k$ depends on the cup. Equation~\eqref{eq:cooling} has one free
+constant, and Figure~\ref{fig:curve} shows the curve it gives.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.6\linewidth]{cooling.png}
+  \caption{The temperature of one cup over twenty minutes.}
+  \label{fig:curve}
+\end{figure}
+
+\section{Fitting the constant}
+
+With a half-life of 6.5 minutes, $k$ is about 0.107 per minute
+\cite[ch.~3]{marsh2021}.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
+</code-block>
+
+imports with the equation numbered, "Equation (1)", "Figure 1" and both citations, and the run prints:
 
 <code-block #code:byod-tex-said>
 cups.tex
-  warning pandoc-import: A command Enscribe does not read is left out, with all it holds: `\bibliographystyle` (line 35). dropped pandoc-import
-  warning pandoc-import: A command Enscribe does not read is left out, with all it holds: `\centering` (line 24). dropped pandoc-import
-  warning pandoc-import: A package or class the document loads is not read; a command of it that Enscribe does not read is said where the document uses it: `amsmath.sty`, `graphicx.sty` (2 in all). dropped pandoc-import
+ warning pandoc-import: A command Enscribe does not read is left out, with all it holds: `\bibliographystyle` (line 35). dropped pandoc-import
+ warning pandoc-import: A command Enscribe does not read is left out, with all it holds: `\centering` (line 24). dropped pandoc-import
+ warning pandoc-import: A package or class the document loads is not read; a command of it that Enscribe does not read is said where the document uses it: `amsmath.sty`, `graphicx.sty` (2 in all). dropped pandoc-import
 
 ⚠ 3 warnings
 enscribe: diagnostics summary — 3 messages in 1 file
@@ -188,7 +231,7 @@ LaTeX mixes meaning and typesetting; Enscribe does not. A command that only sets
 
 # Read what the run prints
 
-Each line is one thing the import left out or changed, in a sentence, with how many times it happened when that is more than once. A summary follows. The same lines are in the browser's console when you open the page. <a import-export | How import and export work> says how to read them, and where to look a construct up.
+Each line is one kind of thing the import left out or changed, in a sentence, with how many times it happened when that is more than once. A summary follows. When you import to a page, the same sentences are in the browser's console as you open that page. <a import-export | How import and export work> says how to read them, and where to look a construct up.
 
 # Open it as a live page you can edit
 
@@ -196,10 +239,10 @@ In the document's folder, build a live page beside the `.emd`, and serve the fol
 
 <code-block #code:open-live>
 enscribe build cups.emd --live -o .
-python3 -m http.server
+python3 -m http.server --bind 127.0.0.1
 </code-block>
 
-Then open `http://localhost:8000/?edit` in your browser. The page opens with **Source** and **Preview** tabs.
+The second line needs Python 3; it serves the folder to this computer only. Then open `http://localhost:8000/?edit` in your browser. The page opens with **Source** and **Preview** tabs.
 
 Three things to know about this way of working:
 
@@ -209,7 +252,7 @@ Three things to know about this way of working:
 
 # Going back
 
-`enscribe export` writes the `.emd` back as Quarto or LaTeX, with the works it cites in a `.bib` file beside it:
+`enscribe export` writes the `.emd` back as Quarto or LaTeX, with the works it cites in a `.bib` file beside it, and says what it does not write:
 
 ```
 enscribe export cups.emd --to quarto -o cups-back.qmd

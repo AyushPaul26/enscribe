@@ -41,6 +41,7 @@ const LISTINGS = {
     'code:byod-rmd': { doc: 'cups.Rmd', what: 'source', excerpt: true },
     'code:byod-rmd-emd': { doc: 'cups.Rmd', what: 'emd', excerpt: true },
     'code:byod-rmd-said': { doc: 'cups.Rmd', what: 'said' },
+    'code:byod-tex': { doc: 'cups.tex', what: 'source' },
     'code:byod-tex-said': { doc: 'cups.tex', what: 'said' },
   },
   'import-export': {
