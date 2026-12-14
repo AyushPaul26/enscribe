@@ -178,6 +178,9 @@ file or directory` — the tag and path as the author wrote them (the path bare,
 bare value could not hold it), the path they resolved to inside
 the document when it differs, then the reason. The marker on the page never shows a path from the
 author's computer (a built page is published); the terminal message may.
+In the live book editor, an unreadable chapter keeps its position and its
+Preview marker, but its Source tab does not open an empty buffer. Chapters
+whose sources loaded remain editable.
 The same file included at **two different sites** is *not* a cycle and is legal — pure substitution
 means it reads exactly as if its text were typed at both places (each splice is independent; ids
 duplicated by double inclusion are handled by the ordinary duplicate-id diagnostics, not by the

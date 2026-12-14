@@ -210,5 +210,49 @@ export async function run() {
     console.log('PASS: #620 — the book editor previews a chapter\'s section file and included file, on opening and after typing');
   }
 
+  // A failed top-level fetch stays visible in Preview but is not an empty editable file.
+  {
+    const files = {
+      'a.emd': '<meta title="A" />\n\nFirst chapter.\n',
+      'c.emd': '<meta title="C" />\n\nLast chapter.\n',
+    };
+    const book = '<meta type=book title="B" />\n\n<chapter src=a.emd | A>\n<chapter src=gone.emd | Gone>\n<chapter src=c.emd | C>\n';
+    const { dom: missingDom, orig: beforeMissing } = installDom();
+    global.fetch = async (url) => {
+      const path = new URL(String(url), missingDom.window.location.href).pathname;
+      const key = path.startsWith('/book/') ? path.slice('/book/'.length) : '';
+      return Object.hasOwn(files, key)
+        ? { ok: true, status: 200, statusText: 'OK', text: async () => files[key] }
+        : { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
+    };
+    const { editor: missingEditor, state: missingState } = makeFakeEditor();
+    try {
+      gotoChapter(missingDom, 'gone');
+      const root = await mountLiveBook('#root', book, { editor: missingEditor, editDebounceMs: 0 });
+      const preview = () => root.querySelector('[data-edit-pane="preview"]');
+      const source = () => root.querySelector('[data-edit-pane="source"]');
+      assert.match(preview().textContent, /could not load.*gone\.emd.*HTTP 404/);
+      assert.equal(missingState.mounts, 0, 'unavailable chapter is not a blank editable buffer');
+      assert.match(source().textContent, /could not load/i);
+
+      gotoChapter(missingDom, 'a');
+      assert.equal(missingState.value, files['a.emd']);
+      missingState.onChange(files['a.emd'] + '\nUpdated first chapter.\n');
+      await tick();
+      assert.match(preview().textContent, /Updated first chapter\./);
+      gotoChapter(missingDom, 'gone');
+      assert.match(preview().textContent, /could not load.*gone\.emd.*HTTP 404/);
+      assert.equal(missingState.mounts, 1);
+      gotoChapter(missingDom, 'c');
+      assert.equal(missingState.value, files['c.emd'], 'missing chapter does not shift file mapping');
+      assert.match(preview().textContent, /Last chapter\./);
+      gotoChapter(missingDom, 'a');
+      assert.match(missingState.value, /Updated first chapter\./);
+    } finally {
+      restoreDom(beforeMissing);
+      missingDom.window.close();
+    }
+  }
+
   console.log('All live book edit-loop (#203) browser-entry smoke checks passed.');
 }

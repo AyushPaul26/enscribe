@@ -927,7 +927,10 @@ function mountEditLoop({ root, proc, masterSource, childSrcs, loadedFile, editor
   const loaded = loadedFile.data[ENSCRIBE_LOADED_SOURCES] || {};
   // The editable in-memory source map (structure children), seeded from the fetched sources.
   const sources = new Map();
-  for (const src of childSrcs) sources.set(src, readPreloadedChild(loaded, src));
+  for (const src of childSrcs) {
+    const entry = loaded[src];
+    if (entry?.error == null && typeof entry?.content === 'string') sources.set(src, entry.content);
+  }
 
   // #620: a file the book names below a chapter (a section file, an include, at any depth) is read as
   // read mode reads it — from the fetched sources — so the preview shows its text (or the same box).
@@ -987,7 +990,7 @@ function mountEditLoop({ root, proc, masterSource, childSrcs, loadedFile, editor
   // navigation still sees the edit) and debounce the (re-parse + global pass + re-render).
   const onEditorChange = (newSource) => {
     const src = srcForIndex(currentIndex);
-    if (src == null) return;
+    if (src == null || !sources.has(src)) return;
     sources.set(src, newSource);
     debouncedRebuild();
   };
@@ -1002,8 +1005,10 @@ function mountEditLoop({ root, proc, masterSource, childSrcs, loadedFile, editor
     runPreviewAssets();
     const mountEl = root.querySelector('[data-edit-pane="source"]');
     const src = srcForIndex(idx);
-    if (mountEl && src != null) {
-      editorHandle = editor.mount(mountEl, { value: sources.get(src) ?? '', onChange: onEditorChange });
+    if (mountEl && src != null && sources.has(src)) {
+      editorHandle = editor.mount(mountEl, { value: sources.get(src), onChange: onEditorChange });
+    } else if (mountEl && src != null) {
+      mountEl.textContent = 'Could not load this chapter’s source. See Preview for details.';
     } else if (mountEl) {
       mountEl.textContent = 'No editable source is mapped to this chapter (the master’s src children and the chapters are not 1:1).';
     }
