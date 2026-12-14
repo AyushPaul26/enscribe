@@ -31,7 +31,7 @@
 //   - every file under the fixtures that `enscribe import` reads has a stored tree.
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
-import { dirname, extname, join, relative, sep } from 'node:path';
+import { basename, dirname, extname, join, relative, sep } from 'node:path';
 import { existsSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { SaxesParser } from 'saxes';
@@ -39,7 +39,7 @@ import { convertPandoc, detectFormat, tableFor } from '../src/pandoc-import.js';
 import { importJats } from '../src/jats-import/index.js';
 import { VFile } from 'vfile';
 import { writeImported } from '../src/cli.js';
-import { THREW, brokenLaws, judgeRegistry } from './round-trip-law.js';
+import { THREW, brokenLaws, judgeRegistry, render } from './round-trip-law.js';
 import { renderArticleTreeFile } from '../src/render-document.js';
 import { FIXTURES_DIR, TREE_SUFFIX, filesUnder, storedTrees, sourceSha256, readerSha256, macrosSha256, treeTable, pandocVersion, makeTree, treeText, readRowTrees, readerOfFrame, framedPandocExample, writeRowProbeFiles, pandocTables, ownRows, rowTreeKey } from './make-pandoc-trees.mjs';
 import { CLASSES as REGISTER_CLASSES } from './register-roundtrip.known-failures.js';
@@ -53,6 +53,30 @@ const PANDOC = 'import --emd';
 const JATS = 'import-jats --emd';
 
 const docName = (path) => relative(REPO_ROOT, path).split(sep).join('/');
+
+// THE ACCEPTANCE SET (#679; lift-lower-round-trip.md, "The acceptance set"): the first point of the import and
+// export finish line. Each document is imported as `enscribe import` imports it (the source's text, its folder,
+// its reader), and must import, hold no error mark on its page, and hold the law. None can be in the registry.
+export const ACCEPTANCE = [
+  'packages/cli/test/fixtures/import-readback/quarto/acceptance/paper.qmd',
+  'packages/cli/test/fixtures/import-readback/quarto/acceptance-split/paper.qmd',
+  'packages/cli/test/fixtures/import-readback/latex/acceptance/paper.tex',
+  'packages/cli/test/fixtures/import-readback/rmarkdown/acceptance/paper.Rmd',
+];
+
+// The engine's marks for what it could not do, by its own names (lift-lower-round-trip.md, "The acceptance set"):
+// each one on a page, as its text. Its `??…??` family by its text, but the import's loss mark (`??import:`),
+// which the run says in a line; a formula KaTeX could not read; an element of the `role="alert"` family.
+// A page's scripts and stylesheets are not read (`a ?? b`, `[role="alert"]`).
+const ERROR_MARKS = [
+  /\?\?(?!import:)[a-z][a-z -]*:[^?<]*\?\?/g,
+  /<[a-z]+\b[^>]*\bclass="[^"]*\bkatex-error\b[^"]*"[^>]*>/g,
+  /<[a-z][a-z0-9-]*\b[^>]*\brole="alert"[^>]*>/g,
+];
+export function errorMarks(html) {
+  const page = html.replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<style\b[\s\S]*?<\/style>/g, '');
+  return ERROR_MARKS.flatMap((re) => [...page.matchAll(re)].map((m) => (m[0].startsWith('<') && /katex-error/.test(m[0]) ? `katex-error ${m[0]}` : m[0])));
+}
 
 // The CLI hands each importer an onDropped callback (its drops go on the run's file); without
 // one, an importer prints them to the console. Where they go does not change the tree.
@@ -137,7 +161,7 @@ function readBack(path, command, importTree, doc = docName(path)) {
     // The oracle: the import's HTML path, the interpreter over the importer's own tree. The run changes
     // the tree it is given, so it is given a copy; its messages are the vocabulary check's.
     const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dirname(emdPath) });
-    return { doc, vocabulary: vocabularyProblems(file),
+    return { doc, vocabulary: vocabularyProblems(file), marks: errorMarks(String(file)),
       results: { [command]: brokenLaws(tree, emdPath, undefined, String(file), written) } };
   } catch (err) {
     return { doc, results: { [command]: [`${THREW}: ${err?.message ?? err}`] } };
@@ -153,8 +177,11 @@ export function runLaw() {
   for (const treePath of storedTrees()) {
     const source = treePath.slice(0, -TREE_SUFFIX.length);
     records.push(readBack(source, PANDOC, () => {
-      const ast = JSON.parse(readFileSync(treePath, 'utf8')).tree;
-      return convertPandoc(ast, { table: tableFor(source), onDropped });
+      const stored = JSON.parse(readFileSync(treePath, 'utf8'));
+      // A document of the acceptance set is imported as the command imports it.
+      const asTheCommand = ACCEPTANCE.includes(docName(source))
+        ? { reader: stored.from, source: { name: basename(source), text: readFileSync(source, 'utf8') }, paths: { source: dirname(source), target: dirname(source) } } : {};
+      return convertPandoc(stored.tree, { table: tableFor(source), onDropped, ...asTheCommand });
     }));
   }
   // The rows of each table that reads Pandoc's tree, each its example's tree in its frame, run beside the
@@ -196,6 +223,22 @@ export function run_tests() {
   assert.ok(vocabularyProblems(renderArticleTreeFile(span, { assetsDir: FIXTURES_DIR })).length === 1,
     'import read-back: the vocabulary check does not see a <span>, which the vocabulary does not hold');
 
+  // The acceptance set's documents cannot be excused: one in the registry is refused.
+  for (const doc of ACCEPTANCE) assert.ok(!(doc in KNOWN_FAILURES), `import read-back: ${doc} is in the acceptance set, and cannot be in the registry`);
+  // The error marks are found by the engine's names: a page of each kind, rendered by the engine, shows each, and
+  // its loss mark is not one.
+  const marked = String(render([
+    '<meta type=article>', '<title | Marks>', '</meta>', '',
+    'See <ref @sec:nowhere> and <cite @nokey>.', '',
+    'A formula KaTeX cannot read: $\\frac{1}{$.', '',
+    '<table json | {not json>', '',
+    'Lost: <lost what=raw | words>.', ''].join('\n'), join(FIXTURES_DIR, 'marks.emd')));
+  const found = errorMarks(marked);
+  for (const kind of [/^\?\?ref: sec:nowhere\?\?$/, /^\?\?cite: nokey\?\?$/, /^katex-error/, /^\?\?table-error:/]) {
+    assert.ok(found.some((m) => kind.test(m)), `import read-back: the error marks hold ${kind}: ${JSON.stringify(found)}`);
+  }
+  assert.ok(!found.some((m) => /import/.test(m)), `import read-back: the loss mark is not an error mark: ${JSON.stringify(found)}`);
+
   const records = runLaw();
   const ran = (command) => records.filter((r) => r.results && command in r.results).length;
   judgeRegistry(records, {
@@ -217,4 +260,15 @@ export function run_tests() {
   for (const line of vocabulary) console.error(`  VOCABULARY: ${line}`);
   assert.equal(vocabulary.length, 0, `import read-back: ${vocabulary.length} imported tree(s) hold what the vocabulary does not, or lose an attribute at the gate`);
   console.log(`PASS: the vocabulary check: ${records.filter((r) => r.vocabulary).length} imported trees hold only the vocabulary's tags, and the gate drops none of their attributes`);
+
+  // The acceptance set: each document imports, holds no error mark, and holds the law (no entry can excuse it).
+  const accepted = ACCEPTANCE.map((doc) => {
+    const record = records.find((r) => r.doc === doc);
+    if (!record) return [`${doc}: not in the corpus (no source, or no stored tree)`];
+    const broken = Object.values(record.results ?? {}).flat();
+    return [...broken.map((b) => `${doc}: ${b}`), ...(record.marks ?? []).map((m) => `${doc}: ${m}`)];
+  }).flat();
+  for (const line of accepted) console.error(`  ACCEPTANCE: ${line}`);
+  assert.equal(accepted.length, 0, `import read-back: the acceptance set: ${accepted.length} failure(s), each naming its document and its mark`);
+  console.log(`PASS: the acceptance set: ${ACCEPTANCE.length} documents import as the command imports them, with no error mark, and their saved .emd gives the same page`);
 }

@@ -113,6 +113,7 @@ const WORD_RULE_LIST = {
   'jats export hr-md': { to: 'W1', back: 'W1' },
   'jats import xref-bibr': { to: 'W1' },
   'quarto import ref': { to: 'W1' },
+  'quarto import ref-and-cite': { to: 'W1' },
   'quarto import document': { to: 'W1' },
   'quarto import meta-number-sections': { to: 'W1' },
   'quarto import meta-toc': { to: 'W1' },

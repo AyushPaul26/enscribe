@@ -41972,6 +41972,28 @@ export const INTERCHANGE = deepFreeze({
           },
         },
         {
+          "id": "ref-and-cite",
+          "from": "Cite",
+          "frame": "cited",
+          "variant": "some of whose keys are labels and some works",
+          "example": "See [@fig-probe; @probe2024] here.",
+          "disposition": "maps",
+          "to": "ref",
+          "note": "Both, in the order written: each run of labels written next to each other a reference, as the row `ref` builds one, and each run of works one `<cite>`, taking the rows a citation takes (its form, and `cite-markup` and `cite-mixed` said of that run), with `;` and a space between the runs, as typed. Quarto itself prints the references and drops the works without a word.",
+          "selectors": {
+            "from": {
+              "name": "Cite",
+              "classes": [],
+              "attrs": [],
+            },
+            "to": {
+              "name": "ref",
+              "classes": [],
+              "attrs": [],
+            },
+          },
+        },
+        {
           "id": "cite-markup-of-works",
           "from": "Cite",
           "frame": "cited",
