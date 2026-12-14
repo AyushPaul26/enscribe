@@ -55,7 +55,6 @@ export const CLASSES = {
 export const KNOWN_FAILURES = {
   // The export rows of Pandoc's tree (#536).
   // LaTeX's own rows, run through the file Pandoc's LaTeX writer makes and the tree its reader reads back.
-  // Quarto's own rows, run through the .qmd Pandoc's writer makes and the tree Enscribe's Quarto reader reads back.
   'pandoc export code-block-src': { 'round trip': ['G1'] },
   'pandoc export bib-entry': { from: ['B1'] },
   'pandoc export minipage': { converter: ['E1'] },

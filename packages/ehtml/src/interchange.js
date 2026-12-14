@@ -42358,11 +42358,11 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "figure-bare",
           "from": "Image[id^=fig-]",
-          "variant": "alone in a paragraph, with a figure's label and no caption",
+          "variant": "alone in a paragraph or a tight block, with a figure's label and no caption",
           "example": "![](probe.png){#fig-probe width=40%}",
           "disposition": "maps",
           "to": "fig[width]",
-          "note": "It takes in the paragraph it is alone in, as `image-alone` does, and is numbered, as Quarto numbers it. A picture with another id, or none, is `image-alone`'s.",
+          "note": "It takes in the paragraph it is alone in, as `quarto-image-alone` does, and is numbered, as Quarto numbers it. A picture with another id, or none, is `quarto-image-alone`'s.",
           "frame": "body",
           "selectors": {
             "from": {
