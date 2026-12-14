@@ -922,6 +922,11 @@ function equationLabel(n, at) {
   const m = sib[i]?.t === 'Str' && /^\{#(eq-[^ }]+)\}$/.exec(sib[i].c);
   return m ? { id: m[1], list: sib, from, to: i } : null;
 }
+/** Whether a node meets the `from` of a table's row, as the table states it: a decider reads it so, naming no kind. */
+function meetsRowFrom(table, id, n) {
+  const row = (INTERCHANGE[table]?.import ?? []).find((r) => r.id === id);
+  return Boolean(row) && meetsSelector(row.selectors.from, pandocView(n, table));
+}
 /** An item of a citation whose key is a label of the table. */
 const isLabelItem = (it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(it.citationId).startsWith(p));
 /** A citation each of whose keys is a label of the table: a reference. */
@@ -1082,6 +1087,9 @@ const CASES = {
   'figure-other-blocks': (n) => figureImages(n).length === 0 || (n.c[2] ?? []).some((b) => !onlyImages(b)),
   'figure-short-caption': (n) => n.c[1][0] != null,
   'image-alone': (n, at) => imageAlone(n, at),
+  // The Quarto table's picture alone in its paragraph (#187, C1): `figure-bare` where it meets that row's `from` (a
+  // figure's label), else `quarto-image-alone` (the row of Pandoc's tree for a picture alone, overridden there).
+  'quarto-image-alone figure-bare': (n, at) => (!imageAlone(n, at) ? null : meetsRowFrom('quarto', 'figure-bare', n) ? 'figure-bare' : 'quarto-image-alone'),
   'image-attributes': (n) => Boolean(n.c[2][1]) || classesOf(n).length > 0 || kvs(n).some(([k]) => k !== 'width'),
   // Citations.
   'cite-markup': (n) => n.c[0].some((it) => !plainWords(it.citationPrefix) || !plainWords(it.citationSuffix))
@@ -1509,7 +1517,7 @@ function standingInlines(inlines, at) {
 }
 
 /** The rows that take in the paragraph their node stands alone in: the node stands in its place. */
-const TAKES_IN_PARAGRAPH = new Set(['math-display-alone', 'raw-inline-math-tex-alone', 'raw-inline-math-latex-alone', 'image-alone']);
+const TAKES_IN_PARAGRAPH = new Set(['math-display-alone', 'raw-inline-math-tex-alone', 'raw-inline-math-latex-alone', 'image-alone', 'quarto-image-alone', 'figure-bare']);
 const STANDS_ALONE = Symbol('stands alone in its paragraph');
 const TAKEN_IN = Symbol('a paragraph taken in by the node standing alone in it');
 /** Where a table's cell stands: a line of its own, in which nothing stands alone. */
