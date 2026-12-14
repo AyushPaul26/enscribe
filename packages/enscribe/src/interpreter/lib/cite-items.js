@@ -47,7 +47,9 @@ const WORD = `${NUMBER}(?:(?:--|[.:–-])${NUMBER})*`;
 const VALUE = new RegExp(`^${WORD}(?:(?:,\\s*|\\s+)${WORD})*(?![^\\s,])`, 'i');
 
 // Generic-attribute tokens to skip: kwargs (quoted or bare values), #id, .class, +/-bools.
-const ATTR_TOKEN = /(^|\s)(?:[A-Za-z][\w-]*=(?:"[^"]*"|'[^']*'|[^\s,;]+)|[#.][^\s,;]+|[+-][A-Za-z][\w-]*)(?=\s|$|[,;])/g;
+// A quoted value is read as the grammar reads one (escape-rules-spec.md, "Escapes in attributes"; #573): a backslash
+// before its own quote mark or another backslash is one unit with it, so an escaped quote does not end the value.
+const ATTR_TOKEN = /(^|\s)(?:[A-Za-z][\w-]*=(?:"(?:\\["\\]|[^"\\]|\\(?!["\\]))*"|'(?:\\['\\]|[^'\\]|\\(?!['\\]))*'|[^\s,;]+)|[#.][^\s,;]+|[+-][A-Za-z][\w-]*)(?=\s|$|[,;])/g;
 
 /** Strip generic-attribute tokens from the raw args region, keeping citation prose. A comma
  *  left with nothing after it only separated an attribute that is now gone
