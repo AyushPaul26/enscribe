@@ -15790,8 +15790,9 @@ export const INTERCHANGE = deepFreeze({
           "to": "Meta[key=biblio-title]",
           "message": "biblatex prints the list of references at the end of the document, after the appendices, where the page shows it before them.",
           "limit": "format",
-          "round-trip": "none",
-          "note": "Pandoc's LaTeX template prints `\\printbibliography` after the whole document; to print the list elsewhere would take a template of the export's own.",
+          "back": "bibliography",
+          "round-trip": "degrades",
+          "note": "Pandoc's LaTeX template prints `\\printbibliography` after the whole document; to print the list elsewhere would take a template of the export's own. It comes back as the list where `\\printbibliography` stands, after the appendices.",
           "frame": "body",
           "selectors": {
             "from": {
@@ -15809,6 +15810,11 @@ export const INTERCHANGE = deepFreeze({
                   "value": "biblio-title",
                 },
               ],
+            },
+            "back": {
+              "name": "bibliography",
+              "classes": [],
+              "attrs": [],
             },
           },
         },
