@@ -909,12 +909,11 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `cite` |  | `Cite` | maps with a choice |  | `cite` (maps); **not working yet (#188)** |
-| `bibliography` |  | `Meta[key=biblio-title]` | maps |  | nothing (does not translate) |
-| `bibliography` | standing before an appendix, as the page sets it | `Meta[key=biblio-title]` | degrades | biblatex prints the list of references at the end of the document, after the appendices, where the page shows it before them. (a limit of LaTeX) | nothing (does not translate) |
-| `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps); **not working yet (#188)** |
-| `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | nothing (does not translate) |
-| `ref` |  | `RawInline[format=latex]` | maps |  | `ref` (maps); **not working yet (#188)** |
+| `cite` |  | `Cite` | maps with a choice |  | `cite` (maps) |
+| `bibliography` |  | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps) |
+| `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps) |
+| `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | `bibliography` (degrades) |
+| `ref` |  | `RawInline[format=latex]` | maps |  | `ref` (degrades) |
 | `ref` | to a target LaTeX does not number as the render does (one the render does not number, a section, a figure with no caption, a box) | `RawInline[format=latex]` | degrades | A cross-reference to a target LaTeX does not number as the page does is written as the words Enscribe prints for it, linked to the target (`\hyperref`) unless it links nothing: LaTeX does not keep them up to date. (a limit of LaTeX) | `a` (degrades) |
 | `ref[type]` |  | `RawInline[format=latex]` | degrades | The `type` of a reference is not written. (a limit of LaTeX) | `ref` (degrades) |
 | `ref[link=false]` |  | `RawInline[format=latex]` | maps |  | `ref` (degrades) |
@@ -927,47 +926,47 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `frame` |  | `Div.frame` | degrades | Pandoc's tree has no frame, and Pandoc's LaTeX writer writes no block's mark: it is written as its content, with its id as a label; its frame, its border and its number are not written. (a limit of LaTeX) | its words only (degrades) |
 | `frame[type]` |  | `Div.frame[type]` | degrades | A frame's type is not written: Pandoc's LaTeX writer writes no attribute of a block. (a limit of LaTeX) | its words only (degrades) |
 | `svg` |  | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades) |
-| `svg` | not framed by the render (no caption, no title, no number) | `Image` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades); **not working yet (#188, #654, #661)** |
-| `fig` | whose picture is an SVG file | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (maps); **not working yet (#188, #654, #661)** |
+| `svg` | not framed by the render (no caption, no title, no number) | `Image` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (degrades) |
+| `fig` | whose picture is an SVG file | `Figure` | degrades | An SVG picture is written as LaTeX's `\includesvg`, which needs Inkscape where the .tex is compiled. (a limit of LaTeX) | `fig` (maps) |
 
 <sub-sub-section | Formal statements>
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `glossary` |  | `Div.glossary` | degrades | Pandoc's tree has no glossary, and Pandoc's LaTeX writer writes no block's mark: it is written as its terms and their definitions, a description list. (a limit of LaTeX) | `dl` (degrades) |
-| `theorem` |  | `RawBlock[format=latex]` | maps |  | `theorem` (maps); **not working yet (#188)** |
-| `theorem[name]` |  | `RawBlock[format=latex]` | maps |  | `theorem[name]` (maps); **not working yet (#188)** |
-| `lemma` |  | `RawBlock[format=latex]` | maps |  | `lemma` (maps); **not working yet (#188)** |
-| `lemma[name]` |  | `RawBlock[format=latex]` | maps |  | `lemma[name]` (maps); **not working yet (#188)** |
-| `corollary` |  | `RawBlock[format=latex]` | maps |  | `corollary` (maps); **not working yet (#188)** |
-| `corollary[name]` |  | `RawBlock[format=latex]` | maps |  | `corollary[name]` (maps); **not working yet (#188)** |
-| `proposition` |  | `RawBlock[format=latex]` | maps |  | `proposition` (maps); **not working yet (#188)** |
-| `proposition[name]` |  | `RawBlock[format=latex]` | maps |  | `proposition[name]` (maps); **not working yet (#188)** |
-| `definition` |  | `RawBlock[format=latex]` | maps |  | `definition` (maps); **not working yet (#188)** |
-| `definition[name]` |  | `RawBlock[format=latex]` | maps |  | `definition[name]` (maps); **not working yet (#188)** |
-| `example` |  | `RawBlock[format=latex]` | maps |  | `example` (maps); **not working yet (#188)** |
-| `example[name]` |  | `RawBlock[format=latex]` | maps |  | `example[name]` (maps); **not working yet (#188)** |
-| `remark` |  | `RawBlock[format=latex]` | maps |  | `remark` (maps); **not working yet (#188)** |
-| `remark[name]` |  | `RawBlock[format=latex]` | maps |  | `remark[name]` (maps); **not working yet (#188)** |
-| `proof` |  | `RawBlock[format=latex]` | maps |  | `proof` (maps); **not working yet (#188)** |
-| `proof[name]` |  | `RawBlock[format=latex]` | maps |  | `proof[name]` (maps); **not working yet (#188)** |
+| `theorem` |  | `RawBlock[format=latex]` | maps |  | `theorem` (maps) |
+| `theorem[name]` |  | `RawBlock[format=latex]` | maps |  | `theorem[name]` (maps) |
+| `lemma` |  | `RawBlock[format=latex]` | maps |  | `lemma` (maps) |
+| `lemma[name]` |  | `RawBlock[format=latex]` | maps |  | `lemma[name]` (maps) |
+| `corollary` |  | `RawBlock[format=latex]` | maps |  | `corollary` (maps) |
+| `corollary[name]` |  | `RawBlock[format=latex]` | maps |  | `corollary[name]` (maps) |
+| `proposition` |  | `RawBlock[format=latex]` | maps |  | `proposition` (maps) |
+| `proposition[name]` |  | `RawBlock[format=latex]` | maps |  | `proposition[name]` (maps) |
+| `definition` |  | `RawBlock[format=latex]` | maps |  | `definition` (maps) |
+| `definition[name]` |  | `RawBlock[format=latex]` | maps |  | `definition[name]` (maps) |
+| `example` |  | `RawBlock[format=latex]` | maps |  | `example` (maps) |
+| `example[name]` |  | `RawBlock[format=latex]` | maps |  | `example[name]` (maps) |
+| `remark` |  | `RawBlock[format=latex]` | maps |  | `remark` (maps) |
+| `remark[name]` |  | `RawBlock[format=latex]` | maps |  | `remark[name]` (maps) |
+| `proof` |  | `RawBlock[format=latex]` | maps |  | `proof` (maps) |
+| `proof[name]` |  | `RawBlock[format=latex]` | maps |  | `proof[name]` (maps) |
 | `proof` | numbered by the render | `RawBlock[format=latex]` | degrades | A proof's number is not written: amsthm's proof has none. (a limit of LaTeX) | `proof` (degrades) |
 
 <sub-sub-section | Notation>
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `display-math` | numbered by the render | `RawInline[format=latex]` | maps |  | `display-math` (maps); **not working yet (#188)** |
-| `display-math[environment]` |  | `RawInline[format=latex]` | maps |  | `display-math` (maps); **not working yet (#188)** |
+| `display-math` | numbered by the render | `RawInline[format=latex]` | maps |  | `display-math` (maps) |
+| `display-math[environment]` |  | `RawInline[format=latex]` | maps |  | `display-math` (maps) |
 | `display-math[environment]` | whose word is no display of LaTeX's (cases, a matrix) | `RawInline[format=latex]` | maps |  | `display-math` (degrades) |
 
 <sub-sub-section | Structural scaffolding>
 
 | Enscribe | Case | LaTeX | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps); **not working yet (#188)** |
-| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (maps); **not working yet (#188)** |
-| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (maps); **not working yet (#188)** |
+| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps) |
+| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (maps) |
+| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (maps) |
 
 <sub-sub-section | Constructs with no vocabulary file>
 
@@ -985,6 +984,8 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | LaTeX | Case | Enscribe | Disposition | What is lost | Reported |
 |---|---|---|---|---|---|
 | `SkippedContent` | in the preamble | — | does not translate | A setting in the preamble, which tells LaTeX how to set the document, is not carried. (a limit of Enscribe) | once per run, in one line |
+| `SkippedContent[contents=\setcounter{secnumdepth}{-\maxdimen}]` |  | `config[number-sections=false]` | maps |  |  |
+| `SkippedContent[contents=\setcounter{secnumdepth}{5}]` |  | `config[number-sections=true]` | maps |  |  |
 | `CouldNotLoadIncludeFile` | a package or a class (`.sty`, `.cls`) | — | does not translate | A package or class the document loads is not read; a command of it that Enscribe does not read is said where the document uses it. (a limit of the outside reader) | once per run, in one line |
 | `MacroAlreadyDefined` | of a command Enscribe defines before the document (`\appendix`) | — | does not translate | The document's own definition of a command Enscribe reads itself is not used. | in one line for each name, with its lines |
 
@@ -1010,6 +1011,22 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `Div.theorem` | whose title holds markup (mathematics, a reference) | `theorem[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
 | `Div.lemma` | whose title holds markup (mathematics, a reference) | `lemma[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
 | `Div.definition` | whose title holds markup (mathematics, a reference) | `definition[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.corollary` |  | `corollary[id][name]` | maps |  |  |
+| `Div.proposition` |  | `proposition[id][name]` | maps |  |  |
+| `Div.example` |  | `example[id][name]` | maps |  |  |
+| `Div.remark` |  | `remark[id][name]` | maps |  |  |
+| `Div.corollary` | whose title holds markup (mathematics, a reference) | `corollary[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.proposition` | whose title holds markup (mathematics, a reference) | `proposition[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.example` | whose title holds markup (mathematics, a reference) | `example[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.remark` | whose title holds markup (mathematics, a reference) | `remark[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
+| `Div.theorem` | starred, which LaTeX does not number (`\begin{theorem*}`) | `theorem[numbered=false]` | maps |  |  |
+| `Div.lemma` | starred, which LaTeX does not number (`\begin{lemma*}`) | `lemma[numbered=false]` | maps |  |  |
+| `Div.corollary` | starred, which LaTeX does not number (`\begin{corollary*}`) | `corollary[numbered=false]` | maps |  |  |
+| `Div.proposition` | starred, which LaTeX does not number (`\begin{proposition*}`) | `proposition[numbered=false]` | maps |  |  |
+| `Div.definition` | starred, which LaTeX does not number (`\begin{definition*}`) | `definition[numbered=false]` | maps |  |  |
+| `Div.example` | starred, which LaTeX does not number (`\begin{example*}`) | `example[numbered=false]` | maps |  |  |
+| `Div.remark` | not starred, which LaTeX numbers (Enscribe's remark is unnumbered unless told) | `remark[numbered=true]` | maps |  |  |
+| `Div.remark` | starred, which LaTeX does not number (`\begin{remark*}`) | `remark[numbered=false]` | maps |  |  |
 | `Div.proof` |  | `proof[name]` | maps |  |  |
 | `Div.proof` | whose title holds markup (`\begin{proof}[Proof of \cref{x}]`) | `proof[name]` | degrades | A statement's title keeps only its words: its markup (mathematics, a reference) is not kept. (a limit of Enscribe) | each time |
 | `Div` | a theorem-like environment of a name no row knows (Pandoc prints a name and a number in bold at its head) | its words only | degrades | A statement of a kind Enscribe has no element for is kept as plain content, and its label is not kept, so a reference to it shows as missing. (a limit of Enscribe) | each time |
@@ -1017,6 +1034,14 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `SkippedContent` | the opening of an environment whose content Pandoc keeps | — | does not translate | An environment Enscribe does not read is not kept, and what it holds is imported as it stands. (a limit of the outside reader) | in one line for each name, with its lines |
 | `CouldNotLoadIncludeFile` |  | — | does not translate | A file the document reads in is not found, and nothing of it is imported. | in one line for each name, with its lines |
 | `MacroAlreadyDefined` |  | — | does not translate | A command the document defines twice keeps its first definition; the second is not used. | in one line for each name, with its lines |
+| `SkippedContent[command=\maketitle]` |  | `title` | maps |  |  |
+| `SkippedContent[command=\tableofcontents]` |  | `config[toc=true]` | maps |  |  |
+| `MacroAlreadyDefined[command=\pandocbounded]` |  | `fig` | maps |  |  |
+| `Span[id=enscribe:printbibliography]` |  | `bibliography` | maps |  |  |
+| `Span[id=enscribe:printbibliography]` | with options (`[title=…]`, `[heading=none]`) | `bibliography` | degrades | The options given to the list of references are not read. (a limit of Enscribe) | each time |
+| `Span[id=enscribe:printbibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file (#521). (a limit of Enscribe) | each time |
+| `Span[id=enscribe:bibliography]` |  | `bibliography` | maps |  |  |
+| `Span[id=enscribe:bibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file (#521). (a limit of Enscribe) | each time |
 | `Comment` |  | — | does not translate | A comment is not kept. (a limit of the outside reader) | once per run, in one line |
 | `Span[id=enscribe:appendix]` |  | `book-part[type=appendix]` | maps |  |  |
 
@@ -1073,22 +1098,8 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `ref` | to a statement Quarto numbers (a theorem, lemma, corollary, proposition, definition or example the page numbers) | `Cite` | maps |  | `ref` (degrades) |
-| `ref` | to any other element Quarto numbers as the page does (a numbered equation, figure or table with its label, a section where the document numbers its sections) | `Cite` | maps |  | `ref` (degrades) |
 | `ref` | to an id that does not exist | `Emph` | degrades | A cross-reference to an id that does not exist is written as the mark the page shows, in italics. (a limit of Quarto) | `i` (degrades) |
 | `bibliography` |  | `Header[level=1].unnumbered` | maps |  | `bibliography` (maps) |
-
-<sub-sub-section | Exhibit>
-
-| Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
-|---|---|---|---|---|---|
-| `fig` | numbered by the render, with no id | `Figure` | degrades | A figure with no id is given a label, which Quarto needs to number it: the label comes back as its id. (a limit of Quarto) | `fig` (degrades) |
-| `fig` | numbered by the render, with no caption | `Figure` | maps |  | `fig` (maps); **not working yet (#187)** |
-| `fig` | not numbered by the render | `Figure` | maps |  | `fig` (maps) |
-| `svg` | numbered by the render, with no id | `Figure` | degrades | A drawing with no id is given a label, which Quarto needs to number it: the label comes back as its id. (a limit of Quarto) | `fig` (degrades) |
-| `svg` | numbered by the render, with no caption | `Figure` | maps |  | `fig` (degrades) |
-| `svg` | not numbered by the render, with a caption | `Figure` | maps |  | `fig` (degrades) |
-| `table` | numbered by the render, with a caption and no id | `Table` | degrades | A table with no id is given a label, which Quarto needs to number it: the label comes back as its id. (a limit of Quarto) | `table` (degrades) |
-| `table` | not numbered by the render | `Table` | maps |  | `table` (maps) |
 
 <sub-sub-section | Formal statements>
 
@@ -1125,26 +1136,13 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `remark` | numbered by the render | `Div.remark` | degrades | A remark's number is not written: Quarto's remark has none. (a limit of Quarto) | `remark` (degrades) |
 | `remark[name]` |  | `Div.remark[name]` | maps |  | `remark[name]` (maps) |
 
-<sub-sub-section | Notation>
-
-| Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
-|---|---|---|---|---|---|
-| `display-math` | numbered by the render | `RawInline[format=markdown]` | maps |  | `display-math` (maps) |
-| `display-math` | numbered by the render, with no id | `RawInline[format=markdown]` | degrades | An equation with no id is given a label, which Quarto needs to number it: the label comes back as its id. (a limit of Quarto) | `display-math` (degrades) |
-| `display-math` | numbered by the render, with classes | `RawInline[format=markdown]` | degrades | A numbered equation's classes are not written: Quarto's numbered equation carries its label alone, and a class beside the label would hide the label from the import. (a limit of Quarto) | `display-math` (degrades) |
-| `display-math` | numbered by the render, with no id and with classes | `RawInline[format=markdown]` | degrades | An equation with no id is given a label, which Quarto needs to number it, and its classes are not written: Quarto's numbered equation carries its label alone. (a limit of Quarto) | `display-math` (degrades) |
-| `display-math` | with an id, not numbered by the render | `Math[type=DisplayMath]` | degrades | An equation the render does not number keeps its id on a span round it, which Quarto leaves unnumbered; the Quarto import keeps no span's id, so the id does not come back. (a limit of Quarto) | `display-math` (degrades) |
-
 <sub-sub-section | Structural scaffolding>
 
 | Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (degrades) |
-| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (degrades) |
-| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (degrades) |
-| `section` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`) | `Header[level=1].unnumbered` | maps |  | `section` (degrades) |
-| `sub-section` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`) | `Header[level=2].unnumbered` | maps |  | `sub-section` (degrades) |
-| `sub-sub-section` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`) | `Header[level=3].unnumbered` | maps |  | `sub-sub-section` (degrades) |
+| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps) |
+| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (maps) |
+| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (maps) |
 
 <sub-section | From Quarto to Enscribe>
 
