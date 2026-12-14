@@ -42,8 +42,8 @@ try {
   runRegisterRoundtripTests(); // #477: the register round-trip law — render(t) === render(serialize(parse(t)))
   runImportReadbackTests(); // #187: the read-back law — render(t) === render(parse(serialize(gate(t)))) for an imported tree
   runInterchangeRowsTests(); // #491: every row of the disposition tables, run through its converter, holds
-  runSerializeCanonicalTests();
-  runQuotedValuesTests(); // #477: the serializer's mechanisms, each bound to its single source
+  runSerializeCanonicalTests(); // #477: the serializer's mechanisms, each bound to its single source
+  runQuotedValuesTests(); // #573: a quoted value, read alike by every reader and written back by the rule
   runTableIdentityTests(); // #478: a Markdown table is one node in two spellings (node, eHTML, JATS, lift)
   runPandocTests();
   runImportLossesTests(); // #187 slice 3: nothing an imported document holds vanishes without a report
