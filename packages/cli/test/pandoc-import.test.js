@@ -224,6 +224,30 @@ export function run_tests() {
     console.log('PASS: pandoc-import — Quarto: labels renamed, citations of labels are references (#187 items 13, GAP-I1, I7, I9, I12)');
   }
 
+  // ── A picture with a figure's label and no caption (#187, C1; interchange.md, "The Quarto table"): Quarto numbers
+  //    it by its label, so the Quarto table reads it as a numbered figure, and a reference to it prints "Figure 1".
+  //    Pandoc gives it as a picture alone in a paragraph (a Figure only with a caption). Inputs of my own.
+  {
+    const cit = (id) => ({ citationId: id, citationPrefix: [], citationSuffix: [], citationMode: { t: 'AuthorInText' }, citationNoteNum: 1, citationHash: 0 });
+    const alone = (id) => ({ t: 'Para', c: [{ t: 'Image', c: [[id, [], []], [], ['a.png', '']] }] });
+    const run = (blocks, table = 'quarto') => {
+      const said = [];
+      const tree = convertPandoc({ meta: {}, blocks }, { table, onDropped: (m) => said.push(m) });
+      const html = String(renderArticleTreeFile(structuredClone(tree), {}));
+      const text = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+      return { said, figs: tagged(tree, 'fig').map((f) => [f.id, f.booleans?.numbered ?? f.kwargs?.numbered ?? null]), text };
+    };
+    const bare = run([alone('fig-a'), { t: 'Para', c: [S('See'), SP, { t: 'Cite', c: [[cit('fig-a')], [S('@fig-a')]] }, S('.')] }]);
+    assert.deepStrictEqual(bare.figs, [['fig:a', null]], `a figure, numbered, its label renamed: ${JSON.stringify(bare.figs)}`);
+    assert.ok(/See Figure 1\./.test(bare.text), `the reference prints the figure's number: ${bare.text.slice(bare.text.indexOf('See'), bare.text.indexOf('See') + 30)}`);
+    assert.deepStrictEqual(bare.said, [], 'nothing is lost, so nothing is said');
+    const other = run([alone('heron')]);
+    assert.deepStrictEqual(other.figs, [['heron', false]], `a picture with another id stays a figure not numbered, as Quarto leaves it: ${JSON.stringify(other.figs)}`);
+    const plain = run([alone('fig-a')], 'pandoc');
+    assert.deepStrictEqual(plain.figs, [['fig-a', false]], `in a plain Markdown file the row of Pandoc's tree holds: not numbered: ${JSON.stringify(plain.figs)}`);
+    console.log('PASS: pandoc-import — Quarto: a picture with a figure\'s label and no caption is a numbered figure (#187, C1)');
+  }
+
   // ── Two elements with one id (#638, item 4; interchange.md, "`labels`"): the Quarto table renames by the one step
   //    `labels: target` takes, so an id its map renames onto one another element already has is said in the LaTeX
   //    table's words, and the second keeps its whole label after its element's prefix; each reference and each
