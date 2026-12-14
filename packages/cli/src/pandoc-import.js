@@ -750,7 +750,9 @@ function listPlace(n, at) {
   const i = sib.indexOf(n);
   const own = i >= 0 && at.outermost === true;
   const before = i > 0 ? sib[i - 1] : null;
-  const next = sib[i + 1];
+  let after = i + 1;
+  while (after < sib.length && buildsNothing(sib[after])) after += 1;
+  const next = sib[after];
   let heading = null;
   if (own && before?.t === 'Header' && blocksOf(n).length === 0 && listHeadingOf(before)) {
     if (next === undefined || (next.t === 'Header' && next.c[0] <= before.c[0]) || appendixBlock(next, at)) heading = before;
@@ -758,6 +760,12 @@ function listPlace(n, at) {
   const moved = !own || (next !== undefined && !(at.afterAppendix !== true && appendixBlock(next, at)));
   return { heading, moved };
 }
+/**
+ * A paragraph that builds nothing: spaces and breaks, and spans that hold nothing and are no mark (a `\label`
+ * on a line of its own, `[]{#x}`). It is not "anything after" a list (`listPlace`): the page has nothing there.
+ */
+const buildsNothing = (b) => (b?.t === 'Para' || b?.t === 'Plain')
+  && b.c.every((x) => x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak' || (x.t === 'Span' && !isMark(x) && x.c[1].length === 0));
 /**
  * A reserved mark the macro file leaves ("The macro file"): a span whose id begins `enscribe:`, in a file read
  * with a macro file (the run's table has `macro` lines, `_marks`). In any other format such a span is the
@@ -823,12 +831,13 @@ const AUTOLINK_CLASSES = ['uri', 'email'];
 const theoremShaped = (n) => classesOf(n).length === 1 && (blocksOf(n)[0]?.t === 'Para' || blocksOf(n)[0]?.t === 'Plain') && ['Strong', 'Emph'].includes(blocksOf(n)[0].c[0]?.t);
 /**
  * Enscribe's statement elements and the proof, read from the LaTeX table's rows: each row with no case that
- * makes, of a block of one class, the element of that name (`Div.corollary` to `corollary[id][name]`). The
- * export writes them, so the import reads them back (ruled 2026-12-13). A theorem-like environment of any
+ * makes, of a block of one class, the statement element of that name (the vocabulary's `theorem-family`:
+ * `Div.corollary` to `corollary[id][name]`), so a row of another kind of that shape does not join. The export writes them, so the import reads them back (ruled 2026-12-13). A theorem-like environment of any
  * other name is one Enscribe has no element for.
  */
 const LATEX_STATEMENTS = (INTERCHANGE.latex?.import ?? []).filter((r) => r.variant === undefined && r.selectors.from.name === 'Div'
-  && r.selectors.from.classes.length === 1 && r.selectors.from.attrs.length === 0 && r.selectors.to?.name === r.selectors.from.classes[0])
+  && r.selectors.from.classes.length === 1 && r.selectors.from.attrs.length === 0 && r.selectors.to?.name === r.selectors.from.classes[0]
+  && VOCABULARY[r.selectors.to.name]?.category === 'theorem-family')
   .map((r) => r.selectors.from.classes[0]);
 /** The key-value attributes Pandoc gives a cross-reference of its own (its kind, and the label it names). */
 const CROSS_REFERENCE_KVS = ['reference-type', 'reference'];
@@ -2180,9 +2189,16 @@ function mapInlines(inlines, at = FLOW) {
  * the space round a mark goes with it. One rule for every mark (`\appendix`'s, the list's).
  */
 function marksEndParagraphs(blocks) {
-  const ends = (b) => (b.t === 'Para' || b.t === 'Plain') && b.c.some(isMark) && !(b.c.length === 1);
+  // A brace group (`{\small\printbibliography}`: Pandoc's span of no id, class or attribute, which keeps
+  // nothing of its own) is no inline of its own: a mark in it stands in the paragraph, and the group is opened.
+  const group = (x) => x.t === 'Span' && attrOf(x)[0] === '' && attrOf(x)[1].length === 0 && attrOf(x)[2].length === 0;
+  const holdsMark = (x) => isMark(x) || (group(x) && x.c[1].some(holdsMark));
+  const open = (inlines) => inlines.flatMap((x) => (group(x) && holdsMark(x) ? open(x.c[1]) : [x]));
+  const ends = (b) => (b.t === 'Para' || b.t === 'Plain') && b.c.some(holdsMark) && !(b.c.length === 1 && isMark(b.c[0]));
   if (!(blocks ?? []).some(ends)) return blocks;
-  const space = (x) => x.t === 'Space' || x.t === 'SoftBreak';
+  // What stands between words goes with the mark: a space, a line's end, and a line break (`\\`), which ends no
+  // line where the paragraph ends.
+  const space = (x) => x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak';
   return blocks.flatMap((b) => {
     if (!ends(b)) return [b];
     const out = [];
@@ -2193,7 +2209,7 @@ function marksEndParagraphs(blocks) {
       if (words.length) out.push({ t: b.t, c: words });
       words = [];
     };
-    for (const x of b.c) {
+    for (const x of open(b.c)) {
       if (isMark(x)) { flush(); out.push({ t: b.t, c: [x] }); } else words.push(x);
     }
     flush();

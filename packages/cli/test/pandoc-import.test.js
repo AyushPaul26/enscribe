@@ -1097,6 +1097,19 @@ export function run_tests() {
     const middle = read('mid-sentence');
     assert.ok(/The works are listed\n\n<bibliography \/>\n\nhere in the middle of a sentence\.\n$/.test(middle.emd), `the sentence is two paragraphs round the list's place:\n${middle.emd}`);
     assert.deepEqual(middle.said, [`${msg('latex-printbibliography-moved')}.`], `and the run says where the list is placed: ${JSON.stringify(middle.said)}`);
+    // A brace group round the command (`{\small\printbibliography}`, Pandoc's span of no id, class or attribute)
+    // is no inline of its own: the mark in it ends the paragraph, and the list stands there.
+    const moved = msg('latex-printbibliography-moved');
+    const group = read('brace-group');
+    assert.ok(group.emd.endsWith(before), `in a brace group, the list stands where it was written:\n${group.emd}`);
+    assert.ok(group.said.length === 1 && /`\\small`/.test(group.said[0]), `and only the skipped \\small is said: ${JSON.stringify(group.said)}`);
+    // What builds nothing next to the mark (a `\label` after it, a line break before it) neither moves the list
+    // nor is said as a line joined.
+    for (const name of ['label-after', 'line-break']) {
+      const got = read(name);
+      assert.ok(got.emd.endsWith('This is the last sentence.\n\n<bibliography />\n'), `${name}: the list at the end:\n${got.emd}`);
+      assert.ok(!got.said.some((m) => m.startsWith(moved) || /hard line break/.test(m)), `${name}: no line says it moved, nor that lines join: ${JSON.stringify(got.said)}`);
+    }
     // A mark is one the macro file leaves, so only a file read with one (LaTeX's) has marks: in Markdown a span
     // whose id begins `enscribe:` is the author's own, and its paragraph stays one. And an inline that builds
     // nothing at a paragraph's edge (an empty span, or one of an id only) leaves no space there, on either table.
