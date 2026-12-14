@@ -92,15 +92,16 @@ let TARGET = 'canonical';
 
 // The caller's listener for a node with no source form. Outside a call there is none.
 let ON_NO_SOURCE_FORM;
+let ON_LINE_BREAK; // per call: told of each value whose line break is written as a space
 
 /** Run `write` with this call's target and listener; the caller's own come back afterwards. */
-function withCallState(target, onNoSourceForm, write) {
-  const callers = [TARGET, ON_NO_SOURCE_FORM];
-  [TARGET, ON_NO_SOURCE_FORM] = [target, onNoSourceForm];
+function withCallState(target, onNoSourceForm, write, onLineBreakInValue) {
+  const callers = [TARGET, ON_NO_SOURCE_FORM, ON_LINE_BREAK];
+  [TARGET, ON_NO_SOURCE_FORM, ON_LINE_BREAK] = [target, onNoSourceForm, onLineBreakInValue];
   try {
     return write();
   } finally {
-    [TARGET, ON_NO_SOURCE_FORM] = callers;
+    [TARGET, ON_NO_SOURCE_FORM, ON_LINE_BREAK] = callers;
   }
 }
 
@@ -113,14 +114,14 @@ function withCallState(target, onNoSourceForm, write) {
  *   onNoSourceForm: called once for each node written as a marker, with the node.
  *   onRegisterNotRead: called once, when the target written is not the one asked for.
  */
-export function serializeCanonical(tree, { target = 'canonical', onNoSourceForm, onRegisterNotRead } = {}) {
+export function serializeCanonical(tree, { target = 'canonical', onNoSourceForm, onRegisterNotRead, onLineBreakInValue } = {}) {
   const strictMode = detectStrictMode(tree);
   const written = shortestRegisterRead(target, strictMode);
   if (written !== target) onRegisterNotRead?.({ asked: target, written, strictMode });
   return withCallState(written, onNoSourceForm, () => {
     const body = serializeBlocks(tree.children ?? []);
     return body.replace(/\n+$/, '') + '\n';
-  });
+  }, onLineBreakInValue);
 }
 
 // The targets, from the canonical register down to the shortest — the one list of them
@@ -205,7 +206,7 @@ function errorSource(node) {
  */
 function withMarkersHeld(write) {
   const markers = [];
-  const written = withCallState(TARGET, (node) => markers.push(node), write);
+  const written = withCallState(TARGET, (node) => markers.push(node), write, ON_LINE_BREAK);
   return { written, markers };
 }
 const handOn = (markers) => { for (const node of markers) ON_NO_SOURCE_FORM?.(node); };
@@ -480,13 +481,13 @@ function genericAttrs(node) {
   for (const c of node.classes ?? []) s += ' .' + c;
   for (const r of node.atRefs ?? []) s += ' @' + r;
   // A positional is a word, or a bracketed list of values (`[a, b]`).
-  for (const p of node.positional ?? []) s += ' ' + (Array.isArray(p) ? `[${p.map(listItem).join(', ')}]` : p);
+  for (const p of node.positional ?? []) s += ' ' + (Array.isArray(p) ? `[${p.map((v) => listItem(oneLine(v, node, null))).join(', ')}]` : p);
   for (const [k, v] of Object.entries(node.kwargs ?? {})) {
     // The gate's second home for a flag: it keeps some flags in `kwargs` as real booleans
     // (a structured child's `+corresponding`). Written back as the flag it was — the inverse
     // of the gate's move, not a repair of it. TRACKED in #490 (finding F4): the gate has two
     // homes for a flag; this line goes when it has one.
-    s += typeof v === 'boolean' ? flag(k, v) : ` ${k}=${kwargValue(v)}`;
+    s += typeof v === 'boolean' ? flag(k, v) : ` ${k}=${kwargValue(oneLine(v, node, k))}`;
   }
   for (const [k, v] of Object.entries(node.booleans ?? {})) s += flag(k, v);
   return s;
@@ -763,7 +764,27 @@ const listItem = (v) => bareOrQuoted(v, (s) => readsBareAfterEquals(s) && gramma
 function bareOrQuoted(v, readsBackBare) {
   const s = String(v ?? '');
   if (readsBackBare(s)) return s;
-  return s.includes('"') ? `'${s}'` : `"${s}"`;
+  // Quoted (escape-rules-spec.md, "Writing a value back"; #573): with `"`, or `'` when the value holds `"` and no `'`.
+  // That quote mark, and a backslash before it, before another backslash or at the end, take a backslash before them.
+  const q = s.includes('"') && !s.includes("'") ? "'" : '"';
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === q) out += '\\' + c;
+    else if (c === '\\' && (i + 1 === s.length || s[i + 1] === '\\' || s[i + 1] === q)) out += '\\\\';
+    else out += c;
+  }
+  return q + out + q;
+}
+
+/**
+ * A value as one line: a line break in it has no spelling, and is written as a space (escape-rules-spec.md, "Escapes
+ * in attributes"; #573), which the caller is told of (`onLineBreakInValue`), naming the tag and the setting.
+ */
+function oneLine(v, node, key) {
+  if (typeof v !== 'string' || !/[\r\n]/.test(v)) return v;
+  ON_LINE_BREAK?.({ tagname: node.tagname, key, node });
+  return v.replace(/\r\n|\r|\n/g, ' ');
 }
 
 /**
