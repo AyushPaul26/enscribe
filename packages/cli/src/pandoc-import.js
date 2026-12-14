@@ -933,11 +933,13 @@ function meetsRowFrom(id, n) {
  * the Quarto table reads it so, naming no kind: the element is the row's `to`, as the table states it.
  */
 function idNotItsLabel(rowId, n) {
-  const id = attrOf(n)[0];
+  // The id the element is given (a figure's, or else its picture's), so the case and the element agree.
+  const id = VALUE_OF.id(n);
   const row = (_rows.rowsOf(n.t) ?? []).find((r) => r.id === rowId);
-  if (!id || !row) return false;
-  const ours = `${idPrefixOf(row.selectors.to.name)}:`;
-  return !Object.entries(_labels ?? {}).some(([theirs, enscribe]) => enscribe === ours && id.startsWith(theirs));
+  const prefix = row?.selectors?.to?.name ? idPrefixOf(row.selectors.to.name) : null;
+  // A table with no map of labels, a row that makes no element, or an element with no prefix: nothing to tell.
+  if (!id || !_labels || !prefix) return false;
+  return !Object.entries(_labels).some(([theirs, enscribe]) => enscribe === `${prefix}:` && id.startsWith(theirs));
 }
 /** An item of a citation whose key is a label of the table. */
 const isLabelItem = (it) => Object.keys(_labels ?? {}).some((p) => keyAsLookedUp(it.citationId).startsWith(p));
@@ -1099,11 +1101,11 @@ const CASES = {
   'figure-other-blocks': (n) => figureImages(n).length === 0 || (n.c[2] ?? []).some((b) => !onlyImages(b)),
   'figure-short-caption': (n) => n.c[1][0] != null,
   'image-alone': (n, at) => imageAlone(n, at),
-  // The Quarto table's picture alone in its paragraph (#187, C1): `figure-bare` where it meets that row's `from` (a
-  // figure's label), else `quarto-image-alone` (the row of Pandoc's tree for a picture alone, overridden there).
   // The Quarto table's figure and table whose id is not its kind's label (#187): not numbered, as Quarto leaves them.
   'figure-other-id': (n) => idNotItsLabel('figure-other-id', n),
   'table-other-id': (n) => idNotItsLabel('table-other-id', n),
+  // The Quarto table's picture alone in its paragraph (#187, C1): `figure-bare` where it meets that row's `from` (a
+  // figure's label), else `quarto-image-alone` (the row of Pandoc's tree for a picture alone, overridden there).
   'quarto-image-alone figure-bare': (n, at) => (!imageAlone(n, at) ? null : meetsRowFrom('figure-bare', n) ? 'figure-bare' : 'quarto-image-alone'),
   'image-attributes': (n) => Boolean(n.c[2][1]) || classesOf(n).length > 0 || kvs(n).some(([k]) => k !== 'width'),
   // Citations.
