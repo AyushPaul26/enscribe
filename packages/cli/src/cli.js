@@ -602,7 +602,7 @@ function writeSource(tree, file, diag, target) {
         undefined, 'serializer:register-not-read'),
       // A line break in a setting's value has no spelling (escape-rules-spec.md, "Escapes in attributes"): written as a space.
       onLineBreakInValue: ({ tagname, key, node }) => file.message(
-        `The line break in ${key ? `\`${key}\`` : 'an item of a list'} on ${/^[aeiou]/i.test(tagname) ? 'an' : 'a'} \`<${tagname}>\` is written as a space.`,
+        `The line break in ${key ? `the setting \`${key}\`` : 'an item of a list'} of \`<${tagname}>\` is written as a space.`,
         node?.position, 'serializer:line-break-in-value'),
     });
   } finally {
