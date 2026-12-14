@@ -219,7 +219,7 @@ const WORD_RULE_LIST = {
   'quarto export svg-unlabelled': { to: 'W5' },
   'quarto export svg-unnumbered': { to: 'W5' },
   'quarto export svg-uncaptioned': { to: 'W5', back: 'W5' },
-  'latex export bibliography-before-appendix': { to: 'W1' },
+  'latex export bibliography-before-appendix': { to: 'W1', back: 'W1' },
   // An article's appendix (#536, step 2c): LaTeX's \\appendix, then its heading.
   'pandoc export book-part-appendix': { to: 'W8' },
   // LaTeX's references (#536, step 2b): the words the render prints, round `\\ref` or linked.
