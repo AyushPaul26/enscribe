@@ -1485,8 +1485,11 @@ are read by it.
   Pandoc's tree for a picture alone does (`image-alone`), but numbered. Pandoc makes a
   `Figure` only of a picture with a caption, so this one reaches the table as a picture in
   a paragraph. A picture with another id, or none, is that row's: a figure not numbered,
-  as Quarto leaves it. A table with a label and no caption (`: {#tbl-a}`) is already a
-  numbered table: Pandoc gives it its id.
+  as Quarto leaves it. The two cases would tie ("Cases decided together"), and the row of
+  Pandoc's tree keeps its own case there; so the Quarto table overrides `image-alone` with a
+  row of its own of the same `from` and variant (`quarto-image-alone`, which says what
+  `image-alone` says), and one decider decides it and `figure-bare` together. A table with a
+  label and no caption (`: {#tbl-a}`) is already a numbered table: Pandoc gives it its id.
 - **A label written as words.** `{#eq-x}` after display mathematics, with only space
   between (Quarto reads only an id that starts `eq-` there), is the equation's id, taken
   in ("How rows combine on one node"). A table's label is not written as words: Pandoc's
