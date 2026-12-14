@@ -140,7 +140,7 @@ export function enscribeCiteResolution() {
         : Array.isArray(node.content) && node.content.length > 0 ? extractPlainText(node.content, { trim: true })
         : '';
       if (contentText) {
-        file?.message?.(`cite-resolution: custom text is not a citation form (use prefix/suffix, #409): "${contentText}"`, node);
+        file?.message?.(`cite-resolution: custom text is not a citation form (use prefix/suffix): "${contentText}"`, node);
         return [makeCiteError([`${contentText} — custom text is not supported; use prefix/suffix`])];
       }
 

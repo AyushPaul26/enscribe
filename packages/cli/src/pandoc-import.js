@@ -750,7 +750,9 @@ function listPlace(n, at) {
   const i = sib.indexOf(n);
   const own = i >= 0 && at.outermost === true;
   const before = i > 0 ? sib[i - 1] : null;
-  const next = sib[i + 1];
+  let after = i + 1;
+  while (after < sib.length && buildsNothing(sib[after])) after += 1;
+  const next = sib[after];
   let heading = null;
   if (own && before?.t === 'Header' && blocksOf(n).length === 0 && listHeadingOf(before)) {
     if (next === undefined || (next.t === 'Header' && next.c[0] <= before.c[0]) || appendixBlock(next, at)) heading = before;
@@ -758,21 +760,41 @@ function listPlace(n, at) {
   const moved = !own || (next !== undefined && !(at.afterAppendix !== true && appendixBlock(next, at)));
   return { heading, moved };
 }
-/** A reserved mark the macro file leaves ("The macro file"): a span whose id begins `enscribe:`. */
-const isMark = (x) => x?.t === 'Span' && String(attrOf(x)[0] ?? '').startsWith('enscribe:');
-/** A paragraph's inlines that are marks only, with the space between them. */
-const marksOnly = (inlines) => (inlines ?? []).some(isMark) && (inlines ?? []).every((x) => isMark(x) || x.t === 'Space' || x.t === 'SoftBreak');
 /**
- * `\appendix` as a block: Pandoc's raw block holding it (Markdown's), or a paragraph that holds only the mark
- * LaTeX's macro file leaves for it (a node that takes a row of APPENDIX_COMMAND).
+ * A paragraph that builds nothing: spaces and breaks, and spans that hold nothing and are no mark (a `\label`
+ * on a line of its own, `[]{#x}`). It is not "anything after" a list (`listPlace`): the page has nothing there.
+ */
+const buildsNothing = (b) => (b?.t === 'Para' || b?.t === 'Plain')
+  && b.c.every((x) => x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak' || (x.t === 'Span' && !isMark(x) && x.c[1].length === 0));
+/**
+ * A reserved mark the macro file leaves ("The macro file"): a span whose id begins `enscribe:`, in a file read
+ * with a macro file (the run's table has `macro` lines, `_marks`). In any other format such a span is the
+ * author's own.
+ */
+const isMark = (x) => _marks && x?.t === 'Span' && String(attrOf(x)[0] ?? '').startsWith('enscribe:');
+/**
+ * `\appendix` as a block: Pandoc's raw block holding it (Markdown's), or the block LaTeX's macro file's mark
+ * for it is (a mark ends its paragraph, `marksEndParagraphs`: a paragraph of that mark alone).
  */
 function appendixBlock(n, at) {
   if (appendixCommand(n, at)) return true;
-  if (!(n?.t === 'Para' || n?.t === 'Plain') || !marksOnly(n.c) || at.container !== null) return false;
-  return n.c.some((x) => isMark(x) && decidingRows(_rows.take(x, FLOW) ?? { deciding: null, also: [], adding: [] }).some((r) => APPENDIX_COMMAND.has(r.id)));
+  if (!(n?.t === 'Para' || n?.t === 'Plain') || n.c.length !== 1 || !isMark(n.c[0]) || at.container !== null) return false;
+  return decidingRows(_rows.take(n.c[0], FLOW) ?? { deciding: null, also: [], adding: [] }).some((r) => APPENDIX_COMMAND.has(r.id));
 }
-/** A list's mark is placed elsewhere than where it stands: not alone in its paragraph, or its paragraph not the list's place. */
-const listMarkMoved = (at) => !at.block || !marksOnly(at.paragraph ?? []) || listPlace(at.block.node, at.block.at).moved;
+/**
+ * The block a mark is: the paragraph the walk reads it in, where the mark is the whole of it, as a mark ends its
+ * paragraph (`marksEndParagraphs`). A mark inside an inline (`\emph{the \printbibliography}`) or a heading's
+ * title is no block, and stands at no place among the blocks.
+ */
+const markBlock = (n, at) => {
+  const b = at.block;
+  return b && (b.node.t === 'Para' || b.node.t === 'Plain') && b.node.c.length === 1 && b.node.c[0] === n ? b : null;
+};
+/** A list's mark is placed elsewhere than where it stands: it is no block, or its block is not the list's place. */
+const listMarkMoved = (n, at) => {
+  const b = markBlock(n, at);
+  return !b || listPlace(b.node, b.at).moved;
+};
 /** Raw HTML holding only one comment. */
 const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[\s\S])*-->\s*$/.test(value);
 const attrOf = (node) => (node.t === 'Header' ? node.c[1] : node.c[0]);
@@ -808,11 +830,15 @@ const AUTOLINK_CLASSES = ['uri', 'email'];
  */
 const theoremShaped = (n) => classesOf(n).length === 1 && (blocksOf(n)[0]?.t === 'Para' || blocksOf(n)[0]?.t === 'Plain') && ['Strong', 'Emph'].includes(blocksOf(n)[0].c[0]?.t);
 /**
- * Enscribe's statement elements and the proof, as the LaTeX table's rows name them (`latex-corollary`,
- * `latex-corollary-title`): the vocabulary's, which the export writes, so the import reads them back
- * (ruled 2026-12-13). A theorem-like environment of any other name is one Enscribe has no element for.
+ * Enscribe's statement elements and the proof, read from the LaTeX table's rows: each row with no case that
+ * makes, of a block of one class, the statement element of that name (the vocabulary's `theorem-family`:
+ * `Div.corollary` to `corollary[id][name]`), so a row of another kind of that shape does not join. The export writes them, so the import reads them back (ruled 2026-12-13). A theorem-like environment of any
+ * other name is one Enscribe has no element for.
  */
-const LATEX_STATEMENTS = ['theorem', 'lemma', 'corollary', 'proposition', 'definition', 'example', 'remark', 'proof'];
+const LATEX_STATEMENTS = (INTERCHANGE.latex?.import ?? []).filter((r) => r.variant === undefined && r.selectors.from.name === 'Div'
+  && r.selectors.from.classes.length === 1 && r.selectors.from.attrs.length === 0 && r.selectors.to?.name === r.selectors.from.classes[0]
+  && VOCABULARY[r.selectors.to.name]?.category === 'theorem-family')
+  .map((r) => r.selectors.from.classes[0]);
 /** The key-value attributes Pandoc gives a cross-reference of its own (its kind, and the label it names). */
 const CROSS_REFERENCE_KVS = ['reference-type', 'reference'];
 
@@ -1015,8 +1041,8 @@ const CASES = {
   // The list's marks ("The LaTeX table"): its options, carried in the mark, and a list placed elsewhere than
   // where its mark stands, by the rules of "The list of references".
   'latex-printbibliography-options': (n) => lineHasWords(n.c[1] ?? []),
-  'latex-printbibliography-moved': (n, at) => listMarkMoved(at),
-  'latex-bibliography-moved': (n, at) => listMarkMoved(at),
+  'latex-printbibliography-moved': (n, at) => listMarkMoved(n, at),
+  'latex-bibliography-moved': (n, at) => listMarkMoved(n, at),
   // An environment whose content Pandoc keeps: its entry is its `\begin{…}` alone (one read as verbatim
   // holds its `\end{…}` too).
   'latex-skipped-environment': (n) => n.stands === 'body' && /^\\begin\{[^{}]*\}/.test(n.entry?.contents ?? '') && !n.entry.contents.includes('\\end{'),
@@ -1111,6 +1137,7 @@ let _onTaken = null; // per run: (node, { deciding, adding }) for each node the 
 let _paths = null; // per run: { source, target }, the folders of "Paths an import writes"
 let _rows = PANDOC_ROWS; // per run: the table the input is read by (convertPandoc's `table`)
 let _table = 'pandoc'; // per run: that table's name
+let _marks = false; // per run: the table has a macro file, so a span of the reserved prefix is a mark (isMark)
 
 /**
  * The loss mark, `<lost what=… | words>` (packages/ehtml/elements/lost.md; #187 item 15): a tag of the
@@ -1526,15 +1553,17 @@ const BUILDERS = {
   // Pandoc's `refs` block (div-refs): what it holds, then the marker where the list stands.
   bibliography: (n, at, taken, attrs) => {
     const marker = { ...makeTag('bibliography', [], placed('bibliography', attrs)), selfClosing: true, content: null };
-    // A mark of LaTeX's macro file (`\printbibliography`, `\bibliography`): its paragraph, holding only marks,
-    // is the list's place, as a `refs` block is; the marker stands in the paragraph's place. A mark beside
-    // words makes no marker: the page places the list, and the mark's moved row says so.
+    // A mark of LaTeX's macro file (`\printbibliography`, `\bibliography`): a mark ends its paragraph
+    // (`marksEndParagraphs`), so it stands alone in one, which is the list's place, as a `refs` block is; the
+    // marker stands in the paragraph's place. A mark that is no block (`markBlock`: inside an inline, or a
+    // heading's title) makes no marker: the page places the list, and the mark's moved row says so.
     if (isMark(n)) {
-      if (!at.block || !marksOnly(at.paragraph ?? [])) return null;
+      const block = markBlock(n, at);
+      if (!block) return null;
       // The mark's id is reserved, the macro file's: the marker takes none of it.
       const { id: _reserved, ...own } = attrs;
       const atMark = { ...makeTag('bibliography', [], placed('bibliography', own)), selfClosing: true, content: null };
-      const place = listPlace(at.block.node, at.block.at);
+      const place = listPlace(block.node, block.at);
       if (place.heading) atMark[TAKES_LIST_HEADING] = listHeadingOf(place.heading);
       return Object.assign(atMark, { [STANDS_ALONE]: true });
     }
@@ -1550,14 +1579,13 @@ const BUILDERS = {
     const inlines = inlinesOf(n);
     const inner = { container: at.container, wrappers: 0, paragraph: n.t === 'Para' || n.t === 'Plain' ? standingInlines(inlines, at) : null, block: { node: n, at } };
     const children = mapInlines(inlines, inner);
-    // A node that stands nowhere (the mark `\appendix` leaves, "The LaTeX table") at the paragraph's end
-    // takes the break before it: the paragraph does not end in a space. Pandoc ends no paragraph in one.
+    // An inline that builds nothing (an empty span, or one of an id only) at the paragraph's edge takes the
+    // space beside it: a paragraph neither starts nor ends in a space. Pandoc gives none that does.
     const last = children[children.length - 1];
     if (last?.type === 'text' && / $/.test(last.value)) {
       last.value = last.value.replace(/ +$/, '');
       if (last.value === '') children.pop();
     }
-    // The same at its start: a mark that builds nothing there takes the break after it.
     const first = children[0];
     if (first?.type === 'text' && /^ /.test(first.value)) {
       first.value = first.value.replace(/^ +/, '');
@@ -2183,19 +2211,43 @@ function mapInlines(inlines, at = FLOW) {
  * a fenced block counts for every block after it), and the cases read it there.
  */
 /**
- * The blocks as the walk reads them: a paragraph that holds only marks of the macro file, more than one
- * (`\printbibliography`, then `\appendix` on the next line), is one paragraph for each mark, in their order: a
- * mark stands for a place among the blocks ("The LaTeX table").
+ * The blocks as the walk reads them: a mark ends its paragraph ("The LaTeX table"). Every mark of the macro file
+ * stands for a place among the blocks, as LaTeX starts what the command begins as a block wherever it stands:
+ * the words before it are a paragraph, the mark a paragraph of its own, the words after it another paragraph;
+ * the space round a mark goes with it. One rule for every mark (`\appendix`'s, the list's).
  */
-function splitMarks(blocks) {
-  if (!(blocks ?? []).some((b) => (b.t === 'Para' || b.t === 'Plain') && marksOnly(b.c) && b.c.filter(isMark).length > 1)) return blocks;
-  return blocks.flatMap((b) => ((b.t === 'Para' || b.t === 'Plain') && marksOnly(b.c) && b.c.filter(isMark).length > 1
-    ? b.c.filter(isMark).map((m) => ({ t: b.t, c: [m] })) : [b]));
+function marksEndParagraphs(blocks) {
+  // A brace group (`{\small\printbibliography}`: Pandoc's span of no id, class or attribute, which keeps
+  // nothing of its own) is no inline of its own: a mark in it stands in the paragraph, and the group is opened.
+  const group = (x) => x.t === 'Span' && attrOf(x)[0] === '' && attrOf(x)[1].length === 0 && attrOf(x)[2].length === 0;
+  const holdsMark = (x) => isMark(x) || (group(x) && x.c[1].some(holdsMark));
+  const open = (inlines) => inlines.flatMap((x) => (group(x) && holdsMark(x) ? open(x.c[1]) : [x]));
+  const ends = (b) => (b.t === 'Para' || b.t === 'Plain') && b.c.some(holdsMark) && !(b.c.length === 1 && isMark(b.c[0]));
+  if (!(blocks ?? []).some(ends)) return blocks;
+  // What stands between words goes with the mark: a space, a line's end, and a line break (`\\`), which ends no
+  // line where the paragraph ends.
+  const space = (x) => x.t === 'Space' || x.t === 'SoftBreak' || x.t === 'LineBreak';
+  return blocks.flatMap((b) => {
+    if (!ends(b)) return [b];
+    const out = [];
+    let words = [];
+    const flush = () => {
+      while (words.length && space(words[0])) words.shift();
+      while (words.length && space(words[words.length - 1])) words.pop();
+      if (words.length) out.push({ t: b.t, c: words });
+      words = [];
+    };
+    for (const x of open(b.c)) {
+      if (isMark(x)) { flush(); out.push({ t: b.t, c: [x] }); } else words.push(x);
+    }
+    flush();
+    return out;
+  });
 }
 
 function mapBlocks(given, at = FLOW) {
   const out = [];
-  const blocks = splitMarks(given);
+  const blocks = marksEndParagraphs(given);
   for (const b of blocks ?? []) {
     const here = { ...at, siblings: blocks, outermost: at === DOCUMENT, ...(_afterAppendix ? { afterAppendix: true } : {}), ...(_inAppendix ? { inAppendix: true } : {}) };
     const r = byRows(b, here, BLOCKS);
@@ -2619,6 +2671,7 @@ export function convertPandoc(ast, opts = {}) {
   // where they are not the committed ones (a test runs a table changed in memory).
   _rows = (opts.tables ?? PANDOC_TABLES)[opts.table ?? 'pandoc'];
   _table = opts.table ?? 'pandoc';
+  _marks = macroFileText(_table) !== '';
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   // The table's labels rename once the tree is mapped, by one step for a map of prefixes and for `target` (renameLabels).
   const labels = INTERCHANGE[opts.table ?? 'pandoc'].labels;
@@ -2677,6 +2730,7 @@ export function convertPandoc(ast, opts = {}) {
     _reader = null;
     _sourceName = null;
     _rows = PANDOC_ROWS;
+    _marks = false;
     _labels = null;
   }
 }

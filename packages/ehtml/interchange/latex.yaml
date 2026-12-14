@@ -723,8 +723,9 @@ import:
       \end{align}
     disposition: degrades
     to: display-math
-    message: LaTeX numbers each row of this display; Enscribe gives the display one number (#541).
+    message: LaTeX numbers each row of this display; Enscribe gives the display one number.
     limit: language
+    note: "The loss is tracked as #541."
 
   # ── References: the command and the label, as Pandoc hands them over ───────────────────────────────
   # Pandoc gives each reference link its command (`reference-type`) and its label (`reference`). The rows
@@ -763,8 +764,9 @@ import:
     example: \Cref{sec:m} says so. \section{M}\label{sec:m}
     disposition: degrades
     to: ref
-    message: The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters (#558).
+    message: The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters.
     limit: language
+    note: "The loss is tracked as #558."
 
   # ── Theorems and proofs (amsthm), as Pandoc's LaTeX reader prints them ─────────────────────────────
   # A row for each environment name the acceptance input or a corpus document uses (ruled 2026-12-12:
@@ -1175,7 +1177,7 @@ import:
     disposition: maps
     to: bibliography
     macro: \newcommand{\printbibliography}[1][]{{}\hypertarget{enscribe:printbibliography}{#1}}
-    note: "The mark `\\printbibliography` leaves, by the macro file's line beside this row; it carries the command's options as text. The rules of \"The list of references\" apply unchanged: a paragraph that holds only marks is the list's place, as a `refs` block is."
+    note: "The mark `\\printbibliography` leaves, by the macro file's line beside this row; it carries the command's options as text. A mark ends its paragraph (\"A mark ends its paragraph\"), so it is a block of its own, which is the list's place, as a `refs` block is; the rules of \"The list of references\" apply unchanged."
   - id: latex-printbibliography-options
     from: Span[id=enscribe:printbibliography]
     variant: with options (`[title=…]`, `[heading=none]`)
@@ -1194,7 +1196,7 @@ import:
     note: The line names the options as the mark carries them. Options are not parsed.
   - id: latex-printbibliography-moved
     from: Span[id=enscribe:printbibliography]
-    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph
+    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), inside another block, or inside an inline or a heading's title
     frame: plain
     example: |-
       \printbibliography
@@ -1203,8 +1205,9 @@ import:
       Text.
     disposition: degrades
     to: bibliography
-    message: The list of references is placed after the document's last section, not where it stands in the file (#521).
+    message: The list of references is placed after the document's last section, not where it stands in the file.
     limit: language
+    note: "The loss is tracked as #521."
   - id: latex-bibliography
     from: Span[id=enscribe:bibliography]
     frame: plain
@@ -1221,7 +1224,7 @@ import:
     note: "The mark `\\bibliography{…}` leaves, by the macro file's line beside this row; the line then hands its argument to `\\addbibresource`, which Pandoc reads into the document's libraries as it reads `\\bibliography`'s (measured: `{a,b.bib}` gives `a.bib` and `b.bib`). The rules of \"The list of references\" apply unchanged."
   - id: latex-bibliography-moved
     from: Span[id=enscribe:bibliography]
-    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph
+    variant: with anything after it but the end or `\appendix` (after `\appendix`, anything at all), inside another block, or inside an inline or a heading's title
     frame: plain
     example: |-
       \bibliography{probe}
@@ -1230,8 +1233,9 @@ import:
       Text.
     disposition: degrades
     to: bibliography
-    message: The list of references is placed after the document's last section, not where it stands in the file (#521).
+    message: The list of references is placed after the document's last section, not where it stands in the file.
     limit: language
+    note: "The loss is tracked as #521."
 
   # ── Comments (#652): counted in the main file's body ─────────────────────────────────────────────────
   - id: latex-comment

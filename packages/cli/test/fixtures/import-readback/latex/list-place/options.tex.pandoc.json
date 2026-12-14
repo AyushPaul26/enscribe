@@ -1,0 +1,245 @@
+{
+ "pandoc": "3.10",
+ "from": "latex-auto_identifiers",
+ "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
+ "source-sha256": "aabe56fdab5c47e0db79ed9994e94c5129d6625590a82ae0e0fd110966b25361",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1,
+   2
+  ],
+  "meta": {
+   "bibliography": {
+    "t": "MetaList",
+    "c": [
+     {
+      "t": "MetaInlines",
+      "c": [
+       {
+        "t": "Str",
+        "c": "refs.bib"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Main"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "kettle"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "boils"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "kettle2025",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 0,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "RawInline",
+         "c": [
+          "latex",
+          "\\cite{kettle2025}"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "This"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "last"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "sentence."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Span",
+      "c": [
+       [
+        "enscribe:printbibliography",
+        [],
+        []
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "title="
+        },
+        {
+         "t": "Span",
+         "c": [
+          [
+           "",
+           [],
+           []
+          ],
+          [
+           {
+            "t": "Str",
+            "c": "Works"
+           },
+           {
+            "t": "Space"
+           },
+           {
+            "t": "Str",
+            "c": "cited"
+           }
+          ]
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Span",
+      "c": [
+       [
+        "enscribe:appendix",
+        [],
+        [
+         [
+          "label",
+          "enscribe:appendix"
+         ]
+        ]
+       ],
+       []
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Extra"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "More"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "words."
+     }
+    ]
+   }
+  ],
+  "log": [
+   {
+    "type": "CouldNotLoadIncludeFile",
+    "verbosity": "INFO",
+    "path": "biblatex.sty",
+    "source": "options.tex",
+    "line": 2,
+    "column": 22,
+    "pretty": "Could not load include file biblatex.sty at options.tex line 2 column 22"
+   }
+  ]
+ }
+}

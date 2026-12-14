@@ -349,7 +349,7 @@ function contentOf(n, at) {
   // would lose it in silence, so the export stops instead. LIFESPAN of the word "yet": pandoc-export
   // part 2 (#536) reads a minipage's content; the stop stays for any other.
   if (!n.children && typeof n.content === 'string' && n.content.trim() !== '') {
-    throw new ExportRefusal(`export: ${describe(n)} holds content the export does not read yet (#536).`);
+    throw new ExportRefusal(`export: ${describe(n)} holds content the export does not read yet.`);
   }
   return children(n);
 }
@@ -515,7 +515,7 @@ function latexAppendix(n, at, a, taken) {
 /** A title, a subtitle, an author or a `<meta>` written for an appendix (the render's isMetaBearing): it stops the export, since it has no form yet and would be the paper's. */
 function refuseAppendixMeta(n) {
   if (n?.type === 'enscribeTag' && (isMetaBearing(n) || n.tagname === 'meta')) {
-    throw new ExportRefusal(`export: a <${n.tagname}> written for an <appendix> is not exported yet (#536): an appendix's own metadata has no form, and it would be the paper's.`);
+    throw new ExportRefusal(`export: a <${n.tagname}> written for an <appendix> is not exported yet: an appendix's own metadata has no form, and it would be the paper's.`);
   }
 }
 
@@ -996,7 +996,7 @@ const BUILDERS = {
       } else if (!(c.type === 'text' && /^\s*$/.test(c.value))) {
         // LIFESPAN: pandoc-export part 2 (#536): what else stands between a list's items is decided
         // by a row when a document holds it.
-        throw new ExportRefusal(`export: a ${c.tagname ? `<${c.tagname}>` : c.type} inside a definition list is not exported yet (#536).`);
+        throw new ExportRefusal(`export: a ${c.tagname ? `<${c.tagname}>` : c.type} inside a definition list is not exported yet.`);
       }
     }
     return [...before, { t: 'DefinitionList', c: items }];
@@ -1319,7 +1319,7 @@ function mapNode(n, at) {
   if (!taken) {
     if (n.type === 'root') return mapNodes(n.children, at);
     // LIFESPAN: pandoc-export part 2 (#536) gives it a row, from the corpus.
-    throw new ExportRefusal(`export: ${describe(n)}, which no row of the table names, is not exported yet (#536).`);
+    throw new ExportRefusal(`export: ${describe(n)}, which no row of the table names, is not exported yet.`);
   }
   // A node that meets two rows the rule cannot tell apart takes neither: its kind's main row maps it,
   // and the run names both rows ("A tie at run time", interchange.md).
@@ -1327,7 +1327,7 @@ function mapNode(n, at) {
   const rows = [taken.deciding, ...(taken.also ?? []), ...taken.adding];
   // A row that names a choice: the option the choice picks is written, once (writeChoices).
   for (const r of rows) if (r.choice) at.doc.choices.add(r.choice);
-  if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet (#536).`);
+  if (rows.some((r) => NOT_EXPORTED_YET.has(r.id))) throw new ExportRefusal(`export: ${describe(n)} is not exported yet.`);
   at.doc.onTaken?.(n, taken);
   // A node says each message once, though two rows it takes say the same words. A node the render could
   // not read is said in the render's words (its builder), and its rows say nothing of a form not written.
@@ -1503,7 +1503,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   if (!rows) throw new Error(`the exporter has no table ${table}: it writes by ${Object.keys(EXPORT_TABLES).join(', ')}`);
   // LIFESPAN: pandoc-export part 2 (#536) reads a master document assembled, and a book.
   if (hasMasterSrcEntries(buildEnscribePipeline({}).parse(source))) {
-    throw new ExportRefusal('export: a document assembled from other files (a master document) is not exported yet (#536).');
+    throw new ExportRefusal('export: a document assembled from other files (a master document) is not exported yet.');
   }
   // The tree the page reads: an unclosed tag split by the render's own recovery (interchange.md, "What
   // Enscribe could not read").
@@ -1511,7 +1511,7 @@ export function exportPandocTree(source, path, { table = 'pandoc', outDir, name,
   const meta = canonical.children.find((c) => c.type === 'enscribeTag' && c.tagname === 'meta');
   const type = meta?.kwargs?.type;
   if (type && type !== 'article') {
-    throw new ExportRefusal(`export: ${CLASS_WORDS[type] ?? `a document of type ${type}`} (<meta type=${type}>) is not exported yet (#536).`);
+    throw new ExportRefusal(`export: ${CLASS_WORDS[type] ?? `a document of type ${type}`} (<meta type=${type}>) is not exported yet.`);
   }
   const folder = dirname(resolve(path));
   const { tree: rendered, file } = runArticleFile({ value: source, path }, { assetsDir: folder });

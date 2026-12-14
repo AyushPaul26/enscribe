@@ -643,7 +643,7 @@ keyed.
 | `disposition` | both | `maps`, `choice`, `degrades`, `none` | always |
 | `to` | both | a selector on the other side, or `text` (only its words are kept) | unless `none` |
 | `choice` | both | a key of `choices` | exactly when `disposition` is `choice` |
-| `message` | both | one sentence: what is lost, in the words a user will read | when `degrades` or `none` |
+| `message` | both | one sentence: what is lost, in the words a user will read, naming no issue (an issue the loss belongs to goes in the `note`) | when `degrades` or `none` |
 | `report` | both | `each` or `summary` (once per run, in one line) | no; `each`; only with `none` |
 | `macro` | import | one line Pandoc reads before the document, which marks a construct Pandoc's reader skips ("The macro file") | no; only in a file with a `reader` |
 | `limit` | both | whose limit the loss is: `format` (the other format has no form for it), `reader` (the outside reader or writer, Pandoc, does not hand it over; `note` names the upstream issue when one is known), `language` (Enscribe has no form for it) | no; only with `degrades` or `none` |
@@ -1278,7 +1278,8 @@ are kept.
   - **What the step does not cover is reported**, by rows of `div-refs` with cases, each
     saying what the author will see (#521): `div-refs-moved`, a block after which comes
     anything but the end, or `\appendix` and what follows it (and, after `\appendix`,
-    anything at all), or a block inside another block, whose list is placed elsewhere
+    anything at all; a paragraph that builds nothing, as `[]{#x}` or a `\label` alone, is
+    not anything), or a block inside another block, whose list is placed elsewhere
     than where the block stands; and `div-refs-own-heading`, a block that is not the
     whole of a section of its own (a block of the author's between it and the heading
     before it, in it or after it, no heading before it, a heading whose title is more
@@ -1738,8 +1739,8 @@ entry of Pandoc's log (below).
   then hands its argument on to `\addbibresource`, so Pandoc reads its libraries as it
   reads `\bibliography`'s (measured: `{a,b.bib}` gives `a.bib` and `b.bib`). Each mark's
   row builds `<bibliography />` where the mark stands, and the rules of "The list of
-  references" apply unchanged: a paragraph that holds only marks is the list's place, as
-  a `refs` block is, judged by the blocks beside it; the heading before it heads it where
+  references" apply unchanged: the mark is the list's place, as a `refs` block is, judged
+  by the blocks beside it ("A mark ends its paragraph", below); the heading before it heads it where
   it is the whole of a section of its own; a list placed elsewhere than where it stands
   says so; a second list is shown again, as a second `refs` block is. A list's own heading is Enscribe's, as
   `\printbibliography` prints its own, so no line says it. The options are not read: the
@@ -1748,6 +1749,26 @@ entry of Pandoc's log (below).
   package (`\usepackage[style=…]{biblatex}`), which Pandoc's tree and log both drop, and
   the importer reads no option of a package (ruled 2026-12-13). The export's `cite` row
   says so; the line that names `biblatex.sty` already says the package is not read.
+- **A mark ends its paragraph** (ruled 2026-12-13). Every mark of the macro file stands for
+  a place among the blocks (`\appendix`'s, the list's), as LaTeX starts what the command
+  begins as a block wherever it stands, with a blank line before it or not. So a mark ends
+  the paragraph it stands in: the words before it are a paragraph, the mark stands there
+  as a block of its own, and words after it are another paragraph. One rule for every
+  mark: a list written on the line after a paragraph keeps its place, and no line is said
+  where it stands where the author wrote it. Only a file read with a macro file has marks:
+  in Markdown a span whose id begins `enscribe:` is the author's own, and its paragraph
+  stays one. What the rule reads, measured with Pandoc 3.10:
+  - **A brace group is opened.** `{\small\printbibliography}` is Pandoc's span of no id,
+    class or attribute, which keeps nothing of its own; the mark in it stands in the
+    paragraph.
+  - **What stands between words goes with the mark**: a space, a line's end, and a line
+    break (`\\` before the command ends no line, since the paragraph ends there).
+  - **A mark inside an inline is no place among the blocks.** In emphasis or a link, or in
+    a heading's title, the paragraph does not end there; the list is placed after the
+    last section, and the mark's moved row says so.
+  - **What builds nothing is not "anything after" a list**: a paragraph of spaces and
+    spans that hold nothing (a `\label` on the line after the command). The list at the
+    end with a `\label` after it stands where it was written, and nothing is said.
 - **Appendices (#659).** `\appendix` is one line of the macro file ("The macro file"). It
   sets the reserved label `enscribe:appendix`. The row keyed by that span
   (`latex-appendix`) writes nothing where it stands. Each first-level heading after it
@@ -1782,9 +1803,11 @@ The generator refuses to write the module, naming the file and the row, when:
    `message`, or an `unmatched` that is not one of its options; or a row's `choice`
    names an undeclared key, or `choice` and `disposition: choice` do not go together;
 8. a `none` row has a `to`, another row has none; `to: text` is `maps` or `choice`; a
-   `degrades` or `none` row has no `message`; `report` is on a row that is not
-   `none`; `limit` is on a row that is not `degrades` or `none`; or `limit: reader` is
-   in a file with no outside reader;
+   `degrades` or `none` row has no `message`; a row's or a choice's `message` names an
+   issue (`#521` after a space, a bracket or the start; an author reading the run does
+   not know one; a `#` after anything else, `{#1}` or `&#38;`, names none); `report`
+   is on a row that is not `none`; `limit` is on a row that is not `degrades` or
+   `none`; or `limit: reader` is in a file with no outside reader;
 9. on an export row: `round-trip` is missing where the format has an import list, or
    present where it has none; a `none` export does not round-trip `none`; something
    comes back and there is no `back`, or nothing does and there is one (a `degrades`

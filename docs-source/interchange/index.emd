@@ -835,8 +835,8 @@ Where several targets are reasonable, the table names a choice. Each is shown he
 | `Figure` | holding a block other than its images, or no image | `fig` | degrades | A figure's blocks other than its image are imported as they stand, after it; its caption and its image, if it has one, are kept. (a limit of Enscribe) | each time |
 | `Div` |  | its words only | degrades | A block that groups other blocks is not kept, nor its id, classes and attributes; what it holds is imported as it stands. (a limit of Enscribe) | each time |
 | `Div[id=refs]` |  | `bibliography` | maps |  |  |
-| `Div[id=refs]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or inside another block | `bibliography` | degrades | The list of references is placed after the document's last section, not where the `refs` block stands (#521). (a limit of Enscribe) | each time |
-| `Div[id=refs]` | not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block) | `bibliography` | degrades | The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds (#521). (a limit of Enscribe) | each time |
+| `Div[id=refs]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or inside another block | `bibliography` | degrades | The list of references is placed after the document's last section, not where the `refs` block stands. (a limit of Enscribe) | each time |
+| `Div[id=refs]` | not the whole of a section of its own (a block of the author's between it and the heading before it, in it or after it; no heading before it; a heading whose title is more than words; or inside another block) | `bibliography` | degrades | The list of references has a heading of its own; a heading of the author's before it stays a section, with what that section holds. (a limit of Enscribe) | each time |
 | `Div[id=refs]` | with classes or attributes | `bibliography` | degrades | The `refs` block's classes and attributes are not kept. (a limit of Enscribe) | each time |
 | `Emph` |  | `i` | maps |  |  |
 | `Strong` |  | `b` | maps |  |  |
@@ -999,12 +999,12 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `Math[type=DisplayMath]` | whose TeX holds more than one `\label{…}` (the rows of an aligned display) | `display-math[id]` | degrades | A display has one label, its first; a reference to the label of one of its other rows reaches the display, and prints its number. (a limit of Enscribe) | each time |
 | `Math[type=DisplayMath]` | in an environment LaTeX numbers, each of whose rows carries `\nonumber` or `\notag` | `display-math[numbered=false]` | maps |  |  |
 | `Math[type=DisplayMath]` | whose TeX holds a `\tag{…}` | `display-math[numbered=false]` | degrades | A display's `\tag` is printed in place of its number; a reference to it prints the display's label, not the tag. (a limit of Enscribe) | each time |
-| `Math[type=DisplayMath]` | in an environment LaTeX numbers row by row (`align`, `gather`), with more than one numbered row | `display-math` | degrades | LaTeX numbers each row of this display; Enscribe gives the display one number (#541). (a limit of Enscribe) | each time |
+| `Math[type=DisplayMath]` | in an environment LaTeX numbers row by row (`align`, `gather`), with more than one numbered row | `display-math` | degrades | LaTeX numbers each row of this display; Enscribe gives the display one number. (a limit of Enscribe) | each time |
 | `Link[reference-type=ref][reference]` |  | `ref[format=number]` | maps |  |  |
 | `Link[reference-type=eqref][reference]` |  | `ref[format=number]` | maps |  |  |
 | `Link[reference-type=ref+label][reference]` |  | `ref` | maps |  |  |
 | `Link[reference-type=ref+label][reference]` | naming several labels (`\cref{a,b}`) | `ref` | maps |  |  |
-| `Link[reference-type=ref+Label][reference]` |  | `ref` | degrades | The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters (#558). (a limit of Enscribe) | each time |
+| `Link[reference-type=ref+Label][reference]` |  | `ref` | degrades | The capital of `\Cref` is not kept; the reference prints Enscribe's word in small letters. (a limit of Enscribe) | each time |
 | `Div.theorem` |  | `theorem[id][name]` | maps |  |  |
 | `Div.lemma` |  | `lemma[id][name]` | maps |  |  |
 | `Div.definition` |  | `definition[id][name]` | maps |  |  |
@@ -1039,9 +1039,9 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `MacroAlreadyDefined[command=\pandocbounded]` |  | `fig` | maps |  |  |
 | `Span[id=enscribe:printbibliography]` |  | `bibliography` | maps |  |  |
 | `Span[id=enscribe:printbibliography]` | with options (`[title=…]`, `[heading=none]`) | `bibliography` | degrades | The options given to the list of references are not read. (a limit of Enscribe) | each time |
-| `Span[id=enscribe:printbibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file (#521). (a limit of Enscribe) | each time |
+| `Span[id=enscribe:printbibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), inside another block, or inside an inline or a heading's title | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file. (a limit of Enscribe) | each time |
 | `Span[id=enscribe:bibliography]` |  | `bibliography` | maps |  |  |
-| `Span[id=enscribe:bibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or beside words in its paragraph | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file (#521). (a limit of Enscribe) | each time |
+| `Span[id=enscribe:bibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), inside another block, or inside an inline or a heading's title | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file. (a limit of Enscribe) | each time |
 | `Comment` |  | — | does not translate | A comment is not kept. (a limit of the outside reader) | once per run, in one line |
 | `Span[id=enscribe:appendix]` |  | `book-part[type=appendix]` | maps |  |  |
 

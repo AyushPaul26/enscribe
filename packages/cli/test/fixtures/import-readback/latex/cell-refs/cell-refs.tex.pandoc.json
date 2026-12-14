@@ -1,0 +1,298 @@
+{
+ "pandoc": "3.10",
+ "from": "latex-auto_identifiers",
+ "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
+ "source-sha256": "2ca867cb01ef1294b702d366dfef4385d5fcea0c54fe7012fe5a7e8a24d5f935",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1,
+   2
+  ],
+  "meta": {},
+  "blocks": [
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "setup",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Setup"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "kettle"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "holds"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "water."
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\\begin{equation}\n\\label{eq:heat}\nq = m c \\Delta T\n\\end{equation}"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Table",
+    "c": [
+     [
+      "",
+      [],
+      []
+     ],
+     [
+      null,
+      []
+     ],
+     [
+      [
+       {
+        "t": "AlignLeft"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ],
+      [
+       {
+        "t": "AlignLeft"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      []
+     ],
+     [
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       0,
+       [],
+       [
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "equation"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Link",
+               "c": [
+                [
+                 "",
+                 [],
+                 [
+                  [
+                   "reference-type",
+                   "ref"
+                  ],
+                  [
+                   "reference",
+                   "eq:heat"
+                  ]
+                 ]
+                ],
+                [
+                 {
+                  "t": "Str",
+                  "c": "[eq:heat]"
+                 }
+                ],
+                [
+                 "#eq:heat",
+                 ""
+                ]
+               ]
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ],
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "section"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Link",
+               "c": [
+                [
+                 "",
+                 [],
+                 [
+                  [
+                   "reference-type",
+                   "ref"
+                  ],
+                  [
+                   "reference",
+                   "setup"
+                  ]
+                 ]
+                ],
+                [
+                 {
+                  "t": "Str",
+                  "c": "1"
+                 }
+                ],
+                [
+                 "#setup",
+                 ""
+                ]
+               ]
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      []
+     ]
+    ]
+   }
+  ],
+  "log": []
+ }
+}

@@ -1133,6 +1133,102 @@ export function run_tests() {
     console.log('PASS: pandoc-import — LaTeX, item 9: the template\'s section-numbering line read; an author\'s own counted');
   }
 
+  // ── Reply 32-13: a mark ends its paragraph. Files of my own, read by Pandoc 3.10 (their stored trees): a list
+  //    written on the line after a paragraph keeps its place, before `\appendix` or at the end, and nothing is
+  //    said; with options, only the options; in the middle of a sentence, the sentence is two paragraphs round it.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'latex', 'list-place');
+    const read = (name) => {
+      const said = [];
+      const stored = JSON.parse(readFileSync(join(dir, `${name}.tex.pandoc.json`), 'utf8'));
+      const tree = convertPandoc(stored.tree, { table: 'latex', source: { name: `${name}.tex`, text: readFileSync(join(dir, `${name}.tex`), 'utf8') },
+        onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+      const emd = writeImported(structuredClone(tree), new VFile({ path: join(dir, `${name}.emd`) }), null).replace(/^<config [^\n]*\n\n/, '').replace(/\n<data>[\s\S]*$/, '');
+      const own = INTERCHANGE.latex.import.filter((r) => ['latex-package', 'latex-skipped-preamble'].includes(r.id)).map((r) => r.message.replace(/\.$/, ''));
+      return { emd, said: said.filter((m) => !own.some((o) => m.startsWith(o))) };
+    };
+    const msg = (id) => INTERCHANGE.latex.import.find((r) => r.id === id).message.replace(/\.$/, '');
+    const before = 'The kettle boils <cite @kettle2025>. This is the last sentence.\n\n<bibliography />\n\n<book-part type=appendix | Extra>\n\nMore words.\n';
+    for (const name of ['blank-lines', 'next-line', 'next-line-bibliography']) {
+      const got = read(name);
+      assert.ok(got.emd.endsWith(before), `${name}: the list stands where it was written, before the appendix:\n${got.emd}`);
+      assert.deepEqual(got.said, [], `${name}: and nothing is said: ${JSON.stringify(got.said)}`);
+    }
+    const atEnd = read('at-end');
+    assert.ok(atEnd.emd.endsWith('This is the last sentence.\n\n<bibliography />\n'), `at the end, written on the line after the paragraph: the list there:\n${atEnd.emd}`);
+    assert.deepEqual(atEnd.said, [], `and no line says it was moved: ${JSON.stringify(atEnd.said)}`);
+    const options = read('options');
+    assert.ok(options.emd.endsWith(before), `with options, the list stands where it was written:\n${options.emd}`);
+    assert.deepEqual(options.said, [`${msg('latex-printbibliography-options')}: \`title=Works cited\`.`], `and only the options are said: ${JSON.stringify(options.said)}`);
+    // In the middle of a sentence: the mark ends the paragraph; the words after it are another; the list's place has
+    // a paragraph after it, so the page places the list after the last section, and the run says so.
+    const middle = read('mid-sentence');
+    assert.ok(/The works are listed\n\n<bibliography \/>\n\nhere in the middle of a sentence\.\n$/.test(middle.emd), `the sentence is two paragraphs round the list's place:\n${middle.emd}`);
+    assert.deepEqual(middle.said, [`${msg('latex-printbibliography-moved')}.`], `and the run says where the list is placed: ${JSON.stringify(middle.said)}`);
+    // A brace group round the command (`{\small\printbibliography}`, Pandoc's span of no id, class or attribute)
+    // is no inline of its own: the mark in it ends the paragraph, and the list stands there.
+    const moved = msg('latex-printbibliography-moved');
+    const group = read('brace-group');
+    assert.ok(group.emd.endsWith(before), `in a brace group, the list stands where it was written:\n${group.emd}`);
+    assert.ok(group.said.length === 1 && /`\\small`/.test(group.said[0]), `and only the skipped \\small is said: ${JSON.stringify(group.said)}`);
+    // What builds nothing next to the mark (a `\label` after it, a line break before it) neither moves the list
+    // nor is said as a line joined.
+    for (const name of ['label-after', 'line-break']) {
+      const got = read(name);
+      assert.ok(got.emd.endsWith('This is the last sentence.\n\n<bibliography />\n'), `${name}: the list at the end:\n${got.emd}`);
+      assert.ok(!got.said.some((m) => m.startsWith(moved) || /hard line break/.test(m)), `${name}: no line says it moved, nor that lines join: ${JSON.stringify(got.said)}`);
+    }
+    // A mark is one the macro file leaves, so only a file read with one (LaTeX's) has marks: in Markdown a span
+    // whose id begins `enscribe:` is the author's own, and its paragraph stays one. And an inline that builds
+    // nothing at a paragraph's edge (an empty span, or one of an id only) leaves no space there, on either table.
+    const paragraph = (table, c) => writeImported(structuredClone(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c }] }, { table, onDropped: () => {} })),
+      new VFile({ path: 'edge.emd' }), null).replace(/^<config [^\n]*\n\n/, '').replace(/\n<data>[\s\S]*$/, '');
+    const authors = { t: 'Span', c: [['enscribe:note', [], []], [S('here')]] };
+    assert.equal(paragraph('pandoc', [S('Words'), SP, authors, SP, S('more.')]), 'Words here more.\n', 'in Markdown, a span of the reserved prefix is not a mark: one paragraph');
+    const empty = { t: 'Span', c: [A(), []] };
+    const idOnly = { t: 'Span', c: [A('anch'), []] };
+    for (const table of ['pandoc', 'latex']) {
+      assert.equal(paragraph(table, [S('Words'), SP, empty]), 'Words\n', `${table}: an empty span at a paragraph's end leaves no space`);
+      assert.equal(paragraph(table, [empty, SP, S('Words')]), 'Words\n', `${table}: nor at its start`);
+      assert.equal(paragraph(table, [S('Words'), SP, idOnly]), 'Words\n', `${table}: nor a span of an id only`);
+    }
+    // A mark inside an inline (`\emph{the \printbibliography}`) is not a place among the blocks: the paragraph
+    // does not end there, no marker stands inside the emphasis, and the run says where the list is placed.
+    const listMark = { t: 'Span', c: [['enscribe:printbibliography', [], []], []] };
+    const nestedSaid = [];
+    const nested = writeImported(structuredClone(convertPandoc({ meta: {}, blocks: [{ t: 'Header', c: [1, A('sec:main'), [S('Main')]] },
+      { t: 'Para', c: [S('See'), SP, { t: 'Emph', c: [S('the'), SP, listMark] }, SP, S('end.')] }] }, { table: 'latex', onDropped: (m) => nestedSaid.push(m) })),
+    new VFile({ path: 'nested.emd' }), null).replace(/^<config [^\n]*\n\n/, '').replace(/\n<data>[\s\S]*$/, '');
+    assert.ok(!/<bibliography/.test(nested), `a mark inside emphasis makes no marker there:\n${nested}`);
+    assert.deepEqual(nestedSaid, [`${msg('latex-printbibliography-moved')}.`], `and the run says where the list is placed: ${JSON.stringify(nestedSaid)}`);
+    console.log('PASS: pandoc-import — LaTeX, reply 32-13: a mark ends its paragraph; a list on the line after a paragraph keeps its place, and nothing is said; a Markdown span is no mark');
+  }
+
+  // ── Reply 32-14: a reference in a table's cell reaches its target. A file of my own, read by Pandoc 3.10 (its
+  //    stored tree): an equation whose label the LaTeX table renames (`eq:heat` to `eqn:heat`) and a section whose
+  //    bare label it renames (`setup` to `sec:setup`), each referred to from a cell of a tabular. The page shows
+  //    each number, with no mark, and nothing is said of them: the run says only that the columns' alignment is
+  //    not kept, and the render says nothing.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'latex', 'cell-refs');
+    const stored = JSON.parse(readFileSync(join(dir, 'cell-refs.tex.pandoc.json'), 'utf8'));
+    const said = [];
+    const tree = convertPandoc(stored.tree, { table: 'latex', source: { name: 'cell-refs.tex', text: readFileSync(join(dir, 'cell-refs.tex'), 'utf8') },
+      onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
+    const html = String(file);
+    const cells = [...html.matchAll(/<td>(<a [^>]*>[^<]*<\/a>)<\/td>/g)].map((m) => m[1]);
+    assert.equal(cells.length, 2, `two references in the table's cells: ${JSON.stringify(cells)}`);
+    assert.ok(/^<a href="#eqn:heat" class="ref"[^>]*>1<\/a>$/.test(cells[0]), `the cell's reference reaches the equation: ${cells[0]}`);
+    assert.ok(/^<a href="#sec:setup" class="ref"[^>]*>1<\/a>$/.test(cells[1]), `the cell's reference reaches the section: ${cells[1]}`);
+    const marks = html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [];
+    assert.deepEqual(marks, [], `no mark on the page: ${JSON.stringify(marks)}`);
+    const alignment = INTERCHANGE.pandoc.import.find((r) => r.id === 'table-alignment').message;
+    assert.deepEqual(said, [alignment], `the run says only that the alignment is not kept: ${JSON.stringify(said)}`);
+    assert.deepEqual(file.messages.map((m) => m.reason), [], 'and the render says nothing');
+    console.log('PASS: pandoc-import — LaTeX, reply 32-14: a reference in a table\'s cell reaches its renamed target, an equation\'s and a section\'s');
+  }
+
   // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each
   //    first-level heading after it is an appendix, renamed by its own prefix (`labels: target`). The mark
   //    on a line of its own is a paragraph of its own, which is not made; at a paragraph's end it leaves
