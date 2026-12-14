@@ -123,7 +123,10 @@ unquoted_value  ::= (identifier_start | "#" | ".") identifier_cont*
                        Scoped to value position: id and positional still use
                        identifier and may not start with "#" or "." *)
 
-quoted_string   ::= '"' [^"]* '"' | "'" [^']* "'"
+quoted_string   ::= '"' ( '\' ( '"' | '\' ) | [^"\n] )* '"'
+                  | "'" ( '\' ( "'" | '\' ) | [^'\n] )* "'"
+                  (* a backslash escapes the value's own quote mark and a backslash; every other
+                     backslash is kept as typed: escape-rules-spec.md, "Escapes in attributes" *)
 
 content         ::= (text | construct)*
                     (* content is parsed normally for non-DSL tags *)
