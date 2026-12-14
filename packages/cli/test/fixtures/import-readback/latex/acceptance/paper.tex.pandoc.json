@@ -2,7 +2,7 @@
  "pandoc": "3.10",
  "from": "latex-auto_identifiers",
  "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
- "source-sha256": "ba7608416635a86e23764efb7ffbb84618627f4312e73d3733558a33749914ba",
+ "source-sha256": "1890ea9dc8cb5d9d0730cdd2072ac7c1e558a154f7e8271eb95dd5b1611d7ad9",
  "tree": {
   "pandoc-api-version": [
    1,
@@ -2111,76 +2111,6 @@
     ]
    },
    {
-    "t": "Para",
-    "c": [
-     {
-      "t": "Str",
-      "c": "A"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "reference"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "to"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "nothing:"
-     },
-     {
-      "t": "Space"
-     },
-     {
-      "t": "Str",
-      "c": "Section "
-     },
-     {
-      "t": "Link",
-      "c": [
-       [
-        "",
-        [],
-        [
-         [
-          "reference-type",
-          "ref"
-         ],
-         [
-          "reference",
-          "sec:nowhere"
-         ]
-        ]
-       ],
-       [
-        {
-         "t": "Str",
-         "c": "[sec:nowhere]"
-        }
-       ],
-       [
-        "#sec:nowhere",
-        ""
-       ]
-      ]
-     },
-     {
-      "t": "Str",
-      "c": "."
-     }
-    ]
-   },
-   {
     "t": "Header",
     "c": [
      1,
@@ -2338,9 +2268,9 @@
     "verbosity": "INFO",
     "contents": "\\bibliographystyle{plainnat}",
     "source": "paper.tex",
-    "line": 82,
+    "line": 81,
     "column": 29,
-    "pretty": "Skipped '\\bibliographystyle{plainnat}' at paper.tex line 82 column 29"
+    "pretty": "Skipped '\\bibliographystyle{plainnat}' at paper.tex line 81 column 29"
    }
   ]
  }

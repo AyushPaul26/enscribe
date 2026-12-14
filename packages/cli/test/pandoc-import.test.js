@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VFile } from 'vfile';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabelsByTarget, tieLine, sameLineProblems, statementOfNoKindLine, sayingOf, latexSourceFacts, pandocView } from '../src/pandoc-import.js';
+import { convertPandoc, detectFormat, tableFor, loadPandocTables, loadPandocRows, IMPORTER_CASES, PANDOC_CASES, bibliographyPaths, renameLabels, tieLine, sameLineProblems, statementOfNoKindLine, sayingOf, latexSourceFacts, pandocView } from '../src/pandoc-import.js';
 import { makeTag, makeOpaqueTag } from '@enscribejs/enscribe/core/tag';
 import { serializeCanonical } from '../src/serialize-canonical.js';
 import { writeImported } from '../src/cli.js';
@@ -202,15 +202,16 @@ export function run_tests() {
     assert.equal(tagged(tree, 'fig')[0].id, 'fig:river', 'a figure\'s label is renamed');
     const refs = tagged(tree, 'ref');
     // The last citation mixes forms (`[*see* @fig-river; -@sec-methods]`): each key keeps its own, as Quarto builds it.
-    assert.deepEqual(refs.map((r) => r.atRefs[0]), ['sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods', 'fig:river', 'fig:river', 'fig:river', 'sec:methods'],
+    // `[@fig-river; @knuth1984]` mixes a label and a work: its label is a reference too (#638), the eighth here.
+    assert.deepEqual(refs.map((r) => r.atRefs[0]), ['sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods', 'fig:river', 'fig:river', 'fig:river', 'fig:river', 'sec:methods'],
       `each citation of labels is a reference, one for each key, its target renamed: ${JSON.stringify(refs.map((r) => r.atRefs))}`);
-    assert.deepEqual(refs.map((r) => r.kwargs.format ?? null), [null, null, 'number', null, null, null, 'number', 'number', 'number', 'number'],
+    assert.deepEqual(refs.map((r) => r.kwargs.format ?? null), [null, null, 'number', null, null, null, 'number', null, 'number', 'number', 'number'],
       '[-@x] prints the number alone; so does a key with the author\'s words before it, which are its word (Quarto: "Fig. 1")');
     const para = tree.children.find((n) => n.type === 'paragraph');
     const two = para.children.findIndex((n) => n.tagname === 'ref' && n.atRefs[0] === 'sec:methods' && para.children.indexOf(n) > 0);
     assert.equal(para.children[two - 1]?.value?.endsWith(', '), true, 'two keys in one bracket are two references, separated by a comma');
     const cites = tagged(tree, 'cite');
-    assert.deepEqual(cites.map((c) => c.atRefs), [['fig-river', 'knuth1984'], ['nte-main']], 'a bracket that mixes a label and a work, and a key that is no label of the table (a callout\'s, #657), stay citations');
+    assert.deepEqual(cites.map((c) => c.atRefs), [['knuth1984'], ['nte-main']], 'a bracket that mixes a label and a work keeps its work as a citation (#638), and a key that is no label of the table (a callout\'s, #657) stays one');
     assert.equal(tagged(tree, 'a')[0].kwargs.href, '#sec:methods', 'a link to a label follows its renaming');
     const fig = para.children.findIndex((n) => n.type === 'text' && n.value.endsWith('Fig. '));
     assert.ok(fig >= 0 && para.children[fig + 1]?.tagname === 'ref', `the author's words beside a reference stand before it: ${JSON.stringify(para.children.map((n) => n.value ?? n.tagname))}`);
@@ -221,6 +222,56 @@ export function run_tests() {
     assert.equal(tagged(plain, 'section')[0].id, 'sec-methods');
     assert.equal(tagged(plain, 'ref').length, 0);
     console.log('PASS: pandoc-import — Quarto: labels renamed, citations of labels are references (#187 items 13, GAP-I1, I7, I9, I12)');
+  }
+
+  // ── Two elements with one id (#638, item 4; interchange.md, "`labels`"): the Quarto table renames by the one step
+  //    `labels: target` takes, so an id its map renames onto one another element already has is said in the LaTeX
+  //    table's words, and the second keeps its whole label after its element's prefix; each reference and each
+  //    link follows the id its element ends with. Inputs of my own.
+  {
+    const cit = (id) => ({ citationId: id, citationPrefix: [], citationSuffix: [], citationMode: { t: 'AuthorInText' }, citationNoteNum: 1, citationHash: 0 });
+    const heading = { t: 'Header', c: [1, ['fig:a', [], []], [S('One')]] };
+    const figure = { t: 'Figure', c: [['fig-a', [], []], [null, [{ t: 'Plain', c: [S('A'), SP, S('figure.')] }]], [{ t: 'Plain', c: [{ t: 'Image', c: [A(), [], ['a.png', '']] }] }]] };
+    const pointers = { t: 'Para', c: [{ t: 'Link', c: [A(), [S('the'), SP, S('heading')], ['#fig:a', '']] }, SP, { t: 'Cite', c: [[cit('fig-a')], [S('@fig-a')]] }] };
+    const run = (blocks) => {
+      const said = [];
+      const tree = convertPandoc({ meta: {}, blocks }, { table: 'quarto', onDropped: (m) => said.push(m) });
+      const file = renderArticleTreeFile(structuredClone(tree), {});
+      return { said, ids: [...tagged(tree, 'section'), ...tagged(tree, 'fig')].map((t) => `${t.tagname} ${t.id}`),
+        link: tagged(tree, 'a')[0]?.kwargs.href, ref: tagged(tree, 'ref')[0]?.atRefs[0], warnings: file.messages.map((m) => m.reason) };
+    };
+    const headingFirst = run([heading, figure, pointers]);
+    assert.deepEqual(headingFirst.ids, ['section fig:a', 'fig fig:fig-a'], `the figure, second, keeps its whole label after its prefix: ${JSON.stringify(headingFirst)}`);
+    assert.deepEqual([headingFirst.link, headingFirst.ref], ['#fig:a', 'fig:fig-a'], 'the link follows the heading, the reference the figure');
+    assert.deepEqual(headingFirst.said, ['Two labels, fig:a and fig-a, would both become the id fig:a; fig-a becomes fig:fig-a.'], `one line, in the LaTeX table's words: ${JSON.stringify(headingFirst.said)}`);
+    assert.ok(!headingFirst.warnings.some((w) => /duplicate id/.test(w)), `no duplicate id on the page: ${JSON.stringify(headingFirst.warnings)}`);
+    const figureFirst = run([figure, heading, pointers]);
+    assert.deepEqual(figureFirst.ids, ['section sec:fig:a', 'fig fig:a'], `the heading, second, keeps its whole label after its prefix: ${JSON.stringify(figureFirst)}`);
+    assert.deepEqual([figureFirst.link, figureFirst.ref], ['#sec:fig:a', 'fig:a'], 'the link follows the heading, the reference the figure');
+    assert.deepEqual(figureFirst.said, ['Two labels, fig-a and fig:a, would both become the id fig:a; fig:a becomes sec:fig:a.'], `one line: ${JSON.stringify(figureFirst.said)}`);
+    const apart = run([{ t: 'Header', c: [1, ['sec-one', [], []], [S('One')]] }, figure, { t: 'Para', c: [{ t: 'Link', c: [A(), [S('one')], ['#sec-one', '']] }, SP, { t: 'Cite', c: [[cit('fig-a')], [S('@fig-a')]] }, SP, { t: 'Cite', c: [[cit('fig-gone')], [S('@fig-gone')]] }] }]);
+    assert.deepEqual([apart.ids, apart.link, apart.said], [['section sec:one', 'fig fig:a'], '#sec:one', []], 'with no two ids made one, the map renames as before, and nothing is said');
+    assert.deepEqual(tagged(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c: [{ t: 'Cite', c: [[cit('fig-gone')], [S('@fig-gone')]] }] }] }, { table: 'quarto', onDropped: () => {} }), 'ref')[0].atRefs, ['fig:gone'],
+      'a reference to a label no element carries is renamed by the map');
+    // After the review: a reference and a link in a table's cell follow too, the cell written once the renaming is made.
+    const table = (cells) => ({ t: 'Table', c: [A(), [null, []], [[colspec, { t: 'ColWidthDefault' }], [colspec, { t: 'ColWidthDefault' }]],
+      [A(), [row([cell([S('What')]), cell([S('Where')])])]], [[A(), 0, [], cells.map((c) => row([cell([S('x')]), cell(c)]))]], [A(), []]] });
+    const inCells = run([heading, figure, { t: 'Header', c: [1, ['sec-b', [], []], [S('Two')]] },
+      table([[{ t: 'Cite', c: [[cit('fig-a')], [S('@fig-a')]] }], [{ t: 'Link', c: [A(), [S('two')], ['#sec-b', '']] }]])]);
+    const csv = tagged(convertPandoc({ meta: {}, blocks: [heading, figure, { t: 'Header', c: [1, ['sec-b', [], []], [S('Two')]] },
+      table([[{ t: 'Cite', c: [[cit('fig-a')], [S('@fig-a')]] }], [{ t: 'Link', c: [A(), [S('two')], ['#sec-b', '']] }]])] }, { table: 'quarto', onDropped: () => {} }), 'table')[0].content;
+    assert.ok(csv.includes('<ref @fig:fig-a>') && csv.includes('#sec:b') && !csv.includes('@fig-a>') && !csv.includes('#sec-b'), `a cell's reference and link follow their elements: ${csv}`);
+    assert.ok(!inCells.warnings.some((w) => /not found|duplicate/.test(w)), `and the page finds both: ${JSON.stringify(inCells.warnings)}`);
+    // A label three elements carry: each after the first said, naming the first; a reference follows the last.
+    const fig = (id, words) => ({ t: 'Figure', c: [[id, [], []], [null, [{ t: 'Plain', c: [S(words)] }]], [{ t: 'Plain', c: [{ t: 'Image', c: [A(), [], ['a.png', '']] }] }]] });
+    const three = run([fig('fig-a', 'One.'), fig('fig-a', 'Two.'), fig('fig-a', 'Three.'), pointers]);
+    assert.deepEqual(three.said, ['Two labels, fig-a and fig-a, would both become the id fig:a; fig-a becomes fig:fig-a.', 'Two labels, fig-a and fig-a, would both become the id fig:a; fig-a becomes fig:fig-a-2.'],
+      `each after the first said, naming the first: ${JSON.stringify(three.said)}`);
+    assert.equal(three.ref, 'fig:fig-a-2', 'a reference to a label given twice follows the last, as the engine resolves an id given twice');
+    // An element with no prefix of its own keeps the renamed id with a number, which a reference can reach.
+    const plain = run([figure, { t: 'Para', c: [{ t: 'Link', c: [['fig-a', [], []], [S('a'), SP, S('link')], ['https://example.org', '']] }] }, pointers]);
+    assert.ok(plain.said.some((m) => /fig-a becomes fig:a-2\.$/.test(m)), `the second, with no prefix, is fig:a-2: ${JSON.stringify(plain.said)}`);
+    console.log('PASS: pandoc-import — Quarto: two labels made one id are said in the LaTeX table\'s words, the second given another, references and links following, in cells too (#638)');
   }
 
   // ── #645: an entry of the metadata that meets two rows that agree takes both, and both report. Two
@@ -358,8 +409,8 @@ export function run_tests() {
   //    ordinary LaTeX paper uses (`import-readback/latex/acceptance/paper.tex`; the read-back guard holds its
   //    law). Imported by the LaTeX table and rendered: every number is the one LaTeX's PDF prints (sections
   //    1, 2, 2.1, 3; equations (1) to (3), the unnumbered ones none; Definition 1, Theorem 1, Lemma 2;
-  //    Figure 1; Table 1), every reference resolves but the one the paper makes to a label that exists
-  //    nowhere (LaTeX prints "??" there), and what is lost is exactly this list: what the rows of the tree
+  //    Figure 1; Table 1), every reference resolves, no mark is on the page (it is one of the acceptance set,
+  //    #679; a reference to nothing is ref-to-nothing.tex's, below), and what is lost is exactly this list: what the rows of the tree
   //    see, and what Pandoc's log holds (slice L3), read with the paper's own text, as the command reads it.
   {
     const dir = join(FIXTURES, 'import-readback', 'latex', 'acceptance');
@@ -381,11 +432,11 @@ export function run_tests() {
       // nothing is said (L4): the page prints the title from <meta>.
       `${line('latex-package')}: \`amsmath.sty\`, \`amsthm.sty\`, \`graphicx.sty\`, \`natbib.sty\`, \`hyperref.sty\`, \`cleveref.sty\` (6 in all).`,
       `${line('latex-skipped')}: \`\\centering\` (2 times, lines 56, 61).`,
-      `${line('latex-skipped')}: \`\\bibliographystyle\` (line 82).`,
+      `${line('latex-skipped')}: \`\\bibliographystyle\` (line 81).`,
     ];
     assert.deepEqual([...said].sort(), [...LOST].sort(), `the run reports exactly these losses: ${JSON.stringify(said)}`);
-    assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g), ['??ref: sec:nowhere??'], 'one mark on the page: the paper\'s own reference to a label that exists nowhere');
-    assert.deepEqual(file.messages.map((m) => m.reason), ['Reference target not found: sec:nowhere'], 'and rendering says so, and nothing else');
+    assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g), null, 'no mark on the page: every reference resolves');
+    assert.deepEqual(file.messages.map((m) => m.reason), [], 'and rendering says nothing');
     assert.ok(!/\\label/.test(html), 'no \\label is left in the mathematics');
     assert.deepEqual(html.match(/<equation-number>[^<]*/g), ['<equation-number>(1)', '<equation-number>(2)', '<equation-number>(3)'],
       'three equation numbers, as in the PDF: \\[ … \\] and equation* have none, and the align one');
@@ -395,7 +446,24 @@ export function run_tests() {
       'Under (1), the excess temperature', 'By lemma 2 and Theorem 1, see also Equation (3).', 'as equation 1 and equation 3 predict']) {
       assert.ok(text.includes(words), `the page reads "${words}", as the PDF does (cleveref's "eqs. (1) and (3)" aside)`);
     }
-    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved but the one to nothing (marked), its losses reported: three of the tree, three of Pandoc\'s log');
+    console.log('PASS: pandoc-import — the LaTeX acceptance paper: every number as LaTeX prints it, every reference resolved, no mark, its losses reported: three of the tree, three of Pandoc\'s log');
+  }
+
+  // ── A reference to nothing is marked (#679): out of the acceptance paper, where an author would not put one, and
+  //    into a small LaTeX input of its own (`import-readback/latex/ref-to-nothing.tex`). The reference to the
+  //    section that is there resolves; the one to a label that exists nowhere shows the engine's mark, where
+  //    LaTeX prints "??", and rendering says so.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'latex');
+    const stored = JSON.parse(readFileSync(join(dir, 'ref-to-nothing.tex.pandoc.json'), 'utf8'));
+    const source = { name: 'ref-to-nothing.tex', text: readFileSync(join(dir, 'ref-to-nothing.tex'), 'utf8') };
+    const tree = convertPandoc(stored.tree, { table: 'latex', source, onDropped: () => {}, paths: { source: dir, target: dir } });
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
+    const html = String(file);
+    assert.deepEqual(html.match(/\?\?[a-z]+:[^?]*\?\?/g), ['??ref: sec:nowhere??'], 'one mark: the reference to a label that exists nowhere');
+    assert.ok(html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').includes('Section 1 is this one.'), 'the reference to the section that is there resolves (LaTeX\'s ~ a space that does not break)');
+    assert.deepEqual(file.messages.map((m) => m.reason), ['Reference target not found: sec:nowhere'], 'and rendering says so, and nothing else');
+    console.log('PASS: pandoc-import — a reference to nothing is marked, in a small LaTeX input of its own (#679)');
   }
 
   // ── the warning for front-matter fields names them (Ariel, 2026-12-12: "just report what actually
@@ -1207,7 +1275,7 @@ export function run_tests() {
       ] },
     ] };
     const reports = [];
-    renameLabelsByTarget(tree, (m) => reports.push(m));
+    renameLabels(tree, 'target', (m) => reports.push(m));
     const [sec, eq1, eq2, thm, fig, p, para] = tree.children;
     assert.equal(sec.id, 'sec:intro', 'a section labelled with no colon takes its element\'s prefix');
     assert.equal(eq1.id, 'eqn:newton', 'a display labelled eq:… takes eqn:, the label after its first colon kept');
@@ -1232,7 +1300,7 @@ export function run_tests() {
       { type: 'paragraph', children: [ref('w:q:x'), ref('p:x'), ref('q:x')] },
     ] };
     const said = [];
-    renameLabelsByTarget(three, (m) => said.push(m));
+    renameLabels(three, 'target', (m) => said.push(m));
     const ids = three.children.slice(0, 3).map((n) => n.id);
     assert.equal(new Set(ids).size, 3, `three labels give three ids: ${JSON.stringify(ids)}`);
     assert.deepEqual(three.children[3].children.map((r) => r.atRefs[0]), ids, 'each reference reaches its own label\'s element');
@@ -1245,7 +1313,7 @@ export function run_tests() {
       { type: 'paragraph', children: [ref('thm:a|b'), ref('eq:a b')] },
     ] };
     const saidOdd = [];
-    renameLabelsByTarget(odd, (m) => saidOdd.push(m));
+    renameLabels(odd, 'target', (m) => saidOdd.push(m));
     assert.deepEqual(odd.children.slice(0, 2).map((n) => n.id), ['thm:a-b', 'eqn:a-b'], 'a character an id cannot hold is written -');
     assert.deepEqual(odd.children[2].children.map((r) => r.atRefs[0]), ['thm:a-b', 'eqn:a-b'], 'and the references follow');
     assert.equal(saidOdd.length, 2, `each is said: ${JSON.stringify(saidOdd)}`);
@@ -1824,5 +1892,62 @@ export function run_tests() {
       rmSync(root, { recursive: true, force: true });
     }
     console.log('PASS: pandoc-import — a picture that is not there is said, one line each; one the file holds inside as not brought over, by its reader (#639)');
+  }
+
+  // A citation that mixes labels and works (#638, item 2; interchange.md, "The Quarto table", References): both, in
+  // the order written, the label a <ref>, each run of works one <cite>, `; ` between the parts as typed; nothing
+  // lost, nothing said. Quarto prints the references and drops the works. Inputs of my own.
+  {
+    const root = mkdtempSync(join(tmpdir(), 'enscribe-import-mixed-'));
+    try {
+      writeFileSync(join(root, 'refs.bib'), '@book{smith2020, author = {Smith, Ann}, title = {Rivers}, publisher = {P}, year = {2020}}\n'
+        + '@book{jones2021, author = {Jones, Ben}, title = {Weirs}, publisher = {P}, year = {2021}}\n');
+      writeFileSync(join(root, 'a.png'), '');
+      const item = (key, prefix = [], suffix = [], mode = 'NormalCitation') => ({ citationId: key, citationPrefix: prefix, citationSuffix: suffix, citationMode: { t: mode }, citationNoteNum: 1, citationHash: 0 });
+      const bracket = (...items) => ({ t: 'Cite', c: [items, [S('[…]')]] });
+      const figure = { t: 'Figure', c: [['fig-a', [], []], [null, [{ t: 'Plain', c: [S('A'), SP, S('figure.')] }]], [{ t: 'Plain', c: [{ t: 'Image', c: [A(), [], ['a.png', '']] }] }]] };
+      const run = (cite) => {
+        const said = [];
+        const tree = convertPandoc({ meta: { bibliography: { t: 'MetaInlines', c: [S('refs.bib')] } }, blocks: [figure, { t: 'Para', c: [S('See'), SP, cite, S('.')] }] },
+          { table: 'quarto', reader: 'markdown', source: { name: 'mixed.qmd', text: '' }, onDropped: (m) => said.push(m), paths: { source: root, target: root } });
+        const para = tree.children.find((n) => n.type === 'paragraph' && n.children.some((c) => c.tagname === 'ref' || c.tagname === 'cite'));
+        const tags = para.children.map((c, i) => (c.tagname ? i : -1)).filter((i) => i >= 0);
+        const parts = para.children.slice(tags[0], tags.at(-1) + 1).map((c) => (c.tagname ? `${c.tagname} ${c.atRefs.join(',')}${c.kwargs?.format ? ` format=${c.kwargs.format}` : ''}${c.kwargs?.style ? ` style=${c.kwargs.style}` : ''}` : JSON.stringify(c.value)));
+        const html = String(renderArticleTreeFile(structuredClone(tree), { assetsDir: root }));
+        const text = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+        return { said, parts, text, marks: html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [] };
+      };
+      const refFirst = run(bracket(item('fig-a'), item('smith2020')));
+      assert.deepEqual(refFirst.parts, ['ref fig:a', '"; "', 'cite smith2020'], `the reference first, then the work: ${JSON.stringify(refFirst.parts)}`);
+      assert.deepEqual([refFirst.marks, refFirst.said], [[], []], `no mark, and nothing said: ${JSON.stringify(refFirst)}`);
+      assert.ok(/See Figure 1; \(?Smith/.test(refFirst.text), `the page reads both: ${refFirst.text.slice(refFirst.text.indexOf('See'), refFirst.text.indexOf('See') + 60)}`);
+      const workFirst = run(bracket(item('smith2020'), item('fig-a')));
+      assert.deepEqual(workFirst.parts, ['cite smith2020', '"; "', 'ref fig:a'], `the work first, then the reference: ${JSON.stringify(workFirst.parts)}`);
+      const twoWorks = run(bracket(item('smith2020'), item('jones2021'), item('fig-a')));
+      assert.deepEqual(twoWorks.parts, ['cite smith2020,jones2021', '"; "', 'ref fig:a'], `two works written together are one citation, then the reference: ${JSON.stringify(twoWorks.parts)}`);
+      const between = run(bracket(item('smith2020'), item('fig-a'), item('jones2021')));
+      assert.deepEqual(between.parts, ['cite smith2020', '"; "', 'ref fig:a', '"; "', 'cite jones2021'], `a reference between two works: three parts: ${JSON.stringify(between.parts)}`);
+      const prefixed = run(bracket(item('fig-a', [S('see')]), item('smith2020', [S('also')])));
+      assert.deepEqual(prefixed.parts.filter((x) => !x.startsWith('"')), ['ref fig:a format=number', 'cite smith2020'], `a prefix: ${JSON.stringify(prefixed.parts)}`);
+      assert.ok(/See see 1; \(?also Smith/.test(prefixed.text), `the reference's word before its number, the work's prefix in its citation: ${prefixed.text.slice(prefixed.text.indexOf('See'), prefixed.text.indexOf('See') + 60)}`);
+      assert.deepEqual([prefixed.marks, prefixed.said], [[], []], 'no mark, and nothing said');
+      const markup = run(bracket(item('fig-a', [{ t: 'Emph', c: [S('see')] }]), item('smith2020', [{ t: 'Emph', c: [S('cf.')] }])));
+      assert.deepEqual(markup.said, [INTERCHANGE.quarto.import.find((r) => r.id === 'cite-markup-of-works').message], `markup is lost in the work's prefix only, and said once: ${JSON.stringify(markup.said)}`);
+      const labels = run(bracket(item('fig-a'), item('fig-a')));
+      assert.deepEqual(labels.parts, ['ref fig:a', '", "', 'ref fig:a'], 'a citation of labels only is as before: references separated by commas');
+      // After the review: each run of works takes the rows a citation takes, its form and what it loses its own.
+      const suppressed = run(bracket(item('fig-a', [], [], 'SuppressAuthor'), item('smith2020', [], [], 'SuppressAuthor')));
+      assert.deepEqual(suppressed.parts, ['ref fig:a format=number', '"; "', 'cite smith2020 style=suppress-author'], `each keeps its form: ${JSON.stringify(suppressed.parts)}`);
+      assert.deepEqual(suppressed.said, [], 'and nothing is said');
+      const formsInARun = run(bracket(item('smith2020'), item('jones2021', [], [], 'SuppressAuthor'), item('fig-a')));
+      assert.deepEqual(formsInARun.said, [INTERCHANGE.pandoc.import.find((r) => r.id === 'cite-mixed').message], `a run of works whose forms differ says it, once: ${JSON.stringify(formsInARun.said)}`);
+      const commaAlone = run(bracket(item('smith2020', [S('see,')]), item('fig-a'), item('jones2021')));
+      assert.deepEqual(commaAlone.said, [], `a prefix that ends with a comma on a run of one work is kept, so nothing is said: ${JSON.stringify(commaAlone.said)}`);
+      const twoLabels = run(bracket(item('fig-a'), item('fig-a'), item('smith2020')));
+      assert.deepEqual(twoLabels.parts, ['ref fig:a', '", "', 'ref fig:a', '"; "', 'cite smith2020'], `a run of labels is a reference as the row ref builds one: ${JSON.stringify(twoLabels.parts)}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    console.log('PASS: pandoc-import — a citation that mixes labels and works is both, in the order written, nothing lost or said (#638)');
   }
 }

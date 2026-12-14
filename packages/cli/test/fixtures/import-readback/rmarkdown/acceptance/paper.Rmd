@@ -1,0 +1,47 @@
+---
+title: "Otter Dens Along a Cold River"
+author: "A. Writer"
+date: "2026-12-13"
+output: html_document
+bibliography: references.bib
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(ggplot2)
+```
+
+# Introduction
+
+Otters keep several dens along a river [@marsh2018], and use each for a few
+nights [@reed2020; @marsh2018, p. 12]. This note counts the dens on one stretch.
+
+# Data
+
+The survey walked `r 12` kilometres of bank and found the dens below.
+
+| Stretch | Dens | Used |
+|:--------|-----:|-----:|
+| Upper   |    7 |    5 |
+| Lower   |   11 |    8 |
+
+```{r dens, echo=FALSE, fig.cap="Dens per kilometre."}
+dens <- data.frame(stretch = c("Upper", "Lower"), per_km = c(1.2, 1.8))
+ggplot(dens, aes(stretch, per_km)) + geom_col()
+```
+
+# Model
+
+The share of dens in use is
+
+$$
+p = \frac{u}{n},
+$$
+
+which is $p = 13/18$ here.^[Two dens were counted twice and are left out.]
+
+```{r share, echo=FALSE}
+knitr::kable(data.frame(stretch = c("Upper", "Lower"), p = c(5/7, 8/11)), digits = 2)
+```
+
+# References

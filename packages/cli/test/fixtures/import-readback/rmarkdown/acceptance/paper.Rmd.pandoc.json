@@ -1,0 +1,1064 @@
+{
+ "pandoc": "3.10",
+ "from": "quarto.lua-smart",
+ "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+ "source-sha256": "dc99c6765ad5dfd46f1f1d5493fcb766aa01ac4f9c12b49170af9ecbec092e53",
+ "tree": {
+  "pandoc-api-version": [
+   1,
+   23,
+   1,
+   2
+  ],
+  "meta": {
+   "author": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "A."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Writer"
+     }
+    ]
+   },
+   "bibliography": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "references.bib"
+     }
+    ]
+   },
+   "date": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "2026-12-13"
+     }
+    ]
+   },
+   "output": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "html_document"
+     }
+    ]
+   },
+   "title": {
+    "t": "MetaInlines",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Otter"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Dens"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Along"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "Cold"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "River"
+     }
+    ]
+   }
+  },
+  "blocks": [
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "r",
+       "cell"
+      ],
+      [
+       [
+        "options",
+        "setup, include=FALSE"
+       ]
+      ]
+     ],
+     "knitr::opts_chunk$set(echo = TRUE)\nlibrary(ggplot2)"
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "introduction",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Introduction"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "Otters"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "keep"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "several"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "dens"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "along"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "river"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "marsh2018",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 1,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@marsh2018]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": ","
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "use"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "each"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "for"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "a"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "few"
+     },
+     {
+      "t": "SoftBreak"
+     },
+     {
+      "t": "Str",
+      "c": "nights"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Cite",
+      "c": [
+       [
+        {
+         "citationId": "reed2020",
+         "citationPrefix": [],
+         "citationSuffix": [],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 2,
+         "citationHash": 0
+        },
+        {
+         "citationId": "marsh2018",
+         "citationPrefix": [],
+         "citationSuffix": [
+          {
+           "t": "Str",
+           "c": ","
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "p."
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "12"
+          }
+         ],
+         "citationMode": {
+          "t": "NormalCitation"
+         },
+         "citationNoteNum": 2,
+         "citationHash": 0
+        }
+       ],
+       [
+        {
+         "t": "Str",
+         "c": "[@reed2020;"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "@marsh2018,"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "p."
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "12]"
+        }
+       ]
+      ]
+     },
+     {
+      "t": "Str",
+      "c": "."
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "This"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "note"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "counts"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "dens"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "on"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "one"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "stretch."
+     }
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "data",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Data"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "survey"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "walked"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Code",
+      "c": [
+       [
+        "",
+        [],
+        []
+       ],
+       "r 12"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "kilometres"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "of"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "bank"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "and"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "found"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "the"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "dens"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "below."
+     }
+    ]
+   },
+   {
+    "t": "Table",
+    "c": [
+     [
+      "",
+      [],
+      []
+     ],
+     [
+      null,
+      []
+     ],
+     [
+      [
+       {
+        "t": "AlignLeft"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ],
+      [
+       {
+        "t": "AlignRight"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ],
+      [
+       {
+        "t": "AlignRight"
+       },
+       {
+        "t": "ColWidthDefault"
+       }
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       [
+        [
+         "",
+         [],
+         []
+        ],
+        [
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Str",
+              "c": "Stretch"
+             }
+            ]
+           }
+          ]
+         ],
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Str",
+              "c": "Dens"
+             }
+            ]
+           }
+          ]
+         ],
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          {
+           "t": "AlignDefault"
+          },
+          1,
+          1,
+          [
+           {
+            "t": "Plain",
+            "c": [
+             {
+              "t": "Str",
+              "c": "Used"
+             }
+            ]
+           }
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       0,
+       [],
+       [
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "Upper"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "7"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "5"
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ],
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "Lower"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "11"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "8"
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       "",
+       [],
+       []
+      ],
+      []
+     ]
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "r",
+       "cell"
+      ],
+      [
+       [
+        "options",
+        "dens, echo=FALSE, fig.cap=\"Dens per kilometre.\""
+       ]
+      ]
+     ],
+     "dens <- data.frame(stretch = c(\"Upper\", \"Lower\"), per_km = c(1.2, 1.8))\nggplot(dens, aes(stretch, per_km)) + geom_col()"
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "model",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "Model"
+      }
+     ]
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "The"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "share"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "of"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "dens"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "in"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "use"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "DisplayMath"
+       },
+       "\np = \\frac{u}{n},\n"
+      ]
+     }
+    ]
+   },
+   {
+    "t": "Para",
+    "c": [
+     {
+      "t": "Str",
+      "c": "which"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "is"
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Math",
+      "c": [
+       {
+        "t": "InlineMath"
+       },
+       "p = 13/18"
+      ]
+     },
+     {
+      "t": "Space"
+     },
+     {
+      "t": "Str",
+      "c": "here."
+     },
+     {
+      "t": "Note",
+      "c": [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "dens"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "were"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "counted"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "twice"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "and"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "are"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "left"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "out."
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "t": "CodeBlock",
+    "c": [
+     [
+      "",
+      [
+       "r",
+       "cell"
+      ],
+      [
+       [
+        "options",
+        "share, echo=FALSE"
+       ]
+      ]
+     ],
+     "knitr::kable(data.frame(stretch = c(\"Upper\", \"Lower\"), p = c(5/7, 8/11)), digits = 2)"
+    ]
+   },
+   {
+    "t": "Header",
+    "c": [
+     1,
+     [
+      "references",
+      [],
+      []
+     ],
+     [
+      {
+       "t": "Str",
+       "c": "References"
+      }
+     ]
+    ]
+   }
+  ],
+  "log": []
+ }
+}
