@@ -117,11 +117,16 @@ An escape is never read twice. Before #482 (Q4, #553) the grammar removed the ba
 
 ## Escapes in attributes
 
-**Quoted attribute values** are stored verbatim by enscribe. Escape processing is deferred to the recursive-content stage. The grammar rule for quoted values is `[^"\n]*` (or `[^'\n]*` for single-quoted), so the value closes at the first matching quote character regardless of any preceding backslash. A `\"` inside a double-quoted value closes the value prematurely and causes the tag to fail to parse. Authors who need a literal double-quote inside a double-quoted value must switch quote types:
+**Quoted attribute values** (a setting's value, or an item of a bracketed list) are written in `"…"` or `'…'`. Inside a quoted value, a backslash before the value's own quote mark or before another backslash stands for that character; every other backslash is kept as typed (#573, ruled 2026-12-11 and 2026-12-13). So:
 
-```
-<figure caption='An adult "elephant"'>
-```
+- inside `"…"` the escapes are `\"` and `\\`, and inside `'…'` they are `\'` and `\\`; nothing else is one;
+- a value that holds both quote marks is written with one of them escaped: `<figure caption="Smith's \"big\" run">`;
+- a Windows path (`"C:\path\to\file.png"`) and a TeX command (`"$\alpha$"`, and `\'e` inside double quotes) are kept as typed;
+- `\\` is one backslash, so a value that ends in a backslash is written `"C:\dir\\"`. Written `"C:\dir\"`, the last two characters are a quote mark, and the value does not close.
+
+A quoted value is read on one line: a value left open stops at the end of its line, and the tag is not read as a tag. A line break in a value has no spelling. Pandoc and Quarto read one in a value as a space, so the writer writes it as a space, and the run says so in one line naming the tag and the setting.
+
+**Writing a value back** (the canonical writer). A value the grammar reads bare is written bare. Any other is quoted with `"`, or with `'` when it holds `"` and no `'`. Inside the quotes, that quote mark, and a backslash that stands before it, before another backslash or at the end, are written with a backslash before them; every other character as it is.
 
 **Bracketed list items** support one grammar-level escape: `\,` produces a literal `,` that does not act as a list item separator. This allows a single list item to contain a comma:
 

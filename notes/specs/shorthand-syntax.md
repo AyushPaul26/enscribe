@@ -186,13 +186,11 @@ The one exception is the **unquoted value in keyword position** (after `=`): it 
 
 ### Quoted strings
 
-Either single (`'`) or double (`"`) quotes. The quote character cannot appear inside its own kind. Enscribe stores attribute values verbatim — no escape processing at the parser level. Escape sequences inside quoted values (e.g., `\"`) are preserved literally in the stored string; they are processed by remark when recursive content parsing is implemented. Until then, switch quote types to include the other delimiter:
+Either single (`'`) or double (`"`) quotes. Inside a quoted value, a backslash before the value's own quote mark or before another backslash stands for that character, and every other backslash is kept as typed: `escape-rules-spec.md`, "Escapes in attributes", states the rule (#573), and how a value is written back.
 
 ```
-<figure caption='An adult "elephant"'>
+<figure caption="Smith's \"big\" run">
 ```
-
-Note: this is a temporary state. When recursive content parsing lands, `\"` inside a double-quoted value will be processed normally.
 
 ### Whitespace
 
