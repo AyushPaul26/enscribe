@@ -289,6 +289,11 @@ export function run_tests() {
     assert.deepStrictEqual(quarto.tables, [['counts', false], ['tab:b', null]], `a table whose id is not a table's label is not numbered: ${JSON.stringify(quarto.tables)}`);
     assert.ok(/See Figure 1 and Table 1\./.test(quarto.text), `the labelled ones are numbered from 1, as Quarto prints them: ${quarto.text.slice(quarto.text.indexOf('See'), quarto.text.indexOf('See') + 40)}`);
     assert.deepStrictEqual(quarto.said, [], 'nothing is lost, so nothing is said');
+    // A table whose head cell spans its columns (an HTML table, `table-spans`) with such an id: not numbered either.
+    const spanned = { t: 'Table', c: [['wide', [], []], [null, [{ t: 'Plain', c: [S('Wide.')] }]], [[colspec, { t: 'ColWidthDefault' }], [colspec, { t: 'ColWidthDefault' }]],
+      [A(), [row([cellSpan([S('both')], 2)])]], [[A(), 0, [], [row([cell([S('1')]), cell([S('2')])])]]], [A(), []]] };
+    const html = run([spanned]);
+    assert.deepStrictEqual(html.tables, [['wide', false]], `a table of HTML rows whose id is not a table's label is not numbered: ${JSON.stringify(html.tables)}`);
     const plain = run([figure('heron', 'Heron.'), table('counts', 'Counts.')], 'pandoc');
     assert.deepStrictEqual([plain.figs, plain.tables], [[['heron', null]], [['counts', null]]], 'in a plain Markdown file, the rows of Pandoc\'s tree hold as before');
     console.log('PASS: pandoc-import — Quarto: a figure or a table whose id is not its kind\'s label is not numbered, as Quarto prints it (#187)');
