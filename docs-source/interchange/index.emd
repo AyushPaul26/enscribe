@@ -911,6 +911,7 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 |---|---|---|---|---|---|
 | `cite` |  | `Cite` | maps with a choice |  | `cite` (maps) |
 | `bibliography` |  | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps) |
+| `bibliography` | standing before an appendix, as the page sets it | `Meta[key=biblio-title]` | degrades | biblatex prints the list of references at the end of the document, after the appendices, where the page shows it before them. (a limit of LaTeX) | `bibliography` (degrades) |
 | `bibliography` | added by the page at the end of a document that cites and places no list | `Meta[key=biblio-title]` | maps |  | `bibliography` (maps) |
 | `bibliography[id]` |  | `Meta[key=biblio-title]` | degrades | The id of a list of references is not written: biblatex's list has none. (a limit of LaTeX) | `bibliography` (degrades) |
 | `ref` |  | `RawInline[format=latex]` | maps |  | `ref` (degrades) |
@@ -1098,8 +1099,22 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
 | `ref` | to a statement Quarto numbers (a theorem, lemma, corollary, proposition, definition or example the page numbers) | `Cite` | maps |  | `ref` (degrades) |
+| `ref` | to any other element Quarto numbers as the page does (a numbered equation, figure or table with its label, a section where the document numbers its sections) | `Cite` | maps |  | `ref` (degrades) |
 | `ref` | to an id that does not exist | `Emph` | degrades | A cross-reference to an id that does not exist is written as the mark the page shows, in italics. (a limit of Quarto) | `i` (degrades) |
 | `bibliography` |  | `Header[level=1].unnumbered` | maps |  | `bibliography` (maps) |
+
+<sub-sub-section | Exhibit>
+
+| Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `fig` | numbered by the render, with no id | `Figure` | degrades | A figure with no id is given a label, which Quarto needs to number it: the label comes back as its id. (a limit of Quarto) | `fig` (degrades) |
+| `fig` | numbered by the render, with no caption | `Figure` | maps |  | `fig` (maps); **not working yet (#187)** |
+| `fig` | not numbered by the render | `Figure` | maps |  | `fig` (maps) |
+| `svg` | numbered by the render, with no id | `Figure` | degrades | A drawing with no id is given a label, which Quarto needs to number it: the label comes back as its id. (a limit of Quarto) | `fig` (degrades) |
+| `svg` | numbered by the render, with no caption | `Figure` | maps |  | `fig` (degrades) |
+| `svg` | not numbered by the render, with a caption | `Figure` | maps |  | `fig` (degrades) |
+| `table` | numbered by the render, with a caption and no id | `Table` | degrades | A table with no id is given a label, which Quarto needs to number it: the label comes back as its id. (a limit of Quarto) | `table` (degrades) |
+| `table` | not numbered by the render | `Table` | maps |  | `table` (maps) |
 
 <sub-sub-section | Formal statements>
 
@@ -1136,13 +1151,26 @@ A label's prefix is renamed, on ids, on the targets of references and on links t
 | `remark` | numbered by the render | `Div.remark` | degrades | A remark's number is not written: Quarto's remark has none. (a limit of Quarto) | `remark` (degrades) |
 | `remark[name]` |  | `Div.remark[name]` | maps |  | `remark[name]` (maps) |
 
+<sub-sub-section | Notation>
+
+| Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
+|---|---|---|---|---|---|
+| `display-math` | numbered by the render | `RawInline[format=markdown]` | maps |  | `display-math` (maps) |
+| `display-math` | numbered by the render, with no id | `RawInline[format=markdown]` | degrades | An equation with no id is given a label, which Quarto needs to number it: the label comes back as its id. (a limit of Quarto) | `display-math` (degrades) |
+| `display-math` | numbered by the render, with classes | `RawInline[format=markdown]` | degrades | A numbered equation's classes are not written: Quarto's numbered equation carries its label alone, and a class beside the label would hide the label from the import. (a limit of Quarto) | `display-math` (degrades) |
+| `display-math` | numbered by the render, with no id and with classes | `RawInline[format=markdown]` | degrades | An equation with no id is given a label, which Quarto needs to number it, and its classes are not written: Quarto's numbered equation carries its label alone. (a limit of Quarto) | `display-math` (degrades) |
+| `display-math` | with an id, not numbered by the render | `Math[type=DisplayMath]` | degrades | An equation the render does not number keeps its id on a span round it, which Quarto leaves unnumbered; the Quarto import keeps no span's id, so the id does not come back. (a limit of Quarto) | `display-math` (degrades) |
+
 <sub-sub-section | Structural scaffolding>
 
 | Enscribe | Case | Quarto | Disposition | What is lost | After a round trip |
 |---|---|---|---|---|---|
-| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (maps) |
-| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (maps) |
-| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (maps) |
+| `section` |  | `Header[level=1]` | maps with a choice |  | `section` (degrades) |
+| `sub-section` |  | `Header[level=2]` | maps with a choice |  | `sub-section` (degrades) |
+| `sub-sub-section` |  | `Header[level=3]` | maps with a choice |  | `sub-sub-section` (degrades) |
+| `section` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`) | `Header[level=1].unnumbered` | maps |  | `section` (degrades) |
+| `sub-section` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`) | `Header[level=2].unnumbered` | maps |  | `sub-section` (degrades) |
+| `sub-sub-section` | not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`) | `Header[level=3].unnumbered` | maps |  | `sub-sub-section` (degrades) |
 
 <sub-section | From Quarto to Enscribe>
 

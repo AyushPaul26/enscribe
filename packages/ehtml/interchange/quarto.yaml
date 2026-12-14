@@ -104,8 +104,8 @@ export:
     choice: section-numbering
     to: Header[level=1]
     back: section
-    round-trip: maps
-    note: "The document's section numbering is the format's setting (`number-sections`), which the choice `section-numbering` writes."
+    round-trip: degrades
+    note: "The document's section numbering is the format's setting (`number-sections`), which the choice `section-numbering` writes. A heading with no id comes back with the one Pandoc gives it, which the Quarto reader keeps so that links to it work (ruled 2026-12-12); one with an id comes back as it was."
   - id: sub-section
     from: sub-section
     example: |-
@@ -116,8 +116,8 @@ export:
     choice: section-numbering
     to: Header[level=2]
     back: sub-section
-    round-trip: maps
-    note: "Its numbering is the document's section numbering, the format's setting (`number-sections`), which the choice `section-numbering` writes, whatever level of heading the document has."
+    round-trip: degrades
+    note: "Its numbering is the document's section numbering, the format's setting (`number-sections`), which the choice `section-numbering` writes, whatever level of heading the document has. A heading with no id comes back with the one Pandoc gives it (as `section`)."
   - id: sub-sub-section
     from: sub-sub-section
     example: |-
@@ -128,8 +128,62 @@ export:
     choice: section-numbering
     to: Header[level=3]
     back: sub-sub-section
-    round-trip: maps
-    note: "Its numbering is the document's section numbering, the format's setting (`number-sections`), which the choice `section-numbering` writes, whatever level of heading the document has."
+    round-trip: degrades
+    note: "Its numbering is the document's section numbering, the format's setting (`number-sections`), which the choice `section-numbering` writes, whatever level of heading the document has. A heading with no id comes back with the one Pandoc gives it (as `section`)."
+  - id: section-not-numbered
+    from: section
+    variant: "not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`)"
+    example: |-
+      <config number-sections=true number-depth=0 />
+
+      <section | Introduction>
+
+      The paper begins here.
+    disposition: maps
+    to: Header[level=1].unnumbered
+    back: section
+    round-trip: degrades
+    note: "Written unnumbered (`.unnumbered`): the format numbers every heading of a document that numbers its sections, and the page does not number this one. A heading with no id comes back with the one Pandoc gives it (as `section`)."
+  - id: sub-section-not-numbered
+    from: sub-section
+    variant: "not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`)"
+    example: |-
+      <config number-sections=true number-depth=1 />
+
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Quantitative analysis>
+
+      Sub-section content.
+    disposition: maps
+    to: Header[level=2].unnumbered
+    back: sub-section
+    round-trip: degrades
+    note: "Written unnumbered (`.unnumbered`): the format numbers every heading of a document that numbers its sections, and the page does not number this one. A heading with no id comes back with the one Pandoc gives it (as `section`)."
+  - id: sub-sub-section-not-numbered
+    from: sub-sub-section
+    variant: "not numbered by the page, in a document that numbers its sections (inside another construct, or below its `number-depth`)"
+    example: |-
+      <config number-sections=true number-depth=2 />
+
+      <section | Methods>
+
+      Text.
+
+      <sub-section | Analysis>
+
+      More.
+
+      <sub-sub-section | Regression>
+
+      Detail.
+    disposition: maps
+    to: Header[level=3].unnumbered
+    back: sub-sub-section
+    round-trip: degrades
+    note: "Written unnumbered (`.unnumbered`): the format numbers every heading of a document that numbers its sections, and the page does not number this one. A heading with no id comes back with the one Pandoc gives it (as `section`)."
 
 
   # ── Statements: Quarto's blocks, marked by a label (a theorem's kind) or a class (a proof, a remark) ─
@@ -440,6 +494,177 @@ export:
     round-trip: maps
     note: "Its name is the block's `name`, which Quarto prints as its title."
 
+  # ── Equations, figures and tables: Quarto numbers each by its label ──────────────────────────────
+  - id: display-math-labelled
+    from: display-math
+    variant: "numbered by the render"
+    example: |-
+      Alpha.
+
+      <$$ #eqn:sum | \sum_{i=1}^{n} x_i = X $$>
+
+      Bravo.
+    disposition: maps
+    to: RawInline[format=markdown]
+    back: display-math
+    round-trip: maps
+    note: "Quarto's numbered equation, `$$ … $$ {#eq-sum}`: its label is its id with Quarto's prefix, so Quarto numbers it, and the import reads it back as the display's id. Decided together with `display-math-unlabelled`, `display-math-classes` and `display-math-unlabelled-classes`."
+  - id: display-math-unlabelled
+    from: display-math
+    variant: "numbered by the render, with no id"
+    example: |-
+      Alpha.
+
+      <$$ \sum_{i=1}^{n} x_i = X $$>
+
+      Bravo.
+    disposition: degrades
+    to: RawInline[format=markdown]
+    message: "An equation with no id is given a label, which Quarto needs to number it: the label comes back as its id."
+    limit: format
+    back: display-math
+    round-trip: degrades
+  - id: display-math-classes
+    from: display-math
+    variant: "numbered by the render, with classes"
+    example: |-
+      Alpha.
+
+      <$$ #eqn:sum .boxed | \sum_{i=1}^{n} x_i = X $$>
+
+      Bravo.
+    disposition: degrades
+    to: RawInline[format=markdown]
+    message: "A numbered equation's classes are not written: Quarto's numbered equation carries its label alone, and a class beside the label would hide the label from the import."
+    limit: format
+    back: display-math
+    round-trip: degrades
+  - id: display-math-unlabelled-classes
+    from: display-math
+    variant: "numbered by the render, with no id and with classes"
+    example: |-
+      Alpha.
+
+      <$$ .boxed | \sum_{i=1}^{n} x_i = X $$>
+
+      Bravo.
+    disposition: degrades
+    to: RawInline[format=markdown]
+    message: "An equation with no id is given a label, which Quarto needs to number it, and its classes are not written: Quarto's numbered equation carries its label alone."
+    limit: format
+    back: display-math
+    round-trip: degrades
+  - id: display-math-id
+    from: display-math
+    variant: "with an id, not numbered by the render"
+    example: |-
+      Alpha.
+
+      <$$ -numbered #eqn:plain | a = b $$>
+
+      Bravo.
+    disposition: degrades
+    to: Math[type=DisplayMath]
+    message: "An equation the render does not number keeps its id on a span round it, which Quarto leaves unnumbered; the Quarto import keeps no span's id, so the id does not come back."
+    limit: format
+    back: display-math
+    round-trip: degrades
+  - id: fig-unlabelled
+    from: fig
+    variant: "numbered by the render, with no id"
+    example: |-
+      <fig src=elephant.png | An adult African elephant.>
+    disposition: degrades
+    to: Figure
+    message: "A figure with no id is given a label, which Quarto needs to number it: the label comes back as its id."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: fig-uncaptioned
+    from: fig
+    variant: "numbered by the render, with no caption"
+    example: |-
+      <fig #fig:bare src=elephant.png />
+    disposition: maps
+    to: Figure
+    back: fig
+    round-trip: maps
+    note: "Quarto numbers a figure by its label, with a caption or without."
+  - id: fig-unnumbered
+    from: fig
+    variant: "not numbered by the render"
+    example: |-
+      <fig -numbered src=elephant.png | An adult African elephant.>
+    disposition: maps
+    to: Figure
+    back: fig
+    round-trip: maps
+    note: "Written with no label of Quarto's (an id it has stays as typed), so Quarto does not number it, as the page does not."
+  - id: svg-unlabelled
+    from: svg
+    variant: "numbered by the render, with no id"
+    example: |-
+      <svg viewBox="0 0 100 100" caption="A simple circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: degrades
+    to: Figure
+    message: "A drawing with no id is given a label, which Quarto needs to number it: the label comes back as its id."
+    limit: format
+    back: fig
+    round-trip: degrades
+  - id: svg-uncaptioned
+    from: svg
+    variant: "numbered by the render, with no caption"
+    example: |-
+      <svg #fig:circle viewBox="0 0 100 100" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: maps
+    to: Figure
+    back: fig
+    round-trip: degrades
+    note: "Quarto numbers a figure by its label, with a caption or without. It comes back as a figure placing the drawing's file."
+  - id: svg-unnumbered
+    from: svg
+    variant: "not numbered by the render, with a caption"
+    example: |-
+      <svg -numbered viewBox="0 0 100 100" caption="A circle" |
+        <circle cx="50" cy="50" r="40" />
+      >
+    disposition: maps
+    to: Figure
+    back: fig
+    round-trip: degrades
+    note: "Written with no label of Quarto's, so Quarto does not number it, as the page does not. It comes back as a figure placing the drawing's file."
+  - id: table-unlabelled
+    from: table
+    variant: "numbered by the render, with a caption and no id"
+    example: |-
+      <table csv caption="Prices">
+      name,price
+      foo,1
+      </table>
+    disposition: degrades
+    to: Table
+    message: "A table with no id is given a label, which Quarto needs to number it: the label comes back as its id."
+    limit: format
+    back: table
+    round-trip: degrades
+  - id: table-unnumbered
+    from: table
+    variant: "not numbered by the render"
+    example: |-
+      <table csv -numbered caption="Prices">
+      name,price
+      foo,1
+      </table>
+    disposition: maps
+    to: Table
+    back: table
+    round-trip: maps
+    note: "Written with no label of Quarto's (an id it has stays as typed), so Quarto does not number it, as the page does not."
+
   # ── References: a citation of a statement's label, with the words the page prints ─────────────
   - id: ref-statement
     from: ref
@@ -453,6 +678,18 @@ export:
     back: ref
     round-trip: degrades
     note: "A citation of its label holding the words the render prints before the number (`[theorem @thm-main]`), or the label alone where it prints the number alone (`-@thm-main`): Quarto prints the number, by its own count (#528). The import reads the words back as words before a reference that prints its number alone, so the page reads the same, and only the number is a link."
+  - id: ref-numbered
+    from: ref
+    variant: "to any other element Quarto numbers as the page does (a numbered equation, figure or table with its label, a section where the document numbers its sections)"
+    example: |-
+      <$$ #eqn:sum | a = b $$>
+
+      As <ref @eqn:sum> shows.
+    disposition: maps
+    to: Cite
+    back: ref
+    round-trip: degrades
+    note: "A citation of its label holding the words the render prints before the number (`[equation @eq-sum]`), or the label alone where it prints the number alone (`-@eq-sum`), where Quarto's number for the target is the page's; a section's only where its id is one Quarto reads as a section's (`sec-`). Elsewhere the reference is the page's words, linked (`ref`), which the run says. The import reads the words back as words before a reference that prints its number alone, so the page reads the same, and only the number is a link."
   - id: ref-unresolved-quarto
     from: ref
     variant: "to an id that does not exist"
@@ -464,7 +701,7 @@ export:
     limit: format
     back: i
     round-trip: degrades
-    note: "Decided together with `ref-statement`."
+    note: "Decided together with `ref-statement` and `ref-numbered`."
 
   # ── The list of references: its heading, then the block Quarto fills ──────────────────────────
   - id: bibliography
