@@ -1738,7 +1738,9 @@ entry of Pandoc's log (below).
   the paragraph it stands in: the words before it are a paragraph, the mark stands there
   as a block of its own, and words after it are another paragraph. One rule for every
   mark: a list written on the line after a paragraph keeps its place, and no line is said
-  where it stands where the author wrote it.
+  where it stands where the author wrote it. Only a file read with a macro file has marks:
+  in Markdown a span whose id begins `enscribe:` is the author's own, and its paragraph
+  stays one.
 - **Appendices (#659).** `\appendix` is one line of the macro file ("The macro file"). It
   sets the reserved label `enscribe:appendix`. The row keyed by that span
   (`latex-appendix`) writes nothing where it stands. Each first-level heading after it

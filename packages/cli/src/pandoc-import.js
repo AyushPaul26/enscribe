@@ -758,8 +758,12 @@ function listPlace(n, at) {
   const moved = !own || (next !== undefined && !(at.afterAppendix !== true && appendixBlock(next, at)));
   return { heading, moved };
 }
-/** A reserved mark the macro file leaves ("The macro file"): a span whose id begins `enscribe:`. */
-const isMark = (x) => x?.t === 'Span' && String(attrOf(x)[0] ?? '').startsWith('enscribe:');
+/**
+ * A reserved mark the macro file leaves ("The macro file"): a span whose id begins `enscribe:`, in a file read
+ * with a macro file (the run's table has `macro` lines, `_marks`). In any other format such a span is the
+ * author's own.
+ */
+const isMark = (x) => _marks && x?.t === 'Span' && String(attrOf(x)[0] ?? '').startsWith('enscribe:');
 /**
  * `\appendix` as a block: Pandoc's raw block holding it (Markdown's), or the block LaTeX's macro file's mark
  * for it is (a mark ends its paragraph, `marksEndParagraphs`: a paragraph of that mark alone).
@@ -1108,6 +1112,7 @@ let _onTaken = null; // per run: (node, { deciding, adding }) for each node the 
 let _paths = null; // per run: { source, target }, the folders of "Paths an import writes"
 let _rows = PANDOC_ROWS; // per run: the table the input is read by (convertPandoc's `table`)
 let _table = 'pandoc'; // per run: that table's name
+let _marks = false; // per run: the table has a macro file, so a span of the reserved prefix is a mark (isMark)
 
 /**
  * The loss mark, `<lost what=… | words>` (packages/ehtml/elements/lost.md; #187 item 15): a tag of the
@@ -1542,6 +1547,18 @@ const BUILDERS = {
     const inlines = inlinesOf(n);
     const inner = { container: at.container, wrappers: 0, paragraph: n.t === 'Para' || n.t === 'Plain' ? standingInlines(inlines, at) : null, block: { node: n, at } };
     const children = mapInlines(inlines, inner);
+    // An inline that builds nothing (an empty span, or one of an id only) at the paragraph's edge takes the
+    // space beside it: a paragraph neither starts nor ends in a space. Pandoc gives none that does.
+    const last = children[children.length - 1];
+    if (last?.type === 'text' && / $/.test(last.value)) {
+      last.value = last.value.replace(/ +$/, '');
+      if (last.value === '') children.pop();
+    }
+    const first = children[0];
+    if (first?.type === 'text' && /^ /.test(first.value)) {
+      first.value = first.value.replace(/^ +/, '');
+      if (first.value === '') children.shift();
+    }
     const shown = children.filter((c) => !(c.type === 'text' && /^\s*$/.test(c.value)));
     if (shown.length > 0 && shown.every((c) => c[STANDS_ALONE])) return Object.assign(shown.map(({ [STANDS_ALONE]: _, ...c }) => c), { [TAKEN_IN]: true });
     if (shown.length === 0) return null;
@@ -2587,6 +2604,7 @@ export function convertPandoc(ast, opts = {}) {
   // where they are not the committed ones (a test runs a table changed in memory).
   _rows = (opts.tables ?? PANDOC_TABLES)[opts.table ?? 'pandoc'];
   _table = opts.table ?? 'pandoc';
+  _marks = macroFileText(_table) !== '';
   if (!_rows) throw new Error(`pandoc-import: no table named ${opts.table} reads Pandoc's tree`);
   // A map of prefixes renames as it reads; `labels: target` renames once the tree is mapped (renameLabelsByTarget).
   const labels = INTERCHANGE[opts.table ?? 'pandoc'].labels;
@@ -2640,6 +2658,7 @@ export function convertPandoc(ast, opts = {}) {
     _reader = null;
     _sourceName = null;
     _rows = PANDOC_ROWS;
+    _marks = false;
     _labels = null;
   }
 }

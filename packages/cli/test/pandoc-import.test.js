@@ -1097,7 +1097,21 @@ export function run_tests() {
     const middle = read('mid-sentence');
     assert.ok(/The works are listed\n\n<bibliography \/>\n\nhere in the middle of a sentence\.\n$/.test(middle.emd), `the sentence is two paragraphs round the list's place:\n${middle.emd}`);
     assert.deepEqual(middle.said, [`${msg('latex-printbibliography-moved')}.`], `and the run says where the list is placed: ${JSON.stringify(middle.said)}`);
-    console.log('PASS: pandoc-import — LaTeX, reply 32-13: a mark ends its paragraph; a list on the line after a paragraph keeps its place, and nothing is said');
+    // A mark is one the macro file leaves, so only a file read with one (LaTeX's) has marks: in Markdown a span
+    // whose id begins `enscribe:` is the author's own, and its paragraph stays one. And an inline that builds
+    // nothing at a paragraph's edge (an empty span, or one of an id only) leaves no space there, on either table.
+    const paragraph = (table, c) => writeImported(structuredClone(convertPandoc({ meta: {}, blocks: [{ t: 'Para', c }] }, { table, onDropped: () => {} })),
+      new VFile({ path: 'edge.emd' }), null).replace(/^<config [^\n]*\n\n/, '').replace(/\n<data>[\s\S]*$/, '');
+    const authors = { t: 'Span', c: [['enscribe:note', [], []], [S('here')]] };
+    assert.equal(paragraph('pandoc', [S('Words'), SP, authors, SP, S('more.')]), 'Words here more.\n', 'in Markdown, a span of the reserved prefix is not a mark: one paragraph');
+    const empty = { t: 'Span', c: [A(), []] };
+    const idOnly = { t: 'Span', c: [A('anch'), []] };
+    for (const table of ['pandoc', 'latex']) {
+      assert.equal(paragraph(table, [S('Words'), SP, empty]), 'Words\n', `${table}: an empty span at a paragraph's end leaves no space`);
+      assert.equal(paragraph(table, [empty, SP, S('Words')]), 'Words\n', `${table}: nor at its start`);
+      assert.equal(paragraph(table, [S('Words'), SP, idOnly]), 'Words\n', `${table}: nor a span of an id only`);
+    }
+    console.log('PASS: pandoc-import — LaTeX, reply 32-13: a mark ends its paragraph; a list on the line after a paragraph keeps its place, and nothing is said; a Markdown span is no mark');
   }
 
   // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each
