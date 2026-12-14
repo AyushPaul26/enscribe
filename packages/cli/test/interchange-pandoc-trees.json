@@ -27067,6 +27067,504 @@
    ]
   }
  },
+ "latex export bibliography-before-appendix": {
+  "pandoc": "3.10",
+  "tree-sha256": "2c4849786f2ff523238bbade2163d32b279a0daa3c72e75c6a75977228aa763b",
+  "from": "latex-auto_identifiers",
+  "macros-sha256": "c90230256b22b9a15a91f287a04c23f744d2676bdf6cfec3b912e5fd8143809b",
+  "written": "% Options for packages loaded elsewhere\n\\PassOptionsToPackage{unicode}{hyperref}\n\\PassOptionsToPackage{hyphens}{url}\n\\documentclass[\n]{article}\n\\usepackage{xcolor}\n\\usepackage{amsmath,amssymb}\n\\setcounter{secnumdepth}{-\\maxdimen} % remove section numbering\n\\usepackage{iftex}\n\\ifPDFTeX\n  \\usepackage[T1]{fontenc}\n  \\usepackage[utf8]{inputenc}\n  \\usepackage{textcomp} % provide euro and other symbols\n\\else % if luatex or xetex\n  \\usepackage{unicode-math} % this also loads fontspec\n  \\defaultfontfeatures{Scale=MatchLowercase}\n  \\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}\n\\fi\n\\usepackage{lmodern}\n\\ifPDFTeX\\else\n  % xetex/luatex font selection\n\\fi\n% Use upquote if available, for straight quotes in verbatim environments\n\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}\n\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}\n\\makeatletter\n\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}\n\\makeatother\n\\setlength{\\emergencystretch}{3em} % prevent overfull lines\n\\providecommand{\\tightlist}{%\n  \\setlength{\\itemsep}{0pt}\\setlength{\\parskip}{0pt}}\n\\usepackage[style=authoryear,]{biblatex}\n\\addbibresource{probe.bib}\n\\usepackage{bookmark}\n\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{} % add URL line breaks if available\n\\urlstyle{same}\n% fallback for those not using the hyperref driver hyperxmp:\n\\makeatletter\n\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}\n\\makeatother\n\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}\n\n\\title{Probe}\n\\author{}\n\\date{}\n\n\\begin{document}\n\\maketitle\n\nSupported by data \\autocite{goodall2024}.\n\n\\appendix\n\n\\section{Data}\n\nThe tables.\n\n\\printbibliography[title=References]\n\n\\end{document}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "author": {
+     "t": "MetaList",
+     "c": []
+    },
+    "bibliography": {
+     "t": "MetaList",
+     "c": [
+      {
+       "t": "MetaInlines",
+       "c": [
+        {
+         "t": "Str",
+         "c": "probe.bib"
+        }
+       ]
+      }
+     ]
+    },
+    "date": {
+     "t": "MetaInlines",
+     "c": []
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Supported"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "by"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "data"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "goodall2024",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 0,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "RawInline",
+          "c": [
+           "latex",
+           "\\autocite{goodall2024}"
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Span",
+       "c": [
+        [
+         "enscribe:appendix",
+         [],
+         [
+          [
+           "label",
+           "enscribe:appendix"
+          ]
+         ]
+        ],
+        []
+       ]
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Data"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "tables."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Span",
+       "c": [
+        [
+         "enscribe:printbibliography",
+         [],
+         []
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "title=References"
+         }
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "log": [
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\PassOptionsToPackage{unicode}{hyperref}",
+     "source": "probe.tex",
+     "line": 2,
+     "column": 41,
+     "pretty": "Skipped '\\PassOptionsToPackage{unicode}{hyperref}' at probe.tex line 2 column 41"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\PassOptionsToPackage{hyphens}{url}",
+     "source": "probe.tex",
+     "line": 3,
+     "column": 36,
+     "pretty": "Skipped '\\PassOptionsToPackage{hyphens}{url}' at probe.tex line 3 column 36"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "xcolor.sty",
+     "source": "probe.tex",
+     "line": 6,
+     "column": 20,
+     "pretty": "Could not load include file xcolor.sty at probe.tex line 6 column 20"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "amsmath.sty",
+     "source": "probe.tex",
+     "line": 7,
+     "column": 29,
+     "pretty": "Could not load include file amsmath.sty at probe.tex line 7 column 29"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "amssymb.sty",
+     "source": "probe.tex",
+     "line": 7,
+     "column": 29,
+     "pretty": "Could not load include file amssymb.sty at probe.tex line 7 column 29"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\setcounter{secnumdepth}{-\\maxdimen}",
+     "source": "probe.tex",
+     "line": 8,
+     "column": 37,
+     "pretty": "Skipped '\\setcounter{secnumdepth}{-\\maxdimen}' at probe.tex line 8 column 37"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "iftex.sty",
+     "source": "probe.tex",
+     "line": 9,
+     "column": 19,
+     "pretty": "Could not load include file iftex.sty at probe.tex line 9 column 19"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\ifPDFTeX",
+     "source": "probe.tex",
+     "line": 10,
+     "column": 10,
+     "pretty": "Skipped '\\ifPDFTeX' at probe.tex line 10 column 10"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "fontenc.sty",
+     "source": "probe.tex",
+     "line": 11,
+     "column": 27,
+     "pretty": "Could not load include file fontenc.sty at probe.tex line 11 column 27"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "inputenc.sty",
+     "source": "probe.tex",
+     "line": 12,
+     "column": 30,
+     "pretty": "Could not load include file inputenc.sty at probe.tex line 12 column 30"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "textcomp.sty",
+     "source": "probe.tex",
+     "line": 13,
+     "column": 24,
+     "pretty": "Could not load include file textcomp.sty at probe.tex line 13 column 24"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\else ",
+     "source": "probe.tex",
+     "line": 14,
+     "column": 7,
+     "pretty": "Skipped '\\else ' at probe.tex line 14 column 7"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "unicode-math.sty",
+     "source": "probe.tex",
+     "line": 15,
+     "column": 28,
+     "pretty": "Could not load include file unicode-math.sty at probe.tex line 15 column 28"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\defaultfontfeatures{Scale=MatchLowercase}",
+     "source": "probe.tex",
+     "line": 16,
+     "column": 45,
+     "pretty": "Skipped '\\defaultfontfeatures{Scale=MatchLowercase}' at probe.tex line 16 column 45"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}",
+     "source": "probe.tex",
+     "line": 17,
+     "column": 57,
+     "pretty": "Skipped '\\defaultfontfeatures[\\rmfamily]{Ligatures=TeX,Scale=1}' at probe.tex line 17 column 57"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\fi",
+     "source": "probe.tex",
+     "line": 18,
+     "column": 4,
+     "pretty": "Skipped '\\fi' at probe.tex line 18 column 4"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "lmodern.sty",
+     "source": "probe.tex",
+     "line": 19,
+     "column": 21,
+     "pretty": "Could not load include file lmodern.sty at probe.tex line 19 column 21"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\ifPDFTeX",
+     "source": "probe.tex",
+     "line": 20,
+     "column": 10,
+     "pretty": "Skipped '\\ifPDFTeX' at probe.tex line 20 column 10"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\else",
+     "source": "probe.tex",
+     "line": 20,
+     "column": 15,
+     "pretty": "Skipped '\\else' at probe.tex line 20 column 15"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\fi",
+     "source": "probe.tex",
+     "line": 22,
+     "column": 4,
+     "pretty": "Skipped '\\fi' at probe.tex line 22 column 4"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}",
+     "source": "probe.tex",
+     "line": 24,
+     "column": 51,
+     "pretty": "Skipped '\\IfFileExists{upquote.sty}{\\usepackage{upquote}}{}' at probe.tex line 24 column 51"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}",
+     "source": "probe.tex",
+     "line": 28,
+     "column": 4,
+     "pretty": "Skipped '\\IfFileExists{microtype.sty}{% use microtype if available\n  \\usepackage[]{microtype}\n  \\UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts\n}{}' at probe.tex line 28 column 4"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\makeatletter",
+     "source": "probe.tex",
+     "line": 29,
+     "column": 14,
+     "pretty": "Skipped '\\makeatletter' at probe.tex line 29 column 14"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}",
+     "source": "probe.tex",
+     "line": 37,
+     "column": 30,
+     "pretty": "Skipped '\\@ifundefined{KOMAClassName}{% if non-KOMA class\n  \\IfFileExists{parskip.sty}{%\n    \\usepackage{parskip}\n  }{% else\n    \\setlength{\\parindent}{0pt}\n    \\setlength{\\parskip}{6pt plus 2pt minus 1pt}}\n}{% if KOMA class\n  \\KOMAoptions{parskip=half}}' at probe.tex line 37 column 30"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\makeatother",
+     "source": "probe.tex",
+     "line": 38,
+     "column": 13,
+     "pretty": "Skipped '\\makeatother' at probe.tex line 38 column 13"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\setlength{\\emergencystretch}{3em}",
+     "source": "probe.tex",
+     "line": 39,
+     "column": 35,
+     "pretty": "Skipped '\\setlength{\\emergencystretch}{3em}' at probe.tex line 39 column 35"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "biblatex.sty",
+     "source": "probe.tex",
+     "line": 42,
+     "column": 41,
+     "pretty": "Could not load include file biblatex.sty at probe.tex line 42 column 41"
+    },
+    {
+     "type": "CouldNotLoadIncludeFile",
+     "verbosity": "INFO",
+     "path": "bookmark.sty",
+     "source": "probe.tex",
+     "line": 44,
+     "column": 22,
+     "pretty": "Could not load include file bookmark.sty at probe.tex line 44 column 22"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{}",
+     "source": "probe.tex",
+     "line": 45,
+     "column": 45,
+     "pretty": "Skipped '\\IfFileExists{xurl.sty}{\\usepackage{xurl}}{}' at probe.tex line 45 column 45"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\urlstyle{same}",
+     "source": "probe.tex",
+     "line": 46,
+     "column": 16,
+     "pretty": "Skipped '\\urlstyle{same}' at probe.tex line 46 column 16"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\makeatletter",
+     "source": "probe.tex",
+     "line": 48,
+     "column": 14,
+     "pretty": "Skipped '\\makeatletter' at probe.tex line 48 column 14"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}",
+     "source": "probe.tex",
+     "line": 49,
+     "column": 57,
+     "pretty": "Skipped '\\@ifundefined{xmpquote}{\\newcommand{\\xmpquote}[1]{#1}}{}' at probe.tex line 49 column 57"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\makeatother",
+     "source": "probe.tex",
+     "line": 50,
+     "column": 13,
+     "pretty": "Skipped '\\makeatother' at probe.tex line 50 column 13"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}",
+     "source": "probe.tex",
+     "line": 54,
+     "column": 33,
+     "pretty": "Skipped '\\hypersetup{\n  pdftitle={Probe},\n  hidelinks,\n  pdfcreator={LaTeX via pandoc}}' at probe.tex line 54 column 33"
+    },
+    {
+     "type": "SkippedContent",
+     "verbosity": "INFO",
+     "contents": "\\maketitle",
+     "source": "probe.tex",
+     "line": 61,
+     "column": 11,
+     "pretty": "Skipped '\\maketitle' at probe.tex line 61 column 11"
+    }
+   ]
+  }
+ },
  "latex export bibliography-auto": {
   "pandoc": "3.10",
   "tree-sha256": "001b9d338eb2b1e88bd03d40128f87ab6795f7a73a7f974f17b32484cea03749",
@@ -42268,6 +42766,5402 @@
      "pretty": "Skipped '\\centering' at probe.tex line 78 column 11"
     }
    ]
+  }
+ },
+ "quarto export section": {
+  "pandoc": "3.10",
+  "tree-sha256": "18f849f82a64585c94bcb83cf1c7fb9969e900ae473fb85ec3bdb3f1b87e1a9d",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\nnumber-sections: false\ntitle: Probe\n---\n\n# Introduction\n\nThe paper begins here.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "number-sections": {
+     "t": "MetaBool",
+     "c": false
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "introduction",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Introduction"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "paper"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "begins"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "here."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export frame quarto body": {
+  "pandoc": "3.10",
+  "tree-sha256": "95e2cb6553f89637111174af4fb3fbbd7e95fc47bf9644ee40018b9680510524",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [],
+   "log": []
+  }
+ },
+ "quarto export sub-section": {
+  "pandoc": "3.10",
+  "tree-sha256": "9cd9db7639402c2f7c5d90bfa61c1e4d1a29bc8f1380467a2e1d1ff8b3ef7563",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\nnumber-sections: false\ntitle: Probe\n---\n\n## Quantitative analysis\n\nSub-section content.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "number-sections": {
+     "t": "MetaBool",
+     "c": false
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Header",
+     "c": [
+      2,
+      [
+       "quantitative-analysis",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Quantitative"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "analysis"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Sub-section"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "content."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export sub-sub-section": {
+  "pandoc": "3.10",
+  "tree-sha256": "6c8b31a0f492363084ac876ac146f0146a02eb483b2fbedf7bbf667fc2d394f2",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\nnumber-sections: false\ntitle: Probe\n---\n\n### Regression\n\nDetail.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "number-sections": {
+     "t": "MetaBool",
+     "c": false
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Header",
+     "c": [
+      3,
+      [
+       "regression",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Regression"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Detail."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export section-not-numbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "908ca0edb729196ee16f063db186c95071d1cb6fc7f6320a7409947379a49599",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\nnumber-sections: true\ntitle: Probe\n---\n\n# Introduction {.unnumbered}\n\nThe paper begins here.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "number-sections": {
+     "t": "MetaBool",
+     "c": true
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "introduction",
+       [
+        "unnumbered"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Introduction"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "The"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "paper"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "begins"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "here."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export sub-section-not-numbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "729017abb58056358b9b5d305fb1d90e4053a2d349c9751499d9c4933ced9ba8",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\nnumber-sections: true\ntitle: Probe\n---\n\n# Methods\n\nText.\n\n## Quantitative analysis {.unnumbered}\n\nSub-section content.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "number-sections": {
+     "t": "MetaBool",
+     "c": true
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "methods",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Methods"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Text."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      2,
+      [
+       "quantitative-analysis",
+       [
+        "unnumbered"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Quantitative"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "analysis"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Sub-section"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "content."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export sub-sub-section-not-numbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "affdde09e91e6a6d567c92e1d52218fe09addbf8dbe155834f84f35689abe9b2",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\nnumber-sections: true\ntitle: Probe\n---\n\n# Methods\n\nText.\n\n## Analysis\n\nMore.\n\n### Regression {.unnumbered}\n\nDetail.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "number-sections": {
+     "t": "MetaBool",
+     "c": true
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "methods",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Methods"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Text."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      2,
+      [
+       "analysis",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Analysis"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "More."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      3,
+      [
+       "regression",
+       [
+        "unnumbered"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Regression"
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Detail."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export theorem": {
+  "pandoc": "3.10",
+  "tree-sha256": "008aec009605cddbfdf9f9d8db2c38b5603115e8af8bd6a8e0f40d4870aaae26",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#thm-main}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "thm-main",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export theorem-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "f788bbc6ed90e1bec0f66e7f5d0dd89715723de003961826ab6a81e0ddfd5670",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#thm-main name=\"Parity\"}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "thm-main",
+       [],
+       [
+        [
+         "name",
+         "Parity"
+        ]
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export theorem-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "754a42cf36e91f760682b6ecf78ad41db0b91e3c3d2e9b625f6f2bf27717d465",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#thm-1}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "thm-1",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export theorem-unnumbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "36143c50db2a856a397900a48cd3fe408514891299ec394e7a5b95e07ee5b372",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#thm:free .theorem}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "thm:free",
+       [
+        "theorem"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export lemma": {
+  "pandoc": "3.10",
+  "tree-sha256": "c8cd8944bf1efd509f003fe932d21bea87d9d3f966b03c165662d6bfcc9ab769",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#lem-main}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "lem-main",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export lemma-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "0e0b69a8e5659f42b5abeea525f7c6c0b2e38841214a4234e7a5bc5fcf53a26f",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#lem-main name=\"Parity\"}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "lem-main",
+       [],
+       [
+        [
+         "name",
+         "Parity"
+        ]
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export lemma-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "b4bfb4cddeef8d6796ac36b200dd9d35d3e2b07614b197ccaca1d2ce80f0aa91",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#lem-1}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "lem-1",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export lemma-unnumbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "7cadb2df2de691c35d531ea169234cc88cfdd95241c4972b5d25be1a7817ffcb",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#lem:free .lemma}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "lem:free",
+       [
+        "lemma"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export corollary": {
+  "pandoc": "3.10",
+  "tree-sha256": "ab02bb0234570a26a6f7727005d21fb7351af5ff3692dd539ee32a139d96ad06",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#cor-main}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "cor-main",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export corollary-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "32d6ffd997e15fc81193c72401bdd36c3e57f766d9b571fc8e6acfcddbe239fd",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#cor-main name=\"Parity\"}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "cor-main",
+       [],
+       [
+        [
+         "name",
+         "Parity"
+        ]
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export corollary-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "2a735dc30065f9ce7d6b40bd13e70a499fdb420b3252e081fd58efeae1e1ee26",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#cor-1}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "cor-1",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export corollary-unnumbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "6c89269ca8cb6efaffeb5fe131d693c0c505669ce6476c48d38fa86a9b8cc4cc",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#cor:free .corollary}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "cor:free",
+       [
+        "corollary"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export proposition": {
+  "pandoc": "3.10",
+  "tree-sha256": "7de3a0721aafd071c14670ed856d8e4d7957550addfa6656b72128a48ee3c4bf",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#prp-main}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "prp-main",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export proposition-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "29c110c3cf7cd27436bbb62098a9419d136c18ac708703012c13e0bd21fde738",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#prp-main name=\"Parity\"}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "prp-main",
+       [],
+       [
+        [
+         "name",
+         "Parity"
+        ]
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export proposition-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "bd592d70725435ed3a6ff48926f8967ad35f9b7eb01c45a30002af103c7fa323",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#prp-1}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "prp-1",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export proposition-unnumbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "24c18d0258e3faa43be086b376f7e2bc1d86a8ed99898de36baaab150251eb43",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#prop:free .proposition}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "prop:free",
+       [
+        "proposition"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export definition": {
+  "pandoc": "3.10",
+  "tree-sha256": "43a11291ece13a3f5ad4113fc3519fd9e2ce1bc6012600cc908e34737a7bc268",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#def-main}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "def-main",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export definition-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "f661c197cdc46c1eea7eb32bd05591a2e8ea23fd82ebb99750e33c27f808ee54",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#def-main name=\"Parity\"}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "def-main",
+       [],
+       [
+        [
+         "name",
+         "Parity"
+        ]
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export definition-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "da57c7d4a099520028efc8c08cf55454303b9fb560c9d71f7befeced8e8c6516",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#def-1}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "def-1",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export definition-unnumbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "bee932732f4258c4394a631fa4f12ca97cd08fd68c2c09fd6abdd52ae9aed713",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#def:free .definition}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "def:free",
+       [
+        "definition"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export example": {
+  "pandoc": "3.10",
+  "tree-sha256": "ec1997ee45de81c2b365256facb33458257abcea83a10240c91e23ab99b8254e",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#exm-main}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "exm-main",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export example-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "9b96ad0e4ad2daef417790de3e3a24b2fe44e4ed8b5420a98da2600acb884bbd",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#exm-main name=\"Parity\"}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "exm-main",
+       [],
+       [
+        [
+         "name",
+         "Parity"
+        ]
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export example-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "699eb31811066b7fa90f548cbd308266fde9f3bf22eb0f0f3c464ba9cce57ac1",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#exm-1}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "exm-1",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export example-unnumbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "193035866d8e7b9a135e30330af178bee2be57007267b7e46a4b26176243f0fd",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#ex:free .example}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "ex:free",
+       [
+        "example"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export proof": {
+  "pandoc": "3.10",
+  "tree-sha256": "5dd23e7697c56ea9dc55db9399fc835bd4a01ce21c2d90ad6fc75f0f1df99745",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#thm-main}\nThe sum of two even integers is even.\n:::\n\n::: proof\nLet a and b be even. Then a + b is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "thm-main",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Div",
+     "c": [
+      [
+       "",
+       [
+        "proof"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Let"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "a"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "and"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "b"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "be"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "Then"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "a"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "+"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "b"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export proof-numbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "08e1eb8377d76ad90348e511401c943ad37a6f0be32f1ad8e9333a6afcfc3162",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: proof\nLet a and b be even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "",
+       [
+        "proof"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Let"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "a"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "and"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "b"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "be"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export proof-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "44f55e96167dcee6b5d9139a5d085b24355bea4c4a023511e23692e4cbdc41ce",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {.proof name=\"of parity\"}\nLet a and b be even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "",
+       [
+        "proof"
+       ],
+       [
+        [
+         "name",
+         "of parity"
+        ]
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "Let"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "a"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "and"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "b"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "be"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export remark": {
+  "pandoc": "3.10",
+  "tree-sha256": "6fb0633310ebfeeaea142a11c2309d22f91bdde011c041637909cd87d592c768",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: remark\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "",
+       [
+        "remark"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export remark-numbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "6fb0633310ebfeeaea142a11c2309d22f91bdde011c041637909cd87d592c768",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: remark\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "",
+       [
+        "remark"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export remark-name": {
+  "pandoc": "3.10",
+  "tree-sha256": "813b0691d2d3527bc7d8cc9b30492b0b1331ff1e3dfba3f62dcc8a3fcc273bd9",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {.remark name=\"Parity\"}\nThe sum of two even integers is even.\n:::\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "",
+       [
+        "remark"
+       ],
+       [
+        [
+         "name",
+         "Parity"
+        ]
+       ]
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export display-math-labelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "a747b8d8e36b75339cfe1cf0e9823fba6435c2b0b8a8fb827139abe43ce78f0d",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\nAlpha.\n\n$$\\sum_{i=1}^{n} x_i = X$$ {#eq-sum}\n\nBravo.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\\sum_{i=1}^{n} x_i = X"
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "{#eq-sum}"
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Bravo."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export display-math-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "43088e3567793b94ffaae55a0f9e49a30de1dfb93ca2f8f174bac7be3352483f",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\nAlpha.\n\n$$\\sum_{i=1}^{n} x_i = X$$ {#eq-1}\n\nBravo.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\\sum_{i=1}^{n} x_i = X"
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "{#eq-1}"
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Bravo."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export display-math-classes": {
+  "pandoc": "3.10",
+  "tree-sha256": "a747b8d8e36b75339cfe1cf0e9823fba6435c2b0b8a8fb827139abe43ce78f0d",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\nAlpha.\n\n$$\\sum_{i=1}^{n} x_i = X$$ {#eq-sum}\n\nBravo.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\\sum_{i=1}^{n} x_i = X"
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "{#eq-sum}"
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Bravo."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export display-math-unlabelled-classes": {
+  "pandoc": "3.10",
+  "tree-sha256": "43088e3567793b94ffaae55a0f9e49a30de1dfb93ca2f8f174bac7be3352483f",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\nAlpha.\n\n$$\\sum_{i=1}^{n} x_i = X$$ {#eq-1}\n\nBravo.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "\\sum_{i=1}^{n} x_i = X"
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "{#eq-1}"
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Bravo."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export display-math-id": {
+  "pandoc": "3.10",
+  "tree-sha256": "753e60633def62e14f5c0079ead85f4c5596c4cb25cfb7669005c89aab5a5792",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\nAlpha.\n\n[$$a = b$$]{#eqn:plain}\n\nBravo.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Alpha."
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Span",
+       "c": [
+        [
+         "eqn:plain",
+         [],
+         []
+        ],
+        [
+         {
+          "t": "Math",
+          "c": [
+           {
+            "t": "DisplayMath"
+           },
+           "a = b"
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Bravo."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export fig-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "92512e2baae7c59162ddd4c541301ebdbb4834c5a3afcdde9d966fcd86f9f4a0",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n![An adult African elephant.](elephant.png){#fig-1}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Figure",
+     "c": [
+      [
+       "fig-1",
+       [],
+       []
+      ],
+      [
+       null,
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "An"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "adult"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "African"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "elephant."
+          }
+         ]
+        }
+       ]
+      ],
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Image",
+          "c": [
+           [
+            "",
+            [],
+            []
+           ],
+           [
+            {
+             "t": "Str",
+             "c": "An"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "adult"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "African"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "elephant."
+            }
+           ],
+           [
+            "elephant.png",
+            ""
+           ]
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export fig-uncaptioned": {
+  "pandoc": "3.10",
+  "tree-sha256": "09c37745b4fb1339001cd6b36de5e915b17424c2f1773c1986feb7352fe0141e",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n![](elephant.png){#fig-bare}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Image",
+       "c": [
+        [
+         "fig-bare",
+         [],
+         []
+        ],
+        [],
+        [
+         "elephant.png",
+         ""
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export fig-unnumbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "576d569ad98eb501b1409103840630cf4e2f2ed19f8857e1e0b42878404f5908",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n![An adult African elephant.](elephant.png)\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Figure",
+     "c": [
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       null,
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "An"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "adult"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "African"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "elephant."
+          }
+         ]
+        }
+       ]
+      ],
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Image",
+          "c": [
+           [
+            "",
+            [],
+            []
+           ],
+           [
+            {
+             "t": "Str",
+             "c": "An"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "adult"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "African"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "elephant."
+            }
+           ],
+           [
+            "elephant.png",
+            ""
+           ]
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export svg-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "75785cb82358c566b9593dd201b8d675ccc762eadeea3718f41bfba21d593d7e",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n![A simple\ncircle](probe-media/d63b8be7efef5654c455d9dd6696e5d20eb8cffa.svg){#fig-1}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Figure",
+     "c": [
+      [
+       "fig-1",
+       [],
+       []
+      ],
+      [
+       null,
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "A"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "simple"
+          },
+          {
+           "t": "SoftBreak"
+          },
+          {
+           "t": "Str",
+           "c": "circle"
+          }
+         ]
+        }
+       ]
+      ],
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Image",
+          "c": [
+           [
+            "",
+            [],
+            []
+           ],
+           [
+            {
+             "t": "Str",
+             "c": "A"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "simple"
+            },
+            {
+             "t": "SoftBreak"
+            },
+            {
+             "t": "Str",
+             "c": "circle"
+            }
+           ],
+           [
+            "probe-media/d63b8be7efef5654c455d9dd6696e5d20eb8cffa.svg",
+            ""
+           ]
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export svg-uncaptioned": {
+  "pandoc": "3.10",
+  "tree-sha256": "0bd0c0d0b7766773e8ba0baabfea198bb2aba3d5ac0f3e879ede73d6cb978a43",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n![](probe-media/d63b8be7efef5654c455d9dd6696e5d20eb8cffa.svg){#fig-circle}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Image",
+       "c": [
+        [
+         "fig-circle",
+         [],
+         []
+        ],
+        [],
+        [
+         "probe-media/d63b8be7efef5654c455d9dd6696e5d20eb8cffa.svg",
+         ""
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export svg-unnumbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "4f0b874b825907872a3620b324f1a93b7e8b74210e7fbc532472fdcb6fa865c6",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n![A circle](probe-media/d63b8be7efef5654c455d9dd6696e5d20eb8cffa.svg)\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Figure",
+     "c": [
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       null,
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "A"
+          },
+          {
+           "t": "Space"
+          },
+          {
+           "t": "Str",
+           "c": "circle"
+          }
+         ]
+        }
+       ]
+      ],
+      [
+       {
+        "t": "Plain",
+        "c": [
+         {
+          "t": "Image",
+          "c": [
+           [
+            "",
+            [],
+            []
+           ],
+           [
+            {
+             "t": "Str",
+             "c": "A"
+            },
+            {
+             "t": "Space"
+            },
+            {
+             "t": "Str",
+             "c": "circle"
+            }
+           ],
+           [
+            "probe-media/d63b8be7efef5654c455d9dd6696e5d20eb8cffa.svg",
+            ""
+           ]
+          ]
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export table-unlabelled": {
+  "pandoc": "3.10",
+  "tree-sha256": "3866d10a72927e53fce09289890081d685f1696de0fc5216d925531dfa313937",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n  name   price\n  ------ -------\n  foo    1\n\n  : Prices {#tbl-1}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Table",
+     "c": [
+      [
+       "tbl-1",
+       [],
+       []
+      ],
+      [
+       null,
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "Prices"
+          }
+         ]
+        }
+       ]
+      ],
+      [
+       [
+        {
+         "t": "AlignLeft"
+        },
+        {
+         "t": "ColWidthDefault"
+        }
+       ],
+       [
+        {
+         "t": "AlignLeft"
+        },
+        {
+         "t": "ColWidthDefault"
+        }
+       ]
+      ],
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "name"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "price"
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ]
+       ]
+      ],
+      [
+       [
+        [
+         "",
+         [],
+         []
+        ],
+        0,
+        [],
+        [
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          [
+           [
+            [
+             "",
+             [],
+             []
+            ],
+            {
+             "t": "AlignDefault"
+            },
+            1,
+            1,
+            [
+             {
+              "t": "Plain",
+              "c": [
+               {
+                "t": "Str",
+                "c": "foo"
+               }
+              ]
+             }
+            ]
+           ],
+           [
+            [
+             "",
+             [],
+             []
+            ],
+            {
+             "t": "AlignDefault"
+            },
+            1,
+            1,
+            [
+             {
+              "t": "Plain",
+              "c": [
+               {
+                "t": "Str",
+                "c": "1"
+               }
+              ]
+             }
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ],
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       []
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export table-unnumbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "b121cbe5b6c1103629fde6e5fc5e5492c1b578e1c2dfae5db860c6ad24aa1a85",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n  name   price\n  ------ -------\n  foo    1\n\n  : Prices\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Table",
+     "c": [
+      [
+       "",
+       [],
+       []
+      ],
+      [
+       null,
+       [
+        {
+         "t": "Plain",
+         "c": [
+          {
+           "t": "Str",
+           "c": "Prices"
+          }
+         ]
+        }
+       ]
+      ],
+      [
+       [
+        {
+         "t": "AlignLeft"
+        },
+        {
+         "t": "ColWidthDefault"
+        }
+       ],
+       [
+        {
+         "t": "AlignLeft"
+        },
+        {
+         "t": "ColWidthDefault"
+        }
+       ]
+      ],
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       [
+        [
+         [
+          "",
+          [],
+          []
+         ],
+         [
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "name"
+              }
+             ]
+            }
+           ]
+          ],
+          [
+           [
+            "",
+            [],
+            []
+           ],
+           {
+            "t": "AlignDefault"
+           },
+           1,
+           1,
+           [
+            {
+             "t": "Plain",
+             "c": [
+              {
+               "t": "Str",
+               "c": "price"
+              }
+             ]
+            }
+           ]
+          ]
+         ]
+        ]
+       ]
+      ],
+      [
+       [
+        [
+         "",
+         [],
+         []
+        ],
+        0,
+        [],
+        [
+         [
+          [
+           "",
+           [],
+           []
+          ],
+          [
+           [
+            [
+             "",
+             [],
+             []
+            ],
+            {
+             "t": "AlignDefault"
+            },
+            1,
+            1,
+            [
+             {
+              "t": "Plain",
+              "c": [
+               {
+                "t": "Str",
+                "c": "foo"
+               }
+              ]
+             }
+            ]
+           ],
+           [
+            [
+             "",
+             [],
+             []
+            ],
+            {
+             "t": "AlignDefault"
+            },
+            1,
+            1,
+            [
+             {
+              "t": "Plain",
+              "c": [
+               {
+                "t": "Str",
+                "c": "1"
+               }
+              ]
+             }
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ],
+      [
+       [
+        "",
+        [],
+        []
+       ],
+       []
+      ]
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export ref-statement": {
+  "pandoc": "3.10",
+  "tree-sha256": "808daea6b604741ef5954b32394c90f9e1cfc847e7071cd26a5769979611b4a3",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n::: {#thm-main}\nThe sum of two even integers is even.\n:::\n\nAs [theorem @thm-main] shows.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Div",
+     "c": [
+      [
+       "thm-main",
+       [],
+       []
+      ],
+      [
+       {
+        "t": "Para",
+        "c": [
+         {
+          "t": "Str",
+          "c": "The"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "sum"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "of"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "two"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "integers"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "is"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "even."
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "As"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "thm-main",
+          "citationPrefix": [
+           {
+            "t": "Str",
+            "c": "theorem"
+           }
+          ],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[theorem"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "@thm-main]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "shows."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export ref-numbered": {
+  "pandoc": "3.10",
+  "tree-sha256": "5f0a9d019cf1a5d3f0208d024afd9b0b7bb1d5ff607decfa71d6340aaf158c76",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\n$$a = b$$ {#eq-sum}\n\nAs [equation @eq-sum] shows.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Math",
+       "c": [
+        {
+         "t": "DisplayMath"
+        },
+        "a = b"
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "{#eq-sum}"
+      }
+     ]
+    },
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "As"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "eq-sum",
+          "citationPrefix": [
+           {
+            "t": "Str",
+            "c": "equation"
+           }
+          ],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[equation"
+         },
+         {
+          "t": "Space"
+         },
+         {
+          "t": "Str",
+          "c": "@eq-sum]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "shows."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export ref-unresolved-quarto": {
+  "pandoc": "3.10",
+  "tree-sha256": "4c1ad40bcc49c557539f7c1025b44c8637f754f21cdae48ad1bed227ad02d1c7",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\ntitle: Probe\n---\n\nSee *??ref: eqn:missing??* for details.\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "See"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Emph",
+       "c": [
+        {
+         "t": "Str",
+         "c": "??ref:"
+        },
+        {
+         "t": "Space"
+        },
+        {
+         "t": "Str",
+         "c": "eqn:missing??"
+        }
+       ]
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "for"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "details."
+      }
+     ]
+    }
+   ],
+   "log": []
+  }
+ },
+ "quarto export bibliography": {
+  "pandoc": "3.10",
+  "tree-sha256": "3f1a0d205ffbcd0fce5c4f7d5aa85d91285daa9add1285afd91a78142b31bb1a",
+  "from": "quarto.lua-smart",
+  "reader-sha256": "ecd8c75cc529b7362ad90fa9e9a74fa8b5144f9c7dfae11e88dce55e8db4a714",
+  "written": "---\nbibliography: probe.bib\ntitle: Probe\n---\n\nSupported by data [@goodall2024].\n\n# Works cited {#references .unnumbered}\n",
+  "tree": {
+   "pandoc-api-version": [
+    1,
+    23,
+    1,
+    2
+   ],
+   "meta": {
+    "bibliography": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "probe.bib"
+      }
+     ]
+    },
+    "title": {
+     "t": "MetaInlines",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Probe"
+      }
+     ]
+    }
+   },
+   "blocks": [
+    {
+     "t": "Para",
+     "c": [
+      {
+       "t": "Str",
+       "c": "Supported"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "by"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Str",
+       "c": "data"
+      },
+      {
+       "t": "Space"
+      },
+      {
+       "t": "Cite",
+       "c": [
+        [
+         {
+          "citationId": "goodall2024",
+          "citationPrefix": [],
+          "citationSuffix": [],
+          "citationMode": {
+           "t": "NormalCitation"
+          },
+          "citationNoteNum": 1,
+          "citationHash": 0
+         }
+        ],
+        [
+         {
+          "t": "Str",
+          "c": "[@goodall2024]"
+         }
+        ]
+       ]
+      },
+      {
+       "t": "Str",
+       "c": "."
+      }
+     ]
+    },
+    {
+     "t": "Header",
+     "c": [
+      1,
+      [
+       "references",
+       [
+        "unnumbered"
+       ],
+       []
+      ],
+      [
+       {
+        "t": "Str",
+        "c": "Works"
+       },
+       {
+        "t": "Space"
+       },
+       {
+        "t": "Str",
+        "c": "cited"
+       }
+      ]
+     ]
+    }
+   ],
+   "log": []
   }
  }
 }

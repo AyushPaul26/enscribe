@@ -23,7 +23,8 @@ import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { INTERCHANGE } from '@enscribejs/ehtml/interchange';
-import { liftToCanonicalMdast } from '@enscribejs/enscribe';
+import { liftToCanonicalMdast, buildEnscribePipeline } from '@enscribejs/enscribe';
+import { VFile } from 'vfile';
 import { run } from '../src/cli.js';
 import { exportPandocTree, exportTableFor, documentWriterOptions, writerOptions } from '../src/pandoc-export.js';
 import { hasPandoc, writePandoc, PANDOC_WRITERS } from '../src/pandoc-import.js';
@@ -164,8 +165,12 @@ function theCommand() {
     const text = readFileSync(qmd, 'utf8');
     assert.equal(text.trimEnd(), written('quarto').trimEnd(), 'the .qmd is what Pandoc\'s Markdown writer writes for the tree');
     // An id is Quarto's label in the .qmd (`eqn:rss` is `eq-rss`, Quarto's own forms, reply 28-12).
-    for (const w of ['Ordinary Least Squares in One Page', 'The model', 'Eq. 1', 'eq-rss']) assert.ok(text.includes(w), `the .qmd holds "${w}"`);
-    assert.ok(q.err.includes(`pandoc-export: ${message('ref')} (5 times)`), `the losses are printed in the rows' words, each once with its count:\n${q.err}`);
+    // A reference to a numbered equation is Quarto's citation with the render's word (reply 28-13): Quarto
+    // numbers the display by its label as the page does, so no reference is said as words.
+    // Its words read with their spaces as one, since where Pandoc breaks a line is Pandoc's (#602).
+    const words = text.replace(/\s+/g, ' ');
+    for (const w of ['Ordinary Least Squares in One Page', 'The model', '{#eq-rss}', 'Eq. @eq-rss', 'Eq. @eq-slope']) assert.ok(words.includes(w), `the .qmd holds "${w}"`);
+    assert.ok(!q.err.includes(message('ref')), `a reference Quarto numbers as the page does loses nothing:\n${q.err}`);
     const t = invoke(['export', REGRESSION, '--to', 'latex']);
     assert.equal(t.code, 0, `export --to latex exits 0: ${t.err}`);
     assert.equal(t.out.trimEnd(), written('latex').trimEnd(), 'with no -o, the LaTeX file goes to standard output: what Pandoc\'s LaTeX writer writes for the tree');
@@ -804,9 +809,11 @@ function stepTwoB() {
   });
 
   check('in the table of Pandoc\'s tree, an environment is handed over as the render hands it to KaTeX, and its row says the word is not written', () => {
-    const body = '<math align #eq:two>\nx &= y \\\\\nz &= w\n</math>\n\n<math cases -numbered>\n1 & x > 0\n</math>';
+    const body = '<math align #eqn:two>\nx &= y \\\\\nz &= w\n</math>\n\n<math cases -numbered>\n1 & x > 0\n</math>';
     const { tree, reports } = exportOf(ARTICLE(body), 'probe.emd', 'quarto');
-    assert.deepEqual(nodesNamed(tree, 'Math').map((m) => m.c[1]), ['\\begin{aligned}\nx &= y \\\\\nz &= w\n\\end{aligned}', '\\begin{cases}\n1 & x > 0\n\\end{cases}']);
+    // The numbered one is Quarto's numbered equation (reply 28-13), round the same TeX.
+    assert.deepEqual(nodesNamed(tree, 'Math').map((m) => m.c[1]), ['\\begin{cases}\n1 & x > 0\n\\end{cases}']);
+    assert.deepEqual(nodesNamed(tree, 'RawInline').map((r) => r.c), [['markdown', '$$\n\\begin{aligned}\nx &= y \\\\\nz &= w\n\\end{aligned}\n$$ {#eq-two}']]);
     assert.equal(reports.filter((r) => r === message('display-math-environment')).length, 2, JSON.stringify(reports));
     assert.ok(/not written/.test(message('display-math-environment')), message('display-math-environment'));
   });
@@ -1159,9 +1166,157 @@ function theReviewOfQuartoForms() {
   console.log('PASS: pandoc-export — the review of Quarto\'s own forms: the list\'s id, the page\'s order, an unlinked reference, numbering by any heading, the name rows, labels by kind');
 }
 
+/** Quarto's numbered equations, and its references to equations, figures, tables and sections (reply 28-13, section 2). */
+function quartoNumbering() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const quarto = (body) => exportOf(ARTICLE(body), 'probe.emd', 'quarto');
+  const quartoMessage = (id) => INTERCHANGE.quarto.export.find((r) => r.id === id)?.message ?? `(no row ${id})`;
+  const raws = (tree) => nodesNamed(tree, 'RawInline').filter((r) => r.c[0] === 'markdown').map((r) => r.c[1]);
+  const cites = (tree) => nodesNamed(tree, 'Cite').map((c) => c.c[0].map((x) => `${x.citationMode.t}:${textOf(x.citationPrefix).trim()}:${x.citationId}`).join(';'));
+  const links = (tree) => nodesNamed(tree, 'Link').map((l) => `${l.c[2][0]}|${textOf(l.c[1]).trim()}`);
+
+  check('an equation the page numbers is Quarto\'s, `$$ … $$ {#eq-x}`; one with no id is given a label, said; one with an id the page does not number keeps it on a span, said', () => {
+    const { tree, reports } = quarto('<$$ #eqn:one | a = b $$>\n\n<$$ c = d $$>\n\n<$$ -numbered #eqn:plain | e = f $$>');
+    assert.deepEqual(raws(tree), ['$$a = b$$ {#eq-one}', '$$c = d$$ {#eq-1}']);
+    assert.deepEqual(nodesNamed(tree, 'Span').map((x) => x.c[0][0]), ['eqn:plain']);
+    assert.equal(reports.filter((r) => r === quartoMessage('display-math-unlabelled')).length, 1, JSON.stringify(reports));
+    assert.equal(reports.filter((r) => r === quartoMessage('display-math-id')).length, 1, JSON.stringify(reports));
+    // A fresh label is free in both spellings: an author's `eq-1` is not given again.
+    const taken = quarto('<$$ a = b $$>\n\nSee <span #eq-1 | this>.').tree;
+    assert.deepEqual(raws(taken), ['$$a = b$$ {#eq-2}']);
+  });
+  check('a figure the page numbers carries Quarto\'s label, with a caption or without; one with no id is given one, said; one the page does not number keeps its id as typed', () => {
+    const { tree, reports } = quarto('<fig #fig:a src=elephant.png | One.>\n\n<fig src=elephant.png | Two.>\n\n<fig #fig:bare src=elephant.png />\n\n<fig -numbered #fig:off src=elephant.png | Off.>');
+    assert.deepEqual(nodesNamed(tree, 'Figure').map((f) => f.c[0][0]), ['fig-a', 'fig-1', 'fig-bare', 'fig:off']);
+    assert.equal(reports.filter((r) => r === quartoMessage('fig-unlabelled')).length, 1, JSON.stringify(reports));
+  });
+  check('a table the page numbers carries Quarto\'s label where it has a caption; one with none carries none, and a reference past it is the page\'s words', () => {
+    const { tree, reports } = quarto('<table csv caption="One">\nx\n1\n</table>\n\n<table #tab:bare csv>\nx\n2\n</table>\n\n<table #tab:three csv caption="Three">\nx\n3\n</table>\n\nSee <ref @tab:three>.');
+    assert.deepEqual(nodesNamed(tree, 'Table').map((t) => t.c[0][0]), ['tbl-1', 'tab:bare', 'tbl-three']);
+    assert.equal(reports.filter((r) => r === quartoMessage('table-unlabelled')).length, 1, JSON.stringify(reports));
+    // Quarto counts two tables where the page counts three: its number is not the page's.
+    assert.deepEqual(cites(tree), []);
+    assert.deepEqual(links(tree), ['#tbl-three|table 3']);
+  });
+  check('a reference to an equation, a figure or a table Quarto numbers as the page does is Quarto\'s citation with the page\'s word; the number alone, the label alone', () => {
+    const { tree, reports } = quarto('<$$ #eqn:one | a = b $$>\n\n<fig #fig:a src=elephant.png | One.>\n\n<table #tab:a csv caption="One">\nx\n1\n</table>\n\nSee <ref @eqn:one>, <ref @fig:a>, <ref @tab:a> and <ref format=number @eqn:one>.');
+    assert.deepEqual(cites(tree), ['NormalCitation:equation:eq-one', 'NormalCitation:figure:fig-a', 'NormalCitation:table:tbl-a', 'SuppressAuthor::eq-one']);
+    assert.ok(!reports.includes(message('ref')), JSON.stringify(reports));
+  });
+  check('a reference to a section is Quarto\'s only where the document numbers its sections, the id is a section\'s, and Quarto\'s number is the page\'s', () => {
+    const body = '<section #sec:intro | Intro>\n\n<sub-section #sec:sub | Sub>\n\n<section #plain | Plain>\n\n<appendix | Data>\n\n<section #sec:inside | Inside>\n\nSee <ref @sec:intro>, <ref @sec:sub> and <ref @sec:inside>.';
+    const numbered = quarto(`<config number-sections=true />\n\n${body}`).tree;
+    assert.deepEqual(cites(numbered), ['NormalCitation:section:sec-intro', 'NormalCitation:section:sec-sub']);
+    // The appendix's section is A.1 on the page, 3.1 in Quarto (the appendix is a third first-level heading).
+    assert.deepEqual(links(numbered), ['#sec-inside|section A.1']);
+    const unnumbered = quarto(body).tree;
+    assert.deepEqual(cites(unnumbered), []);
+  });
+  check('a reference the page shows with no link to an equation Quarto numbers: its words, no citation, no link', () => {
+    const { tree } = quarto('<$$ #eqn:one | a = b $$>\n\nSee <ref @eqn:one -link>.');
+    assert.deepEqual(cites(tree), []);
+    assert.deepEqual(links(tree), []);
+    assert.match(textOf(tree.blocks[tree.blocks.length - 1].c), /See equation 1/);
+  });
+  check('in LaTeX, a list of references that stands before an appendix is said once: biblatex prints it after the appendices', () => {
+    const LIB = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+    const latexMessage = INTERCHANGE.latex.export.find((r) => r.id === 'bibliography-before-appendix')?.message ?? '(no row)';
+    const before = exportOf(ARTICLE(`Cite <cite @g24>.\n\n<bibliography />\n\n<appendix | Data>\n\nThe tables.\n\n${LIB}`), 'probe.emd', 'latex').reports;
+    assert.equal(before.filter((r) => r === latexMessage).length, 1, JSON.stringify(before));
+    const after = exportOf(ARTICLE(`Cite <cite @g24>.\n\n<appendix | Data>\n\nThe tables.\n\n<bibliography />\n\n${LIB}`), 'probe.emd', 'latex').reports;
+    assert.ok(!after.includes(latexMessage), JSON.stringify(after));
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of Quarto's numbers fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — Quarto\'s numbered equations, labels for what Quarto numbers, and references Quarto numbers as the page does; LaTeX\'s list before an appendix said');
+}
+
+/** The review of Quarto's numbers (reply 28-13, section 2): each finding, a case. */
+function theReviewOfQuartoNumbers() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const quarto = (body) => exportOf(ARTICLE(body), 'probe.emd', 'quarto');
+  const quartoMessage = (id) => INTERCHANGE.quarto.export.find((r) => r.id === id)?.message ?? `(no row ${id})`;
+  const cites = (tree) => nodesNamed(tree, 'Cite').map((c) => c.c[0].map((x) => `${x.citationMode.t}:${textOf(x.citationPrefix).trim()}:${x.citationId}`).join(';'));
+  const ids = (tree) => { const out = []; (function walk(x) { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { x.forEach(walk); return; } if (x.t === 'Header' && x.c[1][0]) out.push(x.c[1][0]); else if (['Div', 'Span', 'CodeBlock', 'Table', 'Figure'].includes(x.t) && Array.isArray(x.c?.[0]) && x.c[0][0]) out.push(x.c[0][0]); for (const v of Object.values(x)) if (v && typeof v === 'object') walk(v); })(tree.blocks); return out; };
+  const headers = (tree) => nodesNamed(tree, 'Header').map((h) => `${textOf(h.c[2]).trim()}|${h.c[1][1].join('.')}`);
+
+  check('1. a reference to a section whose id is no section\'s label of Quarto\'s is never Quarto\'s citation', () => {
+    const { tree } = quarto('<config number-sections=true />\n\n<section #intro | Intro>\n\nSee <ref @intro>.');
+    assert.deepEqual(cites(tree).filter((c) => c.includes('intro')), []);
+  });
+  check('2. a frame and a diagram, whose prefix is a figure\'s, are no kind Quarto numbers: no label is given, and an id keeps its spelling', () => {
+    const { tree, reports } = quarto('<frame | A short callout.>\n\n<frame #fig:side | Another.>\n\n<diagram mermaid>\ngraph TD\n  A --- B\n</diagram>\n\n<fig #fig:a src=elephant.png | One.>');
+    assert.ok(!ids(tree).some((i) => /^fig-1$|^fig-side$/.test(i)), JSON.stringify(ids(tree)));
+    assert.ok(ids(tree).includes('fig:side') && ids(tree).includes('fig-a'), JSON.stringify(ids(tree)));
+    assert.ok(!reports.some((r) => /given a label/.test(r)), JSON.stringify(reports));
+  });
+  check('3. a heading the page does not number, in a document that numbers its sections, is written unnumbered: inside another construct, below number-depth', () => {
+    const nested = quarto('<config number-sections=true />\n\n<section #sec:a | Alpha>\n\n<aside>\n<section | Inside>\n\nText.\n</aside>\n\n<section #sec:b | Bravo>\n\nSee <ref @sec:b>.').tree;
+    assert.deepEqual(headers(nested), ['Alpha|', 'Inside|unnumbered', 'Bravo|']);
+    assert.deepEqual(cites(nested), ['NormalCitation:section:sec-b']);
+    const deep = quarto('<config number-sections=true number-depth=1 />\n\n<section | Alpha>\n\n<sub-section | Beta>\n\nText.').tree;
+    assert.deepEqual(headers(deep), ['Alpha|', 'Beta|unnumbered']);
+  });
+  check('4. a numbered equation\'s classes are said, its label written alone; with no id too', () => {
+    const { tree, reports } = quarto('<$$ #eqn:one .boxed | a = b $$>\n\n<$$ .boxed | c = d $$>');
+    assert.deepEqual(nodesNamed(tree, 'RawInline').map((r) => r.c[1]), ['$$a = b$$ {#eq-one}', '$$c = d$$ {#eq-1}']);
+    assert.equal(reports.filter((r) => r === quartoMessage('display-math-classes')).length, 1, JSON.stringify(reports));
+    assert.equal(reports.filter((r) => r === quartoMessage('display-math-unlabelled-classes')).length, 1, JSON.stringify(reports));
+  });
+  check('5. a section the page does not number is not counted, so the next one\'s reference is Quarto\'s; an asset of the data takes no label', () => {
+    const { tree } = quarto('<config number-sections=true />\n\n<section -numbered | Preface>\n\n<section #sec:intro | Intro>\n\nSee <ref @sec:intro>.');
+    assert.deepEqual(cites(tree), ['NormalCitation:section:sec-intro']);
+    assert.deepEqual(headers(tree), ['Preface|unnumbered', 'Intro|']);
+    const asset = quarto('<data>\n<fig #fig:dot png>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==</fig>\n</data>\n\n<fig #fig:a src="@fig:dot" | A dot.>\n\nSee <ref @fig:a>.').tree;
+    assert.deepEqual(cites(asset), ['NormalCitation:figure:fig-a']);
+  });
+
+  assert.equal(failures.length, 0, `${failures.length} of the review's cases of Quarto's numbers fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — the review of Quarto\'s numbers: a section\'s label, frames and diagrams, unnumbered headings, an equation\'s classes, what is counted');
+}
+
+/**
+ * The page's order, read from the render itself (reply 28-14, section 2): for each ordering, the export's
+ * headings stand in the order of the page's headings. The export states the page's order again
+ * (inPageOrder); this is what keeps the two statements one.
+ */
+function thePagesOrder() {
+  const failures = [];
+  const check = (what, body) => { try { body(); } catch (e) { failures.push(`${what}: ${e.message}`); } };
+  const LIB = '<data>\n<library bibtex>\n@article{g24, author = {Goodall, Jane}, title = {Chimps}, journal = {Primates}, year = {2024}}\n</library>\n</data>\n';
+  const NAMES = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'References'];
+  const named = (text) => NAMES.find((w) => text.includes(w));
+  const pageOrder = (source) => {
+    const html = String(buildEnscribePipeline({}).processSync(new VFile({ value: source, path: 'probe.emd' })));
+    const article = html.slice(html.indexOf('<article>'), html.lastIndexOf('</article>'));
+    return [...article.matchAll(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/g)].map((m) => named(m[1].replace(/<[^>]+>/g, ' '))).filter(Boolean);
+  };
+  const exportOrder = (source, table) => nodesNamed(exportOf(source, 'probe.emd', table).tree, 'Header').map((h) => named(textOf(h.c[2]))).filter(Boolean);
+  const ORDERINGS = {
+    'a list before an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\nText.\n\n<bibliography />\n\n<appendix | Bravo>\n\nThe tables.',
+    'a list after an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\n<appendix | Bravo>\n\nThe tables.\n\n<bibliography />',
+    'a section after a list after an appendix': 'Cite <cite @g24>.\n\n# Alpha\n\n<appendix | Bravo>\n\nThe tables.\n\n<bibliography />\n\n# Charlie\n\nMore.',
+    'two lists': 'Cite <cite @g24>.\n\n# Alpha\n\n<bibliography />\n\n# Bravo\n\nMore.\n\n<bibliography />\n\n<appendix | Charlie>\n\nThe tables.',
+    'a <meta> written late': '# Alpha\n\nCite <cite @g24>.\n\n<appendix | Bravo>\n\nThe tables.\n\n<meta>\n<title | Late>\n</meta>\n\n# Charlie\n\nMore.\n\n<bibliography />\n\n# Delta',
+  };
+  for (const [what, body] of Object.entries(ORDERINGS)) {
+    check(what, () => {
+      const source = `${body}\n\n${LIB}`;
+      const page = pageOrder(source);
+      assert.ok(page.length >= 3, `the page has its headings: ${JSON.stringify(page)}`);
+      for (const table of ['quarto', 'pandoc']) assert.deepEqual(exportOrder(source, table), page, `${table}: the page's order of headings`);
+    });
+  }
+
+  assert.equal(failures.length, 0, `${failures.length} of the page's orderings fail:\n    - ${failures.join('\n    - ')}`);
+  console.log('PASS: pandoc-export — the export\'s headings stand in the page\'s order, read from the render, for five orderings of lists, appendices and a late <meta>');
+}
+
 export function run_tests() {
   const failures = [];
-  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theReviewOfQuartoForms, theCommand, refusals]) {
+  for (const block of [treeOfTheRegressionExample, nothingVanishesInSilence, theReviewsCases, stepTwoA, theSecondReviewsCases, stepTwoB, theReviewOfStepTwoB, stepTwoC, quartoForms, theReviewOfQuartoForms, quartoNumbering, theReviewOfQuartoNumbers, thePagesOrder, theCommand, refusals]) {
     try { block(); } catch (e) { failures.push(`${block.name}: ${e?.message ?? e}`); }
   }
   assert.equal(failures.length, 0, `pandoc-export: ${failures.length} case(s) failed:\n  - ${failures.join('\n  - ')}`);
