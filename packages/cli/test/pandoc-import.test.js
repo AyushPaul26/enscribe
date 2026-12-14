@@ -1111,6 +1111,15 @@ export function run_tests() {
       assert.equal(paragraph(table, [empty, SP, S('Words')]), 'Words\n', `${table}: nor at its start`);
       assert.equal(paragraph(table, [S('Words'), SP, idOnly]), 'Words\n', `${table}: nor a span of an id only`);
     }
+    // A mark inside an inline (`\emph{the \printbibliography}`) is not a place among the blocks: the paragraph
+    // does not end there, no marker stands inside the emphasis, and the run says where the list is placed.
+    const listMark = { t: 'Span', c: [['enscribe:printbibliography', [], []], []] };
+    const nestedSaid = [];
+    const nested = writeImported(structuredClone(convertPandoc({ meta: {}, blocks: [{ t: 'Header', c: [1, A('sec:main'), [S('Main')]] },
+      { t: 'Para', c: [S('See'), SP, { t: 'Emph', c: [S('the'), SP, listMark] }, SP, S('end.')] }] }, { table: 'latex', onDropped: (m) => nestedSaid.push(m) })),
+    new VFile({ path: 'nested.emd' }), null).replace(/^<config [^\n]*\n\n/, '').replace(/\n<data>[\s\S]*$/, '');
+    assert.ok(!/<bibliography/.test(nested), `a mark inside emphasis makes no marker there:\n${nested}`);
+    assert.deepEqual(nestedSaid, [`${msg('latex-printbibliography-moved')}.`], `and the run says where the list is placed: ${JSON.stringify(nestedSaid)}`);
     console.log('PASS: pandoc-import — LaTeX, reply 32-13: a mark ends its paragraph; a list on the line after a paragraph keeps its place, and nothing is said; a Markdown span is no mark');
   }
 

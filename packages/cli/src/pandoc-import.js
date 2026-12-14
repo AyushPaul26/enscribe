@@ -773,8 +773,20 @@ function appendixBlock(n, at) {
   if (!(n?.t === 'Para' || n?.t === 'Plain') || n.c.length !== 1 || !isMark(n.c[0]) || at.container !== null) return false;
   return decidingRows(_rows.take(n.c[0], FLOW) ?? { deciding: null, also: [], adding: [] }).some((r) => APPENDIX_COMMAND.has(r.id));
 }
-/** A list's mark is placed elsewhere than where it stands: it stands in no paragraph of the walk, or its block is not the list's place. */
-const listMarkMoved = (at) => !at.block || listPlace(at.block.node, at.block.at).moved;
+/**
+ * The block a mark is: the paragraph the walk reads it in, where the mark is the whole of it, as a mark ends its
+ * paragraph (`marksEndParagraphs`). A mark inside an inline (`\emph{the \printbibliography}`) or a heading's
+ * title is no block, and stands at no place among the blocks.
+ */
+const markBlock = (n, at) => {
+  const b = at.block;
+  return b && (b.node.t === 'Para' || b.node.t === 'Plain') && b.node.c.length === 1 && b.node.c[0] === n ? b : null;
+};
+/** A list's mark is placed elsewhere than where it stands: it is no block, or its block is not the list's place. */
+const listMarkMoved = (n, at) => {
+  const b = markBlock(n, at);
+  return !b || listPlace(b.node, b.at).moved;
+};
 /** Raw HTML holding only one comment. */
 const onlyComment = (format, value) => format === 'html' && /^\s*<!--(?:(?!-->)[\s\S])*-->\s*$/.test(value);
 const attrOf = (node) => (node.t === 'Header' ? node.c[1] : node.c[0]);
@@ -1016,8 +1028,8 @@ const CASES = {
   // The list's marks ("The LaTeX table"): its options, carried in the mark, and a list placed elsewhere than
   // where its mark stands, by the rules of "The list of references".
   'latex-printbibliography-options': (n) => lineHasWords(n.c[1] ?? []),
-  'latex-printbibliography-moved': (n, at) => listMarkMoved(at),
-  'latex-bibliography-moved': (n, at) => listMarkMoved(at),
+  'latex-printbibliography-moved': (n, at) => listMarkMoved(n, at),
+  'latex-bibliography-moved': (n, at) => listMarkMoved(n, at),
   // An environment whose content Pandoc keeps: its entry is its `\begin{…}` alone (one read as verbatim
   // holds its `\end{…}` too).
   'latex-skipped-environment': (n) => n.stands === 'body' && /^\\begin\{[^{}]*\}/.test(n.entry?.contents ?? '') && !n.entry.contents.includes('\\end{'),
@@ -1524,14 +1536,15 @@ const BUILDERS = {
     const marker = { ...makeTag('bibliography', [], placed('bibliography', attrs)), selfClosing: true, content: null };
     // A mark of LaTeX's macro file (`\printbibliography`, `\bibliography`): a mark ends its paragraph
     // (`marksEndParagraphs`), so it stands alone in one, which is the list's place, as a `refs` block is; the
-    // marker stands in the paragraph's place. A mark in no paragraph of the walk (a heading's title) makes no
-    // marker: the page places the list, and the mark's moved row says so.
+    // marker stands in the paragraph's place. A mark that is no block (`markBlock`: inside an inline, or a
+    // heading's title) makes no marker: the page places the list, and the mark's moved row says so.
     if (isMark(n)) {
-      if (!at.block) return null;
+      const block = markBlock(n, at);
+      if (!block) return null;
       // The mark's id is reserved, the macro file's: the marker takes none of it.
       const { id: _reserved, ...own } = attrs;
       const atMark = { ...makeTag('bibliography', [], placed('bibliography', own)), selfClosing: true, content: null };
-      const place = listPlace(at.block.node, at.block.at);
+      const place = listPlace(block.node, block.at);
       if (place.heading) atMark[TAKES_LIST_HEADING] = listHeadingOf(place.heading);
       return Object.assign(atMark, { [STANDS_ALONE]: true });
     }
