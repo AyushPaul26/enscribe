@@ -248,11 +248,11 @@ export function enscribeBibliography() {
       const boxChapterPlaced = findChapterPlacedBibliographies(tree.children);
       if (boxAuthorPlaced) {
         boxAuthorPlaced.backNode.content.splice(boxAuthorPlaced.index, 1);
-        file?.message?.('bibliography: a <bibliography> inside a minipage is removed — one document, one References (#411)');
+        file?.message?.('bibliography: a <bibliography> inside a minipage is removed — one document, one References');
       }
       for (const { parent, index } of boxChapterPlaced.reverse()) {
         parent.splice(index, 1);
-        file?.message?.('bibliography: a <bibliography> inside a minipage is removed — one document, one References (#411)');
+        file?.message?.('bibliography: a <bibliography> inside a minipage is removed — one document, one References');
       }
       return;
     }

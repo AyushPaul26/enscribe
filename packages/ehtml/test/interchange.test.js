@@ -248,6 +248,14 @@ provoke('`labels: target` in a file that extends no other', 13, (f) => { f.base.
 
 // 8 — a message names no issue (reply 32-13): an author reading the run does not know one.
 provoke('a message that names an issue', 8, (f) => { row(f, 'import', 'xref').message = 'The link is lost (#521).'; }, { row: 'xref' });
+provoke('a choice\'s message that names an issue', 8, (f) => { f.alpha.choices.style.message = 'The style has no form here (#536): the author-year one is written.'; });
+{
+  // A `#` that names no issue: a macro's parameter, an entity.
+  const files = valid();
+  row(files, 'export', 'b-keyword').message = 'The type is not written: `\\newcommand{\\x}[1]{#1}` and `&#38;` are kept.';
+  const hit = errorsOf(files).filter((e) => e.check === 8);
+  check('check 8 holds a message whose `#` names no issue', hit.length === 0, hit.map((e) => `${e.row ?? ''} ${e.message}`).join(' | '));
+}
 
 // 14 — the macro file ("The macro file"): one line per row, a definition of one command whose body
 // sets one reserved label, which is the id its row's `from` tests; only in a file with a reader.

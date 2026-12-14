@@ -220,6 +220,12 @@ const VALUES = {
 };
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+/**
+ * The issue a message names (`#521`, after a space, a bracket or the start), or null. A `#` after anything else
+ * is no issue: a macro's parameter (`{#1}`), an entity (`&#38;`).
+ */
+const namesIssue = (s) => (typeof s === 'string' ? /(?:^|[\s(\[])(#\d+)/.exec(s)?.[1] ?? null : null);
+
 function checkFile(file, src, files, tables, vocabulary, errors) {
   const err = (check, message, row = null) => errors.push({ file, row, check, message });
   const rowName = (r, i) => (typeof r?.id === 'string' ? r.id : `#${i + 1}`);
@@ -387,6 +393,7 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
     if (key in baseChoices) err(7, `the choice "${key}" is declared here and in "${src.extends}"`);
     const named = readers.some((f) => LISTS.some((l) => (Array.isArray(files[f]?.[l]) ? files[f][l] : []).some((r) => r?.choice === key)));
     if (!named) err(7, `the choice "${key}" is named by no row`);
+    if (namesIssue(c?.message)) err(8, `the choice "${key}": its "message" names an issue (${namesIssue(c.message)}): an author reading the run does not know one`);
     if (!isObject(c?.options)) continue;
     if (Object.keys(c.options).length < 2) err(7, `the choice "${key}" has fewer than two options`);
     if (!(c.default in c.options)) err(7, `the choice "${key}" has the default "${c.default}", which is not one of its options`);
@@ -449,7 +456,7 @@ function checkFile(file, src, files, tables, vocabulary, errors) {
       if (r.to === 'text' && (r.disposition === 'maps' || r.disposition === 'choice')) err(8, `"to: text" keeps only the words, so the row cannot be "${r.disposition}"`, id);
       if ((r.disposition === 'degrades' || r.disposition === 'none') && r.message === undefined) err(8, `a "${r.disposition}" row has no "message"`, id);
       // A message is read by an author, who does not know an issue: the issue goes in the row's note.
-      if (typeof r.message === 'string' && /#\d/.test(r.message)) err(8, `the "message" names an issue (${r.message.match(/#\d+/)[0]}): an author reading the run does not know one; put it in the "note"`, id);
+      if (namesIssue(r.message)) err(8, `the "message" names an issue (${namesIssue(r.message)}): an author reading the run does not know one; put it in the "note"`, id);
       if (r.report !== undefined && r.disposition !== 'none') err(8, '"report" is only on a "none" row', id);
       if (r.limit !== undefined && r.disposition !== 'degrades' && r.disposition !== 'none') err(8, '"limit" is only on a "degrades" or "none" row', id);
       if (r.limit === 'reader' && !hasOutsideReader) err(8, '"limit: reader", and this format has no outside reader', id);

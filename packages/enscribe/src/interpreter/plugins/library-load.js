@@ -190,7 +190,7 @@ export function minipageLibraryMessage(citeCount) {
     : '';
   return `a <library> is not allowed inside a minipage — one document, one library. ` +
     `This one was NOT loaded${hint}. Declare it in the document's <data> block; ` +
-    `a cite inside the box resolves against the document's library (#411).`;
+    `a cite inside the box resolves against the document's library.`;
 }
 
 /** Recursively classify every misplaced `<library>` node (#410: a library LOADS only as a
