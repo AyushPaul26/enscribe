@@ -1204,6 +1204,31 @@ export function run_tests() {
     console.log('PASS: pandoc-import — LaTeX, reply 32-13: a mark ends its paragraph; a list on the line after a paragraph keeps its place, and nothing is said; a Markdown span is no mark');
   }
 
+  // ── Reply 32-14: a reference in a table's cell reaches its target. A file of my own, read by Pandoc 3.10 (its
+  //    stored tree): an equation whose label the LaTeX table renames (`eq:heat` to `eqn:heat`) and a section whose
+  //    bare label it renames (`setup` to `sec:setup`), each referred to from a cell of a tabular. The page shows
+  //    each number, with no mark, and nothing is said of them: the run says only that the columns' alignment is
+  //    not kept, and the render says nothing.
+  {
+    const dir = join(FIXTURES, 'import-readback', 'latex', 'cell-refs');
+    const stored = JSON.parse(readFileSync(join(dir, 'cell-refs.tex.pandoc.json'), 'utf8'));
+    const said = [];
+    const tree = convertPandoc(stored.tree, { table: 'latex', source: { name: 'cell-refs.tex', text: readFileSync(join(dir, 'cell-refs.tex'), 'utf8') },
+      onDropped: (m) => said.push(m), paths: { source: dir, target: dir } });
+    const file = renderArticleTreeFile(structuredClone(tree), { assetsDir: dir });
+    const html = String(file);
+    const cells = [...html.matchAll(/<td>(<a [^>]*>[^<]*<\/a>)<\/td>/g)].map((m) => m[1]);
+    assert.equal(cells.length, 2, `two references in the table's cells: ${JSON.stringify(cells)}`);
+    assert.ok(/^<a href="#eqn:heat" class="ref"[^>]*>1<\/a>$/.test(cells[0]), `the cell's reference reaches the equation: ${cells[0]}`);
+    assert.ok(/^<a href="#sec:setup" class="ref"[^>]*>1<\/a>$/.test(cells[1]), `the cell's reference reaches the section: ${cells[1]}`);
+    const marks = html.match(/\?\?[a-z]+:[^?]*\?\?/g) ?? [];
+    assert.deepEqual(marks, [], `no mark on the page: ${JSON.stringify(marks)}`);
+    const alignment = INTERCHANGE.pandoc.import.find((r) => r.id === 'table-alignment').message;
+    assert.deepEqual(said, [alignment], `the run says only that the alignment is not kept: ${JSON.stringify(said)}`);
+    assert.deepEqual(file.messages.map((m) => m.reason), [], 'and the render says nothing');
+    console.log('PASS: pandoc-import — LaTeX, reply 32-14: a reference in a table\'s cell reaches its renamed target, an equation\'s and a section\'s');
+  }
+
   // ── \appendix, by the macro file's mark (#659): the span of the reserved label stands nowhere, and each
   //    first-level heading after it is an appendix, renamed by its own prefix (`labels: target`). The mark
   //    on a line of its own is a paragraph of its own, which is not made; at a paragraph's end it leaves
