@@ -1480,7 +1480,7 @@ are read by it.
   runs, as typed (`[@fig-a; @smith2020]` is "Figure 1; (Smith 2020)"). Nothing else is
   lost: Quarto itself prints the references and drops the works without a word.
 - **A picture with a figure's label and no caption** (`![](a.png){#fig-a}`) is a numbered
-  figure, as Quarto numbers it by its label (#187, `C1`): one row (`figure-bare`), a picture
+  figure, as Quarto numbers it by its label (#187): one row (`figure-bare`), a picture
   alone in its paragraph whose id starts `fig-`, taking the paragraph in as the row of
   Pandoc's tree for a picture alone does (`image-alone`), but numbered. Pandoc makes a
   `Figure` only of a picture with a caption, so this one reaches the table as a picture in
