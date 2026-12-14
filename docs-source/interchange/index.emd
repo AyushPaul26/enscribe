@@ -1039,9 +1039,9 @@ Characters are written as typed: whether one prints depends on the LaTeX engine 
 | `MacroAlreadyDefined[command=\pandocbounded]` |  | `fig` | maps |  |  |
 | `Span[id=enscribe:printbibliography]` |  | `bibliography` | maps |  |  |
 | `Span[id=enscribe:printbibliography]` | with options (`[title=…]`, `[heading=none]`) | `bibliography` | degrades | The options given to the list of references are not read. (a limit of Enscribe) | each time |
-| `Span[id=enscribe:printbibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or standing in no paragraph (a heading's title) | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file. (a limit of Enscribe) | each time |
+| `Span[id=enscribe:printbibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), inside another block, or inside an inline or a heading's title | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file. (a limit of Enscribe) | each time |
 | `Span[id=enscribe:bibliography]` |  | `bibliography` | maps |  |  |
-| `Span[id=enscribe:bibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), or standing in no paragraph (a heading's title) | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file. (a limit of Enscribe) | each time |
+| `Span[id=enscribe:bibliography]` | with anything after it but the end or `\appendix` (after `\appendix`, anything at all), inside another block, or inside an inline or a heading's title | `bibliography` | degrades | The list of references is placed after the document's last section, not where it stands in the file. (a limit of Enscribe) | each time |
 | `Comment` |  | — | does not translate | A comment is not kept. (a limit of the outside reader) | once per run, in one line |
 | `Span[id=enscribe:appendix]` |  | `book-part[type=appendix]` | maps |  |  |
 

@@ -21651,7 +21651,7 @@ export const INTERCHANGE = deepFreeze({
           "disposition": "maps",
           "to": "bibliography",
           "macro": "\\newcommand{\\printbibliography}[1][]{{}\\hypertarget{enscribe:printbibliography}{#1}}",
-          "note": "The mark `\\printbibliography` leaves, by the macro file's line beside this row; it carries the command's options as text. The rules of \"The list of references\" apply unchanged: a paragraph that holds only marks is the list's place, as a `refs` block is.",
+          "note": "The mark `\\printbibliography` leaves, by the macro file's line beside this row; it carries the command's options as text. A mark ends its paragraph (\"A mark ends its paragraph\"), so it is a block of its own, which is the list's place, as a `refs` block is; the rules of \"The list of references\" apply unchanged.",
           "selectors": {
             "from": {
               "name": "Span",
@@ -21704,7 +21704,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "latex-printbibliography-moved",
           "from": "Span[id=enscribe:printbibliography]",
-          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or standing in no paragraph (a heading's title)",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), inside another block, or inside an inline or a heading's title",
           "frame": "plain",
           "example": "\\printbibliography\n\n\\section{After}\nText.",
           "disposition": "degrades",
@@ -21762,7 +21762,7 @@ export const INTERCHANGE = deepFreeze({
         {
           "id": "latex-bibliography-moved",
           "from": "Span[id=enscribe:bibliography]",
-          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), or standing in no paragraph (a heading's title)",
+          "variant": "with anything after it but the end or `\\appendix` (after `\\appendix`, anything at all), inside another block, or inside an inline or a heading's title",
           "frame": "plain",
           "example": "\\bibliography{probe}\n\n\\section{After}\nText.",
           "disposition": "degrades",
